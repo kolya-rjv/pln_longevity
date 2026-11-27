@@ -12,9 +12,7 @@ The prompt half was fixed earlier (a file over PLN_PROMPT_FILE_MAX_BYTES becomes
 a schema card). This module covers the other half — the data itself:
 
 * `ontology.gene_index` reads the four SOURCE TABLES under `data/` (falling back
-  to the committed zips) rather than the generated MeTTa, because `build/` is
-  gitignored, is 8-14x over PLN_MAX_KB_FILE_BYTES, and because
-  `genage_models_parser.py:57` destroys the real symbols on the way out;
+  to the committed zips) to preserve the original gene identifiers and metadata;
 * `GET /genes`, `/genes/{key}`, `/genes/sources` and `/genes/intersection`
   answer the four questions above without an LLM;
 * `cellage_calibration.metta` + `ontology.cellage_selector` lift a SELECTED,
@@ -463,13 +461,8 @@ def test_a_fixture_backed_answer_says_it_is_a_sample(monkeypatch):
     assert inference["note"] and "sample" in inference["note"]
 
 
-def test_the_calibration_layer_is_discoverable_and_small_enough_to_load():
-    """A hand-written layer belongs in the runtime space; an ETL dump does not."""
-    from config import PLN_MAX_KB_FILE_BYTES
-
-    path = REPO / "cellage_calibration.metta"
-    assert path.exists()
-    assert path.stat().st_size < PLN_MAX_KB_FILE_BYTES
+def test_the_calibration_layer_is_discoverable():
+    assert REPO / "cellage_calibration.metta" in api_module._runtime_kb_paths()
     files = _get("/ontology/files").json()
     assert "cellage_calibration.metta" in files["files"]
 

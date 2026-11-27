@@ -681,7 +681,7 @@ def test_strings_are_escaped():
     assert mstr('a "b" \\c') == '"a \\"b\\" \\\\c"'
 
 
-def test_atom_budget_trips_before_hyperons_uncatchable_abort():
+def test_explicit_atom_budget_limits_emission():
     writer = MettaWriter(budget=3)
     for i in range(3):
         writer.atom(f"(Foo bar{i})")
@@ -708,15 +708,13 @@ def test_writer_emits_a_trailing_newline_and_counts_atoms(tmp_path):
     assert ";; header" in text and "(A b)" in text
 
 
-def test_byte_budget_matches_the_chat_apps_silent_skip_threshold():
-    """pln_chat drops an oversized .metta file from execution with only a print(), so the
-    app answers 'empty' and nothing raises. The writer must refuse first."""
-    from nhanes_common import DEFAULT_BYTE_BUDGET
-
-    config = (REPO / "pln_chat" / "config.py").read_text(encoding="utf-8")
-    assert f'"{DEFAULT_BYTE_BUDGET}"' in config, (
-        "DEFAULT_BYTE_BUDGET must track PLN_MAX_KB_FILE_BYTES in pln_chat/config.py"
-    )
+def test_writer_emits_a_large_file_without_default_budgets(tmp_path):
+    writer = MettaWriter()
+    for i in range(3500):
+        writer.atom(f"(RefMarker NHANESRef_CRP_Male_50_59_9902_{i} CRP)")
+    target = tmp_path / "out.metta"
+    assert writer.write(target) == 3500
+    assert target.stat().st_size == writer.byte_size > 60_000
 
 
 def test_oversized_emission_is_refused_before_it_is_written(tmp_path):

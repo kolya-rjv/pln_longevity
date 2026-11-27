@@ -86,7 +86,7 @@ class Kb:
     def __init__(self, kb_text: str, deadline_s: Optional[float]) -> None:
         from core.metta_runtime import get_runtime
         self._deadline_s = deadline_s
-        self._session = get_runtime("petta").session(kb_text, deadline_s)
+        self._session = get_runtime().session(kb_text, deadline_s)
 
     def run(self, text: str, deadline_s: Optional[float] = None) -> list[list[Any]]:
         groups = self._session.run(text, self._deadline_s if deadline_s is None else deadline_s)

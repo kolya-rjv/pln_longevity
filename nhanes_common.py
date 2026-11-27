@@ -340,11 +340,8 @@ SEX_CODES = {1: "Male", 2: "Female"}
 # Compact record identifiers
 # ---------------------------------------------------------------------------
 #
-# Every field of an emitted record repeats the record's identifier, so the identifier
-# length is multiplied by ~15 and is the dominant term in the file size — and the file
-# size, not the atom count, is what binds (see the BYTE BUDGET note). Measured on the
-# first real build artifact: a 63-character identifier gave 1,650 bytes per record, so a
-# 32-record file reached 88% of the size at which pln_chat silently drops the file.
+# Each field repeats the record identifier. Compact identifiers reduce the
+# amount of data PeTTa reads while loading the KB.
 #
 # The identifiers can be terse without losing anything, because each record already
 # spells out its marker, sex, band and cycles in its own field atoms, and the emitters
@@ -920,56 +917,16 @@ def suppressed_reason(
 # ════════════════════════════════════════════════════════════════════════════
 # 5. MeTTa emission
 # ════════════════════════════════════════════════════════════════════════════
-#
-# BUDGETS — and a warning that the atom count is NOT the real constraint.
-#
-# hyperon 0.2.10 does not slow down on a large space: it ABORTS the process with a
-# non-unwinding Rust panic in hyperon-space/src/index/trie.rs during `match`. Because it
-# is an abort and not an exception, no Python guard can catch it; the only protection is
-# not building such a space.
-#
-# What triggers it is the number of DISTINCT HEAD SYMBOLS in the space, not the number of
-# atoms. Measured against this repo's chat-app execution KB (every repo-root .metta under
-# PLN_MAX_KB_FILE_BYTES, 24 files, ~137 distinct head symbols):
-#
-#     +400 atoms under ONE new head symbol          -> fine
-#     +400 atoms under THREE new head symbols       -> fine
-#     +8   atoms under 8 distinct new head symbols  -> fine
-#     +12  atoms under 12 distinct new head symbols -> ABORT
-#
-# So the margin is roughly 8-12 new head symbols, and every generated NHANES file
-# introduces 12-21 of them (each Ref*/Base*/Spread* field predicate becomes a head symbol
-# the moment a record atom uses it — the type declarations alone do not, since their head
-# is `:`). Loading any one of them into the app's KB aborts it on the first inference
-# query, which is why the ETLs write to build/ and scripts/run_etl.sh no longer offers to
-# write into the repo root.
-#
-# The atom budget below therefore protects a DIFFERENT, weaker limit: it was measured
-# against the 14-file stack the tests build (fine at +3,456 atoms, abort at +4,608), and
-# it is worth keeping as a sanity bound on runaway emission. Do NOT read it as a
-# guarantee that an emitted file is safe to load anywhere. See docs/nhanes_integration.md
-# for the full measurement.
-DEFAULT_ATOM_BUDGET = 3000
-
-# BYTE BUDGET — the constraint that actually binds for a file at the repo ROOT, and the
-# nastier of the two because it fails SILENTLY. pln_chat/config.py sets
-# PLN_MAX_KB_FILE_BYTES = 60000, and pln_chat/app.py drops any discovered .metta file over
-# that size from the execution set with nothing but a print(). The chat app then answers
-# "empty" for every query against that data and nothing raises. At roughly 52 bytes per
-# atom that caps a root-level file near 1,150 atoms — well BELOW the atom budget above, so
-# the atom count alone is not protection. Generated files default to build/ (which the app
-# does not auto-load), but a user who moves one to the root needs the warning.
-DEFAULT_BYTE_BUDGET = 60000
 
 _SYMBOL_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_\-]*$")
 
 
 class AtomBudgetExceeded(RuntimeError):
-    """Emission would produce more atoms than hyperon can query without aborting."""
+    """Emission exceeded the requested atom budget."""
 
 
 class ByteBudgetExceeded(RuntimeError):
-    """Emission would exceed the size at which the chat app silently drops the file."""
+    """Emission exceeded the requested output size."""
 
 
 def check_symbol(sym: str, *, what: str = "symbol") -> str:
@@ -1005,14 +962,14 @@ def mstr(text: str) -> str:
 
 
 class MettaWriter:
-    """Accumulates atoms with a header, counts them, and enforces the atom budget."""
+    """Accumulate MeTTa atoms and enforce explicitly requested emission budgets."""
 
     def __init__(
-        self, *, budget: int = DEFAULT_ATOM_BUDGET,
-        byte_budget: int = DEFAULT_BYTE_BUDGET,
+        self, *, budget: Optional[int] = None,
+        byte_budget: Optional[int] = None,
     ) -> None:
-        self.budget = int(budget)
-        self.byte_budget = int(byte_budget)
+        self.budget = budget
+        self.byte_budget = byte_budget
         self._lines: list[str] = []
         self._atoms = 0
 
@@ -1036,12 +993,10 @@ class MettaWriter:
     # -- atoms -----------------------------------------------------------------
     def atom(self, text: str) -> "MettaWriter":
         self._atoms += 1
-        if self._atoms > self.budget:
+        if self.budget is not None and self._atoms > self.budget:
             raise AtomBudgetExceeded(
                 f"emission reached {self._atoms} atoms, over the budget of {self.budget}. "
-                f"hyperon 0.2.10 hard-aborts (not raises) past roughly 4,000 extra atoms "
-                f"on this KB — see the ATOM BUDGET note in nhanes_common.py. Narrow the "
-                f"marker/outcome set, coarsen the cells, or raise --atom-budget knowingly."
+                "Narrow the marker/outcome set, coarsen the cells, or raise --atom-budget."
             )
         self._lines.append(str(text))
         return self
@@ -1058,18 +1013,14 @@ class MettaWriter:
         return len(self.text().encode("utf-8"))
 
     def write(self, path: Path | str) -> int:
-        """Write the file, refusing a size the chat app would silently skip."""
+        """Write the file if it fits the requested byte budget."""
         path = Path(path)
         text = self.text()
         size = len(text.encode("utf-8"))
-        if size > self.byte_budget:
+        if self.byte_budget is not None and size > self.byte_budget:
             raise ByteBudgetExceeded(
                 f"emission is {size:,} bytes, over the budget of {self.byte_budget:,}. "
-                f"pln_chat drops a .metta file above PLN_MAX_KB_FILE_BYTES from execution "
-                f"with only a print() — the app would answer 'empty' for every query "
-                f"against this data and nothing would raise. Narrow the marker/outcome "
-                f"set, or keep this file out of the repo root and raise --byte-budget "
-                f"knowingly."
+                "Narrow the marker/outcome set or raise --byte-budget."
             )
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
@@ -1190,13 +1141,12 @@ def add_common_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
         help="print the column names of an NHANES file and exit (diagnose a name mismatch)",
     )
     parser.add_argument(
-        "--atom-budget", type=int, default=DEFAULT_ATOM_BUDGET,
-        help=f"maximum atoms to emit (default {DEFAULT_ATOM_BUDGET}; hyperon aborts past ~4000)",
+        "--atom-budget", type=int,
+        help="optional maximum atoms to emit",
     )
     parser.add_argument(
-        "--byte-budget", type=int, default=DEFAULT_BYTE_BUDGET,
-        help=f"maximum emitted file size in bytes (default {DEFAULT_BYTE_BUDGET}; pln_chat "
-             f"silently skips a .metta file larger than PLN_MAX_KB_FILE_BYTES)",
+        "--byte-budget", type=int,
+        help="optional maximum emitted file size in bytes",
     )
     parser.add_argument(
         "--min-cell-n", type=int, default=DEFAULT_MIN_CELL_N,

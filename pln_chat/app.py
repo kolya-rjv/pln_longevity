@@ -97,8 +97,7 @@ _ONTOLOGY_CHOICES = list(_METTA_FILES.keys()) or ["(no .metta files found)"]
 # (calibrate-tv / infer / explain / rank-interventions / diagnose-patient /
 # decompose-grimage / counterfactual / predict-risk / recommend-supplements) and the
 # entity names they operate on, and so the symbol validator recognises them. Execution
-# runs against the full KB (_ALL_KB_PATHS) regardless of this selection, minus any
-# file too large for the runtime (see _ALL_KB_PATHS below). pln_counterfactual,
+# runs against the full application KB regardless of this selection. pln_counterfactual,
 # pln_risk_prediction and pln_supplement_recommendation are small and on this focused
 # stack, so Demos 4, 5 & 6 ride the ordinary run_query path — no scoped space needed
 # (unlike the DrugAge slice); see docs/counterfactual_analysis.md,

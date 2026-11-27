@@ -35,6 +35,22 @@ def test_full_discovery_includes_generated_custom_and_oversized_sources(small_kb
     }
 
 
+def test_patient_vocabulary_follows_large_generated_and_custom_sources(small_kb):
+    from core.patient_builder import kb_effect_markers, kb_interaction_drugs
+
+    assert not kb_effect_markers()
+    assert not kb_interaction_drugs()
+
+    generated = small_kb / "build" / "data.metta"
+    generated.write_text(";; padding\n" * 6000 + "(Effect Probe CRP Pos (stv 1 1))\n")
+    custom = config.CUSTOM_ONTOLOGY_DIR / "custom.metta"
+    custom.write_text("(Inheritance ProbeDrug Pharmaceutical)\n"
+                      '(Interaction ProbeDrug ProbeSupplement "test")\n')
+
+    assert kb_effect_markers() == {"CRP"}
+    assert kb_interaction_drugs() == {"ProbeDrug"}
+
+
 def test_runner_loads_the_full_kb_and_deduplicates_copied_facts(small_kb, monkeypatch):
     captured = {}
 
@@ -71,7 +87,6 @@ def test_deduplication_preserves_distinct_facts_strings_rules_and_bad_tails():
 
 
 def test_all_stack_helpers_return_the_same_full_kb_on_petta(monkeypatch):
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     expected = kb.full_kb_paths()
     for choose in (runner.generic_stack, runner.patient_stack, runner.human_evidence_stack):
         assert choose([]) == expected
@@ -83,7 +98,6 @@ def test_ui_and_api_use_the_full_kb_regardless_of_query_kind(monkeypatch):
     import api
     pytest.importorskip("gradio")
     import app
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     expected = kb.full_kb_paths()
     assert api._runtime_kb_paths() == app._runtime_kb_paths() == expected
     for query in ("(match &self $atom $atom)", "(human-evidence &self Metformin)",
@@ -96,9 +110,7 @@ def test_real_petta_queries_the_complete_kb_in_one_space(monkeypatch):
     rt = PettaRuntime()
     if not rt.available():
         pytest.skip("PeTTa is not installed")
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", "legacy")
-    monkeypatch.setattr(runner, "PLN_RUNTIME_AVAILABLE", True)
     monkeypatch.setattr(runner, "get_runtime", lambda: rt)
 
     # Independent oracle: exact unique Experiment row ids in EVERY application file.
@@ -140,9 +152,7 @@ def test_raw_api_can_join_root_ontology_and_generated_data(monkeypatch):
         pytest.skip("PeTTa is not installed")
     if not (config.ONTOLOGY_DIR / "build" / "genage_human_etl.metta").exists():
         pytest.skip("generated GenAge dataset is not present")
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", "legacy")
-    monkeypatch.setattr(runner, "PLN_RUNTIME_AVAILABLE", True)
     monkeypatch.setattr(executor, "PLN_WORKER_POOL_SIZE", 0)
     async def run_inline(func, *args, **kwargs):
         return func(*args, **kwargs)

@@ -200,7 +200,6 @@ under `pln_execution`.
 | `PLN_WORKER_POOL_SIZE`           | 2       | concurrent query processes; **0 runs inline** (below) |
 | `PLN_QUERY_TIMEOUT_SECONDS`      | 60      | per-request PLN budget; 0 disables                    |
 | `PLN_MAX_INFLIGHT_QUERIES`       | 0       | admission limit; 0 derives 4x `PLN_WORKER_POOL_SIZE`  |
-| `PLN_RUNTIME`                    | petta | optional compatibility setting; remove old `hyperon` or `auto` values |
 | `PETTA_HOME`                     | `<repo>/.petta/PeTTa` | the PeTTa checkout containing `src/main.pl` and `python/` |
 | `PETTA_STACK_LIMIT_MB`           | 2048    | SWI-Prolog's stack limit in a PeTTa process; a runaway recursion dies of it. **It does not bound memory** (a string or an atom is on the heap, outside the stacks): that is `PETTA_MEMORY_LIMIT_MB` |
 | `PETTA_MEMORY_LIMIT_MB`          | 2048    | how far a PeTTa process's memory may grow while it runs one program (MB); past it the process is ended and the request is a `502 runtime_error`. Raised to 128 when smaller; `0` turns it off; an unreadable value is ignored with a warning and the default applies. See "What the memory limit is, and is not" |
@@ -298,9 +297,10 @@ never noticed. Every failure now carries its own status and a structured
 | `connection`              | 502    | could not reach upstream                           |
 | `upstream_error`          | 502    | any other OpenAI-side failure                      |
 | `bad_json`                | 502    | the model answered with something unparseable      |
-| `runtime_error`           | 502    | the MeTTa runtime raised (hyperon: an exception; PeTTa: a failed load, an expression that raised, a process that died, one that used more than `PETTA_MEMORY_LIMIT_MB` of memory, or — in inline mode, or a late `run_query_parts` part — one killed at its deadline) |
+| `runtime_unavailable`     | 503    | PeTTa could not start. Check SWI-Prolog, Janus and `PETTA_HOME`. |
+| `runtime_error`           | 502    | PeTTa failed to load the KB or evaluate the query, crashed or hit its process deadline or memory limit. |
 | `refused_form`            | 422    | PeTTa only: the program asked for something the PeTTa runtime does not run (a form outside its allowed set, a change to the space, a call by name); the program is at fault, a retry gives the same answer |
-| `pln_worker_crashed`      | 500    | the MeTTa WORKER process itself died (under hyperon, almost always a hyperon abort; under petta a PeTTa-internal crash is already `runtime_error` and never reaches this, so this means the worker process itself died) |
+| `pln_worker_crashed`      | 500    | the MeTTa worker process itself died |
 | `missing_api_key` / `auth`| 503    | the service has no usable OpenAI credential        |
 | `drugage_build_missing`   | 503    | `build/drugage_etl.metta` has not been generated   |
 | `pln_overloaded`          | 503    | too many PLN tasks in flight (`Retry-After` is set)|
@@ -813,9 +813,7 @@ weighted or derived.
 Four things about the shape are deliberate:
 
 * **It is read from the CSVs under `data/`, not from the generated MeTTa.**
-  `build/` is gitignored and is not on `_discover_metta_files`'s path, the files
-  are 8-14x over `PLN_MAX_KB_FILE_BYTES`, and loading one into a hyperon space
-  aborts the interpreter. There is also a data reason:
+  The source tables preserve identifiers and metadata for discovery.
   `genage_models_parser.py:57` writes the sanitised atom back out as the gene
   name, so `aak-2` is emitted as `(GeneSymbol aak_2 "aak_2")` and the real
   symbol is gone. The index keeps `aak-2`. When the unpacked tables are missing
@@ -1005,9 +1003,11 @@ reports the runtime and its availability:
 "runtime_importable": true
 ```
 
-`pln_mode`, `runtime_ready` and every other key keep their meaning.
-`PLN_RUNTIME_AVAILABLE` detects an importable `janus_swi` and a PeTTa checkout
-at `PETTA_HOME`. The availability check does not import the engine.
+`pln_mode` is always `"runtime"`. The health check looks for `janus_swi` and a
+PeTTa checkout at `PETTA_HOME` without importing the engine. `runtime_ready`
+also requires at least one discovered KB file. Inference returns HTTP 503 with
+`runtime_unavailable` if PeTTa cannot start. Remove obsolete `PLN_RUNTIME` and
+`PLN_RUNTIME_AVAILABLE` entries from deployment configuration.
 
 **Install PeTTa and its dependencies.**
 
@@ -1568,7 +1568,7 @@ docstring lists as one of the four it exists to catch.) A refused
 block comes back **422 `block_failed_schema_gate`** with a `refusals` list
 naming what each entry broke — reported, never silently dropped.
 
-Three further refusals, each with a measured reason:
+Two additional write checks.
 
 * **403 `curated_file_is_read_only`.** The path was already confined to the two
   ontology roots; the CONTENT was not. One unauthenticated request appending
@@ -1580,10 +1580,8 @@ Three further refusals, each with a measured reason:
   what it means.
 * **422 `block_too_large`** over `PLN_MAX_APPLY_BYTES` (32 KB; the canonical
   taurine block is ~2 KB).
-* **422 `file_would_exceed_kb_cap`** when the append would push the file past
-  `PLN_MAX_KB_FILE_BYTES`. Over that size the runtime stops loading the file —
-  no error, the layer just leaves the knowledge base and answers get quietly
-  thinner. A refusal is the better failure.
+The size limit applies to each append. PeTTa loads application KB files
+regardless of their accumulated size.
 
 The Gradio "Apply to Ontology" button goes through the identical gate: it is
 mounted on this same ASGI app, so "it is only the local UI" was never true.
@@ -1732,7 +1730,8 @@ and what was measured. The fast HTTP + combined-mount subset is
 `pytest tests/test_api.py tests/test_combined_app.py -q`, and
 `scripts/test_pln_api.py` is the black-box runner for a live deployment.
 
-Install `requirements-dev.txt` and the PeTTa runtime to run the inference tests. `gradio`
+After setting up PeTTa, install the test dependencies with
+`pip install -r pln_chat/requirements-dev.txt -r pln_chat/requirements-petta.txt`. `gradio`
 is optional — its tests skip without it — and `bash scripts/run_etl.sh`
 generates `build/`, without which the DrugAge-ranking tests skip and the
 endpoints answer 503 rather than guessing.

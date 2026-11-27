@@ -17,7 +17,6 @@ Skipped automatically if `hyperon` is not installed.  Run:  pytest tests/ -v
 """
 from __future__ import annotations
 
-import os
 import re
 import sys
 from pathlib import Path
@@ -30,7 +29,6 @@ REPO = Path(__file__).resolve().parent.parent
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 REAL_ROWS = FIXTURES / "drugage_real_rows.metta"
 
-os.environ["PLN_RUNTIME_AVAILABLE"] = "true"
 sys.path.insert(0, str(REPO / "pln_chat"))
 
 from core.drugage_router import (  # noqa: E402

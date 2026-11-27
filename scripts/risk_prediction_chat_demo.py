@@ -7,31 +7,26 @@ For each natural-language query this exercises the SAME path the Gradio app uses
                    when absent it returns its "key not set" error, and we fall back
                    to the reference MeTTa the few-shots target — clearly labelled);
     validate()   — symbol/paren check against the parsed inference-stack registry;
-    run_query()  — execution against the live hyperon 0.2.10 interpreter, loading
-                   the exact _ALL_KB_PATHS set the app loads (repo-root *.metta minus
-                   any file over PLN_MAX_KB_FILE_BYTES).
+    run_query()  — execution on PeTTa with the full application KB.
 
-The run_query outputs are REAL hyperon results — no hypothetical values. Run with
-PLN_RUNTIME_AVAILABLE=true (and an OPENAI_API_KEY if you also want the live
-translation step). Prints one block per query; the results are transcribed into
+Set up PeTTa before running the demo. Configure OPENAI_API_KEY to enable live
+translation. The script prints one block per query. Recorded results are in
 docs/risk_prediction_chat_test_queries.md.
 
-    PLN_RUNTIME_AVAILABLE=true python scripts/risk_prediction_chat_demo.py
+    python scripts/risk_prediction_chat_demo.py
 """
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
-
-os.environ.setdefault("PLN_RUNTIME_AVAILABLE", "true")
 
 _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT / "pln_chat"))
 
-from config import ONTOLOGY_DIR, CUSTOM_ONTOLOGY_DIR, PLN_MAX_KB_FILE_BYTES  # noqa: E402
+from config import ONTOLOGY_DIR  # noqa: E402
 from ontology.loader import load_specific_files  # noqa: E402
 from core.context_builder import build_system_prompt  # noqa: E402
+from core.knowledge_base import full_kb_paths  # noqa: E402
 from core.llm_translator import translate  # noqa: E402
 from core.metta_validator import validate  # noqa: E402
 from core.pln_runner import run_query  # noqa: E402
@@ -46,16 +41,6 @@ _INFERENCE_STACK = [
     "pln_abductive_diagnosis.metta", "patient_profile.metta", "pln_counterfactual.metta",
     "pln_risk_prediction.metta",
 ]
-
-
-def _all_kb_paths() -> list[Path]:
-    """Replicate app.py::_discover_metta_files + _runtime_kb_paths exactly."""
-    files: dict[str, Path] = {}
-    for base in (ONTOLOGY_DIR, CUSTOM_ONTOLOGY_DIR):
-        if base.exists():
-            for p in sorted(base.glob("*.metta")):
-                files[p.name] = p
-    return [p for p in files.values() if p.stat().st_size <= PLN_MAX_KB_FILE_BYTES]
 
 
 # (nl, reference MeTTa the few-shots target, expected routed behavior)
@@ -125,10 +110,10 @@ def main() -> None:
     paths = [ONTOLOGY_DIR / f for f in _INFERENCE_STACK]
     registry, raw = load_specific_files(paths)
     system_prompt = build_system_prompt(registry, raw)
-    kb = _all_kb_paths()
+    kb = full_kb_paths()
 
     print(f"# Risk-prediction chat demo — {len(QUERIES)} queries")
-    print(f"# hyperon runtime KB: {len(kb)} files "
+    print(f"# PeTTa runtime KB: {len(kb)} files "
           f"(pln_risk_prediction.metta included: "
           f"{'pln_risk_prediction.metta' in [p.name for p in kb]})\n")
 
@@ -143,7 +128,7 @@ def main() -> None:
         # 2) real validate() against the parsed registry.
         val = validate(used_metta, registry)
 
-        # 3) real run_query() against live hyperon 0.2.10.
+        # 3) real run_query() against live PeTTa.
         res = run_query(used_metta, kb_files=kb)
 
         print(f"## Q{i}. {nl}")

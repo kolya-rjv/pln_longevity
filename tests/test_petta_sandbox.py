@@ -966,7 +966,6 @@ def _post_metta_run(monkeypatch, tmp_path, body: dict):
     import api
     import core.executor as executor_module
 
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 0)       # inline, in this test process
     monkeypatch.setattr(api, "log_http_request", Mock())
@@ -1031,9 +1030,7 @@ def test_a_refused_program_is_not_a_service_fault_in_the_documented_table():
 def test_the_runner_both_tabs_share_reports_a_refusal_with_its_own_code(monkeypatch, tmp_path):
     """The chat tab and every route run a query through `pln_runner.run_query`: the code is decided there."""
     import core.pln_runner as pln_runner
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
-    monkeypatch.setattr(pln_runner, "PLN_RUNTIME_AVAILABLE", True)
     reset_runtime_cache()
     try:
         literal = pln_runner.run_query("!(add-atom &self (Hacked yes))")
@@ -1058,7 +1055,6 @@ def test_query_answers_a_refused_program_with_422_and_the_stage_it_died_in(monke
     from core.llm_translator import TranslationResult
     from ontology.registry import OntologyRegistry
 
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 0)
     monkeypatch.setattr(api, "log_http_request", Mock())

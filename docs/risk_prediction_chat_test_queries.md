@@ -6,7 +6,7 @@ loading the exact `_ALL_KB_PATHS` set the Gradio app loads. The `ACTUAL` blocks 
 verbatim hyperon output — no hypothetical values. Reproduce with:
 
 ```
-PLN_RUNTIME_AVAILABLE=true python scripts/risk_prediction_chat_demo.py
+python scripts/risk_prediction_chat_demo.py
 ```
 
 In this sandbox `OPENAI_API_KEY` is unset, so the live LLM translation step reports

@@ -7,7 +7,7 @@ Every pinned (strength, confidence) and every pinned ordering of the chaining co
 (docs/petta_migration/fork_design/contract/contract.md, sections 4 and 5), asked of the same stack in six lanes:
 
   legacy (hyperon)   recorded only                              the historical comparison data
-  legacy (PeTTa)     PLN_RUNTIME=petta,   PLN_CHAINER=legacy       the same equations on PeTTa
+  legacy (PeTTa)     PLN_CHAINER=legacy       the same equations on PeTTa
   pln-R2             PLN_CHAINER=pln, the default: q = e + (1 - e) p, strength |s1 - s0| / (1 - e)^hops,
                      confidence = the library's c x 0.9^(hops - 1)
   pln-R1             as R2 with the library's own confidence (c1 c2, no discount)         PLN_CHAIN_CONFIDENCE=native
@@ -171,7 +171,7 @@ class Lane:
         chain = None
         if self.pln:
             try:
-                chain = get_runtime("petta").last_run.get("chain")
+                chain = get_runtime().last_run.get("chain")
             except Exception:                                   # noqa: BLE001
                 chain = None
         return {"groups": groups, "status": result.status, "error": result.error, "wall_s": round(wall, 3), "chain": chain}

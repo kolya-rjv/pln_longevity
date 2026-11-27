@@ -673,7 +673,6 @@ def test_drugage_top_follows_the_chainer_and_the_default_ranking_is_untouched(mo
     monkeypatch.setattr(config, "PLN_CHAINER", "legacy")
     legacy = dr.drugage_top(n=5, source=THREE, direction="any")
     assert legacy.fold is None and type(legacy.entries[0]).__name__ == "RowScore"
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
     folded = dr.drugage_top(n=5, source=THREE, direction="any")
     twin = df.top_compounds(load_rows(THREE), n=5, direction="any")
@@ -699,7 +698,6 @@ def test_the_http_top_response_has_exactly_the_legacy_keys_by_default_and_the_fo
     body = client.get("/drugage/top?n=2").json()
     assert set(body) == LEGACY_TOP_KEYS and all(set(e) == LEGACY_TOP_ENTRY_KEYS for e in body["entries"])
     assert body["semantics"] == api.SCORE_SEMANTICS
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
     folded = client.get("/drugage/top?n=2").json()
     assert set(folded) == LEGACY_TOP_KEYS | {"fold"} and folded["fold"]["zero_rows"] == "both"
@@ -711,7 +709,7 @@ def test_the_http_top_response_has_exactly_the_legacy_keys_by_default_and_the_fo
 
 def _import_config(**env):
     clean = {k: v for k, v in os.environ.items() if not k.startswith("PLN_")}
-    clean.update({"PYTHON_DOTENV_DISABLED": "1", "PLN_RUNTIME": "hyperon", **env})
+    clean.update({"PYTHON_DOTENV_DISABLED": "1", **env})
     code = f"import sys; sys.path.insert(0, {str(PLN_CHAT)!r}); import config as c; print(c.PLN_CHAINER, c.PLN_QUEUE_SIZE, c.PLN_MAX_STEPS, c.PLN_RULESET, c.PLN_CHAIN_CONFIDENCE)"
     return subprocess.run([PY, "-c", code], capture_output=True, text=True, env=clean, timeout=120)
 
@@ -727,9 +725,9 @@ def test_a_malformed_pln_only_setting_cannot_stop_the_default_service_from_start
 
 def test_the_same_malformed_setting_is_a_configuration_error_under_pln():
     for name, value in (("PLN_QUEUE_SIZE", "abc"), ("PLN_MAX_STEPS", "x"), ("PLN_RULESET", "bogus"), ("PLN_CHAIN_CONFIDENCE", "zzz")):
-        done = _import_config(PLN_RUNTIME="petta", PLN_CHAINER="pln", **{name: value})
+        done = _import_config(PLN_CHAINER="pln", **{name: value})
         assert done.returncode != 0 and "ValueError" in done.stderr, name
-    ok = _import_config(PLN_RUNTIME="petta", PLN_CHAINER="pln", PLN_QUEUE_SIZE="512", PLN_MAX_STEPS="40", PLN_RULESET="full",
+    ok = _import_config(PLN_CHAINER="pln", PLN_QUEUE_SIZE="512", PLN_MAX_STEPS="40", PLN_RULESET="full",
                         PLN_CHAIN_CONFIDENCE="native")
     assert ok.returncode == 0 and ok.stdout.split() == ["pln", "512", "40", "full", "native"]
 

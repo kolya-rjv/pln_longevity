@@ -382,7 +382,12 @@ record, which either validates that 4.2 or replaces it with a sourced number. Th
 deliberately does **not** override the knob silently: the point is that a sourced number
 becomes visible next to the curated one.
 
-## 8. Two engine budgets, and the scoped space that follows from them
+## 8. NHANES output and historical Hyperon limits
+
+PeTTa loads NHANES sources from the application KB regardless of file size.
+The ETL commands accept optional `--atom-budget` and `--byte-budget` limits
+for an individual run. The measurements below describe the earlier Hyperon
+deployment.
 
 `scripts/run_etl.sh` used to say "hyperon 0.2.10 panics when querying a space past a few
 thousand atoms". That is the wrong quantity, and getting it right is what decided this

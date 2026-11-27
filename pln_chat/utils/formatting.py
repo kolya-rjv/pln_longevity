@@ -50,8 +50,7 @@ def format_bot_response(
         elif pln_result.status == "empty":
             parts.append("**PLN Result:** No matching atoms found.")
         elif pln_result.results:
-            mode_label = " *(stub)*" if pln_result.mode == "stub" else ""
-            header = f"**PLN Results**{mode_label} — {pln_result.query_time_ms} ms:"
+            header = f"**PLN Results** — {pln_result.query_time_ms} ms:"
             result_lines = [header]
             for r in pln_result.results:
                 if r.stv:

@@ -15,13 +15,7 @@
 #     selectors, and the LinAge2 baseline in core.pln_runner), so in the root
 #     they would sit where nothing that needs them looks.
 #
-# A stray file in the root no longer reaches inference: execution loads only the
-# curated stack named in api._INFERENCE_STACK, plus the query-scoped stacks in
-# core.pln_runner. When execution loaded every root .metta into one space, a
-# generated file there was what the 2026-09-28 re-test crashed on: hyperon 0.2.10
-# aborts (a non-unwinding panic, uncatchable) once a space holds too many DISTINCT
-# HEAD SYMBOLS, and a generated file adds one per field predicate -- the NHANES
-# files 12-21 each. See core/executor.py and tests/test_kb_head_symbol_budget.py.
+# PeTTa discovers all application .metta files in the root and build/.
 #
 #   scripts/run_etl.sh                 # regenerate into ./build
 #   OUT_DIR=/tmp/kb scripts/run_etl.sh # anywhere OUTSIDE the repo root
@@ -98,8 +92,7 @@ log "CellAge → cellage_genes.metta / cellage_expression.metta / cellage_metada
 # Where these land matters more than for the HAGR outputs above: the reference
 # ETL's output has the name of the committed rules file in the root (see the
 # header), and the LinAge2 projections read the mortality baseline from build/
-# only (core.pln_runner.LINAGE2_GENERATED_BASELINE). The ETLs also refuse to
-# write a file over PLN_MAX_KB_FILE_BYTES, which pln_chat would drop silently.
+# (core.pln_runner.LINAGE2_GENERATED_BASELINE).
 NHANES_DIR="${NHANES_DIR:-$ROOT/data/nhanes}"
 # NHANES_CYCLES has NO default, deliberately. It selects the survey weight and is written
 # into the emitted provenance, so an unstated cycle would become an unverifiable claim

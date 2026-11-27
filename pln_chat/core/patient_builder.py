@@ -36,6 +36,7 @@ import math
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
+from pathlib import Path
 from typing import Iterable, Optional
 
 # ── The vocabulary a patient may use ─────────────────────────────────────────
@@ -302,58 +303,54 @@ AGE_RANGE = (0.0, 130.0)
 MAX_MARKERS = 40
 
 
-#: `(Effect <from> <to> Pos|Neg` at the start of a line (a comment line starts with `;`).
+#: The heads read by the patient marker and medication checks.
 _EFFECT_INTO_RE = re.compile(r"^\(Effect\s+\S+\s+(\S+)\s+(?:Pos|Neg)\b", re.MULTILINE)
-
-
-@lru_cache(maxsize=1)
-def kb_effect_markers() -> frozenset[str]:
-    """The markers a patient can carry that the knowledge base has a curated Effect edge
-    INTO — the only ones a cause can be credited to (diagnose-patient), an intervention
-    can be said to act on (the personalised ranking) or a supplement can target. A value
-    outside this set (a creatinine, a blood pressure, a typed diagnosis), or a LOW one, changes
-    none of those forms. Read off the KB's own files, as core.patient_context reads the
-    thresholds, so a new bridge widens it with no edit here (today: CRP, DNAmGDF15,
-    DNAmPACKYRS, DNAmPAI1, FastingGlucose, HbA1c, LowSerumAlbumin, RDW, Triglycerides)."""
-    from config import ONTOLOGY_DIR, PLN_MAX_KB_FILE_BYTES   # lazily: nothing else here needs config
-    found: set[str] = set()
-    for path in sorted(ONTOLOGY_DIR.glob("*.metta")):
-        try:
-            if path.stat().st_size > PLN_MAX_KB_FILE_BYTES:
-                continue                                      # not loaded at run time
-            found.update(m for m in _EFFECT_INTO_RE.findall(path.read_text(encoding="utf-8"))
-                         if m in MARKERS)
-        except OSError:
-            continue
-    return frozenset(found)
-
-
-#: `(Interaction <A> <B> "<note>"` and `(Inheritance <X> Pharmaceutical)` at the start of a line.
 _INTERACTION_RE = re.compile(r"^\(Interaction\s+(\S+)\s+(\S+)", re.MULTILINE)
 _PHARMACEUTICAL_RE = re.compile(r"^\(Inheritance\s+(\S+)\s+Pharmaceutical\)", re.MULTILINE)
 MAX_MEDICATIONS = 10
 
 
-@lru_cache(maxsize=1)
-def kb_interaction_drugs() -> frozenset[str]:
-    """The KB drugs a `(CurrentMedication <Patient> <Drug>)` can make a supplement flag fire on: a
-    symbol the KB types a Pharmaceutical AND names in an `(Interaction A B …)` fact (today Metformin).
-    A supplement (Berberine) is the other side of that fact: the plan flags it against the drug, never
-    the reverse. The allow-list for `medications`, read off the KB's own files like kb_effect_markers."""
-    from config import ONTOLOGY_DIR, PLN_MAX_KB_FILE_BYTES
-    named: set[str] = set()
-    pharma: set[str] = set()
-    for path in sorted(ONTOLOGY_DIR.glob("*.metta")):
+def _patient_vocabulary() -> tuple[frozenset[str], frozenset[str]]:
+    from core.knowledge_base import full_kb_paths
+
+    sources = []
+    for path in full_kb_paths():
         try:
-            if path.stat().st_size > PLN_MAX_KB_FILE_BYTES:
-                continue
+            stat = path.stat()
+        except OSError:
+            continue
+        sources.append((path, stat.st_mtime_ns, stat.st_size))
+    return _scan_patient_vocabulary(tuple(sources))
+
+
+@lru_cache(maxsize=1)
+def _scan_patient_vocabulary(
+    sources: tuple[tuple[Path, int, int], ...],
+) -> tuple[frozenset[str], frozenset[str]]:
+    """Read both vocabularies once per version of the application KB."""
+    markers: set[str] = set()
+    interacting: set[str] = set()
+    pharmaceuticals: set[str] = set()
+    for path, _, _ in sources:
+        try:
             text = path.read_text(encoding="utf-8")
         except OSError:
             continue
+        markers.update(_EFFECT_INTO_RE.findall(text))
         for a, b in _INTERACTION_RE.findall(text):
-            named.update((a, b))
-        pharma.update(_PHARMACEUTICAL_RE.findall(text))
-    return frozenset(named & pharma)
+            interacting.update((a, b))
+        pharmaceuticals.update(_PHARMACEUTICAL_RE.findall(text))
+    return frozenset(markers.intersection(MARKERS)), frozenset(interacting & pharmaceuticals)
+
+
+def kb_effect_markers() -> frozenset[str]:
+    """Patient markers with an incoming Effect edge for personalized inference."""
+    return _patient_vocabulary()[0]
+
+
+def kb_interaction_drugs() -> frozenset[str]:
+    """Pharmaceuticals named in an Interaction fact in the application KB."""
+    return _patient_vocabulary()[1]
 
 
 def medication_note(drugs: Iterable[str]) -> str:

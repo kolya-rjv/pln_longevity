@@ -3,7 +3,7 @@
 Why this module exists
 ----------------------
 Several tests hold answers recorded on hyperon, to the digit (tests/fixtures/*.json, string literals in the
-tests themselves). PeTTa (PLN_RUNTIME=petta) computes the same answer with the same knowledge base, but
+tests themselves). PeTTa (PeTTa) computes the same answer with the same knowledge base, but
 renders it differently in two ways that are not a change of meaning:
 
   * integer-valued numbers: PeTTa prints `3` where hyperon prints `3.0` (an arithmetic result that is whole);
@@ -91,10 +91,7 @@ class Quoted(str):
 # ── which runtime ─────────────────────────────────────────────────────────────
 
 def runtime_name() -> str:
-    """'hyperon' or 'petta': what PLN_RUNTIME selects here (`auto` resolved the way the app resolves it).
-    The same rule as tests/runtime_harness.py, so the two helpers never disagree."""
-    from core.metta_runtime import selected_runtime_name
-    return selected_runtime_name()
+    return "petta"
 
 
 def on_petta() -> bool:
@@ -104,7 +101,7 @@ def on_petta() -> bool:
 #: `@petta_only` marks a test that asserts what the PeTTa runtime does and hyperon does not (for instance
 #: "the full stack answers where hyperon aborts"). It is skipped under hyperon. `@pytest.mark.hyperon_only`
 #: (registered in conftest.py) is its mirror.
-petta_only = pytest.mark.skipif(not on_petta(), reason="asserts a PeTTa behaviour (PLN_RUNTIME=petta)")
+petta_only = pytest.mark.skipif(not on_petta(), reason="asserts a PeTTa behaviour (PeTTa)")
 
 
 # ── parsing ───────────────────────────────────────────────────────────────────

@@ -375,22 +375,10 @@ def _build_kb_form_set() -> set[str]:
     return expander._build_normalised_set(expander._load_all_raw_content())
 
 
-@pytest.mark.parametrize("name, where", [
-    ("MechanisticConsensus",
-     "mentioned only in mechanistic_bridges.metta's header comment, as a tier "
-     "that does NOT exist yet"),
-    ("Ascorbic_acid",
-     "present only in the 107 KB drugage_etl_short.metta dump the runtime "
-     "excludes"),
-])
-def test_a_name_seen_only_in_prose_or_in_the_excluded_dump_is_not_a_duplicate(
-    name, where, inventory
-):
-    """The old fallback regex-searched 290 KB of RAW text, comments included."""
+def test_a_name_seen_only_in_prose_is_not_a_duplicate(inventory):
+    name = "MechanisticConsensus"
     all_raw = expander._load_all_raw_content()
-    # The hazard is real: the bare word IS in the raw text.
-    assert re.search(rf"\b{re.escape(name)}\b", all_raw), where
-    # ...and the runtime knows no such atom, so it must not count as existing.
+    assert re.search(rf"\b{re.escape(name)}\b", all_raw)
     assert not inventory.knows_symbol(name)
 
     entry = expander.ExtractedEntry(
@@ -401,6 +389,31 @@ def test_a_name_seen_only_in_prose_or_in_the_excluded_dump_is_not_a_duplicate(
         entry, api_module.BUILTIN_REGISTRY, all_raw,
         _build_kb_form_set(), inventory,
     )
+
+
+def test_expansion_finds_symbols_in_large_generated_kb_files(monkeypatch, tmp_path):
+    import config
+
+    monkeypatch.setattr(config, "ONTOLOGY_DIR", tmp_path)
+    monkeypatch.setattr(config, "CUSTOM_ONTOLOGY_DIR", tmp_path / "custom")
+    build = tmp_path / "build"
+    build.mkdir()
+    (build / "evidence.metta").write_text(
+        ";; padding\n" * 6000 + "(UsesIntervention ExistingRow ExistingCompound)\n"
+    )
+    monkeypatch.setattr(expander, "call_extraction_llm", lambda **kwargs: {
+        "entries": [{
+            "kind": "type",
+            "name": "ExistingCompound",
+            "metta": "(Inheritance ExistingCompound Supplement)",
+            "identifier": "PMID:37289866",
+        }],
+    })
+    result = expander.run_expansion_pipeline(
+        b"Paper text", "paper.txt", tmp_path / "custom" / "notes.metta", "gpt-4o", 0.0,
+    )
+    assert not result.error
+    assert [entry.name for entry in result.duplicate_entries] == ["ExistingCompound"]
 
 
 def test_a_symbol_the_runtime_really_holds_is_still_a_duplicate(inventory):
@@ -479,11 +492,18 @@ def test_the_generated_block_labels_every_provisional_value(monkeypatch):
     assert effect.provisional and "evidence_tier" in effect.provisional_fields
 
 
-def test_the_block_reports_predicates_that_would_land_with_zero_facts(monkeypatch, inventory):
+@pytest.mark.parametrize("grounded", [False, True])
+def test_the_block_reports_predicates_with_no_kb_facts(monkeypatch, tmp_path, grounded):
+    source = tmp_path / "drugage.metta"
+    text = ("(: UsesIntervention (-> Atom Atom Atom))\n"
+            "(Effect ExistingCompound Lifespan Pos (stv 0.5 0.5))\n")
+    if grounded:
+        text += "(UsesIntervention ExistingRow ExistingCompound)\n"
+    source.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(expander, "full_kb_paths", lambda: [source])
+
     result = _run(monkeypatch, GOOD_ENTRIES)
-    # The DrugAge row predicates are declared but grounded only in the ETL
-    # build, which is gitignored — worth telling a reviewer, not an error.
-    assert "UsesIntervention" in result.unconsumed_predicates
+    assert ("UsesIntervention" in result.unconsumed_predicates) is not grounded
     assert "Effect" not in result.unconsumed_predicates
     assert unconsumed_predicates(result.metta_block, None) == []
 
@@ -507,7 +527,7 @@ def test_the_http_response_carries_the_refusals(monkeypatch):
     assert effect["evidence_tier"] == "AnimalStudies_Single"
     assert effect["provisional"] is True
     assert effect["notes"]
-    assert "UsesIntervention" in body["unconsumed_predicates"]
+    assert "UsesIntervention" not in body["unconsumed_predicates"]
 
 
 def test_nothing_is_written_to_disk_by_a_preview(monkeypatch):

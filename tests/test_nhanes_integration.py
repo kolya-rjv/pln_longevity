@@ -46,7 +46,6 @@ sys.path.insert(0, str(REPO / "tests"))
 
 pytest.importorskip("pandas")
 
-from nhanes_common import DEFAULT_BYTE_BUDGET  # noqa: E402
 from nhanes_xport_writer import NUM, write_xport  # noqa: E402
 from runtime_harness import Kb, new_kb, require_runtime  # noqa: E402
 
@@ -197,14 +196,6 @@ def test_etl_suppresses_the_thin_cell_and_says_why(etl_output):
 def test_etl_emits_a_design_based_se_when_the_design_columns_are_present(etl_output):
     assert "(RefDesignSE" in etl_output["text"]
     assert "(RefDesignDF" in etl_output["text"]
-
-
-def test_etl_output_is_inside_both_budgets(etl_output):
-    text = etl_output["text"]
-    atoms = sum(1 for line in text.splitlines() if line.startswith("("))
-    size = len(text.encode("utf-8"))
-    assert 0 < atoms < 3000, atoms
-    assert size < DEFAULT_BYTE_BUDGET, f"{size} bytes would be silently skipped by pln_chat"
 
 
 def test_the_hand_written_layers_ship_no_nhanes_records():

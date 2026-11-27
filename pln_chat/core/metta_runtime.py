@@ -119,7 +119,7 @@ from typing import Any, Callable, Mapping, Optional, Sequence
 
 __all__ = [
     "MettaRuntimeError", "PettaRuntime",
-    "get_runtime", "reset_runtime_cache", "selected_runtime_name", "runtime_available_for",
+    "get_runtime", "reset_runtime_cache",
     "normalise_result", "reduce_stored_calls", "read_tier_table", "Reduction",
     "split_top_level_forms", "petta_refused_forms", "petta_refused_forms_in_kb", "PETTA_REFUSED_FORMS",
     "PETTA_KNOWN_FUN_NAMES", "PETTA_ALLOWED_FUN_NAMES", "PETTA_ENGINE_INTERNAL_FUN_NAMES",
@@ -404,7 +404,7 @@ PETTA_KNOWN_FUN_NAMES: frozenset[str] = frozenset({
     "superpose", "tan-math", "term_hash", "test", "trunc-math", "union-atom", "unique-atom", "xor",
 })
 
-#: The subset of `PETTA_KNOWN_FUN_NAMES` a program may call under `PLN_RUNTIME=petta`, exactly as PeTTa defines
+#: The subset of `PETTA_KNOWN_FUN_NAMES` a program may call under PeTTa, exactly as PeTTa defines
 #: them: pure arithmetic, comparison, logic, list/tuple, string/repr and type-introspection builtins, `eval`
 #: and `reduce`, and the two space-READ forms (`match`, `get-atoms`) every taught few-shot query, every tracked
 #: `.metta` file's rules and the ontology/router generators are built from. None of these mutate `&self`,
@@ -462,7 +462,7 @@ _PETTA_CLAUSELESS_FUN_NAMES: frozenset[str] = frozenset({
     "let", "let*", "concat", "get-mettatype", "mm2-exec", "set_hook",
 })
 
-#: Forms refused under PLN_RUNTIME=petta, for the TEXT scan (`petta_refused_forms`/`_refuse_if_forbidden`):
+#: Forms refused under PeTTa, for the TEXT scan (`petta_refused_forms`/`_refuse_if_forbidden`):
 #: every `PETTA_KNOWN_FUN_NAMES` name NOT in `PETTA_ALLOWED_FUN_NAMES` and not clauseless (this is what
 #: makes `add-translator-rule!`/`remove-translator-rule!` — and anything else not explicitly allowed —
 #: refused at the fast, pre-engine 422 too, not only at `_install_petta_sandbox`'s engine-level boundary),
@@ -1681,6 +1681,11 @@ class PettaRuntime:
         return float(deadline_s) if deadline_s and deadline_s > 0 else None
 
     def _fork(self, target: Callable[..., None], *args: Any) -> _Child:
+        if self._engine_factory is _PettaEngine and not self.available():
+            raise MettaRuntimeError(
+                "PeTTa is unavailable. Install SWI-Prolog and janus-swi and configure PETTA_HOME.",
+                kind="unavailable",
+            )
         try:
             child = _fork_child(target, *args)
         except OSError as exc:
@@ -1781,39 +1786,14 @@ def _petta_available(petta_home: os.PathLike | str) -> bool:
         return False
 
 
-def selected_runtime_name(name: Optional[str] = None) -> str:
-    """Validate an explicit runtime name and return the only supported runtime."""
-    if name is None:
-        import config
-        name = config.PLN_RUNTIME
-    name = name.strip().lower()
-    if name != "petta":
-        raise ValueError(f"PLN_RUNTIME must be petta; got {name!r}")
-    return name
-
-
-def _configured_petta_home() -> Path:
-    import config
-    return Path(config.PETTA_HOME)
-
-
-def runtime_available_for(name: str, petta_home: Optional[os.PathLike | str] = None) -> bool:
-    """Check PeTTa availability without importing the engine."""
-    selected_runtime_name(name)
-    return _petta_available(petta_home if petta_home is not None else _configured_petta_home())
-
-
-# ── selection ─────────────────────────────────────────────────────────────────
-
 _RUNTIME: Optional[PettaRuntime] = None
-_RUNTIMES_LOCK = threading.Lock()
+_RUNTIME_LOCK = threading.Lock()
 
 
-def get_runtime(name: Optional[str] = None) -> PettaRuntime:
+def get_runtime() -> PettaRuntime:
     """Return one PeTTa runtime instance per process."""
     global _RUNTIME
-    selected_runtime_name(name)
-    with _RUNTIMES_LOCK:
+    with _RUNTIME_LOCK:
         if _RUNTIME is None:
             _RUNTIME = PettaRuntime()
         return _RUNTIME
@@ -1822,5 +1802,5 @@ def get_runtime(name: Optional[str] = None) -> PettaRuntime:
 def reset_runtime_cache() -> None:
     """Forget the cached instances (tests that change PETTA_HOME, the stack limit or the memory limit)."""
     global _RUNTIME
-    with _RUNTIMES_LOCK:
+    with _RUNTIME_LOCK:
         _RUNTIME = None

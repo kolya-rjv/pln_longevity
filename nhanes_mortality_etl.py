@@ -758,11 +758,7 @@ def estimate_cells(
 # ════════════════════════════════════════════════════════════════════════════
 
 
-# Outcome -> short code for the record identifier. Every field atom repeats the
-# identifier, so its length is multiplied by ~15 and dominates the file size — and the
-# file size is what silently binds (nhanes_common BYTE BUDGET). Nothing is lost by
-# shortening it: each record spells out its outcome, sex, band and cycles in its own
-# field atoms, and a readable comment sits above every record.
+# Compact outcome codes reduce repetition in each record's field atoms.
 OUTCOME_CODES = {
     "AllCauseMortality": "ACM",
     "HeartDiseaseMortality": "HDM",
@@ -800,8 +796,8 @@ def emit(
     horizon: int,
     names: ResolvedNames,
     inputs: Sequence[str],
-    budget: int,
-    byte_budget: int,
+    budget: Optional[int],
+    byte_budget: Optional[int],
     horizon_warning: Optional[str] = None,
 ) -> MettaWriter:
     """Build the MeTTa text for the emitted cells (budgets enforced by the writer)."""
@@ -1113,8 +1109,7 @@ def run(args: argparse.Namespace) -> int:
     size = writer.byte_size
     atoms = writer.write(args.output)
     print(f"\nWrote {len(cells)} baseline-risk record(s), {atoms} atoms "
-          f"(budget {args.atom_budget}), {size:,} bytes "
-          f"(budget {args.byte_budget:,}) -> {args.output}", file=sys.stderr)
+          f"and {size:,} bytes -> {args.output}", file=sys.stderr)
     print(args.output)
     return 0
 

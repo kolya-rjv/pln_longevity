@@ -224,7 +224,6 @@ def test_the_default_chainer_is_legacy_and_pln_is_opt_in(monkeypatch):
     point of the lane: only the defaults of the parsers are asserted here, not the process's values)."""
     for name in ("PLN_CHAINER", "PLN_CHAIN_CONFIDENCE", "PLN_RULESET", "PLN_QUEUE_SIZE", "PLN_MAX_STEPS"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     assert config._chainer_choice() == "legacy"
     assert config._chain_confidence_choice() == "legacy"
     assert config._ruleset_choice() == "restricted"
@@ -237,7 +236,6 @@ def test_the_default_chainer_is_legacy_and_pln_is_opt_in(monkeypatch):
 @pytest.mark.parametrize("value, ok", [("legacy", True), ("pln", True), ("LEGACY", True), ("", True), ("fork", False),
                                        ("hybrid", False)])
 def test_PLN_CHAINER_accepts_legacy_and_pln_only(monkeypatch, value, ok):
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setenv("PLN_CHAINER", value)
     if ok:
         assert config._chainer_choice() in ("legacy", "pln")
@@ -436,7 +434,6 @@ def test_the_validator_refuses_the_answer_table_only_under_pln(monkeypatch):
     monkeypatch.setattr(config, "PLN_CHAINER", "legacy")
     legacy = validate(query, OntologyRegistry())
     assert not any("PLNAnswer" in i and "forge" in i for i in legacy.issues)
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
     pln = validate(query, OntologyRegistry())
     assert not pln.valid and any("forge" in i and "PLNAnswer" in i for i in pln.issues)
@@ -455,7 +452,6 @@ def test_the_validator_knows_the_audit_atoms_only_under_pln(monkeypatch):
     audit = "!(match &self (PLNEvidence $id $kind $where $tier) ($id $kind))"
     legacy = validate(audit, registry, inventory)
     assert not legacy.valid and any("PLNEvidence" in i for i in legacy.issues)       # unknown, as before
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
     pln = validate(audit, registry, inventory)
     assert pln.valid, pln.issues
@@ -900,7 +896,6 @@ def test_under_pln_the_runner_filters_the_text_and_passes_the_step(monkeypatch, 
     fake = _FakeRuntime()
     monkeypatch.setattr(pln_runner, "get_runtime", lambda *a, **k: fake)
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
     files = [REPO / "system_types.metta", REPO / "pln_deduction.metta"]
     monkeypatch.setattr(pln_runner, "full_kb_paths", lambda paths: list(paths))
@@ -917,7 +912,6 @@ def test_under_pln_a_forged_answer_in_the_callers_atoms_is_a_refused_form(monkey
     fake = _FakeRuntime()
     monkeypatch.setattr(pln_runner, "get_runtime", lambda *a, **k: fake)
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
     result = pln_runner._runtime_run("(infer &self A B)", 0.0, [REPO / "pln_deduction.metta"], FORGED + "\n")
     assert result.status == "error" and result.error_code == "refused_form" and "PLNAnswer" in result.error
@@ -951,7 +945,6 @@ def _stack(name: str):
 
 
 def _use(monkeypatch, tmp_path, chainer: str, **settings):
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", chainer)
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
     for name, value in settings.items():
@@ -980,7 +973,7 @@ def run(files, extra, queries, *, allow_error=False):
 
 
 def last_chain() -> dict:
-    return get_runtime("petta").last_run["chain"]
+    return get_runtime().last_run["chain"]
 
 
 def explain_closure(files, extra, rows) -> dict[tuple, tuple]:
@@ -1012,7 +1005,6 @@ def closures():
     import pytest as _pytest
     mp = _pytest.MonkeyPatch()
     import tempfile
-    mp.setattr(config, "PLN_RUNTIME", "petta")
     mp.setattr(config, "PLN_CHAINER", "pln")
     mp.setattr(config, "LOGS_DIR", Path(tempfile.mkdtemp(prefix="pln_chainer_logs_")))
     out = {}
@@ -1181,7 +1173,6 @@ def composite():
     chainer and under the legacy chainer on the same runtime, one program each."""
     import tempfile
     mp = pytest.MonkeyPatch()
-    mp.setattr(config, "PLN_RUNTIME", "petta")
     mp.setattr(config, "LOGS_DIR", Path(tempfile.mkdtemp(prefix="pln_chainer_logs_")))
     out = {}
     try:
@@ -1449,9 +1440,9 @@ def test_the_order_of_the_query_candidates_cannot_change_the_ranking(pln):
 def test_no_state_survives_a_request(pln):
     q = ["!(explain &self CallerA $x)", "!(match &self (PLNAnswer $a $c $s $t $n $i) $a)"]
     first, _ = run(_stack("minimal"), "(Effect CallerA CallerB Pos (stv 0.9 0.8))\n", q)
-    pid1 = get_runtime("petta").last_pid
+    pid1 = get_runtime().last_pid
     second, _ = run(_stack("minimal"), "(Effect CallerA CallerZ Pos (stv 0.5 0.5))\n", q)
-    pid2 = get_runtime("petta").last_pid
+    pid2 = get_runtime().last_pid
     third, _ = run(_stack("minimal"), None, q)
     assert pid1 != pid2
     assert len(first[0]) == 1 and "CallerB" in first[0][0] and "CallerZ" not in first[0][0]

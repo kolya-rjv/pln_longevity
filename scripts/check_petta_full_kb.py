@@ -22,7 +22,6 @@ def main():
     args = parser.parse_args()
     if args.synthetic_atoms < 0:
         parser.error("--synthetic-atoms must be nonnegative")
-    os.environ["PLN_RUNTIME"] = "petta"
     os.environ["PLN_CHAINER"] = "legacy"
     root = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(root / "pln_chat"))

@@ -935,13 +935,7 @@ def record_id(spec: ClockSpec, sex: str, band: str, definition: str) -> str:
     the cycle-tag component, so the ids stay distinct and the definition is visible
     in the identifier itself rather than only in a field.
     """
-    # Terse on purpose: the identifier is repeated on every one of a record's ~17 field
-    # atoms, so its length dominates the emitted file size — and the file size is what
-    # silently binds (pln_chat drops an oversized .metta from execution with only a
-    # print()). A 2-clock x 2-convention run measured 55,047 bytes against the
-    # 60,000-byte limit with the long form, so one more declared clock would have
-    # overflowed it. Nothing is lost: the record carries its marker, sex, band, cycles
-    # and acceleration definition as field atoms, and a readable comment sits above it.
+    # Compact IDs reduce repetition across the field atoms.
     return check_symbol(
         f"NR_{spec.symbol}_{short_sex(sex)}_{short_band(band)}"
         f"_{short_cycles(DNMEPI_CYCLE_TAG)}_{definition[:3]}",
@@ -999,8 +993,8 @@ def emit(
     min_cell_n: int,
     min_age: float,
     age_topcode: float,
-    budget: int,
-    byte_budget: int,
+    budget: Optional[int],
+    byte_budget: Optional[int],
     generator: str,
     declared: dict[str, str],
     skipped: Sequence[tuple[str, str, str]],
@@ -1213,7 +1207,7 @@ def emit(
     for symbol, definition, cell, reason in summary["suppressed"]:
         log(f"  suppressed {symbol}/{definition} {cell}: {reason}")
     log(f"  {summary['records']} reference record(s), {summary['spreads']} clock-"
-        f"spread record(s), {writer.atom_count} atom(s) (budget {budget}), "
+        f"spread record(s), {writer.atom_count} atom(s), "
         f"{len(summary['suppressed'])} cell(s) suppressed, "
         f"{len(summary['skipped'])} clock(s) skipped as undeclared")
     return writer, summary
@@ -1441,18 +1435,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         byte_budget=args.byte_budget, generator=Path(__file__).name,
         declared=declared, skipped=skipped, log=log,
     )
-    # The byte budget is the one that binds here, not the atom budget: a clock record
-    # id carries the marker, sex, band, cycle tag AND convention, so these records are
-    # much wider than a blood-analyte one. Warn before the wall rather than at it —
-    # ByteBudgetExceeded is a hard refusal, and a user who has just declared a new
-    # clock symbol should learn that the NEXT one will not fit.
-    if writer.byte_size > 0.8 * args.byte_budget:
-        log(f"  NOTE: output is {writer.byte_size:,} bytes, over 80% of the "
-            f"{args.byte_budget:,}-byte budget (pln_chat silently drops a .metta file "
-            f"larger than PLN_MAX_KB_FILE_BYTES). Declaring one more clock symbol "
-            f"would likely exceed it; --accel-definition residual roughly halves the "
-            f"output, or split the run with --clocks.")
-
     atoms = writer.write(args.output)
     log(f"wrote {args.output}  ({atoms} atoms, {writer.byte_size:,} bytes)")
     return 0

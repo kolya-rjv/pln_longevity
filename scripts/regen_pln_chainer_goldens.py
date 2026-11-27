@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate the pln goldens of tests/test_pln_chainer.py (tests/fixtures/pln_chainer/).
 
-The goldens are the EXACT strings the pln chainer (PLN_CHAINER=pln on PLN_RUNTIME=petta) prints:
+The goldens are the EXACT strings the pln chainer (PLN_CHAINER=pln on PeTTa) prints:
 
   closure_pln.json     every derivation of the four graphs gate 6a runs (patient 100, LinAge2 86, generic 101, patient +
                        the feedback edge 109): chain, sign, strength, confidence, as PeTTa prints them
@@ -42,7 +42,6 @@ def main() -> int:
         print("PeTTa is not installed here (scripts/setup_petta.sh); nothing written", file=sys.stderr)
         return 1
     mp = pytest.MonkeyPatch()
-    mp.setattr(T.config, "PLN_RUNTIME", "petta")
     mp.setattr(T.config, "PLN_CHAINER", "pln")
     mp.setattr(T.config, "LOGS_DIR", Path(tempfile.mkdtemp(prefix="pln_goldens_")))
     OUT.mkdir(parents=True, exist_ok=True)

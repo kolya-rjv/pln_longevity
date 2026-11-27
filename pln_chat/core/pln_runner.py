@@ -1,7 +1,4 @@
-"""Execute queries against the complete application knowledge base on PeTTa.
-
-Set PLN_RUNTIME_AVAILABLE=false to use the pattern-matched mock responses.
-"""
+"""Execute queries against the complete application knowledge base on PeTTa."""
 from __future__ import annotations
 
 import contextvars
@@ -12,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from config import ONTOLOGY_DIR, PLN_QUERY_TIMEOUT_SECONDS, PLN_RUNTIME_AVAILABLE
+from config import ONTOLOGY_DIR, PLN_QUERY_TIMEOUT_SECONDS
 from core import pln_chainer, pln_trace
 from core.metta_runtime import MettaRuntimeError, get_runtime
 from core.knowledge_base import full_kb_paths, unique_fact_blocks
@@ -308,19 +305,18 @@ class PLNRunResult:
     status: str                              # "ok" | "empty" | "error"
     results: list[PLNAtomResult] = field(default_factory=list)
     query_time_ms: int = 0
-    mode: str = "stub"                       # "stub" | "runtime"
+    mode: str = "runtime"                    # public response field
     error: Optional[str] = None
     #: Machine-readable failure class when status == "error", so the HTTP layer
     #: can pick a status code without grepping the message.
-    #:   runtime_error       — the MeTTa runtime raised (hyperon: an exception; PeTTa: a failed load,
-    #:                          an expression that raised, a process that died or hit its deadline)
+    #:   runtime_unavailable — PeTTa could not start
+    #:   runtime_error       — failed load, evaluation error, crash or deadline
     #:   refused_form       — PeTTa only: the program asked for something the PeTTa runtime does not run
     #:                          (a form outside its allowed set, a change to the space, a call by name); the
     #:                          caller's program is at fault, not the service
     #:   drugage_build_missing — build/drugage_etl.metta has not been generated
     error_code: Optional[str] = None
-    #: The runtime that produced a "runtime"-mode result ("petta"); None for stub results and
-    #: for results built outside the runner. Not part of any API response: /health reports `runtime_name`.
+    #: Engine used by the runner. /health reports the configured runtime to API callers.
     runtime_name: Optional[str] = None
     #: The reasoning trace (core/pln_trace.py). Only under PLN_CHAINER=pln with PLN_TRACE on; None otherwise.
     trace: Optional[dict] = None
@@ -405,30 +401,6 @@ def parse_scored(atom: str) -> list[ScoredCompound]:
     return out
 
 
-# ── Stub mode ──────────────────────────────────────────────────────────────────
-
-_STUB_DATA: list[PLNAtomResult] = [
-    PLNAtomResult("RCT_Human",                {"strength": 1.00, "confidence": 1.00}),
-    PLNAtomResult("ITP_Positive",             {"strength": 0.90, "confidence": 0.90}),
-    PLNAtomResult("ITP_Negative",             {"strength": 0.90, "confidence": 0.90}),
-    PLNAtomResult("MultipleHumanTrials",      {"strength": 0.85, "confidence": 0.85}),
-    PLNAtomResult("SingleHumanTrial",         {"strength": 0.70, "confidence": 0.70}),
-    PLNAtomResult("AnimalStudies_Replicated", {"strength": 0.65, "confidence": 0.65}),
-    PLNAtomResult("Epidemiological",          {"strength": 0.60, "confidence": 0.60}),
-    PLNAtomResult("AnimalStudies_Single",     {"strength": 0.50, "confidence": 0.50}),
-    PLNAtomResult("Preprint",                 {"strength": 0.40, "confidence": 0.40}),
-    PLNAtomResult("InVitro",                  {"strength": 0.35, "confidence": 0.35}),
-    PLNAtomResult("TraditionalUse",           {"strength": 0.20, "confidence": 0.20}),
-]
-
-_STUB_DRUGS: list[PLNAtomResult] = [
-    PLNAtomResult("Rapamycin",   {"strength": 0.90, "confidence": 0.90}),
-    PLNAtomResult("Metformin",   {"strength": 0.75, "confidence": 0.70}),
-    PLNAtomResult("Resveratrol", {"strength": 0.55, "confidence": 0.50}),
-    PLNAtomResult("Acarbose",    {"strength": 0.65, "confidence": 0.65}),
-]
-
-
 # A collapsed MeTTa result (a ranking, a diagnosis, a tiered recommendation)
 # arrives as ONE atom holding a TUPLE of sub-expressions, each with its own
 # `(stv s c)`. `_stv_from_atom` reads only the FIRST one, so an atom-level
@@ -504,46 +476,6 @@ def _apply_threshold(results: list[PLNAtomResult], threshold: float) -> list[PLN
         if filtered is not None:
             kept.append(PLNAtomResult(atom=filtered, stv=_stv_from_atom(filtered)))
     return kept
-
-
-def _stub_run(metta_query: str, confidence_threshold: float) -> PLNRunResult:
-    """Return plausible mock results based on simple keyword matching."""
-    start = time.monotonic()
-    time.sleep(0.05)   # simulate slight latency
-    q = metta_query.lower()
-
-    if "evidence-confidence" in q:
-        # Try to match a specific constant first
-        for atom in _STUB_DATA:
-            if atom.atom.lower() in q:
-                results = [PLNAtomResult(str(atom.stv["confidence"] if atom.stv else "?"))]
-                break
-        else:
-            results = list(_STUB_DATA)
-    elif "apply-tv" in q:
-        # Extract strength from query text
-        m = re.search(r"apply-tv\s+([\d.]+)", metta_query)
-        strength = float(m.group(1)) if m else 0.8
-        # Find evidence type
-        evidence = next(
-            (a.atom for a in _STUB_DATA if a.atom in metta_query),
-            "AnimalStudies_Replicated",
-        )
-        conf = next((a.stv["confidence"] for a in _STUB_DATA if a.atom == evidence), 0.65)
-        results = [PLNAtomResult(f"(stv {strength:.2f} {conf:.2f})")]
-    elif any(kw in q for kw in ("lifespan", "lifespanextender", "extends-lifespan")):
-        results = list(_STUB_DRUGS)
-    else:
-        results = [PLNAtomResult("(stub-result)", {"strength": 0.50, "confidence": 0.30})]
-
-    results = _apply_threshold(results, confidence_threshold)
-    elapsed = int((time.monotonic() - start) * 1000)
-    return PLNRunResult(
-        status="ok" if results else "empty",
-        results=results,
-        query_time_ms=elapsed,
-        mode="stub",
-    )
 
 
 # ── Runtime mode ─────────────────────────────────────────────────────
@@ -652,7 +584,7 @@ def merge_run_results(
     runtime tagged its atoms with `expr_index`; atoms without a tag keep piece order.
     """
     if not parts:
-        return PLNRunResult(status="empty", mode="runtime" if PLN_RUNTIME_AVAILABLE else "stub")
+        return PLNRunResult(status="empty", mode="runtime")
     for part in parts:
         if part.status == "error":
             return part
@@ -721,6 +653,9 @@ def _remaining_deadline() -> Optional[float]:
     return None if deadline is None else deadline - time.monotonic()
 
 
+_RUNTIME_ERROR_CODES = {"refused": "refused_form", "unavailable": "runtime_unavailable"}
+
+
 def _runtime_run(
     metta_query: str,
     confidence_threshold: float,
@@ -787,34 +722,27 @@ def _runtime_run(
         except Exception:  # noqa: BLE001
             pass  # logging must never break query execution
 
-        try:
-            # ---- PLN_CHAINER=pln (core/pln_chainer.py; opt-in, needs PeTTa): `infer`/`explain` are answered by
-            # patham9's PLN. The legacy equations are filtered out of the text, the equations that read the answer
-            # table are appended, and a step runs in the PeTTa child after the load. Under the default (legacy) none
-            # of this is touched: kb_text and the call below are exactly what they always were.
-            run_kwargs: dict = {}
-            if pln_chainer.chainer_mode() == "pln":
-                prepared = pln_chainer.prepare(list(zip(kb_names, kb_blocks)), expressions=expressions)
-                kb_text = prepared.kb_text
-                if prepared.step is not None:
-                    run_kwargs["after_load"] = prepared.step
-            # ---- end of PLN_CHAINER=pln ----
-            remaining = _remaining_deadline()
-            if remaining is not None and remaining <= 0:
-                raise MettaRuntimeError(
-                    "the request's time budget was used up before this part of the program could run",
-                    kind="timeout")
-            if "after_load" in run_kwargs and remaining is not None:
-                run_kwargs["after_load"].deadline_s = remaining         # the step plans against the time this part has left
-            start = time.monotonic()
-            raw: list[list[str]] = runtime.run_program(kb_text, expressions, deadline_s=remaining, **run_kwargs)
-            elapsed = int((time.monotonic() - start) * 1000)
-        except Exception as run_exc:
-            return PLNRunResult(
-                status="error", mode="runtime", error=str(run_exc),
-                error_code="refused_form" if getattr(run_exc, "kind", "") == "refused" else "runtime_error",
-                runtime_name=runtime_name,
-            )
+        # ---- PLN_CHAINER=pln (core/pln_chainer.py; opt-in, needs PeTTa): `infer`/`explain` are answered by
+        # patham9's PLN. The legacy equations are filtered out of the text, the equations that read the answer
+        # table are appended, and a step runs in the PeTTa child after the load. Under the default (legacy) none
+        # of this is touched: kb_text and the call below are exactly what they always were.
+        run_kwargs: dict = {}
+        if pln_chainer.chainer_mode() == "pln":
+            prepared = pln_chainer.prepare(list(zip(kb_names, kb_blocks)), expressions=expressions)
+            kb_text = prepared.kb_text
+            if prepared.step is not None:
+                run_kwargs["after_load"] = prepared.step
+        # ---- end of PLN_CHAINER=pln ----
+        remaining = _remaining_deadline()
+        if remaining is not None and remaining <= 0:
+            raise MettaRuntimeError(
+                "the request's time budget was used up before this part of the program could run",
+                kind="timeout")
+        if "after_load" in run_kwargs and remaining is not None:
+            run_kwargs["after_load"].deadline_s = remaining         # the step plans against the time this part has left
+        start = time.monotonic()
+        raw: list[list[str]] = runtime.run_program(kb_text, expressions, deadline_s=remaining, **run_kwargs)
+        elapsed = int((time.monotonic() - start) * 1000)
 
         results: list[PLNAtomResult] = []
         for index, result_group in enumerate(raw):
@@ -833,7 +761,8 @@ def _runtime_run(
         )
     except Exception as exc:   # noqa: BLE001
         return PLNRunResult(
-            status="error", mode="runtime", error=str(exc), error_code="runtime_error",
+            status="error", error=str(exc),
+            error_code=_RUNTIME_ERROR_CODES.get(getattr(exc, "kind", ""), "runtime_error"),
             runtime_name=runtime_name,
         )
 
@@ -846,7 +775,7 @@ def run_query(
     kb_files: Optional[list[Path]] = None,
     extra_atoms: Optional[str] = None,
 ) -> PLNRunResult:
-    """Execute a MeTTa query, using stub or runtime mode as configured.
+    """Execute a MeTTa query on PeTTa.
 
     Parameters
     ----------
@@ -859,11 +788,7 @@ def run_query(
     extra_atoms:
         Optional MeTTa text added after the KB files.
     """
-    if not metta_query.strip():
-        return PLNRunResult(status="empty", mode="stub" if not PLN_RUNTIME_AVAILABLE else "runtime")
-    if PLN_RUNTIME_AVAILABLE:
-        return _runtime_run(metta_query, confidence_threshold, kb_files, extra_atoms)
-    return _stub_run(metta_query, confidence_threshold)
+    return _runtime_run(metta_query, confidence_threshold, kb_files, extra_atoms)
 
 
 #: no row cap (the pln path): the hyperon-era `MAX_ROWS` is a safety constant of the hyperon runtime, not a property of the evidence
@@ -961,7 +886,7 @@ def run_drugage_ranking(
     # compound with no matching row simply drops out — no false ranking).
     cands = sorted({r.compound for r in rows})
     if not cands:
-        return PLNRunResult(status="empty", mode="runtime" if PLN_RUNTIME_AVAILABLE else "stub"), rows
+        return PLNRunResult(status="empty", mode="runtime"), rows
 
     if strategy == "metta_sort" and not pln:
         query = f"!(rank-interventions &self ({' '.join(cands)}) {outcome})"
@@ -1128,7 +1053,7 @@ def run_cellage_effects(
         return (
             PLNRunResult(
                 status="empty",
-                mode="runtime" if PLN_RUNTIME_AVAILABLE else "stub",
+                mode="runtime",
             ),
             rows,
             [],

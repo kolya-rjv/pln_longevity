@@ -658,7 +658,6 @@ def part_a_production() -> dict:
     from core import pln_runner
     from core.metta_runtime import get_runtime
     import api
-    config.PLN_RUNTIME = "petta"
     config.LOGS_DIR = Path(tempfile.mkdtemp(prefix="pln_control_logs_"))
     files = pln_runner.patient_stack(api._runtime_kb_paths())
     atom = "(Effect ChronicInflammation CellularSenescence Pos (stv 0.5 0.65))\n"
@@ -680,7 +679,7 @@ def part_a_production() -> dict:
         t0 = time.perf_counter()
         r = pln_runner._runtime_run("\n".join(queries), 0.0, files, atom)
         wall = time.perf_counter() - t0
-        chain = get_runtime("petta").last_run["chain"]
+        chain = get_runtime().last_run["chain"]
     finally:
         pc.settings_from_config = orig
     pairs = []
@@ -902,7 +901,6 @@ def part_legacy() -> dict:
     import tempfile
     import config
     from core import pln_runner
-    config.PLN_RUNTIME = "petta"
     config.LOGS_DIR = Path(tempfile.mkdtemp(prefix="pln_control_logs_"))
     ctx = synthetic_context(SYN_L)
     links = ctx["links"]
@@ -947,7 +945,6 @@ def in_child(fn: Callable[[Session], dict], deadline_s: float = 3000.0) -> dict:
     """Run `fn(Session)` inside the forked PeTTa child (the production hook) and return what it returns."""
     from core.metta_runtime import PettaRuntime
     import config
-    config.PLN_RUNTIME = "petta"
 
     def step(engine: Any) -> dict:
         return fn(Session(engine))

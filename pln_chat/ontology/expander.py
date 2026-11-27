@@ -59,7 +59,7 @@ constrained output walks straight into both:
   symbol mentioned once in a prose comment — `MechanisticConsensus`, say — was
   therefore reported as an existing duplicate and silently discarded. The
   fallback now asks `ontology.inventory`, which sees only real atoms in the
-  runtime-sized file set.
+  full application KB.
 """
 from __future__ import annotations
 
@@ -72,12 +72,8 @@ from typing import Optional
 
 import openai
 
-from config import (
-    OPENAI_API_KEY,
-    ONTOLOGY_DIR,
-    CUSTOM_ONTOLOGY_DIR,
-    PLN_MAX_KB_FILE_BYTES,
-)
+from config import OPENAI_API_KEY
+from core.knowledge_base import full_kb_paths
 from ontology.expansion_schema import (
     CANONICAL_PREDICATES,
     SCHEMA_EXEMPLAR,
@@ -370,39 +366,15 @@ def call_extraction_llm(
 
 # ── Duplicate detection ────────────────────────────────────────────────────────
 
-def _load_all_raw_content() -> str:
-    """Return the concatenated raw text of every .metta file in the project."""
+def _load_all_raw_content(paths: Optional[list[Path]] = None) -> str:
+    """Return the raw text of all application KB sources, including same-named files."""
     parts: list[str] = []
-    for base in (ONTOLOGY_DIR, CUSTOM_ONTOLOGY_DIR):
-        if base.exists():
-            for p in sorted(base.glob("*.metta")):
-                try:
-                    parts.append(p.read_text(encoding="utf-8"))
-                except OSError:
-                    pass
-    return "\n".join(parts)
-
-
-def _runtime_sized_paths() -> list[Path]:
-    """Every .metta file small enough to be a RUNTIME file.
-
-    The name-search fallback used to scan `_load_all_raw_content()`, which
-    includes the 107 KB `drugage_etl_short.metta` dump the runtime deliberately
-    excludes (config.PLN_MAX_KB_FILE_BYTES — hyperon 0.2.10 aborts on a space
-    that size). A compound that occurs ONLY in that dump was therefore reported
-    as an existing duplicate of an entry the runtime could never answer about.
-    """
-    paths: list[Path] = []
-    for base in (ONTOLOGY_DIR, CUSTOM_ONTOLOGY_DIR):
-        if not base.exists():
+    for path in full_kb_paths() if paths is None else paths:
+        try:
+            parts.append(path.read_text(encoding="utf-8"))
+        except OSError:
             continue
-        for path in sorted(base.glob("*.metta")):
-            try:
-                if path.stat().st_size <= PLN_MAX_KB_FILE_BYTES:
-                    paths.append(path)
-            except OSError:
-                continue
-    return paths
+    return "\n".join(parts)
 
 
 def _normalise_metta(expr: str) -> str:
@@ -524,12 +496,11 @@ def _is_duplicate(
     3. Name lookup in the RUNTIME INVENTORY as a final fallback.
 
     Step 3 used to be `re.search(rf"\b{name}\b", all_raw)` over ~290 KB of raw
-    text. That text includes every `;;` comment and the excluded ETL dump, so a
+    text. That text includes every `;;` comment, so a
     name that appears once in prose — `MechanisticConsensus` is mentioned in
     `mechanistic_bridges.metta`'s header as a tier that does NOT exist yet — was
     reported as an existing duplicate and the entry was thrown away. The
-    inventory sees parsed atoms in runtime-sized files only, so it answers the
-    question that was actually being asked.
+    inventory looks up symbols in parsed KB facts and definitions.
     """
     # 1. Registry symbol check
     if registry.get(entry.name):
@@ -631,14 +602,6 @@ def generate_metta_block(
 
 # ── Main pipeline ─────────────────────────────────────────────────────────────
 
-def _collect_all_metta_paths() -> list[Path]:
-    paths: list[Path] = []
-    for base in (ONTOLOGY_DIR, CUSTOM_ONTOLOGY_DIR):
-        if base.exists():
-            paths.extend(sorted(base.glob("*.metta")))
-    return paths
-
-
 def run_expansion_pipeline(
     paper_data: bytes,
     filename: str,
@@ -678,13 +641,13 @@ def run_expansion_pipeline(
         return result
 
     # 2. Build merged registry from all available .metta files ───────────────
-    all_paths = _collect_all_metta_paths()
+    all_paths = full_kb_paths()
     registry, _ = load_specific_files(all_paths)
-    all_raw = _load_all_raw_content()
+    all_raw = _load_all_raw_content(all_paths)
 
     # What the RUNTIME really holds — the authority for step 4's name fallback
     # and for "would this predicate land with zero facts?" in step 6.
-    inventory = inventory_for(_runtime_sized_paths())
+    inventory = inventory_for(all_paths)
     categories = list(evidence_categories())
 
     # Pre-compute canonical form set for dedup: STV-agnostic + arg-order-agnostic.

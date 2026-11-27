@@ -3,7 +3,7 @@
 What this is
 ------------
 The legacy chainer (pln_deduction.metta) multiplies strengths and confidences along a path. Under
-`PLN_CHAINER=pln` (opt-in; it needs `PLN_RUNTIME=petta`; never a default) the same questions are answered by the
+`PLN_CHAINER=pln` (opt-in) the same questions are answered by the
 fork library of patham9's PLN, vendored under `vendor/pln_fork/` (restricted rule set: Revision, Modus Ponens,
 Negation-elimination). Every `infer`/`explain` answer is a conclusion of his `PLN.Derive` loop: his Modus Ponens and
 Negation-elimination formulas, his stamp rule (a link is used once on a route), his confidence-ranked bounded queues.

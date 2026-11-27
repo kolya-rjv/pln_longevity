@@ -15,10 +15,7 @@ Measured on this checkout: a single unauthenticated request appending
 
 to `epistemic_calibration.metta` re-tiers every human trial in the knowledge
 base, permanently, for every subsequent caller on that deployment — and the
-change is invisible in the response, which just says `applied: true`. The same
-door takes an append large enough to push a curated file past
-`PLN_MAX_KB_FILE_BYTES`, at which point the runtime silently stops loading it
-and answers get quietly thinner rather than erroring.
+change is invisible in the response, which just says `applied: true`.
 
 So the gate here is three questions, asked of every write:
 
@@ -29,9 +26,8 @@ So the gate here is three questions, asked of every write:
 2. **Does the block clear the same schema gate the extractor clears?** The
    identical `check_entry` call, so the two doors cannot disagree about what
    the knowledge base will accept.
-3. **Does the file stay loadable?** A file that grows past the KB size cap stops
-   being read, and a write that silently un-loads a layer is worse than a
-   refusal.
+3. **Does the append fit the per-request byte limit?** Each block is bounded
+   before it is written.
 
 The Gradio "Apply to Ontology" button is mounted on the same ASGI app and is
 reachable by anyone who can reach the API, so it calls this too.
@@ -47,7 +43,6 @@ from config import (
     ONTOLOGY_DIR,
     PLN_ALLOW_CURATED_WRITES,
     PLN_MAX_APPLY_BYTES,
-    PLN_MAX_KB_FILE_BYTES,
 )
 from ontology.expansion_schema import GateFinding, check_entry
 from ontology.inventory import RuntimeInventory
@@ -99,10 +94,8 @@ def guard_ontology_write(
     ----------
     schema_checked:
         True when the block was produced by the extraction pipeline, whose
-        entries already passed `check_entry` individually. The block is still
-        size-checked and still may not touch a curated file; re-running the
-        vocabulary gate over the assembled block would only re-derive an answer
-        already known.
+        entries already passed `check_entry` individually. The block still goes
+        through the file authorization and per-write size checks.
     allow_curated:
         Overrides `PLN_ALLOW_CURATED_WRITES`, for tests and for a caller that
         has its own authorisation story.
@@ -129,19 +122,6 @@ def guard_ontology_write(
             message=(
                 f"metta_block is {block_bytes} bytes; at most {PLN_MAX_APPLY_BYTES} "
                 f"per write."
-            ),
-        )
-
-    existing = target_path.stat().st_size if target_path.exists() else 0
-    if existing + block_bytes > PLN_MAX_KB_FILE_BYTES:
-        raise OntologyWriteRefused(
-            code="file_would_exceed_kb_cap",
-            message=(
-                f"'{target_path.name}' would reach {existing + block_bytes} bytes, "
-                f"past the {PLN_MAX_KB_FILE_BYTES}-byte cap above which the runtime "
-                f"stops loading a file (hyperon 0.2.10 aborts on large spaces). The "
-                f"write is refused rather than silently removing the file from the "
-                f"knowledge base. Split the entries across files."
             ),
         )
 

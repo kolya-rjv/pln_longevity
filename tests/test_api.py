@@ -162,12 +162,32 @@ def test_health_reports_agent_preflight_fields(client):
     assert body["version"] == api_module.PLN_API_VERSION
     assert body["api_key_required"] is False
     assert body["rate_limit_per_minute"] == 0
-    assert body["pln_mode"] in {"runtime", "stub"}
+    assert body["pln_mode"] == "runtime"
     assert isinstance(body["runtime_importable"], bool)
     assert isinstance(body["runtime_ready"], bool)
     assert isinstance(body["runtime_kb_file_count"], int)
     assert isinstance(body["openai_key_configured"], bool)
     assert isinstance(body["drugage_build_available"], bool)
+
+
+def test_missing_petta_is_reported_by_health_and_inference(client, monkeypatch, tmp_path):
+    import config
+    from core import metta_runtime
+
+    runtime = metta_runtime.PettaRuntime(petta_home=tmp_path / "missing-checkout")
+    monkeypatch.setattr(metta_runtime, "_RUNTIME", runtime)
+    monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
+    health = client.get("/health").json()
+    assert health["runtime_name"] == "petta"
+    assert health["pln_mode"] == "runtime"
+    assert health["runtime_importable"] is False
+    assert health["runtime_ready"] is False
+
+    response = client.post("/metta/run", json={"metta_query": "!(+ 1 2)"})
+    assert response.status_code == 503
+    detail = response.json()["detail"]
+    assert detail["code"] == "runtime_unavailable"
+    assert "PETTA_HOME" in detail["message"]
 
 
 def test_openai_client_uses_bounded_timeout_and_retry_settings(monkeypatch):
@@ -478,16 +498,27 @@ def test_ontology_apply_will_not_rewrite_a_curated_file(client):
     assert target.read_text(encoding="utf-8") == before
 
 
-def test_ontology_apply_will_not_grow_a_file_out_of_the_knowledge_base(
-    client, monkeypatch, tmp_path
-):
-    """A write that silently un-loads a layer is worse than a refusal.
+def test_ontology_apply_can_append_to_a_large_kb_file(client, monkeypatch, tmp_path):
+    import config
 
-    The runtime skips any .metta file over PLN_MAX_KB_FILE_BYTES, because
-    hyperon aborts on large spaces. An append that crosses that line does not
-    error — it just removes the file from the knowledge base, and answers get
-    quietly thinner.
-    """
+    monkeypatch.setattr(config, "CUSTOM_ONTOLOGY_DIR", tmp_path)
+    monkeypatch.setattr(api_module, "CUSTOM_ONTOLOGY_DIR", tmp_path)
+    target = tmp_path / "agent_notes.metta"
+    existing = ";; prior entry\n" * 5000
+    target.write_text(existing, encoding="utf-8")
+
+    response = client.post(
+        "/ontology/apply",
+        json={"metta_block": CONFORMING_BLOCK, "target_file": target.name},
+    )
+    assert response.status_code == 200
+    text = target.read_text(encoding="utf-8")
+    assert text.startswith(existing)
+    assert text[len(existing):].strip() == CONFORMING_BLOCK
+    assert target in api_module._runtime_kb_paths()
+
+
+def test_ontology_apply_limits_each_block(client, monkeypatch, tmp_path):
     custom = tmp_path / "custom"
     monkeypatch.setattr(api_module, "CUSTOM_ONTOLOGY_DIR", custom)
     monkeypatch.setattr(api_module, "_discover_metta_files", lambda: {})

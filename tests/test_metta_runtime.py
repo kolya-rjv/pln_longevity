@@ -56,8 +56,6 @@ from core.metta_runtime import (  # noqa: E402
     read_tier_table,
     reduce_stored_calls,
     reset_runtime_cache,
-    runtime_available_for,
-    selected_runtime_name,
     split_top_level_forms,
 )
 from core.metta_validator import validate  # noqa: E402
@@ -575,7 +573,6 @@ def test_the_default_validator_applies_petta_refusals():
 
 def test_the_check_covers_the_atoms_injected_beside_the_query(monkeypatch):
     """/metta/run validates `validation_text(injected, query)`: a definition smuggled in extra_atoms is refused too."""
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     text = "(= (baseline-risk-chd $a $s) 0.999)\n!(patient-baseline &self P)"
     assert any("=" in i for i in _issues(text))
 
@@ -586,7 +583,6 @@ def test_the_check_covers_the_atoms_injected_beside_the_query_through_the_real_a
     an HTTP request reaches it, and checks the same thing through it."""
     pytest.importorskip("fastapi")
     import api
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     with pytest.raises(api.HTTPException) as err:
         api.metta_run(api.MettaRunRequest(
             metta_query="!(+ 1 2)", extra_atoms="(= (f $x) $x)", allow_definitions=False))
@@ -621,7 +617,6 @@ def test_a_blocked_form_surfaces_as_an_error_over_http_not_an_empty_answer(monke
     import api
     import core.executor as executor_module
 
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 0)   # run inline, in this test process
     monkeypatch.setattr(api, "log_http_request", Mock())
@@ -666,16 +661,9 @@ def test_get_runtime_caches_one_petta_instance_per_process():
     reset_runtime_cache()
     first = get_runtime()
     assert isinstance(first, PettaRuntime) and first.name == "petta"
-    assert get_runtime() is first and get_runtime("petta") is first
+    assert get_runtime() is first
     reset_runtime_cache()
     assert get_runtime() is not first
-
-
-@pytest.mark.parametrize("name", ["hyperon", "auto", "prolog"])
-def test_only_petta_can_be_selected(name):
-    for select in (selected_runtime_name, get_runtime, runtime_available_for):
-        with pytest.raises(ValueError, match="PLN_RUNTIME must be petta"):
-            select(name)
 
 
 def _config_in_subprocess(env: dict, expr: str) -> subprocess.CompletedProcess:
@@ -686,18 +674,6 @@ def _config_in_subprocess(env: dict, expr: str) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=full, cwd=str(REPO), timeout=60)
 
 
-def test_pln_runtime_available_reflects_the_petta_checkout(tmp_path):
-    out = _config_in_subprocess({"PLN_RUNTIME": "petta", "PETTA_HOME": str(tmp_path / "nope")},
-                                "print(config.PLN_RUNTIME, config.PLN_RUNTIME_AVAILABLE, config.PETTA_HOME)")
-    assert out.returncode == 0, out.stderr
-    assert out.stdout.split()[:2] == ["petta", "False"]               # no checkout there
-    default = _config_in_subprocess({"PETTA_HOME": str(tmp_path / "nope")},
-                                    "print(config.PLN_RUNTIME, config.PLN_RUNTIME_AVAILABLE)")
-    assert default.stdout.split() == ["petta", "False"]
-    forced = _config_in_subprocess({"PLN_RUNTIME_AVAILABLE": "false"}, "print(config.PLN_RUNTIME_AVAILABLE)")
-    assert forced.stdout.strip() == "False"
-
-
 def test_config_defaults_and_overrides_for_the_petta_settings(tmp_path):
     default = _config_in_subprocess({}, "print(config.PETTA_HOME, config.PETTA_STACK_LIMIT_MB)")
     assert default.stdout.split() == [str(REPO / ".petta" / "PeTTa"), "2048"]
@@ -706,20 +682,13 @@ def test_config_defaults_and_overrides_for_the_petta_settings(tmp_path):
     assert custom.stdout.split() == [str(tmp_path), "512"]
 
 
-@pytest.mark.parametrize("name", ["hyperon", "auto", "prolog"])
-def test_a_bad_pln_runtime_stops_the_service_at_start(name):
-    out = _config_in_subprocess({"PLN_RUNTIME": name}, "pass")
-    assert out.returncode != 0 and "PLN_RUNTIME must be petta" in out.stderr
-
-
 def test_available_imports_neither_janus_nor_petta_nor_hyperon():
     """The parent must never load SWI-Prolog: forking after janus has started it is unsafe."""
     code = (
         f"import sys; sys.path.insert(0, {str(PLN_CHAT)!r})\n"
         "import config\n"
-        "from core.metta_runtime import PettaRuntime, get_runtime, runtime_available_for, selected_runtime_name\n"
-        "PettaRuntime().available(); get_runtime('petta').available(); runtime_available_for('petta')\n"
-        "selected_runtime_name()\n"
+        "from core.metta_runtime import PettaRuntime, get_runtime\n"
+        "PettaRuntime().available(); get_runtime().available()\n"
         "bad = [m for m in ('janus_swi', 'petta', 'hyperon') if m in sys.modules]\n"
         "assert not bad, bad\n"
         "print('clean')\n"
@@ -1499,7 +1468,6 @@ def test_an_empty_query_never_reaches_the_runtime(recording):
 
 
 def test_run_query_calls_the_runtime_runner(monkeypatch):
-    monkeypatch.setattr(pln_runner, "PLN_RUNTIME_AVAILABLE", True)
     calls = []
 
     def patched(metta_query, confidence_threshold, kb_files, extra_atoms=None):
@@ -1513,7 +1481,6 @@ def test_run_query_calls_the_runtime_runner(monkeypatch):
 
 def test_run_query_parts_gives_every_part_the_time_that_is_left_of_one_budget(recording, monkeypatch):
     runtime = recording(groups=[["(a)"]])
-    monkeypatch.setattr(pln_runner, "PLN_RUNTIME_AVAILABLE", True)
     monkeypatch.setattr(pln_runner, "PLN_QUERY_TIMEOUT_SECONDS", 30.0)
     real_run = runtime.run_program
 
@@ -1532,7 +1499,6 @@ def test_run_query_parts_gives_every_part_the_time_that_is_left_of_one_budget(re
 
 def test_run_query_parts_without_a_timeout_passes_no_deadline(recording, monkeypatch):
     runtime = recording(groups=[["(a)"]])
-    monkeypatch.setattr(pln_runner, "PLN_RUNTIME_AVAILABLE", True)
     monkeypatch.setattr(pln_runner, "PLN_QUERY_TIMEOUT_SECONDS", 0)
     pln_runner.run_query_parts([{"metta_query": "!(f)"}, {"metta_query": "!(g)"}])
     assert [c["deadline_s"] for c in runtime.calls] == [None, None]
@@ -1540,7 +1506,6 @@ def test_run_query_parts_without_a_timeout_passes_no_deadline(recording, monkeyp
 
 def test_a_part_that_starts_after_the_budget_is_used_up_is_an_error_not_a_hang(recording, monkeypatch):
     runtime = recording(groups=[["(a)"]])
-    monkeypatch.setattr(pln_runner, "PLN_RUNTIME_AVAILABLE", True)
     monkeypatch.setattr(pln_runner, "PLN_QUERY_TIMEOUT_SECONDS", 1.0)
     real_run = runtime.run_program
 
@@ -1556,7 +1521,6 @@ def test_a_part_that_starts_after_the_budget_is_used_up_is_an_error_not_a_hang(r
 
 def test_the_shared_deadline_does_not_leak_out_of_run_query_parts(recording, monkeypatch):
     runtime = recording(groups=[["(a)"]])
-    monkeypatch.setattr(pln_runner, "PLN_RUNTIME_AVAILABLE", True)
     pln_runner.run_query_parts([{"metta_query": "!(f)"}])
     pln_runner._runtime_run("!(g)", 0.0, [], None)
     assert runtime.calls[-1]["deadline_s"] is None
@@ -1580,7 +1544,7 @@ def test_health_reports_the_runtime_and_keeps_every_other_key(monkeypatch, tmp_p
                     "drugage_build_available", "pln_execution"):
             assert key in body, key
         assert body["runtime_name"] == "petta"
-        assert body["pln_mode"] == ("runtime" if api.PLN_RUNTIME_AVAILABLE else "stub")
+        assert body["pln_mode"] == "runtime"
         assert body["runtime_importable"] == get_runtime().available()
         assert "runtime_name" in api.HealthResponse.model_fields
 
@@ -1911,7 +1875,6 @@ def test_run_query_parts_runs_two_stacks_under_petta_one_answer_set_per_part(run
         {"metta_query": "!(match &self (TargetsHallmark $i $h) (pair $i $h))",
          "kb_files": pln_runner.generic_stack(runtime_paths), "extra_atoms": None},
     ]
-    monkeypatch.setattr(pln_runner, "PLN_RUNTIME_AVAILABLE", True)
     reset_runtime_cache()
     try:
         on_petta = pln_runner.run_query_parts(parts)
@@ -1929,8 +1892,6 @@ def test_run_query_parts_runs_two_stacks_under_petta_one_answer_set_per_part(run
 @real_petta
 def test_run_query_runs_on_petta_when_selected_and_reports_the_engines_failures(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
-    monkeypatch.setattr(pln_runner, "PLN_RUNTIME_AVAILABLE", True)
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     reset_runtime_cache()
     try:
         ok = pln_runner.run_query("!(evidence-confidence ITP_Positive)", kb_files=[REPO / "epistemic_calibration.metta"])
@@ -2061,8 +2022,6 @@ def test_the_executors_daemonic_worker_forks_a_petta_child(monkeypatch, tmp_path
     """core.executor runs a query in a daemonic multiprocessing child; PeTTa runs one level below it."""
     import core.executor as executor
     monkeypatch.setattr(executor, "PLN_WORKER_POOL_SIZE", 2)
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
-    monkeypatch.setattr(pln_runner, "PLN_RUNTIME_AVAILABLE", True)
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")   # the forked worker inherits this; keeps
                                                                   # it out of the repo's own pln_chat/logs
     reset_runtime_cache()

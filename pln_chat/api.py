@@ -69,7 +69,6 @@ from config import (
     PLN_MAX_METTA_SORT_COMPOUNDS,
     PLN_MAX_RANK_COMPOUNDS,
     PLN_MAX_RANK_ROWS,
-    PLN_RUNTIME_AVAILABLE,
 )
 from ontology.hallmarks import hallmark_index
 from ontology.human_evidence import human_evidence_index
@@ -881,10 +880,10 @@ def _guard_prompt_size(system_prompt: str, message: str, history: list[dict],
     return total
 
 
-#: The same idea for PLN execution failures: a hyperon exception or a missing
-#: DrugAge build are not "a successful query that happened to be empty".
+#: Execution errors preserve their failure class in the HTTP response.
 _PLN_ERROR_STATUS: dict[str, int] = {
     "runtime_error":         502,
+    "runtime_unavailable":   503,
     "refused_form":          422,   # PeTTa only: the caller's program asked for something the runtime does not run
     "drugage_build_missing": 503,   # the service is not ready, not the caller's fault
 }
@@ -1318,7 +1317,7 @@ class MettaRunResponse(BaseModel):
     pln_error: Optional[str] = Field(
         default=None,
         description="Set when pln_status is 'error' — e.g. the DrugAge ETL "
-                    "output hasn't been generated yet, or the hyperon runtime raised.",
+                    "output hasn't been generated yet, or PeTTa reported an error.",
     )
     pln_trace: Optional[dict] = Field(
         default=None,
@@ -1815,7 +1814,7 @@ class HealthResponse(BaseModel):
                     "route needs an `X-API-Key` header.",
     )
     rate_limit_per_minute: int = Field(description="0 when off (the default).")
-    pln_mode: str = Field(description="'runtime' | 'stub'.")
+    pln_mode: str = Field(description="The execution mode, always 'runtime'.")
     runtime_name: str = Field(
         description="The MeTTa runtime: 'petta'.",
     )
@@ -1823,7 +1822,7 @@ class HealthResponse(BaseModel):
         description="Whether `janus_swi` is importable and PETTA_HOME holds a PeTTa checkout.",
     )
     runtime_ready: bool = Field(
-        description="Importable AND enabled AND at least one KB file loadable.",
+        description="PeTTa prerequisites are present and at least one KB file was discovered.",
     )
     runtime_kb_file_count: int
     openai_key_configured: bool = Field(
@@ -1843,7 +1842,7 @@ def health() -> dict:
     """Liveness + config check — confirm the server is reachable before querying."""
     runtime = get_runtime()
     runtime_importable = runtime.available()
-    runtime_ready = PLN_RUNTIME_AVAILABLE and runtime_importable and bool(_runtime_kb_paths())
+    kb_file_count = len(_runtime_kb_paths())
     return {
         "status": "ok",
         # Same string as `info.version` in /openapi.json and the X-API-Version
@@ -1852,11 +1851,11 @@ def health() -> dict:
         "version": PLN_API_VERSION,
         "api_key_required": bool(PLN_API_KEYS),
         "rate_limit_per_minute": _RATE_LIMITER.per_minute,
-        "pln_mode": "runtime" if PLN_RUNTIME_AVAILABLE else "stub",
+        "pln_mode": "runtime",
         "runtime_name": runtime.name,
         "runtime_importable": runtime_importable,
-        "runtime_ready": runtime_ready,
-        "runtime_kb_file_count": len(_runtime_kb_paths()),
+        "runtime_ready": runtime_importable and kb_file_count > 0,
+        "runtime_kb_file_count": kb_file_count,
         "openai_key_configured": bool(OPENAI_API_KEY),
         "available_models": AVAILABLE_MODELS,
         "drugage_build_available": BUILD_DRUGAGE.exists(),

@@ -55,17 +55,6 @@ PLN_CHARS_PER_TOKEN: float = float(os.getenv("PLN_CHARS_PER_TOKEN", "4.0"))
 # token the translator could be shown. 0 disables summarisation.
 PLN_PROMPT_FILE_MAX_BYTES: int = int(os.getenv("PLN_PROMPT_FILE_MAX_BYTES", "25000"))
 
-# ── PLN runtime ────────────────────────────────────────────────────────────────
-# PeTTa runs the knowledge base through Janus in a forked child. Accept the explicit
-# PeTTa setting from existing deployments and report obsolete settings at startup.
-def _runtime_choice() -> str:
-    choice = os.getenv("PLN_RUNTIME", "petta").strip().lower() or "petta"
-    if choice != "petta":
-        raise ValueError(f"PLN_RUNTIME must be petta; got {choice!r}")
-    return choice
-
-PLN_RUNTIME: str = _runtime_choice()
-
 # ── PLN chainer ────────────────────────────────────────────────────────────────
 # Which engine answers `infer` and `explain` (core/pln_chainer.py):
 #   legacy  the MeTTa equations of pln_deduction.metta (and DrugAge's third `infer` equation). The default, and
@@ -159,38 +148,6 @@ PETTA_HOME: Path = Path(os.getenv("PETTA_HOME") or (ONTOLOGY_DIR / ".petta" / "P
 # of this long before it takes the machine, as an exception the API answers with a 502.
 PETTA_STACK_LIMIT_MB: int = max(64, int(os.getenv("PETTA_STACK_LIMIT_MB", "2048")))
 
-# Auto-detected from the Janus installation and the configured PeTTa checkout.
-# Override with PLN_RUNTIME_AVAILABLE=false in .env to force stub mode.
-def _detect_runtime_available() -> bool:
-    _env = os.getenv("PLN_RUNTIME_AVAILABLE", "").lower()
-    if _env == "false":
-        return False
-    if _env == "true":
-        return True
-    try:
-        from core.metta_runtime import runtime_available_for
-        available = runtime_available_for(PLN_RUNTIME, PETTA_HOME)
-    except Exception:
-        available = False
-    if not available:
-        import logging
-        logging.getLogger(__name__).warning(
-            "PLN_RUNTIME=%s was selected but cannot run here; PLN_RUNTIME_AVAILABLE is false and the "
-            "service answers with stub (mock) results until this is fixed.", PLN_RUNTIME)
-    return available
-
-PLN_RUNTIME_AVAILABLE: bool = _detect_runtime_available()
-
-# Max size (bytes) of a .metta file loaded into the hyperon runtime space.
-# Files larger than this are SKIPPED at execution time: hyperon 0.2.10 panics
-# (hyperon-space trie: "Option::unwrap() on None") — or silently mis-matches —
-# once a space grows past a few thousand atoms, and the ~107 KB
-# drugage_etl_short.metta dump trips it. A size cap excludes that (and any future
-# oversized ETL output) generically while keeping every hand-written ontology /
-# inference file (all < 10 KB). Such bulk data stays queryable in stub mode.
-# Raise this (or set PLN_MAX_KB_FILE_BYTES) once the runtime handles larger spaces.
-PLN_MAX_KB_FILE_BYTES: int = int(os.getenv("PLN_MAX_KB_FILE_BYTES", "60000"))
-
 # ── DrugAge ranking ────────────────────────────────────────────────────────────
 # Hard cap on the compound pool one ranking request may ask for. The MeTTa
 # insertion sort behind `rank-interventions` is O(n^2) with a large constant
@@ -230,10 +187,7 @@ PLN_MAX_ONTOLOGY_FILES: int = int(os.getenv("PLN_MAX_ONTOLOGY_FILES", "64"))
 PLN_ALLOW_CURATED_WRITES: bool = os.getenv(
     "PLN_ALLOW_CURATED_WRITES", "0"
 ).strip().lower() in {"1", "true", "yes", "on"}
-# Largest block a single write may append. Generous for an extracted paper
-# (the canonical taurine block is ~2 KB) and far below PLN_MAX_KB_FILE_BYTES,
-# so no one write can push a file past the size at which the runtime stops
-# loading it.
+# Largest block a single ontology write may append. This bounds work per request.
 PLN_MAX_APPLY_BYTES: int = int(os.getenv("PLN_MAX_APPLY_BYTES", "32000"))
 
 # ── PLN execution workers ──────────────────────────────────────────────────────

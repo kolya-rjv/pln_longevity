@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from config import PLN_MAX_RANK_COMPOUNDS, PLN_RUNTIME_AVAILABLE
+from config import PLN_MAX_RANK_COMPOUNDS
 from core import pln_chainer
 from core.pln_runner import (
     PLNAtomResult,
@@ -148,7 +148,6 @@ def _missing_build_result() -> PLNRunResult:
     """Graceful degradation when the DrugAge ETL output has not been generated."""
     return PLNRunResult(
         status="error",
-        mode="runtime" if PLN_RUNTIME_AVAILABLE else "stub",
         error=(
             "DrugAge data not found at `build/drugage_etl.metta`. This ranking "
             "reads the regenerated ETL rows — run `bash scripts/run_etl.sh` to "
@@ -341,10 +340,7 @@ def rank_drugage(
 
     if not compounds:
         return DrugAgeRanking(
-            result=PLNRunResult(
-                status="empty",
-                mode="runtime" if PLN_RUNTIME_AVAILABLE else "stub",
-            ),
+            result=PLNRunResult(status="empty"),
             source=str(src),
         )
 
@@ -358,7 +354,6 @@ def rank_drugage(
         return DrugAgeRanking(
             result=PLNRunResult(
                 status="empty",
-                mode="runtime" if PLN_RUNTIME_AVAILABLE else "stub",
                 results=[
                     PLNAtomResult(note)
                     for note in (r.warning for r in resolutions) if note
@@ -381,7 +376,6 @@ def rank_drugage(
         return DrugAgeRanking(
             result=PLNRunResult(
                 status="error",
-                mode="runtime" if PLN_RUNTIME_AVAILABLE else "stub",
                 error=f"DrugAge ranking failed: {exc}",
             ),
             resolutions=resolutions,

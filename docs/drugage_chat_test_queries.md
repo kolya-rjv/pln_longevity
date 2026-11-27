@@ -25,7 +25,7 @@ DrugAge inference** — is executed here for real.
 ```bash
 pip install hyperon==0.2.10 pandas python-dotenv
 bash scripts/run_etl.sh                                       # -> build/drugage_etl.metta (3,423 rows)
-PLN_RUNTIME_AVAILABLE=true python scripts/drive_drugage_chat_queries.py
+python scripts/drive_drugage_chat_queries.py
 ```
 
 Scores below are over the **full** `build/drugage_etl.metta`. `best_per_compound`

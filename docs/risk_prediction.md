@@ -134,7 +134,7 @@ no clock surrogate, so it honestly projects **~0** change; an edge-less lever
   traverses is unchanged, so all 93 pre-Demo-5 tests stay green (107 total after this
   layer's 14).
 - **Chat is cheap here** (as for Demo 4, unlike the DrugAge slice). `pln_risk_prediction.metta`
-  is small and on the focused senescence/CHD stack, well under `PLN_MAX_KB_FILE_BYTES`,
+  is part of the full application KB,
   so it rides the ordinary `run_query`/`_ALL_KB_PATHS` path — added to `_INFERENCE_STACK`
   so the translator sees `predict-risk`/`risk-decomposition`/`project-risk` and the
   symbol validator accepts them; no scoped routing needed (`app.py`, few-shots,

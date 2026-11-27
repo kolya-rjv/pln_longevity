@@ -21,18 +21,10 @@ other half — the data itself.
 
 Why Python, and why the CSVs
 ----------------------------
-Three constraints decide the design, and none of them leaves a choice:
-
-1. The generated `.metta` files live in `build/`, which is **gitignored** and is
-   not on `_discover_metta_files`'s search path, so they are not selectable as
-   `ontology_files` even before size enters the picture.
-2. They are 8-14x over `PLN_MAX_KB_FILE_BYTES`, and loading a bulk ETL file into
-   a hyperon 0.2.10 space ABORTS the interpreter (a non-unwinding Rust panic in
-   hyperon-space's trie, uncatchable from Python) on the next `match` with a
-   variable in the row slot. So the engine can never hold this data.
-3. `genage_models_parser.py:57` writes the SANITISED symbol back out as the gene
-   name — `aak-2` is emitted as `(GeneSymbol aak_2 "aak_2")`, destroying the
-   real symbol. Anything built from that file inherits the damage.
+PeTTa loads the generated files in `build/`. The gene index reads the
+original tables to preserve source identifiers and metadata for discovery.
+`genage_models_parser.py:57` writes the SANITISED symbol back out as the gene
+name. For example, `aak-2` is emitted as `(GeneSymbol aak_2 "aak_2")`.
 
 So the index is built from the **source tables under `data/`**, not from the
 generated MeTTa, and it answers in Python. Reading the four tables costs

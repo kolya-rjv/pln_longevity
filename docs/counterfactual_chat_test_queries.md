@@ -28,7 +28,7 @@ path the Gradio app uses:
 Reproduce with:
 
 ```bash
-PLN_RUNTIME_AVAILABLE=true python scripts/counterfactual_chat_demo.py
+python scripts/counterfactual_chat_demo.py
 ```
 
 > The `ACTUAL` results are real PLN executions. Only the NL→MeTTa translation is

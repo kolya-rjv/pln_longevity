@@ -367,7 +367,7 @@ def test_a_trace_that_fails_never_fails_the_answer(pln, monkeypatch, target):
 def test_the_legacy_chainer_records_nothing(monkeypatch, tmp_path):
     _use(monkeypatch, tmp_path, "legacy", PLN_TRACE=True)
     _, result = run(_stack("patient"), None, [f"!(infer &self {DQ} {CHD})"])
-    assert result.trace is None and "trace" not in get_runtime("petta").last_run
+    assert result.trace is None and "trace" not in get_runtime().last_run
 
 
 @real_petta
@@ -423,8 +423,6 @@ def test_the_api_returns_the_level_that_was_asked_for(pln, monkeypatch, level):
 
     for mod in (dependency_utils, routing):
         monkeypatch.setattr(mod, "run_in_threadpool", inline)
-    monkeypatch.setattr(api, "PLN_RUNTIME_AVAILABLE", True, raising=False)
-    monkeypatch.setattr(pln_runner, "PLN_RUNTIME_AVAILABLE", True)
     monkeypatch.setattr("core.executor.PLN_WORKER_POOL_SIZE", 0)
     r = ASGITestClient().post("/metta/run", json={"metta_query": f"!(explain &self {DQ} {CHD})", "trace_level": level})
     assert r.status_code == 200, r.text
