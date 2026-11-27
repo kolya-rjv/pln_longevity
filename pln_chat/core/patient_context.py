@@ -58,37 +58,6 @@ def build_caller_patient(payload: dict, existing_ids: Iterable[str]) -> BuiltPat
                          elevated_threshold=elevated)
 
 
-#: A built-in patient (Patient001 …) or a caller-supplied one (always `Caller_…`).
-_PATIENT_ID_RE = re.compile(r"(?<![A-Za-z0-9_])(?:Patient\d+|Caller_[A-Za-z][A-Za-z0-9_]*)(?![A-Za-z0-9_])")
-
-
-def names_a_patient(metta_query: str) -> bool:
-    """Does this program ask about a patient? Then it runs in the patient stack
-    (core.pln_runner.patient_stack), where the patient forms do not abort."""
-    return bool(_PATIENT_ID_RE.search(metta_query or ""))
-
-
-#: What a program reads when it asks about patients without naming one ("who has an
-#: elevated CRP?" -> (match &self (MeasuredZ $p CRP $z) ...)).
-_PATIENT_FACT_RE = re.compile(
-    r"(?<![\w-])(?:MeasuredZ|MeasuredRaw|MeasuredUnit|PatientAge|PatientSex|PatientSmoking|"
-    r"CurrentMedication|PatientCondition|PatientProfile)(?![\w-])|[\w-]+-patient(?![\w-])")
-
-
-def reads_patients(metta_query: str) -> bool:
-    """Names a patient, or reads patient facts: such a program runs in the patient stack."""
-    return names_a_patient(metta_query) or bool(_PATIENT_FACT_RE.search(metta_query or ""))
-
-
-def patient_atoms_for(metta_query: str, atoms: Optional[str]) -> Optional[str]:
-    """A session patient's atoms enter only a program that reads patients — which runs
-    in the patient stack. The full shared space sits at hyperon's head-symbol edge:
-    holding a caller patient, it aborts as soon as a program enumerates patient facts
-    ((match &self (MeasuredZ $p CRP $z) ...)). A program that reads no patient fact has
-    no use for them, so it never gets them, and the full space never holds a caller."""
-    return atoms if reads_patients(metta_query) else None
-
-
 def with_injected(registry: OntologyRegistry, inventory, injected: Optional[str],
                   source_name: str = "<api-extra-atoms>"):
     """The (registry, inventory) of a space that holds `injected` on top of its KB.
@@ -249,11 +218,9 @@ def linage2_prompt_hint(patient: BuiltPatient) -> str:
         "pressure, cholesterol, creatinine) is the decomposition plus an "
         "`explanation` saying so — never a lever token made from its name (rule 16). RDW and "
         "the albumin deficit (LowSerumAlbumin) ARE levers, by those names.\n"
-        "They run in their own space; a query may combine them with forms of other "
-        "layers, each as its own top-level expression on its own line (never nested "
-        "inside another form) — each part runs where it can and the answers come back "
-        "in order. The GrimAge forms never see the LinAge2 result: the CHD-risk forms and "
-        "decompose-grimage need AgeAccelGrim, counterfactual-patient the DNAm components.\n"
+        "LinAge2 and GrimAge forms can run together against the same patient. "
+        "The CHD-risk forms and decompose-grimage still need AgeAccelGrim, and "
+        "counterfactual-patient needs the DNAm components.\n"
     )
 
 

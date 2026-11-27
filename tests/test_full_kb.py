@@ -86,23 +86,12 @@ def test_deduplication_preserves_distinct_facts_strings_rules_and_bad_tails():
     assert text.endswith("(broken")
 
 
-def test_all_stack_helpers_return_the_same_full_kb_on_petta(monkeypatch):
-    expected = kb.full_kb_paths()
-    for choose in (runner.generic_stack, runner.patient_stack, runner.human_evidence_stack):
-        assert choose([]) == expected
-    assert runner.linage2_patient_kb() == expected
-    assert runner.nhanes_patient_kb() == expected
-
-
 def test_ui_and_api_use_the_full_kb_regardless_of_query_kind(monkeypatch):
     import api
     pytest.importorskip("gradio")
     import app
     expected = kb.full_kb_paths()
     assert api._runtime_kb_paths() == app._runtime_kb_paths() == expected
-    for query in ("(match &self $atom $atom)", "(human-evidence &self Metformin)",
-                  "(predict-risk-patient &self Patient001)"):
-        assert api._generic_kb(query) == app._generic_kb(query) == expected
 
 
 @pytest.mark.petta
@@ -173,3 +162,47 @@ def test_raw_api_can_join_root_ontology_and_generated_data(monkeypatch):
     assert len(results) == 2
     assert float(results[0]["atom"]) == 4.0
     assert results[1]["atom"] == '"GHR"'
+
+
+@pytest.mark.petta
+@pytest.mark.parametrize("chainer,strategy", [
+    ("legacy", "linear"),
+    ("legacy", "metta_sort"),
+    ("pln", "linear"),
+])
+def test_drugage_ranking_uses_the_selected_evidence_in_the_full_kb(
+    monkeypatch, tmp_path, chainer, strategy,
+):
+    runtime = PettaRuntime()
+    if not runtime.available():
+        pytest.skip("PeTTa is not installed")
+    monkeypatch.setattr(config, "PLN_CHAINER", chainer)
+    monkeypatch.setattr(config, "CUSTOM_ONTOLOGY_DIR", tmp_path)
+    monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
+    source = tmp_path / "ranking_data.metta"
+    source.write_text(
+        "(InstanceOf RankingProbeNull Experiment)\n"
+        "(UsesIntervention RankingProbeNull RankingProbe)\n"
+        "(UsesSpecies RankingProbeNull Mus_musculus)\n"
+        "(IsITPStudy RankingProbeNull)\n"
+        "(AvgLifespanChangePercent RankingProbeNull 0.0)\n"
+        "(AvgLifespanSignificance RankingProbeNull NotSignificant)\n"
+        "\n"
+        "(InstanceOf RankingProbePositive Experiment)\n"
+        "(UsesIntervention RankingProbePositive RankingProbe)\n"
+        "(UsesSpecies RankingProbePositive Mus_musculus)\n"
+        "(AvgLifespanChangePercent RankingProbePositive 50.0)\n"
+        "(AvgLifespanSignificance RankingProbePositive Significant)\n",
+        encoding="utf-8",
+    )
+    result, rows = runner.run_drugage_ranking(
+        ["RankingProbe"], source=source, strategy=strategy, limit=1,
+    )
+    assert result.status in {"ok", "empty"}, result.error
+    assert [row.row_id for row in rows] == ["RankingProbeNull"]
+    scored = [score for atom in result.results for score in runner.parse_scored(atom.atom)]
+    if chainer == "legacy":
+        assert scored
+    assert all(score.score == 0 for score in scored)
+    raw = runner.run_query("!(drugage-effect &self RankingProbePositive)")
+    assert raw.ok and raw.results[0].stv["strength"] > 0

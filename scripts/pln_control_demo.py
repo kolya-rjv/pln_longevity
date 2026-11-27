@@ -659,7 +659,7 @@ def part_a_production() -> dict:
     from core.metta_runtime import get_runtime
     import api
     config.LOGS_DIR = Path(tempfile.mkdtemp(prefix="pln_control_logs_"))
-    files = pln_runner.patient_stack(api._runtime_kb_paths())
+    files = api._runtime_kb_paths()
     atom = "(Effect ChronicInflammation CellularSenescence Pos (stv 0.5 0.65))\n"
     nodes = sorted({l.src for l in shipped_links(True)} | {l.dst for l in shipped_links(True)})
     queries = [f"!(explain &self {n} $x)" for n in nodes]

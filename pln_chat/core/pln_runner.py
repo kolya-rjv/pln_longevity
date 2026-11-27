@@ -4,292 +4,14 @@ from __future__ import annotations
 import contextvars
 import re
 import time
-from functools import lru_cache
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from config import ONTOLOGY_DIR, PLN_QUERY_TIMEOUT_SECONDS
+from config import PLN_QUERY_TIMEOUT_SECONDS
 from core import pln_chainer, pln_trace
 from core.metta_runtime import MettaRuntimeError, get_runtime
 from core.knowledge_base import full_kb_paths, unique_fact_blocks
-
-# File lists for standalone rule tests and migration benchmarks.
-DRUGAGE_STACK: list[Path] = [
-    ONTOLOGY_DIR / f for f in (
-        "system_types.metta",
-        "logical_predicates.metta",
-        "epistemic_calibration.metta",
-        "species_taxonomy.metta",
-        "evidence_calibration.metta",
-        "pln_deduction.metta",
-        "pln_intervention_ranking.metta",
-        "drugage_calibration.metta",
-    )
-]
-
-
-CELLAGE_STACK: list[Path] = [
-    ONTOLOGY_DIR / f for f in (
-        "system_types.metta",
-        "logical_predicates.metta",
-        "epistemic_calibration.metta",
-        "evidence_calibration.metta",
-        "pln_deduction.metta",
-        "cellage_calibration.metta",
-    )
-]
-
-
-# ── NHANES patient-grounding stack ────────────────────────────────────────────
-#
-# A QUERY-SCOPED space, for the same reason CELLAGE_STACK is one, and measured rather
-# than assumed. hyperon 0.2.10 aborts the process — a non-unwinding Rust panic in its
-# space trie, uncatchable from Python — once one space carries too many DISTINCT HEAD
-# SYMBOLS. The app's shared execution space already holds 201 of them with no margin:
-# adding the ~9 the NHANES layers introduce aborts it at once, while thousands of extra
-# rule DEFINITIONS in that same space are harmless. Head symbols and definitions are
-# different budgets, and only the first is exhausted.
-#
-# So the NHANES grounding does not join the shared space. This list is the minimal set
-# that answers a patient question, and with both NHANES layers in it the space runs
-# patient-z, diagnose-patient and predict-risk-patient cleanly (verified in
-# tests/test_nhanes_integration.py).
-#
-# Add a file here only if a patient query needs it: the whole point is that this space
-# stays small enough for the engine.
-NHANES_PATIENT_STACK: list[Path] = [
-    ONTOLOGY_DIR / f for f in (
-        "system_types.metta",
-        "logical_predicates.metta",
-        "epistemic_calibration.metta",
-        "grim_age_core.metta",
-        "grim_age_lu2019_evidence.metta",
-        "evidence_calibration.metta",
-        "hallmarks_core.metta",
-        "hallmarks_lopezotin2023_intervention_evidence.metta",
-        "mechanistic_bridges.metta",
-        "pln_deduction.metta",
-        "pln_intervention_ranking.metta",
-        "pln_abductive_diagnosis.metta",
-        "patient_profile.metta",
-        "nhanes_reference.metta",
-        "pln_counterfactual.metta",
-        "pln_risk_prediction.metta",
-        "nhanes_baseline.metta",
-    )
-]
-
-
-def nhanes_patient_kb(*generated: Path) -> list[Path]:
-    """Include existing additional NHANES ETL outputs in the application KB."""
-    return full_kb_paths(p for p in generated if p.exists())
-
-
-# ── Patient stack ─────────────────────────────────────────────────────────────
-#
-# Where every question that NAMES A PATIENT runs: the shared runtime stack minus the
-# files no patient form reads. Measured, like the stacks above, and for the same
-# reason: the full shared space carries its 201 distinct head symbols with no
-# margin, and at that edge whether a query aborts hyperon 0.2.10 (a panic in its
-# space index, hyperon-space/src/index/trie.rs:179, `unwrap()` on a missing hashed
-# atom) depends on details as small as one float. Observed in the full space:
-#   * built-in patients: rank-interventions-for-patient (Patient001, Patient002),
-#     recommend-supplements-patient (Patient001, Patient002), supplement-for-patient
-#     (Patient001) all abort;
-#   * a caller-supplied patient: diagnose-patient, recommend-supplements-patient and
-#     rank-interventions-for-patient abort for CRP/HbA1c z in {0.31, 1.2, 2.0, 0.73,
-#     2.6} — 15 of 15 — while z = 0.3 or 0.5 happen to run; dropping any one of a
-#     dozen unrelated files also makes it run.
-# In this stack all of those answer, and wherever the full stack answers, this one
-# gives a BYTE-IDENTICAL answer (33 patient-form runs over the three built-in
-# patients), with at least 64 head symbols of margin on top of a caller patient
-# (tests/test_patient_stack.py). What it leaves out: the DrugAge species taxonomy and
-# short entries (the DrugAge ranking runs in its own DRUGAGE_STACK anyway), the
-# DrugAge calibration, the human-evidence and hallmark-targeting layers, the López-
-# Otín anchors and the measurement-type vocabulary — none of which a patient form reads.
-PATIENT_STACK_EXCLUDED: tuple[str, ...] = (
-    "measurement_types.metta",
-    "species_taxonomy.metta",
-    "drugage_entries.metta",
-    "hallmarks_lopezotin2023_anchors.metta",
-    "hallmark_targeting.metta",
-    "drugage_calibration.metta",
-    "human_evidence.metta",
-)
-
-
-def patient_stack(runtime_paths: list[Path]) -> list[Path]:
-    return full_kb_paths(runtime_paths)
-
-
-# ── Generic stack ─────────────────────────────────────────────────────────────
-#
-# Where every program that reads no patient runs: the shared runtime stack minus the four patient
-# layers.
-#
-# What actually aborts is a bug in hyperon 0.2.10, the latest release (upstream issues #1076 and
-# #1095; the one-line fix, PR #1081, is not released). `TrieKey::value()` decodes a stored key as
-# `raw & TK_VALUE_MASK - TK_MAX_EXPRESSION_SIZE`, which Rust reads as `raw & (TK_VALUE_MASK - 1024)`.
-# For the first 1,024 distinct KEY ATOMS a space stores — every distinct symbol, variable, number and
-# string in it, not rows — the two errors cancel; from about the 1,025th on, a key decodes to a storage
-# id that does not exist. Inserts and exact lookups never decode, so such a space loads and answers
-# (TargetsHallmark Metformin $h). Whatever READS BACK a late-stored atom — a match that binds it, a
-# result template the interpreter evaluates ((pair $i $h) looks up (= (pair …) $r)), get-atoms —
-# calls get_atom_unchecked on the missing id and aborts the process (trie.rs:179). That is the
-# "head-symbol edge" the stacks above were measured against: a new predicate is a new key atom, and so
-# is one new float.
-#
-# The full shared stack holds about 1,064 distinct key atoms, so a program aborted whenever its answer
-# read back one stored late: (match &self (TargetsHallmark $i $h) (pair $i $h)) — the very template
-# the translator is taught (system prompt rule 10) — (match &self (SupportedByPublication $i $p) $i),
-# (match &self (PartOf $c GrimAge) (pair $c …)). Without the patient layers it holds about 804, answers
-# all of those, and survives 77 more rows of three new key atoms each (tests/test_generic_stack.py keeps
-# 48 of them). A program that reads no patient needs none of those layers: they define only the patient
-# forms and their helpers, and no other file of the stack uses one of their definitions (the test checks
-# that too). A program that names one of their definitions runs in the patient stack, which has them
-# (needs_patient_layers).
-GENERIC_STACK_EXCLUDED: tuple[str, ...] = (
-    "patient_profile.metta",
-    "pln_counterfactual.metta",
-    "pln_risk_prediction.metta",
-    "pln_supplement_recommendation.metta",
-)
-#: what a line of a .metta file defines: the function of (= (name …) …), or the head of a fact
-_DEFINED_HEAD_RE = re.compile(r"^\((?:=\s+\()?([^\s()]+)", re.M)
-_PROGRAM_TOKEN_RE = re.compile(r'[^\s()"]+')
-_STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"')
-
-
-def generic_stack(runtime_paths: list[Path]) -> list[Path]:
-    return full_kb_paths(runtime_paths)
-
-
-def defined_heads(path: Path) -> set[str]:
-    """The functions and fact heads a .metta file defines (comments aside)."""
-    text = "\n".join(line.split(";")[0] for line in path.read_text(encoding="utf-8").splitlines())
-    return {h for h in _DEFINED_HEAD_RE.findall(text) if h not in ("=", ":")}
-
-
-@lru_cache(maxsize=8)
-def patient_layer_symbols(runtime_paths: tuple[Path, ...]) -> frozenset[str]:
-    """What only the patient layers define: a function or fact head that no other file of the
-    runtime stack defines. Read from the files, so a new patient form is covered without a list."""
-    layers = [p for p in runtime_paths if p.name in GENERIC_STACK_EXCLUDED]
-    rest = [p for p in runtime_paths if p.name not in GENERIC_STACK_EXCLUDED]
-    elsewhere = set().union(*(defined_heads(p) for p in rest)) if rest else set()
-    return frozenset(set().union(*(defined_heads(p) for p in layers)) - elsewhere) if layers else frozenset()
-
-
-def needs_patient_layers(program: str, runtime_paths: list[Path]) -> bool:
-    """Does `program` use a form only the patient layers define? It then runs in the patient stack
-    (even without naming a patient), the only stack that holds them."""
-    tokens = set(_PROGRAM_TOKEN_RE.findall(_STRING_RE.sub(" ", program or "")))     # a word in a string is no form
-    return bool(tokens & patient_layer_symbols(tuple(runtime_paths)))
-
-
-# ── Human-evidence stack ──────────────────────────────────────────────────────
-#
-# `(human-evidence &self Metformin)` aborts hyperon 0.2.10 in the FULL shared space (the same
-# head-symbol edge as the patient forms: rc -6, trie.rs:179 — measured for Metformin, Rapamycin and
-# Berberine), so the chat's rule 14 ("what does the evidence say about X in humans") crashed the worker
-# (500 pln_worker_crashed). The layer needs only the types, the logical predicates and the evidence
-# tiers, and answers all its forms in these four files — including the cross-reference to
-# supplement_evidence for Omega3 (a text pointer, not a lookup). A program made ONLY of these forms runs
-# there (api._generic_kb, app._generic_kb); one that mixes them with other layers' forms runs in the
-# generic stack below, which answers them too (it used to run in the full space and abort there).
-HUMAN_EVIDENCE_FILES: tuple[str, ...] = (
-    "system_types.metta", "logical_predicates.metta", "epistemic_calibration.metta", "human_evidence.metta",
-)
-_HUMAN_EVIDENCE_FORM_RE = re.compile(r"^\s*!?\s*\(\s*human-evidence(?:-interventions|-absent)?[\s)]")
-
-
-def human_evidence_stack(runtime_paths: list[Path]) -> list[Path]:
-    return full_kb_paths(runtime_paths)
-
-
-def is_human_evidence_program(program: str) -> bool:
-    """Is every top-level expression of `program` a human-evidence form?"""
-    exprs = split_top_level_exprs(program)
-    return bool(exprs) and all(_HUMAN_EVIDENCE_FORM_RE.match(e) for e in exprs)
-
-
-# ── LinAge2 clinical-clock stack ──────────────────────────────────────────────
-#
-# A QUERY-SCOPED space for the LinAge2 forms (pln_linage2.metta), routed to by
-# core/linage2_router.py. Scoped for the same measured reason as NHANES_PATIENT_STACK:
-# the shared space is saturated on distinct head symbols, and the LinAge2 layer adds
-# three (MeasuresBiomarker, and the per-request LinAgeDelta / LinAgeContribution).
-#
-# It is NOT "the NHANES patient stack plus LinAge2". Measured with the whole
-# NHANES_PATIENT_STACK underneath, the LinAge2 layer loaded with ZERO head-symbol
-# margin — two more heads and any query aborted — which also means a generated
-# NHANES baseline file (12 field heads) could never join it, and an absolute risk
-# would have been unreachable forever. Dropping what no LinAge2 form reads
-# (pln_intervention_ranking, pln_abductive_diagnosis, the López-Otín intervention
-# records, nhanes_reference) bought a margin of 32+ heads, enough for the generated
-# all-cause baseline with room to spare (tests/test_linage2.py asserts both the
-# canary queries and the margin). So this list is minimal on purpose; add a file
-# only if a LinAge2 form needs it, and re-run the margin test when you do.
-#
-# What each entry is for:
-#   types / predicates / evidence tiers ............ system_types, logical_predicates,
-#                                                    epistemic_calibration
-#   ExposureBiomarker, SmokingPackYears, Outcomes .. grim_age_core, grim_age_lu2019_evidence
-#   calibrate-tv ................................... evidence_calibration
-#   the hallmark list the causes are drawn from ..... hallmarks_core
-#   the causal graph (CRP / glucose / HbA1c axes) ... mechanistic_bridges
-#   infer, chain-discount .......................... pln_deduction
-#   patient-z, unique-tuple, elevated-z-threshold .. patient_profile
-#   pos-transmission, cf-tv-s / cf-tv-c ............ pln_counterfactual
-#   patient-baseline, risk-conf-discount, risk-ci-k  pln_risk_prediction
-#   the outcome-keyed data baseline lookup ......... nhanes_baseline
-#   SmokingCessation, SmokingPackYears edges ....... lifestyle_evidence
-#   the clock, its inputs, the hazard record, rules  linage2_core, linage2_fong2025_evidence,
-#                                                    pln_linage2
-LINAGE2_PATIENT_STACK: list[Path] = [
-    ONTOLOGY_DIR / f for f in (
-        "system_types.metta",
-        "logical_predicates.metta",
-        "epistemic_calibration.metta",
-        "grim_age_core.metta",
-        "grim_age_lu2019_evidence.metta",
-        "evidence_calibration.metta",
-        "hallmarks_core.metta",
-        "mechanistic_bridges.metta",
-        "pln_deduction.metta",
-        "patient_profile.metta",
-        "pln_counterfactual.metta",
-        "pln_risk_prediction.metta",
-        "nhanes_baseline.metta",
-        "lifestyle_evidence.metta",
-        "linage2_core.metta",
-        "linage2_fong2025_evidence.metta",
-        "pln_linage2.metta",
-    )
-]
-
-#: The three files that ARE the LinAge2 layer. Never in _INFERENCE_STACK (api.py /
-#: app.py) — the shared space cannot take their head symbols — and asserted absent
-#: from it by tests/test_linage2.py.
-LINAGE2_LAYER_FILES: tuple[str, ...] = (
-    "linage2_core.metta", "linage2_fong2025_evidence.metta", "pln_linage2.metta",
-)
-
-#: The one ETL output the LinAge2 stack picks up when present: the survey-weighted
-#: all-cause-mortality baseline (scripts/run_etl.sh -> nhanes_mortality_etl.py). It
-#: is what turns `linage-hazard-patient` (always available) into `linage-risk-patient`
-#: (an absolute ten-year risk). The reference-distribution and DNAm-clock outputs are
-#: deliberately NOT here: no LinAge2 form reads them, nhanes_reference.metta is not in
-#: this stack, and their 12-21 head symbols each would spend the margin for nothing.
-LINAGE2_GENERATED_BASELINE: Path = ONTOLOGY_DIR / "build" / "nhanes_mortality_baseline.metta"
-
-
-def linage2_patient_kb(*generated: Path) -> list[Path]:
-    """Include existing additional LinAge2 ETL outputs in the application KB."""
-    extras = [LINAGE2_GENERATED_BASELINE, *generated]
-    return full_kb_paths(p for p in extras if p.exists())
-
 
 @dataclass
 class PLNAtomResult:
@@ -791,10 +513,6 @@ def run_query(
     return _runtime_run(metta_query, confidence_threshold, kb_files, extra_atoms)
 
 
-#: no row cap (the pln path): the hyperon-era `MAX_ROWS` is a safety constant of the hyperon runtime, not a property of the evidence
-_NO_ROW_CAP = 10_000_000
-
-
 def _pln_selected() -> bool:
     """Is `PLN_CHAINER=pln` in force (and valid)? A configuration the chainer would refuse counts as legacy here; the
     refusal itself comes from the run."""
@@ -868,18 +586,17 @@ def run_drugage_ranking(
     which rows were injected.
 
     Under ``PLN_CHAINER=pln`` (core/pln_chainer.py) the ranking is by THE NET of ontology/drugage_fold.py: the slice holds
-    EVERY row of the requested compounds (``best_per_compound`` is not used and the hyperon-era row cap does not apply, since
-    the fold pools a compound's rows by paper and needs all of them), the engine derives a protective and a harmful item per
+    every row of the requested compounds by default, because the fold pools rows by paper. The engine derives a protective and a harmful item per
     compound, and each compound is listed once, by the net of its two. ``strategy="metta_sort"`` then ranks the same way
     (the MeTTa insertion sort cannot combine two derivations of one compound).
     """
-    from ontology.drugage_selector import MAX_ROWS, build_drugage_slice
+    from ontology.drugage_selector import build_drugage_slice, ranking_selection_metta
 
     pln = _pln_selected()
     slice_text, rows = build_drugage_slice(
         compounds,
         best_per_compound=False if pln else best_per_compound,
-        limit=limit if limit is not None else (_NO_ROW_CAP if pln else MAX_ROWS),
+        limit=limit,
         source=source,
     )
     # Candidate atoms = the compounds actually present in the slice (a requested
@@ -888,13 +605,16 @@ def run_drugage_ranking(
     if not cands:
         return PLNRunResult(status="empty", mode="runtime"), rows
 
+    # Keep the entire KB available for chaining, with the DrugAge portion of
+    # the ranking limited to the evidence rows reported to the caller.
+    selected_atoms = "\n".join([slice_text, ranking_selection_metta(rows)])
+
     if strategy == "metta_sort" and not pln:
         query = f"!(rank-interventions &self ({' '.join(cands)}) {outcome})"
         result = run_query(
             query,
             confidence_threshold=confidence_threshold,
-            kb_files=DRUGAGE_STACK,
-            extra_atoms=slice_text,
+            extra_atoms=selected_atoms,
         )
         return result, rows
 
@@ -906,8 +626,7 @@ def run_drugage_ranking(
     raw = run_query(
         query,
         confidence_threshold=0.0,          # filtered per compound below
-        kb_files=DRUGAGE_STACK,
-        extra_atoms=slice_text,
+        extra_atoms=selected_atoms,
     )
     if raw.status == "error":
         return raw, rows
@@ -1042,11 +761,11 @@ def run_cellage_effects(
     reported as `status="empty"` — an absence of CURATED ROWS, never an assertion
     that the gene does not affect senescence.
     """
-    from ontology.cellage_selector import MAX_ROWS, build_cellage_slice
+    from ontology.cellage_selector import build_cellage_slice
 
     slice_text, rows = build_cellage_slice(
         genes,
-        limit=limit if limit is not None else MAX_ROWS,
+        limit=limit,
         source=source,
     )
     if not rows:
@@ -1063,22 +782,18 @@ def run_cellage_effects(
     raw = run_query(
         query,
         confidence_threshold=confidence_threshold,
-        kb_files=CELLAGE_STACK,
         extra_atoms=slice_text,
     )
     effects: list[CellAgeEffect] = []
     for atom in raw.results:
-        effects.extend(parse_cellage_effects(atom.atom))
-
-    # Align each link to the row it came from. One expression per row, each
-    # yielding exactly one link (every selected row is `liftable`), so the
-    # engine's result order is the row order. The equal-length check is the
-    # guard: if that assumption ever breaks the links come back WITHOUT row
-    # provenance rather than with someone else's.
-    if len(effects) == len(rows):
-        for effect, row in zip(effects, rows):
-            effect.row_id = row.row_id
-            effect.senescence_type = row.senescence_type
-            effect.cell_context = row.cell_context
-            effect.pmid = row.pmid
+        for effect in parse_cellage_effects(atom.atom):
+            # Expression indices retain provenance when a row has no answer or
+            # confidence filtering drops its answer.
+            if atom.expr_index is not None and 0 <= atom.expr_index < len(rows):
+                row = rows[atom.expr_index]
+                effect.row_id = row.row_id
+                effect.senescence_type = row.senescence_type
+                effect.cell_context = row.cell_context
+                effect.pmid = row.pmid
+            effects.append(effect)
     return raw, rows, effects

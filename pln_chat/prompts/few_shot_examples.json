@@ -216,7 +216,7 @@
   {
     "nl": "Rank rapamycin, acarbose and resveratrol by their expected effect on lifespan and mortality.",
     "metta_query": "(rank-drugage-lifespan (Rapamycin Acarbose Resveratrol))",
-    "explanation": "Ranks REAL compounds by their measured DrugAge lifespan effect, routed to the scoped DrugAge engine (never the generic space, which lacks the DrugAge rows). For each compound it lifts its DrugAge experiment rows into a signed, calibrated Effect — magnitude from the reported % lifespan change, confidence from the ITP / species / significance tier — chains lifespan→mortality, and sorts most-protective first as (scored <compound> <score> (signed Neg (stv s c))). A well-run ITP null like resveratrol keeps HIGH confidence but ~0 strength, so it sinks toward 0 (an honest 'confidently no effect', not 'uncertain') rather than ranking high.",
+    "explanation": "Ranks REAL compounds by their measured DrugAge lifespan effect, using the selected DrugAge rows in the full application KB. For each compound it lifts its DrugAge experiment rows into a signed, calibrated Effect — magnitude from the reported % lifespan change, confidence from the ITP / species / significance tier — chains lifespan→mortality, and sorts most-protective first as (scored <compound> <score> (signed Neg (stv s c))). A well-run ITP null like resveratrol keeps HIGH confidence but ~0 strength, so it sinks toward 0 (an honest 'confidently no effect', not 'uncertain') rather than ranking high.",
     "intent": "inference",
     "requires_pln_inference": true,
     "confidence_filter": 0.0,

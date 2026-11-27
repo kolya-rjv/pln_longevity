@@ -10,13 +10,8 @@ of Fong et al. 2025, as served by `Rejuve/LinAge2-Python` — enter the knowledg
 request-scoped patient, and let the inference stack do with it what the service cannot:
 credit years to causes under evidence, price the delta as a hazard, and answer "what would
 remove those years" through the causal graph. **Patients stay stateless**: nothing is
-written to disk; the atoms live in one request's space(s) — the LinAge2 atoms only in
-the LinAge2 scoped space (§5, decision 4).
-
-> **Dependency / base.** Built on the `nhanes_integration` branch: it reuses `patient-z`
-> (raw-or-standardized lookup), the outcome-keyed `patient-baseline`, and the
-> query-scoped-stack pattern that branch measured its way to. It changes **no** existing
-> `.metta` file and adds **nothing** to the shared execution space.
+written to disk. PeTTa loads the complete patient atom block alongside the
+application KB for each request.
 
 ---
 
@@ -85,11 +80,12 @@ LinAge2 service ──/predict──▶ app ──patient.linage2──▶ pln_c
                                                             │   (LinAgeDelta P d) (MeasuredZ P LinAgeAccel z)
                                                             │   (LinAgeContribution P <Input> y Measured|Imputed)
                                                             ▼
-                    LINAGE2_PATIENT_STACK (query-scoped) ── pln_linage2.metta ──▶ atoms ──▶ JSON / LLM
+                    full application KB (PeTTa) ── pln_linage2.metta ──▶ atoms ──▶ JSON / LLM
 ```
 
-The **stack is query-scoped** and **minimal** (`core/pln_runner.py` lists each file's
-job). It is *not* the NHANES patient stack plus LinAge2 — see §5.
+PeTTa evaluates programs containing LinAge2, GrimAge, and other forms together.
+Mixed programs preserve expression order and return `routed: "linage2"` if
+they call a LinAge2 form.
 
 ## 3. The ontology (`linage2_core.metta`)
 

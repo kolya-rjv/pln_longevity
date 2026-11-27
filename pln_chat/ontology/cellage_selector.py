@@ -1,30 +1,4 @@
-"""Select a SMALL, query-relevant slice of CellAge rows for scoped inference.
-
-Why this exists
----------------
-The exact shape of `drugage_selector`, for the same reason. The CellAge curated
-ETL emits 927 row blocks (~10k atoms) into `build/cellage_genes.metta`, and
-hyperon 0.2.10 ABORTS the interpreter — a non-unwinding Rust panic in
-hyperon-space's trie, which `except Exception` cannot catch — on a `match` with
-a variable in the row slot once one space passes a few hundred data rows. So the
-engine can never see the dump, and a query that wants real inference over CellAge
-has to be handed only the rows it asked about.
-
-Rows are copied VERBATIM. `cellage_calibration.metta` does all the lifting on the
-fly, so the raw measurement atoms are never rewritten (the calibration-layer
-immutability invariant).
-
-Two readers, one source
------------------------
-`ontology.gene_index` reads the CSVs and answers lookups in Python; this module
-reads the generated MeTTa and feeds the engine. They agree because they come
-from the same table, and `tests/test_gene_index.py` pins that agreement.
-
-`build/` is gitignored, so `load_rows` falls back to a committed fixture of real
-row blocks (`tests/fixtures/cellage_real_rows.metta`) and `build_available()`
-lets a caller say plainly which one it got — a slice off the fixture is 40 genes,
-not the corpus, and must never be presented as the corpus.
-"""
+"""Select CellAge evidence rows for calibration against the application KB."""
 from __future__ import annotations
 
 import re
@@ -39,26 +13,6 @@ BUILD_CELLAGE = _REPO / "build" / "cellage_genes.metta"
 #: A committed slice of real row blocks, so the inference path is exercisable on
 #: a checkout where `scripts/run_etl.sh` has never been run.
 SAMPLE_CELLAGE = _REPO / "tests" / "fixtures" / "cellage_real_rows.metta"
-
-#: Hard cap on injected rows, enforced BEFORE the hyperon call because the abort
-#: is uncatchable — a cap checked afterwards is not a cap.
-#:
-#: MEASURED on this machine (hyperon 0.2.10), running
-#: `!(genes-affecting-senescence &self Increases)` — a variable-in-the-row-slot
-#: match — against the CELLAGE_STACK plus a slice of that many real row blocks:
-#:
-#:     100 rows   ok (52 results,  2 ms)
-#:     110 rows   ok (57 results)
-#:     125 rows   ok (64 results)
-#:     150 rows   ABORT  (trie.rs:179 `Option::unwrap()` on None, non-unwinding)
-#:     200 rows   ABORT
-#:
-#: A CellAge block is 11-13 atoms, so the boundary sits near ~1,500 space atoms
-#: — LOWER than DrugAge's (drugage_selector.MAX_ROWS is 150 of ~12 atoms) because
-#: this layer's query shape leaves two variables in the pattern instead of one.
-#: 100 is the cap with ~25% measured headroom. Do not raise it without re-running
-#: that bisection; the failure mode is the worker process dying, not an exception.
-MAX_ROWS = 100
 
 _RE_ROWID = re.compile(r"\(InstanceOf\s+(\S+)\s+CellSenescenceRecord\)")
 _RE_GENE = re.compile(r"\(InvolvesGene\s+\S+\s+(\S+?)\)")
@@ -188,16 +142,12 @@ def select_rows(
     senescence_type: Optional[str] = None,
     cell_context: Optional[str] = None,
     liftable_only: bool = True,
-    limit: int = MAX_ROWS,
+    limit: Optional[int] = None,
 ) -> list[CellAgeRow]:
-    """Filter CellAge rows, capped at `limit` (never above `MAX_ROWS`).
+    """Filter CellAge rows and apply an explicit limit, when supplied.
 
     `genes` matches a symbol, an entrez id or the `Gene_…` atom, case-insensitively
     — whichever the caller happens to have.
-
-    The cap is applied with `min(limit, MAX_ROWS)` rather than trusted from the
-    caller: every path into the engine goes through here, and a caller that
-    passes `limit=5000` must not be able to abort the worker.
     """
     wanted = {str(g).strip().upper() for g in genes if str(g).strip()} if genes else None
     kept: list[CellAgeRow] = []
@@ -221,7 +171,7 @@ def select_rows(
         kept.append(r)
 
     kept.sort(key=lambda r: (r.symbol or r.gene_atom, r.row_id))
-    return kept[:max(0, min(limit, MAX_ROWS))]
+    return kept if limit is None else kept[:max(0, limit)]
 
 
 def slice_metta(rows: Iterable[CellAgeRow]) -> str:
@@ -235,10 +185,10 @@ def build_cellage_slice(
     direction: Optional[str] = None,
     senescence_type: Optional[str] = None,
     cell_context: Optional[str] = None,
-    limit: int = MAX_ROWS,
+    limit: Optional[int] = None,
     source: Optional[Path] = None,
 ) -> tuple[str, list[CellAgeRow]]:
-    """One-shot: load, select and render a scoped CellAge slice."""
+    """Load, select, and render CellAge evidence rows."""
     rows = load_rows(source)
     selected = select_rows(
         rows, genes,

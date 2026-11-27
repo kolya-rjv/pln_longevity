@@ -1,26 +1,7 @@
-"""Tell a caller when a query is well-formed, loaded, and structurally empty.
+"""Report queries whose rules depend on data missing from the application KB.
 
-The knowledge base holds RULES whose DATA is deliberately not in the generic
-runtime space. `cellage_calibration.metta` defines `cellage-effect`,
-`cellage-gene-effects` and `genes-affecting-senescence`; the CellAge rows they
-match live in `build/cellage_genes.metta`, which is excluded because a
-variable-slot match over ~900 rows aborts hyperon 0.2.10. `drugage_entries.metta`
-is the same story for DrugAge.
-
-So `POST /metta/run {"metta_query": "!(genes-affecting-senescence &self
-Increases)"}` validated, executed, and returned `pln_status: "empty"`,
-`pln_results: []`, `ungrounded_predicates: []`, `validation_warnings: []`.
-API.md's own rule for reading a response — "an empty `pln_results` next to a
-NON-empty `ungrounded_predicates` means the KB cannot express this relation, not
-no" — tells an agent to read that as **no genes increase senescence**. The data
-is right there: `GET /genes/TP53?infer=true` returns three
-`(Effect Gene_TP53 CellularSenescence Pos …)` links.
-
-The check is derived, not listed. For every `(= (fn …) …)` in the runtime KB we
-read the predicate heads its body matches, and a function whose every matched
-predicate has ZERO facts in the runtime inventory is data-less. That way a new
-scoped layer is covered the day it is added, and a layer that gains data stops
-warning without anyone remembering to edit a list.
+Generated CellAge and DrugAge sources load when present. The check derives
+each rule's data dependencies from its definition and the runtime inventory.
 """
 from __future__ import annotations
 

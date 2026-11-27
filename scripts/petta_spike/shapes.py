@@ -98,65 +98,32 @@ def _join(*parts: Optional[str]) -> str:
     return "\n".join(p for p in parts if p)
 
 
-def _stack_name_of(files: list[str], runtime_stacks: dict[str, list[str]]) -> str:
-    for name in ("human_evidence", "patient", "generic"):
-        if files == runtime_stacks[name]:
-            return name
-    return "custom"
-
-
 def route_program(program: str, caller=None, force_stack: Optional[str] = None) -> tuple[str, list[Part], list[str]]:
-    """(route, parts, notes) for a program, the way api.py routes a /query or /metta/run request.
-
-    `caller` is the BuiltPatient whose atoms the request carries (None for the built-in patients).
-    `force_stack` pins a program that would run in the generic stack to another stack ('patient'); the note says so.
-    """
+    """Build a benchmark program using the full KB and one caller atom block."""
     S.repo_import()
-    import api
-    from core import pln_runner as R
     from core.drugage_router import parse_drugage_query
-    from core.linage2_router import split_linage2_program
-    from core.patient_context import patient_atoms_for
+    from core.linage2_router import parse_linage2_query
 
-    stacks = S.list_stacks()
-    rt = {n: stacks[n].files for n in ("generic", "patient", "human_evidence")}
     notes: list[str] = []
-
     compounds = parse_drugage_query(program)
     if compounds is not None:
         return "drugage", [drugage_part(compounds, notes)], notes
 
-    split = split_linage2_program(program)
-    if split.linage2:
-        lin_files = stacks["linage2"].files
-        lin_atoms = caller.atoms if caller is not None else ""
-        if not split.mixed:
-            return "linage2", [Part("linage2", lin_files, lin_atoms, expressions_of(program))], notes
-        gen_files = [S._rel(p) for p in api._generic_kb(split.generic)]
-        shared = patient_atoms_for(split.generic, caller.shared_atoms if caller is not None else None) or ""
-        notes.append("mixed program: two KB loads (LinAge2 space, then the shared stack), run in one worker in production")
-        return "linage2+generic", [
-            Part("linage2", lin_files, lin_atoms, expressions_of(split.linage2)),
-            Part(_stack_name_of(gen_files, rt), gen_files, shared, expressions_of(split.generic)),
-        ], notes
-
-    files = [S._rel(p) for p in api._generic_kb(program)]
-    name = _stack_name_of(files, rt)
-    if force_stack and force_stack != name:
-        notes.append(f"pinned to the {force_stack} stack (production would route this program to the {name} stack)")
-        files, name = list(stacks[force_stack].files), force_stack
-    shared = patient_atoms_for(program, caller.shared_atoms if caller is not None else None) or ""
-    return name, [Part(name, files, shared, expressions_of(program))], notes
+    route = "linage2" if parse_linage2_query(program) else "generic"
+    workloads = S.list_stacks()
+    name = force_stack or route
+    atoms = caller.atoms if caller is not None else ""
+    return route, [Part(name, workloads[name].files, atoms, expressions_of(program))], notes
 
 
 def drugage_part(compounds: list[str], notes: Optional[list[str]] = None) -> Part:
-    """The scoped DrugAge engine's KB and queries for a pool of compounds (run_drugage_ranking, strategy 'linear').
+    """The DrugAge ranking workload for a pool of compounds (run_drugage_ranking, strategy 'linear').
 
     Rows come from the committed fixture (8 real rows). A compound the fixture lacks is looked up in
     drugage_etl_short.metta (the repo's 201-row sample) when no row id collides.
     """
     S.repo_import()
-    from ontology.drugage_selector import SAMPLE_DRUGAGE, load_rows
+    from ontology.drugage_selector import SAMPLE_DRUGAGE, ranking_selection_metta
     notes = notes if notes is not None else []
     spec = S.list_stacks()["drugage_slice"]
     text, rows = S.drugage_slice(compounds)
@@ -175,7 +142,8 @@ def drugage_part(compounds: list[str], notes: Optional[list[str]] = None) -> Par
     if still:
         notes.append(f"no DrugAge row for {still}: they drop out of the ranking, as in production")
     cands = sorted({r.compound for r in rows})
-    return Part("drugage_slice", spec.files, text, [f"!(score-candidate &self {c} Mortality)" for c in cands])
+    atoms = _join(text, ranking_selection_metta(rows))
+    return Part("drugage_slice", spec.files, atoms, [f"!(score-candidate &self {c} Mortality)" for c in cands])
 
 
 # ── the shape catalogue ──────────────────────────────────────────────────────

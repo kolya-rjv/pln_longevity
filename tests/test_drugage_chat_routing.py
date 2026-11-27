@@ -5,8 +5,8 @@ This module covers the GLUE that lets the chat app reach it:
 
   * `parse_drugage_query` recognises the dedicated `(rank-drugage-lifespan …)`
     form the translator emits and leaves every other query for the generic path;
-  * `route_drugage_ranking` dispatches to `run_drugage_ranking` (the scoped
-    space — NOT the generic _ALL_KB_PATHS), pushes an ITP-negative compound to
+  * `route_drugage_ranking` dispatches to `run_drugage_ranking` on the full KB,
+    pushes an ITP-negative compound to
     ~0, omits an absent compound instead of mis-ranking it, and degrades
     gracefully when the DrugAge build/ output is missing.
 

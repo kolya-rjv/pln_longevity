@@ -11,7 +11,7 @@ of POST /query.
 The KB now includes a curated inference stack (calibration, deduction,
 abductive diagnosis, intervention ranking, patient grounding, counterfactual
 analysis, risk prediction, supplement recommendations — see app.py's
-_INFERENCE_STACK) plus a scoped DrugAge lifespan-ranking engine reachable
+_INFERENCE_STACK) and a dedicated DrugAge lifespan-ranking route reachable
 via POST /drugage/rank (or a `(rank-drugage-lifespan (...))` form through
 /query or /metta/run). See API.md for the full picture.
 
@@ -123,10 +123,7 @@ from core.metta_runtime import get_runtime
 from core.knowledge_base import full_kb_paths
 from core.metta_validator import ValidationResult, validate
 from core.pln_runner import (
-    CELLAGE_STACK,
-    LINAGE2_GENERATED_BASELINE,
     PLNRunResult,
-    linage2_patient_kb,
     run_cellage_effects,
     run_query,
 )
@@ -143,12 +140,13 @@ from core.patient_context import (
     with_injected,
 )
 from core.linage2_router import (
+    LINAGE2_GENERATED_BASELINE,
     DEFAULT_LEVERS as LINAGE2_DEFAULT_LEVERS,
     LINAGE2_FORMS,
     analysis_program as linage2_analysis_program,
     collect_analysis as linage2_collect_analysis,
     linage2_form_warnings,
-    split_linage2_program,
+    parse_linage2_query,
 )
 from utils.formatting import format_bot_response
 from utils.logging import log_http_request, log_turn
@@ -198,12 +196,7 @@ _INFERENCE_STACK: list[str] = [
     "drugage_calibration.metta",
 
     "patient_profile.metta",
-    # The NHANES grounding and baseline layers are NOT here. They run in their own
-    # query-scoped space (core.pln_runner.NHANES_PATIENT_STACK), for the reason measured
-    # below _runtime_kb_paths: this shared space is saturated on DISTINCT HEAD SYMBOLS,
-    # 201 of them, with no margin — adding the ~9 those layers introduce aborts the
-    # process. Narrowing execution to this stack bought thousands of rule definitions of
-    # headroom but no head-symbol headroom, which is a different budget.
+    # NHANES sources are available to execution through full_kb_paths().
     "pln_counterfactual.metta",
     "pln_risk_prediction.metta",
 
@@ -2803,9 +2796,8 @@ def _cellage_inference(symbols: list[str], entrez: Optional[int], records) -> di
     * no CellAge curated record for this gene -> nothing to lift;
     * `build/cellage_genes.metta` absent -> the slice comes off the committed
       25-row fixture, which is said so in `source`, or off nothing at all;
-    * the hyperon runtime disabled -> reported, not faked.
     """
-    from ontology.cellage_selector import MAX_ROWS, build_available, resolved_source
+    from ontology.cellage_selector import build_available, resolved_source
 
     keys: list[str] = list(symbols)
     if entrez is not None:
@@ -2839,8 +2831,8 @@ def _cellage_inference(symbols: list[str], entrez: Optional[int], records) -> di
 
     result, rows, effects = run_offloaded(
         "cellage_effects",
-        {"genes": keys, "limit": MAX_ROWS},
-        lambda: run_cellage_effects(keys, limit=MAX_ROWS),
+        {"genes": keys},
+        lambda: run_cellage_effects(keys),
     )
     if result.status == "error":
         _raise_pln_failure(result, stage="cellage_inference",
@@ -2862,11 +2854,11 @@ def _cellage_inference(symbols: list[str], entrez: Optional[int], records) -> di
         "available": True,
         "effects": [e.as_dict() for e in effects],
         "rows_injected": len(rows),
-        "rows_cap": MAX_ROWS,
+        "rows_cap": None,
         "source": source,
         "mode": result.mode,
         "query_time_ms": result.query_time_ms,
-        "stack": [p.name for p in CELLAGE_STACK],
+        "stack": [p.name for p in _runtime_kb_paths()],
         "semantics": CELLAGE_EFFECT_SEMANTICS,
         "note": note,
     }
@@ -3147,33 +3139,10 @@ def _offloaded_run(
     )
 
 
-def _generic_kb(_metta_query: str) -> list[Path]:
-    return _runtime_kb_paths()
-
-
 def _validate_with_patient(metta_query: str, injected: Optional[str]) -> ValidationResult:
     """Validate against the execution KB and the facts injected for this request."""
     registry, inventory = with_injected(_runtime_registry(), _runtime_inventory(), injected)
     return validate(validation_text(injected, metta_query), registry, inventory)
-
-
-def _run_linage2_program(
-    metta_query: str,
-    *,
-    atoms: Optional[str],
-    confidence_threshold: float,
-    strict: bool,
-) -> tuple[str, ValidationResult, PLNRunResult]:
-    """Run the complete program with LinAge2 and patient facts in the same space."""
-    validation = _validate_with_patient(metta_query, atoms)
-    if strict and not validation.valid:
-        raise HTTPException(status_code=422, detail={
-            "code": "invalid_metta_query", "message": "MeTTa validation failed against the full KB.",
-            "issues": validation.issues,
-        })
-    return "linage2", validation, _offloaded_run(
-        metta_query, confidence_threshold, _runtime_kb_paths(), atoms
-    )
 
 
 @app.get("/linage2/features", response_model=LinAge2FeaturesResponse)
@@ -3199,7 +3168,7 @@ def linage2_features() -> LinAge2FeaturesResponse:
             "publication": "Fong et al. 2025, npj Aging 11:29, PMID 40268972",
         },
         forms=list(LINAGE2_FORMS[:7]),
-        stack=[p.name for p in linage2_patient_kb()],
+        stack=[p.name for p in _runtime_kb_paths()],
         baseline_available=LINAGE2_GENERATED_BASELINE.exists(),
     )
 
@@ -3245,7 +3214,7 @@ def linage2_analyze(req: LinAge2AnalyzeRequest) -> LinAge2AnalyzeResponse:
     except ValueError as exc:
         raise HTTPException(status_code=422, detail={"code": "invalid_lever", "message": str(exc)})
 
-    kb_files = linage2_patient_kb()
+    kb_files = _runtime_kb_paths()
     atoms = built.atoms
     pln_result = run_offloaded(
         "run_query",
@@ -3348,19 +3317,14 @@ def query(req: QueryRequest) -> QueryResponse:
                 confidence_threshold=req.confidence_threshold,
             ),
         )
-    elif split_linage2_program(translation.metta_query).linage2:
-        routed, validation, pln_result = _run_linage2_program(
-            translation.metta_query,
-            atoms=patient.atoms if patient is not None else None,
-            confidence_threshold=req.confidence_threshold,
-            strict=False,
-        )
     else:
+        if parse_linage2_query(translation.metta_query):
+            routed = "linage2"
         atoms = patient.atoms if patient is not None else None
         validation = _validate_with_patient(translation.metta_query, atoms)
         pln_result = _offloaded_run(
             translation.metta_query, req.confidence_threshold,
-            _generic_kb(translation.metta_query), atoms,
+            _runtime_kb_paths(), atoms,
         )
 
     if pln_result.status == "error":
@@ -3515,14 +3479,9 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
                 confidence_threshold=req.confidence_threshold,
             ),
         )
-    elif split_linage2_program(req.metta_query).linage2:
-        routed, validation, pln_result = _run_linage2_program(
-            req.metta_query,
-            atoms=injected,
-            confidence_threshold=req.confidence_threshold,
-            strict=True,
-        )
     else:
+        if parse_linage2_query(req.metta_query):
+            routed = "linage2"
         if req.ontology_files is not None:
             _validate_ontology_files(req.ontology_files)
         validation = _validate_with_patient(req.metta_query, injected)
@@ -3536,7 +3495,7 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
                 },
             )
         pln_result = _offloaded_run(
-            req.metta_query, req.confidence_threshold, _generic_kb(req.metta_query), injected,
+            req.metta_query, req.confidence_threshold, _runtime_kb_paths(), injected,
         )
 
     if pln_result.status == "error":

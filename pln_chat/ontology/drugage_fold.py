@@ -71,8 +71,7 @@ Three entry points, one fold underneath (`fold_lifted`):
   documented fallback (the most confident row) when they do not; every output item says which.
 * `top_compounds(rows, ...)`: the ranking by net, with the filters of `drugage_top`.
 
-Nothing here caps the number of rows: the hyperon-era `drugage_selector.MAX_ROWS = 150` is a
-safety constant of the hyperon runtime, not a property of the evidence (Resveratrol has 170 rows).
+The fold receives every applicable row, including compounds with hundreds of records.
 
 The module is pure: no I/O besides `load_knobs()` (the same constants the Python twin reads out of
 the .metta files), no randomness, no clock. It never imports a runtime.
@@ -380,7 +379,7 @@ class CompoundFold:
 def _representative(rows: Sequence[DrugAgeRow]) -> DrugAgeRow:
     """The legacy representative of rows of ONE compound: `drugage_selector.select_rows(best_per_compound)`.
 
-    `limit` is the group's own size: the hyperon-era `MAX_ROWS` cap does not apply to a fold.
+    `limit` is the group's own size.
     """
     if len(rows) == 1:
         return rows[0]

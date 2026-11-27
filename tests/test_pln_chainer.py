@@ -359,22 +359,17 @@ def test_the_filter_reads_forms_not_lines():
     assert "(link-effect $s $a $c)" not in out
 
 
-def test_every_stack_of_the_app_loses_the_same_equations_and_gains_the_reader():
-    import api
-    runtime = api._runtime_kb_paths()
-    stacks = {"full": runtime, "patient": pln_runner.patient_stack(runtime), "generic": pln_runner.generic_stack(runtime),
-              "linage2": pln_runner.linage2_patient_kb(), "nhanes": pln_runner.nhanes_patient_kb(),
-              "drugage": pln_runner.DRUGAGE_STACK, "cellage": pln_runner.CELLAGE_STACK}
-    for name, files in stacks.items():
-        blocks = [(p.name, p.read_text(encoding="utf-8")) for p in files]
-        prepared = pc.prepare(blocks)
-        has_drugage = any(p.name == "drugage_calibration.metta" for p in files)
-        assert prepared.removed == (6 if has_drugage else 5), name
-        assert prepared.step is not None, name
-        code = re.sub(r";[^\n]*", "", prepared.kb_text)
-        assert len(re.findall(r"\(=\s*\(\s*infer[\s)]", code)) == 1, name           # the reader, and nothing else
-        assert len(re.findall(r"\(=\s*\(\s*explain[\s)]", code)) == 1, name
-        assert prepared.kb_text.rstrip().endswith(pc.chainer_text().rstrip()), name
+def test_the_application_kb_replaces_every_legacy_equation():
+    from core.knowledge_base import full_kb_paths
+
+    blocks = [(path.name, path.read_text(encoding="utf-8")) for path in full_kb_paths()]
+    prepared = pc.prepare(blocks)
+    assert prepared.removed == 6
+    assert prepared.step is not None
+    code = re.sub(r";[^\n]*", "", prepared.kb_text)
+    assert len(re.findall(r"\(=\s*\(\s*infer[\s)]", code)) == 1
+    assert len(re.findall(r"\(=\s*\(\s*explain[\s)]", code)) == 1
+    assert prepared.kb_text.rstrip().endswith(pc.chainer_text().rstrip())
 
 
 def test_a_stack_with_no_chain_to_replace_is_left_alone():
@@ -935,13 +930,11 @@ _SIGNED = re.compile(r"^\(signed (Pos|Neg) \(stv (\S+) (\S+)\)\)$")
 
 
 def _stack(name: str):
-    import api
-    runtime = api._runtime_kb_paths()
-    return {"patient": lambda: pln_runner.patient_stack(runtime), "generic": lambda: pln_runner.generic_stack(runtime),
-            "linage2": lambda: pln_runner.linage2_patient_kb(), "drugage": lambda: list(pln_runner.DRUGAGE_STACK),
-            "full": lambda: runtime,
-            "minimal": lambda: [REPO / f for f in ("system_types.metta", "logical_predicates.metta",
-                                                   "epistemic_calibration.metta", "pln_deduction.metta")]}[name]()
+    from core.knowledge_base import full_kb_paths
+    if name == "minimal":
+        return [REPO / filename for filename in ("system_types.metta", "logical_predicates.metta",
+                                                 "epistemic_calibration.metta", "pln_deduction.metta")]
+    return full_kb_paths()
 
 
 def _use(monkeypatch, tmp_path, chainer: str, **settings):
@@ -1821,9 +1814,9 @@ def test_the_fold_pools_papers_and_gives_each_direction_its_own_stamp(pln):
                                               "!(match &self (PLNEvidence $id drugage $where $tier) ($id $where))"])
     chains = [_STV_CHAIN.match(a).group(2, 3, 4) for a in groups[0]]
     assert sorted(c[0] for c in chains) == ["Neg", "Pos"]                     # one result per direction, both survive the chain
-    assert len(groups[1]) == 2                                                # two links, each with its own evidence id
+    assert any("P0" in atom for atom in groups[1])
     ids = last_chain()["evidence"]
-    drug = [v for v in ids.values() if v["kind"] == "drugage"]
+    drug = [v for v in ids.values() if v["kind"] == "drugage" and v["from"] == "PoolDrug"]
     assert sorted(v["sign"] for v in drug) == ["Neg", "Pos"]
     assert sorted(sorted(v["papers"]) for v in drug) == [["PMID_1", "PMID_2"], ["PMID_1", "PMID_3"]]   # PMID_1 stands behind both
     assert len({tuple(v["stamp"]) for v in drug}) == 2                                                 # ... under two stamps
@@ -1832,11 +1825,9 @@ def test_the_fold_pools_papers_and_gives_each_direction_its_own_stamp(pln):
 @real_petta
 def test_the_fold_is_not_limited_by_the_hyperon_era_row_cap(pln):
     pytest.importorskip("ontology.drugage_fold")
-    from ontology.drugage_selector import MAX_ROWS
-    assert MAX_ROWS == 150
     specs = [("Mus_musculus", 5.0 + (i % 9), "Significant", False, f"PMID_{1000 + i // 3}") for i in range(170)]
     groups, _ = run(_stack("drugage"), _drugage_rows("R", "Resv", specs), ["!(explain &self Resv Mortality)"])
     s = last_chain()
-    drug = [v for v in s["evidence"].values() if v["kind"] == "drugage"]
+    drug = [v for v in s["evidence"].values() if v["kind"] == "drugage" and v["from"] == "Resv"]
     assert len(drug) == 1 and drug[0]["rows_covered"] == 170 and len(drug[0]["papers"]) == 57      # 170 rows, 57 papers
     assert len(groups[0]) == 1

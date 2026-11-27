@@ -57,15 +57,9 @@
 ;;    senescence. Lifting it into (Effect ...) would silently convert an
 ;;    association into a causal claim, at scale. It stays out of this layer.
 ;;
-;; Load AFTER (the CellAge inference stack — see pln_runner.CELLAGE_STACK):
-;;   system_types.metta            (CellSenescenceRecord, EvidenceCategory, ...)
-;;   logical_predicates.metta      (Inheritance / InstanceOf predicates)
-;;   epistemic_calibration.metta   (evidence-confidence — the confidence authority)
-;;   evidence_calibration.metta    (calibrate-tv — kept loadable for link-effect eq2)
-;;   pln_deduction.metta           (Effect, Pos/Neg, infer, combine-hop)
-;;   cellage_calibration.metta     (this file — loads LAST)
-;;   + a FILTERED slice of CellAge rows (NEVER the full dump — hyperon aborts;
-;;     ontology.cellage_selector selects the rows, capped at MAX_ROWS = 100)
+;; PeTTa loads these rules alongside the application KB. Generated CellAge
+;; rows are available when build/cellage_genes.metta is present. The gene
+;; endpoint can also supply rows from the committed sample.
 ;;
 ;; `CellularSenescence` is deliberately NOT re-declared here: it is the hallmark
 ;; symbol from hallmarks_core.metta, and Effect's arguments are typed Atom, so
@@ -143,10 +137,6 @@
 
 ;; "Which genes drive cellular senescence?" — the evaluation's question, as a
 ;; query. $dir is Increases (drives it) or Decreases (restrains it).
-;; DANGER: this is a variable-in-the-row-slot match, the exact shape that aborts
-;; hyperon 0.2.10 past a few hundred data rows. It is only safe because the
-;; space holds a SELECTED SLICE (ontology.cellage_selector, capped at 100 rows).
-;; Never run it against the full 927-row dump.
 (= (genes-affecting-senescence $s $dir)
    (match $s (, (HasSenescenceEffect $row ($dir CellularSenescence))
                 (InvolvesGene $row $gene))

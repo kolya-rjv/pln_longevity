@@ -43,6 +43,7 @@ if str(PLN_CHAT) not in sys.path:
     sys.path.insert(0, str(PLN_CHAT))
 
 import config  # noqa: E402
+from core.knowledge_base import full_kb_paths
 import core.metta_runtime as mr  # noqa: E402
 import core.pln_runner as pln_runner  # noqa: E402
 from core.metta_runtime import (  # noqa: E402
@@ -388,7 +389,6 @@ def test_the_repos_own_knowledge_base_has_no_stored_call_left_after_reduction():
     pytest.importorskip("fastapi")
     import api
     names = {p.name: p for p in api._runtime_kb_paths()}
-    names.update({p.name: p for p in pln_runner.linage2_patient_kb()})
     kb = "\n".join(p.read_text(encoding="utf-8") for p in names.values())
     assert "(evidence-confidence " in kb
     red = reduce_stored_calls(kb)
@@ -1648,7 +1648,7 @@ def test_without_the_reducer_a_stored_call_breaks_the_arithmetic(petta, monkeypa
 
 @real_petta
 def test_the_patient_stack_answers_on_petta(petta, runtime_paths):
-    kb = _kb_text(pln_runner.patient_stack(runtime_paths))
+    kb = _kb_text(runtime_paths)
     queries = ["!(patient-z &self Patient001 CRP)", "!(diagnose-patient &self Patient001)"]
     got = petta.run_program(kb, queries)
     assert got[0] == ["1.7"]
@@ -1664,7 +1664,7 @@ def test_the_linage2_stack_answers_on_petta(petta):
     fixture = json.loads((REPO / "tests" / "fixtures" / "linage2_response.json").read_text(encoding="utf-8"))
     built = build_patient({"id": "W58", "age": 58, "sex": "Male", "smoking": "CurrentSmoker",
                            "markers": {"HbA1c": 1.6, "CRP": 0.3}, "linage2": fixture})
-    kb = _kb_text(pln_runner.linage2_patient_kb()) + "\n" + built.atoms
+    kb = _kb_text(full_kb_paths()) + "\n" + built.atoms
     queries = ["!(linage-hazard-patient &self Caller_W58)", "!(linage-decomposition-patient &self Caller_W58)"]
     got = petta.run_program(kb, queries)
     assert all(len(group) == 1 for group in got), got
@@ -1871,9 +1871,9 @@ def test_run_query_parts_runs_two_stacks_under_petta_one_answer_set_per_part(run
                            "markers": {"HbA1c": 1.6, "CRP": 0.3}, "linage2": fixture})
     parts = [
         {"metta_query": "!(linage-hazard-patient &self Caller_W58)",
-         "kb_files": pln_runner.linage2_patient_kb(), "extra_atoms": built.atoms},
+         "kb_files": full_kb_paths(), "extra_atoms": built.atoms},
         {"metta_query": "!(match &self (TargetsHallmark $i $h) (pair $i $h))",
-         "kb_files": pln_runner.generic_stack(runtime_paths), "extra_atoms": None},
+         "kb_files": runtime_paths, "extra_atoms": None},
     ]
     reset_runtime_cache()
     try:

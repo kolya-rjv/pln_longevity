@@ -130,12 +130,7 @@ _INFERENCE_STACK: list[str] = [
     "drugage_calibration.metta",
 
     "patient_profile.metta",
-    # The NHANES grounding and baseline layers are NOT here. They run in their own
-    # query-scoped space (core.pln_runner.NHANES_PATIENT_STACK), for the reason measured
-    # below _runtime_kb_paths: this shared space is saturated on DISTINCT HEAD SYMBOLS,
-    # 201 of them, with no margin — adding the ~9 those layers introduce aborts the
-    # process. Narrowing execution to this stack bought thousands of rule definitions of
-    # headroom but no head-symbol headroom, which is a different budget.
+    # NHANES sources are available to execution through full_kb_paths().
     "pln_counterfactual.metta",
     "pln_risk_prediction.metta",
 
@@ -159,18 +154,11 @@ def _runtime_kb_paths() -> list[Path]:
     return full_kb_paths()
 
 
-_ALL_KB_PATHS: list[Path] = _runtime_kb_paths()
-
-
-def _generic_kb(_metta_query: str) -> list[Path]:
-    return _runtime_kb_paths()
-
-
 def _build_context(selected_files: list[str]) -> tuple[OntologyRegistry, dict[str, str]]:
     """Load selected .metta files for the LLM system prompt context.
 
     The UI selection controls what the LLM sees (system prompt / symbol index).
-    Execution always uses the full KB (_ALL_KB_PATHS) regardless of selection.
+    Execution always uses the full application KB regardless of selection.
 
     Mirrors api.py's `_build_context`, INCLUDING the oversized-file guard: a
     selected file over PLN_PROMPT_FILE_MAX_BYTES is replaced by its schema card
@@ -249,8 +237,7 @@ def chat(
     drugage_compounds = parse_drugage_query(translation.metta_query)
     try:
         if drugage_compounds is not None:
-            # The routed form is validated by the selector (does a row match?), not by
-            # the generic symbol index, which lacks the scoped DrugAge symbols/names.
+            # The ranking route resolves requested compound names against its data source.
             validation = ValidationResult(valid=True)
             # Cap the pool HERE, in the parent: the guard inside
             # route_drugage_ranking would otherwise fire in the worker process
@@ -266,7 +253,7 @@ def chat(
                 ),
             )
         else:
-            kb_files = _generic_kb(translation.metta_query)
+            kb_files = _runtime_kb_paths()
             execution_registry, _ = load_specific_files(kb_files)
             query_registry, query_inventory = with_injected(execution_registry, inventory, full_atoms)
             validation = validate(validation_text(full_atoms, translation.metta_query),

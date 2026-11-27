@@ -107,8 +107,8 @@ def sc_skip():
 
 
 def sc_back():
-    import api
-    STACK = pln_runner.patient_stack(api._runtime_kb_paths())
+    from core.knowledge_base import full_kb_paths
+    STACK = full_kb_paths()
     extra = """
 (: BackRec EmpiricalAssociation)
 (HasPredictor BackRec InsulinResistance)
@@ -154,7 +154,8 @@ def _rows(r, comp, pct, sig="Significant", pmid="PMID_1", sp="Mus_musculus"):
 
 
 def sc_dabad():
-    files = list(pln_runner.DRUGAGE_STACK)
+    from core.knowledge_base import full_kb_paths
+    files = full_kb_paths()
     cases = {
         "dup_change_atom": _rows("DrugAgeRow_1", "X", 10.0) + "(AvgLifespanChangePercent DrugAgeRow_1 10.0)\n",
         "dup_whole_row": _rows("DrugAgeRow_1", "X", 10.0) + _rows("DrugAgeRow_1", "X", 10.0),
@@ -206,8 +207,8 @@ def sc_cost(kind):
         names, links = layered(4, 6, 4, 5)
         extra, q, routes = effects(links), ["!(match &self (Effect L0N0 $b $s $t) $b)"], None
     elif kind == "feedback":
-        import api
-        STACK = pln_runner.patient_stack(api._runtime_kb_paths())
+        from core.knowledge_base import full_kb_paths
+        STACK = full_kb_paths()
         rev = [("CoronaryHeartDisease", "ChronicInflammation"), ("ChronicInflammation", "CellularSenescence"),
                ("AgeAccelGrim", "SASP"), ("SASP", "DNAmPAI1"), ("DNAmGDF15", "CRP"), ("LowSerumAlbumin", "ChronicInflammation"),
                ("AllCauseMortality", "CoronaryHeartDisease"), ("CRP", "CellularSenescence")][:8]

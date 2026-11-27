@@ -270,7 +270,7 @@ def test_the_composite_queries_that_the_analysis_narrows_equal_the_legacy_chaine
     projections: arithmetic on the patient's values). Run ALONE, the 7 narrowed ones must give what the legacy chainer gives:
     a derivation skipped for a source the program needed would show here as a missing answer."""
     import api
-    blocks = [(p.name, p.read_text(encoding="utf-8")) for p in pln_runner.patient_stack(api._runtime_kb_paths())]
+    blocks = [(p.name, p.read_text(encoding="utf-8")) for p in api._runtime_kb_paths()]
     narrowed = []
     for i, entry in enumerate(T.PINNED):
         demand = pc.demand_of(blocks, pln_runner._bang_expressions(entry["query"]))
@@ -411,7 +411,7 @@ def test_a_record_that_closes_a_route_on_its_source_is_answered_as_the_legacy_ch
     """Source -> Marker (Effect), then a hazard-ratio record Marker -> Source: legacy `explain Source Source` answers the closed
     route (a record is terminal, so it starts no cycle); the first build dropped every conclusion that ended at the source."""
     import api
-    stack = pln_runner.patient_stack(api._runtime_kb_paths())
+    stack = api._runtime_kb_paths()
     queries = ["!(explain &self Source Source)", "!(explain &self Source Marker)"]
     _use(monkeypatch, tmp_path, "legacy")
     want, _ = run(stack, _BACK, queries)

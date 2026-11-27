@@ -52,7 +52,6 @@ import api as api_module  # noqa: E402
 import core.executor as executor_module  # noqa: E402
 import ontology.cellage_selector as selector  # noqa: E402
 from core.pln_runner import (  # noqa: E402
-    CELLAGE_STACK,
     parse_cellage_effects,
     run_cellage_effects,
 )
@@ -312,14 +311,12 @@ def test_metta_row_ids_match_the_generated_etl_exactly():
 
 # ── the scoped hyperon slice ─────────────────────────────────────────────────
 
-def test_the_row_cap_is_enforced_before_hyperon_is_ever_called():
-    """The abort is uncatchable, so a cap checked afterwards is not a cap."""
+def test_cellage_selector_applies_only_an_explicit_limit():
     rows = selector.load_rows(CELLAGE_SAMPLE)
-    assert rows, "the committed fixture must parse"
-    assert len(selector.select_rows(rows, limit=10_000)) <= selector.MAX_ROWS
-    # And the slice builder honours it end to end, on the real build too.
-    _text, selected = selector.build_cellage_slice(limit=10_000)
-    assert len(selected) <= selector.MAX_ROWS
+    selected = selector.select_rows(rows)
+    assert len(selected) > 2
+    assert selector.select_rows(rows, limit=2) == selected[:2]
+    assert selector.build_cellage_slice(source=CELLAGE_SAMPLE)[1] == selected
 
 
 def test_an_unclear_row_is_never_selected_for_lifting():
@@ -383,7 +380,9 @@ def test_the_confidence_really_comes_from_epistemic_calibration():
     # epistemic_calibration.metta rather than appending a second equation, which
     # MeTTa would keep alongside the first.
     blocks = []
-    for path in CELLAGE_STACK:
+    for path in sorted(REPO.glob("*.metta")):
+        if path.name == "pln_chainer.metta":
+            continue
         text = path.read_text(encoding="utf-8")
         if path.name == "epistemic_calibration.metta":
             assert "(= (evidence-confidence InVitro) 0.35)" in text
@@ -423,7 +422,9 @@ def test_the_inference_endpoint_never_presents_the_etl_truth_values():
         assert (effect["strength"], effect["confidence"]) != (0.82, 0.70)
     assert "not_the_etl_numbers" in inference["semantics"]
     assert "cellage_calibration.metta" in inference["stack"]
-    assert inference["rows_injected"] <= inference["rows_cap"]
+    assert inference["rows_injected"] == len(inference["effects"])
+    assert inference["rows_cap"] is None
+    assert inference["stack"] == [path.name for path in api_module._runtime_kb_paths()]
 
 
 def test_inference_is_opt_in_and_absent_by_default():

@@ -1,8 +1,8 @@
 """Request cost under the legacy and the pln chainer on the same PeTTa runtime, fresh child per request, median of 9."""
 import statistics, json
 from fx import *
-import api
-STACK = pln_runner.patient_stack(api._runtime_kb_paths())
+from core.knowledge_base import full_kb_paths
+STACK = full_kb_paths()
 SHAPES = {
  "no infer (+ 1 2)": ["!(+ 1 2)"],
  "one source: infer Spermidine CHD": ["!(infer &self Spermidine CoronaryHeartDisease)"],

@@ -472,11 +472,9 @@ Consequences worth stating plainly:
 5. **`grimaccel-sd-to-years`.** Once §7's measured spread exists, decide whether it
    replaces the 4.2 prior, and whether the residual or the difference convention is the one
    the Lu 2019 HR should be paired with.
-6. **Route a chat query to the scoped stack.** `NHANES_PATIENT_STACK` exists and is
-   tested, but nothing in `app.py` / `api.py` sends a patient question to it yet, so
-   raw-value grounding is reachable from the ETLs, tests and scripts but not from the chat
-   UI. `core/drugage_router.py` is the pattern to copy. This is the last step between the
-   layer working and the layer being usable end to end.
+6. **Chat access.** The API and Gradio discover the NHANES rules and generated
+   data through the full PeTTa KB. Patient forms can use these sources in the
+   same request as other layers.
 7. **An incidence source.** §5 establishes that NHANES cannot calibrate incident CHD. If
    the CHD baseline is to become data-backed, it needs Framingham/ARIC/MESA or the Pooled
    Cohort Equations, each with its own licensing and provenance story.

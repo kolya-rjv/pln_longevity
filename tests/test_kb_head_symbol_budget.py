@@ -1,49 +1,4 @@
-"""What actually aborts hyperon 0.2.10, and the guards that keep it from recurring.
-
-The 2026-09-28 re-test reported every PLN inference query returning HTTP 500
-`pln_worker_crashed` — risk, supplements, counterfactuals, ranking and every
-caller-supplied patient — against a v2.0.0 deployment. The report attributed it
-to the knowledge base growing "past the row count at which hyperon 0.2.10
-aborts", which is what the service itself said: `PLNWorkerCrashed` claimed a
-space "past a few hundred rows".
-
-That attribution is wrong, and it matters, because it points at the wrong fix.
-The axis is the number of DISTINCT HEAD SYMBOLS in a space, not the number of
-atoms, rows or facts in it. (Precisely: distinct key atoms — every distinct symbol,
-variable, number and string — past about 1,024 decode wrongly in hyperon 0.2.10's
-trie, upstream issues #1076/#1095; a new head symbol is one more key atom. See
-core.pln_runner, "Generic stack", and tests/test_generic_stack.py.) Trimming rows buys nothing; adding a handful of new
-predicates costs everything. On that deployment the way it happened was a
-generated ETL file in the repository root, because execution loaded every root
-.metta into one space.
-
-This branch executes differently, so the lesson is asserted against what it
-actually loads. `api._runtime_kb_paths()` is the curated stack named in
-`api._INFERENCE_STACK`, never "every root file" (tests/test_nhanes_integration.py
-and tests/test_linage2.py pin the layers it leaves out), and `api._generic_kb()`
-sends a program that names a patient to the smaller patient stack
-(`core.pln_runner.patient_stack`). Every probe here loads exactly the files the
-app would load for its query. Measured with `predict-risk-patient` for
-Patient001:
-
-    patient stack + 400 atoms under ONE new head symbol   -> answers
-    patient stack + 86 new head symbols                    -> answers
-    patient stack + 87 new head symbols                    -> non-unwinding panic
-    full shared stack + 1 new head symbol                  -> non-unwinding panic
-
-The full shared stack has no margin left for the patient forms, which is why they
-are routed out of it; tests/test_patient_stack.py guards the patient stack's
-margin and that its answers are the full stack's, byte for byte.
-
-An abort is NOT a Python exception — it is `abort()` inside Rust, uncatchable by
-`except` and fatal to the interpreter. So every probe here runs in a SUBPROCESS,
-and the assertion is on the child's exit status. That is also why a plain
-pytest run cannot be trusted to notice this on its own: in-process it kills the
-run with "Fatal Python error: Aborted" and no failing test to point at.
-
-Run from the repository root:
-    pytest tests/test_kb_head_symbol_budget.py -q
-"""
+"""Full-KB execution canaries and the ETL guard against overwriting curated sources."""
 from __future__ import annotations
 
 import json
@@ -58,7 +13,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 
-from runtime_harness import hyperon_only, require_runtime  # noqa: E402
+from runtime_harness import require_runtime  # noqa: E402
 
 require_runtime(reason="the PLN runtime is not installed")
 
@@ -91,7 +46,7 @@ print("OK")
 def _run(query: str = CANARY_QUERY, extra: str = "",
          kb: Optional[list[Path]] = None) -> subprocess.CompletedProcess:
     """Load what the app loads for `query` (plus `extra`) and run it, out of process."""
-    paths = api_module._generic_kb(query) if kb is None else kb
+    paths = api_module._runtime_kb_paths() if kb is None else kb
     return subprocess.run(
         [sys.executable, "-c", _CHILD, json.dumps([str(p) for p in paths]), query, extra,
          str(Path(__file__).resolve().parent)],
@@ -167,23 +122,6 @@ def test_atom_count_is_not_the_limit():
         "this is now genuinely failing, the model of the limit in this file — "
         "and in core/executor.py — needs re-measuring.\n"
         f"stderr tail:\n{done.stderr[-2000:]}"
-    )
-
-
-@hyperon_only
-def test_distinct_head_symbols_are_the_limit():
-    """256 new head symbols, 256 atoms, and the interpreter dies.
-
-    Fewer atoms than the test above, and fatal, because they bring new predicates.
-    256 rather than the measured threshold of 87, so that this stays a statement
-    about the mechanism and does not turn red merely because a stack shrank. A
-    generated ETL file introduces a head symbol per field predicate.
-    """
-    done = _run(extra=_new_head_symbols(256))
-    assert done.returncode != 0, (
-        "256 new head symbols no longer abort hyperon in the patient stack. That "
-        "is good news and makes this file obsolete: re-measure the ceiling, then "
-        "revisit the scoped stacks in core.pln_runner and the run_etl.sh guard."
     )
 
 

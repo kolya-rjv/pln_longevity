@@ -1,24 +1,7 @@
 """Score every DrugAge row in Python, using the MeTTa layer's own constants.
 
-Why a second implementation exists
-----------------------------------
-"Which drugs extend lifespan in mice with the strongest evidence?" is the first
-question anyone asks a longevity engine, and the API could not answer it. The
-2026-09-18 evaluation watched the translator invent a four-compound pool and
-rank only those, and watched a generic `match` over the DrugAge predicates come
-back empty because those rows are deliberately excluded from the runtime space.
-There is no top-N.
-
-It cannot be done in MeTTa. Ranking N compounds costs N MeTTa calls at ~70 ms
-each (2 minutes for the full 1,043-compound build), and — worse — hyperon 0.2.10
-ABORTS the process on a variable-slot `match` once a space passes ~250-300 rows,
-which is why `MAX_ROWS` is 150. Scoring the whole build inside the engine is not
-slow, it is impossible.
-
-So the scoring arithmetic is reimplemented here, over the parsed rows. That is a
-duplication, and duplication of calibration constants is exactly what
-`drugage_calibration.metta` §1 warns about ("every knob is in §1 so tuning stays
-local"). Two things keep the copy honest:
+The discovery endpoint scores the whole build in one pass. It reads its
+calibration constants from the same sources as the MeTTa ranking.
 
 1. **Nothing is hard-coded.** Every constant — the half-saturation, the
    significance gates, the evidence-tier confidences, the clade map, the chain

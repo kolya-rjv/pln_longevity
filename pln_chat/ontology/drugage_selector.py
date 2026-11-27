@@ -1,21 +1,4 @@
-"""Select a SMALL, query-relevant slice of DrugAge rows for scoped inference.
-
-Why this exists
----------------
-The DrugAge ETL emits ~3,423 rows (~46k atoms). hyperon 0.2.10 aborts with a
-non-unwinding Rust panic once ONE space exceeds ~a few thousand atoms (measured
-boundary: ~420 DrugAge rows loaded alone already panics on the next query). So
-the inference engine can never see the whole dump. This module is the Python
-half of the fix: given the compounds/species a query cares about, it pulls only
-the matching row blocks out of the generated `build/drugage_etl.metta`, capped
-well under the panic threshold, so `pln_runner` can inject them into a
-query-scoped space alongside the inference stack.
-
-It never rewrites a row — it copies verbatim row blocks, so the MeTTa
-calibration layer (`drugage_calibration.metta`) does all the lifting on the fly.
-
-See docs/etl_inference_wiring.md.
-"""
+"""Select DrugAge evidence rows for calibration against the application KB."""
 from __future__ import annotations
 
 import re
@@ -34,11 +17,6 @@ _REPO = Path(__file__).resolve().parent.parent.parent
 # ITP rows (they start ~row 908), so ITP demos need the build/ file.
 BUILD_DRUGAGE = _REPO / "build" / "drugage_etl.metta"
 SAMPLE_DRUGAGE = _REPO / "drugage_etl_short.metta"
-
-# Hard cap on injected rows. The panic boundary is ~420 rows loaded alone; the
-# inference stack adds ~1.5k atoms, so we stay well below with 150 rows (~1.8k
-# atoms). Real queries inject far fewer (one compound = a handful of rows).
-MAX_ROWS = 150
 
 # Evidence rank for picking one representative row per compound (higher = better
 # evidence). ITP (gold-standard replicated mouse program) beats any single-lab
@@ -214,7 +192,7 @@ def select_rows(
     itp_only: bool = False,
     significant_only: bool = False,
     best_per_compound: bool = False,
-    limit: int = MAX_ROWS,
+    limit: Optional[int] = None,
 ) -> list[DrugAgeRow]:
     """Filter (and optionally collapse-to-best) DrugAge rows, capped at `limit`.
 
@@ -232,7 +210,7 @@ def select_rows(
         non-cherry-picked representative; full multi-row PLN revision is the
         documented follow-up). Yields a clean one-entry-per-compound ranking.
     limit:
-        Hard cap on returned rows (panic safety). Truncates deterministically.
+        Maximum rows to return, when specified. Truncates deterministically.
     """
     comp_set = {_norm(c) for c in compounds} if compounds else None
     sp_set = {_norm(s) for s in species} if species else None
@@ -254,7 +232,7 @@ def select_rows(
 
     # Deterministic order (by compound then row id) before the cap.
     kept.sort(key=lambda r: (r.compound, r.row_id))
-    return kept[:limit]
+    return kept if limit is None else kept[:max(0, limit)]
 
 
 #: The documented representative-row policy, in the order the rules apply. Kept
@@ -315,6 +293,14 @@ def slice_metta(rows: Iterable[DrugAgeRow]) -> str:
     return "\n\n".join(r.block for r in rows)
 
 
+def ranking_selection_metta(rows: Iterable[DrugAgeRow]) -> str:
+    """Render the row selection used by the dedicated ranking in the full KB."""
+    return "\n".join([
+        "(DrugAgeRankingSelection Enabled)",
+        *(f"(DrugAgeRankingRow {row.row_id})" for row in rows),
+    ])
+
+
 def build_drugage_slice(
     compounds: Optional[Iterable[str]] = None,
     species: Optional[Iterable[str]] = None,
@@ -322,14 +308,13 @@ def build_drugage_slice(
     itp_only: bool = False,
     significant_only: bool = False,
     best_per_compound: bool = False,
-    limit: int = MAX_ROWS,
+    limit: Optional[int] = None,
     source: Optional[Path] = None,
 ) -> tuple[str, list[DrugAgeRow]]:
-    """One-shot: load, select, and render a scoped DrugAge slice.
+    """Load, select, and render DrugAge evidence rows.
 
-    Returns (metta_text, selected_rows). The text is safe to concatenate into a
-    query-scoped hyperon space; `selected_rows` lets the caller list/format the
-    provenance of what was injected.
+    Returns (metta_text, selected_rows). The selected rows carry the provenance of
+    the evidence supplied to the request.
     """
     rows = load_rows(source)
     selected = select_rows(

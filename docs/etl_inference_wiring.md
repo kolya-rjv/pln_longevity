@@ -18,6 +18,10 @@ curated ones.
 
 ---
 
+PeTTa now loads the complete application KB for generic queries and
+DrugAge rankings. The ranking selects its evidence rows within that KB.
+Descriptions below of separate stacks and Hyperon panic limits are historical.
+
 ## 1. Why we need it
 
 The repo had two disconnected halves. `scripts/run_etl.sh` extracts ~46k lines

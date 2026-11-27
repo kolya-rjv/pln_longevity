@@ -147,10 +147,8 @@ class Lane:
 
     # the stacks, as the API builds them
     def stack(self, name: str) -> list[Path]:
-        from core import pln_runner
-        import api
-        runtime = api._runtime_kb_paths()
-        return {"patient": lambda: pln_runner.patient_stack(runtime), "drugage": lambda: list(pln_runner.DRUGAGE_STACK)}[name]()
+        from core.knowledge_base import full_kb_paths
+        return full_kb_paths()
 
     def run(self, files: Sequence[Path], extra: Optional[str], queries: Sequence[str], deadline_s: Optional[float] = None) -> dict:
         """One program through the production path: {'groups': [[atoms] per query], 'status', 'error', 'wall_s', 'chain'}."""

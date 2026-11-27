@@ -107,20 +107,19 @@ def _chat_with(monkeypatch, form: str, state):
 
 
 def test_a_question_about_me_reaches_the_session_patient_like_query_does(monkeypatch):
-    from core.pln_runner import patient_stack
     state = _build(SMOKER)["state"]
     app_module, seen, history = _chat_with(
         monkeypatch, "(diagnose-patient &self Caller_Me (InsulinResistance))", state)
     assert "--- THIS REQUEST'S PATIENT ---" in seen["prompt"] and "it means Caller_Me" in seen["prompt"]
     assert "linage-decomposition-patient &self Caller_Me" in seen["prompt"]
     (task, kwargs), = seen["calls"]
-    assert kwargs["kb_files"] == patient_stack(app_module._ALL_KB_PATHS)
+    assert kwargs["kb_files"] == app_module._runtime_kb_paths()
     assert "(PatientSmoking Caller_Me CurrentSmoker)" in kwargs["extra_atoms"]
-    assert "LinAge" not in kwargs["extra_atoms"]                # never in the shared space
+    assert "(LinAgeDelta Caller_Me " in kwargs["extra_atoms"]
     assert "Validation Issues" not in history[-1]["content"]     # Caller_Me is known
 
 
-def test_a_linage2_question_gets_every_atom_and_a_mixed_one_is_split(monkeypatch):
+def test_mixed_linage2_chat_uses_one_complete_patient_block(monkeypatch):
     state = _build(SMOKER)["state"]
     _, seen, _ = _chat_with(monkeypatch, "(linage-hazard-patient &self Caller_Me)", state)
     (task, kwargs), = seen["calls"]
@@ -128,9 +127,11 @@ def test_a_linage2_question_gets_every_atom_and_a_mixed_one_is_split(monkeypatch
     _, seen, _ = _chat_with(monkeypatch, "(linage-drivers-patient &self Caller_Me)\n"
                                          "(recommend-supplements-patient &self Caller_Me)", state)
     (task, kwargs), = seen["calls"]
-    lin, gen = kwargs["parts"]
-    assert task == "run_query_parts"
-    assert "LinAgeContribution" in lin["extra_atoms"] and "LinAge" not in gen["extra_atoms"]
+    assert task == "run_query"
+    assert "linage-drivers-patient" in kwargs["metta_query"]
+    assert "recommend-supplements-patient" in kwargs["metta_query"]
+    assert kwargs["extra_atoms"].count("(LinAgeContribution Caller_Me ") == 59
+    assert kwargs["extra_atoms"].count("(PatientAge Caller_Me ") == 1
 
 
 def test_without_a_patient_the_chat_is_as_before(monkeypatch):
@@ -394,18 +395,15 @@ def test_the_api_model_reader_reads_checks_and_falls_back(monkeypatch):
     assert body["ok"] is False                                   # '58 yo M' is not a canonical line
 
 
-def test_a_generic_question_with_a_patient_loaded_runs_without_the_patient(monkeypatch):
-    """The full shared space aborts when it holds a caller and a program enumerates
-    patient facts; a program that reads none never gets the patient's atoms, and runs
-    in the generic stack."""
-    from core.pln_runner import generic_stack, patient_stack
+def test_generic_queries_share_the_full_kb_and_session_patient(monkeypatch):
     state = _build(SMOKER)["state"]
     app_module, seen, _ = _chat_with(monkeypatch, "(infer &self Metformin CoronaryHeartDisease)", state)
     (task, kwargs), = seen["calls"]
-    assert kwargs["extra_atoms"] is None and kwargs["kb_files"] == generic_stack(app_module._ALL_KB_PATHS)
+    assert kwargs["kb_files"] == app_module._runtime_kb_paths()
+    assert "(PatientAge Caller_Me " in kwargs["extra_atoms"]
     _, seen, _ = _chat_with(monkeypatch, "(match &self (MeasuredZ $p CRP $z) ($p $z))", state)
     (task, kwargs), = seen["calls"]
-    assert kwargs["kb_files"] == patient_stack(app_module._ALL_KB_PATHS)
+    assert kwargs["kb_files"] == app_module._runtime_kb_paths()
     assert "(MeasuredZ Caller_Me CRP " in kwargs["extra_atoms"]
 
 
@@ -657,8 +655,8 @@ def test_each_gate_matches_what_the_forms_return():
         payload, _ = read_lines(text).to_patient("Me")
         built = build_caller_patient(payload, ())
         shown = set(_offered(text))
-        diag = ps._run("patient", "!(diagnose-patient &self Caller_Me)", built.atoms)
-        plan = ps._run("patient", "!(recommend-supplements-patient &self Caller_Me)", built.atoms)
+        diag = ps._run("!(diagnose-patient &self Caller_Me)", built.atoms)
+        plan = ps._run("!(recommend-supplements-patient &self Caller_Me)", built.atoms)
         assert diag["rc"] == 0 and plan["rc"] == 0, text
         diagnoses = any(a.strip() not in ("()", "") for a in diag["atoms"])
         recommends = any("(SuppRec" in a for a in plan["atoms"])

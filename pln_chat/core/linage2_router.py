@@ -1,30 +1,4 @@
-"""Route a LinAge2 question to the query-scoped LinAge2 stack, and read its answers back.
-
-Why a router, again
--------------------
-`core/drugage_router.py` explains the pattern: the generic chat path runs a
-translated query against the shared execution space, and some layers cannot live
-there. The LinAge2 layer is one of them — not for size, but for hyperon 0.2.10's
-head-symbol budget (docs/nhanes_integration.md §8, linage2_core.metta header):
-its four new head symbols abort the shared space, and were measured to. So the
-LinAge2 forms run in `core.pln_runner.LINAGE2_PATIENT_STACK`, the NHANES patient
-stack plus the smoking lever plus the three LinAge2 files, with the caller's
-patient atoms injected — exactly as `rank-drugage-lifespan` runs in DRUGAGE_STACK
-with its row slice.
-
-This module is the glue:
-
-* `parse_linage2_query` recognises a translated (or hand-written) query that
-  calls one of the `linage-*` forms, so `/query`, `/metta/run` and the Gradio
-  chat can dispatch it before the generic path validates it against a space
-  that does not define those forms;
-* `route_linage2_query` runs it in the scoped space;
-* `analyze_patient` is the LLM-free entry point behind `POST /linage2/analyze`:
-  one MeTTa program (decomposition, hazard, risk, the standing counterfactuals),
-  parsed into JSON so an app never has to read atoms.
-
-Kept free of any FastAPI or Gradio import so it is unit-testable on its own.
-"""
+"""Recognize LinAge2 forms and turn their PeTTa results into structured answers."""
 from __future__ import annotations
 
 import re
@@ -32,17 +6,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
+from config import ONTOLOGY_DIR
 from core.pln_runner import (
-    LINAGE2_GENERATED_BASELINE,
     PLNRunResult,
-    linage2_patient_kb,
     run_query,
     split_top_level_exprs,
 )
 
 
-def _baseline_present() -> bool:
-    return LINAGE2_GENERATED_BASELINE.exists()
+LINAGE2_GENERATED_BASELINE = ONTOLOGY_DIR / "build" / "nhanes_mortality_baseline.metta"
 
 #: Every form pln_linage2.metta defines that a caller may reasonably name. The
 #: `-patient` drivers are what the translator is taught; the bare forms take an
@@ -79,87 +51,12 @@ _LEVER_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}$")
 def parse_linage2_query(metta_query: str) -> Optional[list[str]]:
     """The LinAge2 forms a query calls, in order of appearance, or None.
 
-    None means "not a LinAge2 query — take the generic path". An empty list is
-    never returned: a query either names a form or it does not.
+    Returns None when the program has no recognized LinAge2 form.
     """
-    found = [m.group(1) for m in _FORM_RE.finditer(metta_query or "")]
+    found = [match.group(1) for expr in split_top_level_exprs(metta_query)
+             for match in _FORM_RE.finditer(expr)]
     known = [f for f in found if f in LINAGE2_FORMS]
     return known or None
-
-
-@dataclass(frozen=True)
-class SplitProgram:
-    """A program cut into the part the LinAge2 scoped space runs and the rest.
-
-    A LinAge2 form cannot run in the shared space (its layer is not there), and a
-    shared-space form cannot run in the LinAge2 one (that stack is deliberately
-    minimal: no supplements, no diagnosis, no intervention ranking). So a question
-    that asks for both — "my LinAge2 drivers and my supplement plan" — is run as two
-    programs, one per space, and the answers are put back in program order.
-    """
-    linage2: str                     # the top-level expressions that call a linage-* form
-    generic: str                     # everything else, for the shared space
-    linage2_positions: tuple[int, ...] = ()   # where each linage2 expression sat
-    generic_positions: tuple[int, ...] = ()
-    #: expressions that NEST a linage-* form with another layer's form: they cannot
-    #: be split, run in the LinAge2 space, and the other form will not evaluate there
-    nested: tuple[str, ...] = ()
-
-    @property
-    def mixed(self) -> bool:
-        return bool(self.linage2) and bool(self.generic)
-
-    @property
-    def linage2_first(self) -> bool:
-        return bool(self.linage2_positions) and (
-            not self.generic_positions or self.linage2_positions[0] < self.generic_positions[0])
-
-    def positions(self) -> list[list[int]]:
-        """For merge_run_results: [linage2 part, generic part]."""
-        return [list(self.linage2_positions), list(self.generic_positions)]
-
-
-#: Grounded MeTTa operations and data constructors that may wrap a LinAge2 form
-#: without being "another layer's form".
-_STRUCTURAL_HEADS = frozenset({
-    "let", "let*", "match", "pair", "collapse", "superpose", "if", "case", "quote",
-    "unify", "and", "or", "not", "car-atom", "cdr-atom", "cons-atom", "size-atom",
-    "index-atom", "foldl-atom", "map-atom", "filter-atom", "sort-atom", "unique-atom",
-    "union-atom", "intersection-atom", "subtraction-atom", "max-atom", "min-atom",
-    "sum-atom", "get-type", "chain", "eval", "evalc", "id", "assertEqual",
-})
-_HEAD_RE = re.compile(r"\(\s*([a-z][a-z0-9\-*]*)")
-
-
-def split_linage2_program(metta_query: str) -> SplitProgram:
-    """Split a program by space, per top-level expression (comments ignored).
-
-    An expression that calls a linage-* form anywhere inside it runs in the LinAge2
-    space; if it also calls another layer's form, that is recorded in `nested`.
-    """
-    linage, generic, nested = [], [], []
-    lin_pos, gen_pos = [], []
-    for index, expr in enumerate(split_top_level_exprs(metta_query)):
-        if parse_linage2_query(expr) is not None:
-            linage.append(expr)
-            lin_pos.append(index)
-            others = sorted({h for h in _HEAD_RE.findall(expr)
-                             if not h.startswith("linage-") and h not in _STRUCTURAL_HEADS})
-            if others:
-                nested.append(f"{expr}  [also calls: {', '.join(others)}]")
-        else:
-            generic.append(expr)
-            gen_pos.append(index)
-    return SplitProgram("\n".join(linage), "\n".join(generic),
-                        tuple(lin_pos), tuple(gen_pos), tuple(nested))
-
-
-def nesting_warnings(split: SplitProgram) -> list[str]:
-    return [
-        "This expression nests a LinAge2 form with another layer's form, so it cannot "
-        "be split and runs in the LinAge2 space, where the other form does not "
-        f"evaluate: {n}. Put each form on its own line." for n in split.nested
-    ]
 
 
 _DELTA_RE = re.compile(r"\(LinAgeDelta\s+(\S+)\s+[-\d.eE]+\)")
@@ -191,21 +88,6 @@ def linage2_form_warnings(metta_query: str, extra_atoms: Optional[str] = None) -
         f"block (the LinAge2 /predict response) creates — the built-in patients have "
         f"none. An empty result here means 'no LinAge2 input', not 'no effect'."
     ]
-
-
-def route_linage2_query(
-    metta_query: str,
-    *,
-    extra_atoms: Optional[str] = None,
-    confidence_threshold: float = 0.0,
-) -> PLNRunResult:
-    """Run `metta_query` in the LinAge2 scoped space with the caller's atoms."""
-    return run_query(
-        metta_query,
-        confidence_threshold=confidence_threshold,
-        kb_files=linage2_patient_kb(),
-        extra_atoms=extra_atoms,
-    )
 
 
 # ── a small s-expression reader for the answers ──────────────────────────────
@@ -440,14 +322,14 @@ def analyze_patient(
     `generated` lets a caller add ETL-produced NHANES record files (the all-cause
     baseline that turns a hazard into an absolute risk); absent files are skipped.
     """
+    extra_files = [path for path in generated if path.exists()]
     program = analysis_program(
-        patient_id, levers,
-        with_projections=any(p.exists() for p in generated) or _baseline_present(),
+        patient_id, levers, with_projections=bool(extra_files) or LINAGE2_GENERATED_BASELINE.exists(),
     )
     result = run_query(
         program,
         confidence_threshold=0.0,
-        kb_files=linage2_patient_kb(*generated),
+        kb_files=extra_files,
         extra_atoms=patient_atoms,
     )
     return collect_analysis(program, result)

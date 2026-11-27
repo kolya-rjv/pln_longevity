@@ -161,15 +161,9 @@ checkout, `drugage_etl_short.metta` is ~26,900 estimated tokens verbatim and
 ~340 as a card), and anything still too large is refused with **413
 `prompt_too_large`** before a call is billed.
 
-The default selection measures **308,717 characters, about 77,179 estimated
+The default selection measures **311,807 characters, about 77,951 estimated
 tokens** (25 files; `tests/test_prompt_size.py` pins that figure against the
 real `build_system_prompt`, so this sentence cannot drift from the code again).
-It came down from 301,035 (to 297,671) when execution was scoped to the curated stack:
-`cellage_calibration.metta` left the runtime inventory the prompt reports, since
-the CellAge feature builds its own query-scoped space and the translator was
-never shown that file anyway. It has grown again since, to the figure above, with
-the patient layers' rules and few-shots (rules 12-17: the default diagnosis, the
-heart-risk and first-event rules, the single-supplement flag, the no-lever rule, the reported-CHD observation).
 Every `/query` response also reports its own `prompt_tokens_estimate`, which is
 the number to size `PLN_MAX_PROMPT_TOKENS` against — it must be comfortably
 ABOVE this figure or every default query is refused with a 413 before the LLM
@@ -261,7 +255,7 @@ to `pln_chat/logs/session_*.jsonl`. For browser clients, set
 | GET    | `/patients/markers`| Which biomarkers a caller-supplied patient may carry, and in what units |
 | POST   | `/patients/preview`| Validate your own patient and see the atoms it becomes — no inference |
 | POST   | `/patients/from-text`| A few lines of plain text (age, sex, smoking, labs with units, diagnoses) -> what was read, and a patient with LinAge2 scored in-process — the UI's "My Patient" tab; fixed rules, no LLM, unless `reader: "model"` |
-| GET    | `/linage2/features`| The LinAge2 clinical clock's 59 inputs (NHANES codes, KB symbols, which read out a KB biomarker), the forms, the scoped stack, whether an all-cause baseline is loaded |
+| GET    | `/linage2/features`| The LinAge2 clinical clock's 59 inputs (NHANES codes, KB symbols, which read out a KB biomarker), the forms, the loaded KB files, whether an all-cause baseline is loaded |
 | POST   | `/linage2/analyze` | A patient's LinAge2 result, analysed without an LLM: per-lab years with causes credited under evidence, mortality hazard, absolute risk when a baseline exists, counterfactuals in years |
 | POST   | `/query`           | Ask a natural-language question of the KB (goes through the LLM translator) |
 | POST   | `/metta/run`       | Validate + execute a raw MeTTa query directly (no LLM call)  |
@@ -330,8 +324,8 @@ changing: it reads `PatientAge`, `PatientSex` and `MeasuredZ` and nothing else.
 What was missing was a typed surface and sanitisation.
 
 `/query` and `/metta/run` now take a `patient` object. It is loaded into that
-request's space(s) only and never written to disk (a `linage2` block's atoms go
-only to the LinAge2 scoped space — see "…and your LinAge2 result"):
+request's PeTTa space and remains in memory. A `linage2` block's atoms join
+the same request-local KB.
 
 ```bash
 curl -X POST localhost:7860/query -H 'Content-Type: application/json' -d '{
@@ -561,10 +555,7 @@ Protozoa), `itp_only=`, `significant_only=`, `min_confidence=`, `n=`, and
 `direction=harmful` to rank the compounds that SHORTENED lifespan, most harmful
 first.
 
-This one is scored in Python rather than in MeTTa, and the reason is not
-performance: ranking 1,043 compounds would be 1,043 engine calls, and loading
-the rows to rank them in one space **aborts** hyperon (a non-unwinding panic
-past a few hundred rows in a variable-slot match). The scorer reads its
+The discovery endpoint scores the full build in one Python pass. The scorer reads its
 constants out of `drugage_calibration.metta` / `epistemic_calibration.metta` /
 `species_taxonomy.metta` at load time — tuning a knob retunes both paths — and
 `tests/test_drugage_discovery.py` asserts it reproduces the engine bit for bit.
@@ -858,11 +849,8 @@ curl 'localhost:7860/genes/SIRT1?infer=true'
 # -> (Effect Gene_SIRT1 CellularSenescence Neg (stv 0.7 0.35))
 ```
 
-This is the one place in the gene stack a number is produced. It selects the
-gene's CellAge rows, injects them into a query-scoped hyperon space with
-`cellage_calibration.metta`, and lifts each into a signed, calibrated link — the
-same architecture as the DrugAge lift, with a smaller stack
-(`pln_runner.CELLAGE_STACK`). In MeTTa:
+The endpoint selects the gene's CellAge rows and lifts them into signed,
+calibrated links in the full PeTTa KB. In MeTTa:
 
 ```
 !(cellage-effect &self CellAgeRow_869)
@@ -870,19 +858,9 @@ same architecture as the DrugAge lift, with a smaller stack
 !(genes-affecting-senescence &self Increases)
 ```
 
-**These three run inside the query-scoped space that `GET /genes/{symbol}
-?infer=true` builds — not through `POST /metta/run`.** The rules are loaded in
-the generic space, but the CellAge rows they match are not (a variable-slot
-match over ~900 of them aborts hyperon 0.2.10, which is why the slice is capped
-at 100 and built per query). Sent to `/metta/run`, the first two are a 422
-naming `CellAgeRow_869` / `Gene_TP53` — symbols the generic space does not hold
-— and the third used to be the worse case: a 200 with `pln_status: "empty"`,
-`pln_results: []` and an EMPTY `ungrounded_predicates`, which by the reading
-rule two sections below says "no genes increase senescence". It now carries a
-warning saying the space holds no rows for that rule and naming the endpoint
-that does. The same warning covers the `drugage-*` accessors, and is derived
-from the runtime inventory rather than a hand-kept list, so a new scoped layer
-is covered the day it lands.
+These forms also work through `POST /metta/run` when the generated CellAge
+records are present. When required data is missing, the response can warn that
+a loaded rule has no rows to read.
 
 The returned `semantics` block says where both numbers come from, every time:
 
@@ -915,12 +893,9 @@ damaging in an ageing tissue. The KB holds no evidence that fixes that sign, so
 no gene falls out of a mortality ranking on the strength of a CellAge row. Same
 stance as `TargetsHallmark`.
 
-The slice is capped at **100 rows**, enforced before hyperon is called, because
-the failure it prevents is an abort rather than an exception. Measured on this
-machine against `!(genes-affecting-senescence &self Increases)`: 125 rows fine,
-150 rows abort. `build/` being gitignored, the selector falls back to a
-committed 25-row fixture and the response says which one it used — a sample is
-never presented as the corpus.
+The inference response includes the complete application file list in `stack`
+and reports `rows_cap: null`. When the generated build is absent, the endpoint
+uses the committed 25-row fixture and reports that source.
 
 **"List your data sources and counts"** — `GET /kb/schema`, below.
 
@@ -946,7 +921,7 @@ Two changes remove that failure mode:
   `validation_warnings`. An empty `pln_results` next to a non-empty
   `ungrounded_predicates` means *the KB cannot express this relation*, not *no*.
 * and the third case, which this rule used to misread: a rule that IS loaded
-  whose DATA lives in a scoped space. `ungrounded_predicates` is empty there,
+  whose required generated data is unavailable. `ungrounded_predicates` is empty there,
   because the predicate is declared and the rule is real — so those responses
   now carry an explicit `warnings` entry naming the predicates that hold no
   facts here and the endpoint that does serve them. **An empty `pln_results` is

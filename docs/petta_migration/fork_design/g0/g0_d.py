@@ -25,9 +25,8 @@ def kb_text_of(names):
 
 
 def patient_kb_text():
-    import api  # noqa: WPS433 (dotenv switched off in common)
-    import core.pln_runner as pr
-    paths = pr.patient_stack(api._runtime_kb_paths())
+    from core.knowledge_base import full_kb_paths
+    paths = full_kb_paths()
     return "\n".join(p.read_text(encoding="utf-8") for p in paths), [p.name for p in paths]
 
 

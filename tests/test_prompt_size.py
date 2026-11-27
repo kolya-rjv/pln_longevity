@@ -126,49 +126,23 @@ def _run(query: str):
 
 
 @pytest.mark.slow
-def test_every_metta_example_in_api_md_behaves_as_documented():
-    """Three of them did not, and the worst one looked like an answer.
+def test_metta_examples_in_api_md_run_with_cellage_data(monkeypatch, tmp_path):
+    import config
+    from core import executor
+    from runtime_harness import require_runtime
 
-    `!(cellage-effect &self CellAgeRow_869)` and
-    `!(cellage-gene-effects &self Gene_TP53)` are 422s — the rows they name are
-    not in the generic space — and `!(genes-affecting-senescence &self
-    Increases)` returned a 200 with `pln_status: "empty"` and NOTHING to say it
-    was structurally empty, which by API.md's own reading rule means "no genes
-    increase senescence". All three are now documented as query-scoped forms,
-    and the third carries a warning. Every OTHER example must simply run.
-    """
-    pytest.importorskip("hyperon")
+    require_runtime()
+    monkeypatch.setattr(executor, "PLN_WORKER_POOL_SIZE", 0)
+    monkeypatch.setattr(config, "CUSTOM_ONTOLOGY_DIR", tmp_path)
+    monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
+    (tmp_path / "cellage.metta").write_bytes((REPO / "tests" / "fixtures" / "cellage_real_rows.metta").read_bytes())
+
     examples = _metta_examples()
-    assert len(examples) >= 10, "API.md's MeTTa examples went missing"
-
-    # The three the page explicitly documents as reachable only through the
-    # query-scoped space GET /genes/{symbol}?infer=true builds.
-    scoped = {
-        "!(cellage-effect &self CellAgeRow_869)",
-        "!(cellage-gene-effects &self Gene_TP53)",
-        "!(genes-affecting-senescence &self Increases)",
-    }
-    page = API_MD.read_text(encoding="utf-8")
-    assert "not through `POST /metta/run`" in page, (
-        "API.md must say the scoped forms are not /metta/run callable"
-    )
-
-    broken: list[str] = []
+    assert len(examples) >= 10
     for query in examples:
         response = _run(query)
-        if query in scoped:
-            # Either refused outright, or answered with an explicit warning —
-            # never a bare, confident empty.
-            if response.status_code == 200:
-                body = response.json()
-                if body["pln_status"] == "empty" and not body["warnings"]:
-                    broken.append(f"{query}: silent empty")
-            continue
-        if response.status_code != 200:
-            broken.append(f"{query}: HTTP {response.status_code}")
-        elif response.json()["pln_status"] != "ok":
-            broken.append(f"{query}: pln_status={response.json()['pln_status']}")
-    assert not broken, "API.md examples that do not work as printed: " + "; ".join(broken)
+        assert response.status_code == 200, (query, response.text)
+        assert response.json()["pln_status"] == "ok", query
 
 
 def test_no_new_default_prompt_file_goes_over_the_per_file_limit_and_is_replaced_by_a_schema_card():

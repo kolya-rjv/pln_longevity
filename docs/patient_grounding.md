@@ -202,8 +202,8 @@ This is what makes the *same* pool recommend `Berberine` for the metabolic
    request-scoped patient: the `LinAgeAccel` clock marker plus one years-contribution
    atom per lab. The layer credits a contribution to a cause only when this layer's own
    `patient-z` witnesses the biomarker's direction — a LinAge2 weight's sign is not a
-   lab's direction — and runs in its own query-scoped space for the head-symbol reason
-   `docs/nhanes_integration.md` §8 measured.
+   lab's direction. PeTTa runs LinAge2 forms with the full KB and the request's
+   patient atoms.
 
 ## 7. Non-goals
 

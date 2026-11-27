@@ -191,9 +191,8 @@ markdown fences, no extra keys:
 16. LINAGE2 (the CLINICAL blood-panel clock) queries map to dedicated functions,
     NOT to hand-built match patterns, and ONLY for a patient the request says
     carries a LinAge2 result (a "THIS REQUEST'S PATIENT" block naming LinAgeDelta /
-    LinAgeContribution atoms). Use them verbatim. They run in their own space; a
-    query may combine them with other layers' forms, each as its OWN top-level
-    expression on its own line — never nested inside another form:
+    LinAgeContribution atoms). Use them verbatim. They share the application KB
+    and the caller's patient facts with the other query forms:
       - "which labs make <patient> biologically older", "break down my LinAge2 /
         biological age", "where do my extra years come from" ->
         (linage-decomposition-patient &self <Patient>)
@@ -238,7 +237,7 @@ markdown fences, no extra keys:
     protein intake looks like. LowSerumAlbumin and RDW are measured against LinAge2's
     reference for people up to 50: a value inside the usual laboratory range can count.
     The GrimAge forms (predict-risk-patient, decompose-grimage,
-    counterfactual-patient) never see a LinAge2 result; the CHD-risk forms and
+    counterfactual-patient) use GrimAge inputs. The CHD-risk forms and
     decompose-grimage need AgeAccelGrim, counterfactual-patient the DNAm components.
     A patient with no AgeAccelGrim value gets nothing from predict-risk-patient,
     and that is the honest answer, not a clarification. Set intent="inference" and

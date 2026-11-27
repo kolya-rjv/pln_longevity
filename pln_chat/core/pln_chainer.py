@@ -628,7 +628,7 @@ _EFFECT_Q = "(match &self (Effect $a $b $g $t) (L $a $b $g $t))"
 _RECORD_Q = ("(match &self (, (HasPredictor $r $a) (HasOutcome $r $c) (EffectValue $r $hr)) "
              "(R $r $a $c (signed (hr->sign $hr) (calibrate-tv &self $r))))")
 _DRUGAGE_Q = ("(match &self (, (UsesIntervention $r $cmp) (AvgLifespanChangePercent $r $p)) "
-              "(D $r $cmp $p (drugage-effect &self $r)))")
+              "(let Eligible (drugage-row-eligible &self $r) (D $r $cmp $p (drugage-effect &self $r))))")
 _PAPER_Q = "(match &self (, (UsesIntervention $r $cmp) (ReportedIn $r $p)) (P $r $p))"
 #: what the fold needs to apply the repo's representative-row policy inside a paper (ontology.drugage_fold.POLICY_KEYS)
 _SIGNIFICANCE_Q = "(match &self (, (UsesIntervention $r $cmp) (AvgLifespanSignificance $r $g)) (G $r $g))"
