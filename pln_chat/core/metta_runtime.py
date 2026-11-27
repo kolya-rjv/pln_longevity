@@ -1,22 +1,7 @@
-"""The MeTTa runtime seam: run one MeTTa program on hyperon or on PeTTa.
+"""Execute MeTTa programs on PeTTa.
 
-`core.pln_runner` is the only place the app executes MeTTa, and it does so through this module:
-
-    runtime = get_runtime()                                   # PLN_RUNTIME = hyperon | petta | auto
-    groups = runtime.run_program(kb_text, ["!(f 1)", "!(g)"])   # -> [["(res a)"], []]
-
-`run_program` loads `kb_text` into a FRESH interpreter, evaluates each `!` expression and returns, for each
-expression, the result atoms as strings. Every consumer downstream parses those strings, so the two runtimes
-have to agree on how an answer reads; the places where they do not are listed under "What PeTTa changes".
-
-Two runtimes
-------------
-HyperonRuntime    exactly what `pln_runner._hyperon_run` did before this module existed: `MeTTa()`, one
-                  `run(kb_text)`, one `run("\\n".join(expressions))`, `str(atom)` for each result. In process.
-                  `deadline_s` is accepted and ignored: a GIL-holding Rust call cannot be preempted, so the
-                  deadline belongs to the executor, which kills the whole worker (core/executor.py).
-PettaRuntime      MeTTa compiled to SWI-Prolog (trueagi-io/PeTTa), driven through janus. Every `run_program` forks
-                  a fresh child process; see below for why.
+`get_runtime().run_program(kb_text, expressions)` loads the knowledge base into a
+fresh PeTTa child and returns the result atoms as strings, grouped by expression.
 
 Why PeTTa runs in a forked child, once per program
 --------------------------------------------------
@@ -100,16 +85,15 @@ back as `last_run["chain"]`. If it raises, the request fails with `MettaRuntimeE
 also have `after_expression(engine, index)`, `finish(engine)` (its result comes back as `last_run["trace"]`) and, in
 the parent, `receive(stats)`: the reasoning trace of core/pln_trace.py, which by contract never raises. Nothing
 else uses the hook; without it (every request under PLN_CHAINER=legacy) this module behaves exactly as before.
-HyperonRuntime and sessions have no hook: a request that asks for one on hyperon is refused.
+Sessions do not run the chainer hook.
 
 Sessions
 --------
 `runtime.session(kb_text)` is for tests and tools, not for production requests: a stateful interpreter that
-loads the KB once and then answers `run(text)` calls, like a hyperon `MeTTa` object. Text without a `!`
-adds facts to that interpreter's space. Under petta a session is one long-lived forked child; `close()`
-kills and reaps it.
+loads the KB once and answers repeated `run(text)` calls. Text without a `!` adds facts to the session.
+`close()` kills and reaps the child.
 
-Nothing in this module imports hyperon, janus or petta at import time.
+Janus and PeTTa are imported only in the child.
 """
 from __future__ import annotations
 
@@ -131,23 +115,19 @@ import warnings
 from dataclasses import dataclass
 from multiprocessing.connection import Connection, Pipe
 from pathlib import Path
-from typing import Any, Callable, Mapping, Optional, Protocol, Sequence, runtime_checkable
+from typing import Any, Callable, Mapping, Optional, Sequence
 
 __all__ = [
-    "MettaRuntimeError", "Runtime", "Session", "HyperonRuntime", "PettaRuntime",
+    "MettaRuntimeError", "PettaRuntime",
     "get_runtime", "reset_runtime_cache", "selected_runtime_name", "runtime_available_for",
     "normalise_result", "reduce_stored_calls", "read_tier_table", "Reduction",
     "split_top_level_forms", "petta_refused_forms", "petta_refused_forms_in_kb", "PETTA_REFUSED_FORMS",
     "PETTA_KNOWN_FUN_NAMES", "PETTA_ALLOWED_FUN_NAMES", "PETTA_ENGINE_INTERNAL_FUN_NAMES",
     "petta_strip_comments", "petta_tokens", "petta_symbols",
     "resolve_memory_limit_mb", "DEFAULT_MEMORY_LIMIT_MB", "MIN_MEMORY_LIMIT_MB",
-    "RUNTIME_NAMES",
 ]
 
 _LOG = logging.getLogger(__name__)
-
-#: the values of PLN_RUNTIME
-RUNTIME_NAMES: tuple[str, ...] = ("petta",)
 
 #: How far past the parent's deadline a PeTTa child may keep computing if nobody kills it (CPU seconds).
 BACKSTOP_GRACE_S = 10.0
@@ -216,41 +196,6 @@ class MettaRuntimeError(RuntimeError):
         super().__init__(message)
         self.kind = kind
         self.detail = detail
-
-
-@runtime_checkable
-class Session(Protocol):
-    """A stateful interpreter: the KB is loaded once, `run` can be called repeatedly."""
-
-    #: raw result strings of the most recent `run`, before normalisation (petta); equal to the result on hyperon
-    last_raw: list[list[str]]
-
-    def run(self, text: str, deadline_s: Optional[float] = None) -> list[list[str]]:
-        """Evaluate `text`; one list of result strings per `!` form in it (forms without `!` add facts)."""
-
-    def close(self) -> None:
-        """Release the interpreter. Idempotent."""
-
-
-@runtime_checkable
-class Runtime(Protocol):
-    name: str
-    #: Can the runtime stop a program at `deadline_s` itself? PeTTa can (it kills its child process); hyperon
-    #: cannot, since a GIL-holding Rust call is not preemptible in process: its deadline is the executor's kill.
-    enforces_deadline: bool
-
-    def available(self) -> bool:
-        """Can this runtime run here? Must not import the engine into the calling process."""
-
-    def run_program(self, kb_text: str, expressions: Sequence[str],
-                    deadline_s: Optional[float] = None, *,
-                    after_load: Optional[Callable[[Any], Optional[dict]]] = None) -> list[list[str]]:
-        """Load `kb_text` into a fresh interpreter, evaluate each `!` expression, return the result atoms
-        of each as strings. Raises MettaRuntimeError. `after_load` is the chainer hook (see "The chainer hook"
-        in the module docstring): PeTTa only, and a runtime that cannot honour it refuses it."""
-
-    def session(self, kb_text: str) -> Session:
-        """A stateful interpreter with `kb_text` loaded (tests and tools)."""
 
 
 # ── text scanning ─────────────────────────────────────────────────────────────
@@ -1611,73 +1556,6 @@ def _bang(expression: str) -> str:
     return expression if expression.startswith("!") else "!" + expression
 
 
-class _HyperonSession:
-    def __init__(self, kb_text: str) -> None:
-        try:
-            from hyperon import MeTTa  # type: ignore
-            self._metta = MeTTa()
-            if kb_text.strip():
-                self._metta.run(kb_text)
-        except Exception as exc:
-            raise MettaRuntimeError(str(exc), kind="runtime", detail=str(exc)) from exc
-        self.last_raw: list[list[str]] = []
-
-    def run(self, text: str, deadline_s: Optional[float] = None) -> list[list[str]]:
-        if self._metta is None:
-            raise MettaRuntimeError("the session is closed", kind="session")
-        try:
-            groups = [[str(atom) for atom in group] for group in self._metta.run(text)]
-        except Exception as exc:
-            raise MettaRuntimeError(str(exc), kind="runtime", detail=str(exc)) from exc
-        self.last_raw = groups
-        return groups
-
-    def close(self) -> None:
-        self._metta = None
-
-    def __enter__(self) -> "_HyperonSession":
-        return self
-
-    def __exit__(self, *exc_info: Any) -> None:
-        self.close()
-
-
-class HyperonRuntime:
-    """hyperon-experimental 0.2.10, in process. The behaviour `pln_runner._hyperon_run` always had."""
-
-    name = "hyperon"
-    enforces_deadline = False
-
-    def available(self) -> bool:
-        try:
-            return importlib.util.find_spec("hyperon") is not None
-        except Exception:
-            return False
-
-    def run_program(self, kb_text: str, expressions: Sequence[str],
-                    deadline_s: Optional[float] = None, *,
-                    after_load: Optional[Callable[[Any], Optional[dict]]] = None) -> list[list[str]]:
-        """`deadline_s` is ignored: a GIL-holding Rust call cannot be preempted in process. The executor
-        enforces the request deadline by killing the worker. `after_load` (the PeTTa chainer hook) is refused."""
-        if after_load is not None:
-            raise MettaRuntimeError("the PLN chainer hook needs PLN_RUNTIME=petta; hyperon has none",
-                                    kind="unavailable")
-        try:
-            from hyperon import MeTTa  # type: ignore
-            normalized = "\n".join(_bang(e) for e in expressions)
-            metta = MeTTa()
-            if kb_text.strip():
-                metta.run(kb_text)                   # populate &self; result ignored
-            raw = metta.run(normalized)              # every group is a query result
-            return [[str(atom) for atom in group] for group in raw]
-        except Exception as exc:
-            # The text is what pln_runner always reported: str(the exception), nothing added.
-            raise MettaRuntimeError(str(exc), kind="runtime", detail=str(exc)) from exc
-
-    def session(self, kb_text: str) -> Session:
-        return _HyperonSession(kb_text)
-
-
 class PettaSession:
     """One long-lived PeTTa child holding one loaded KB. Create it with `PettaRuntime.session`."""
 
@@ -1774,7 +1652,6 @@ class PettaRuntime:
     """
 
     name = "petta"
-    enforces_deadline = True
 
     def __init__(self, petta_home: Optional[os.PathLike | str] = None, stack_limit_mb: Optional[int] = None,
                  engine_factory: Optional[EngineFactory] = None, memory_limit_mb: Optional[int] = None) -> None:
@@ -1904,20 +1781,13 @@ def _petta_available(petta_home: os.PathLike | str) -> bool:
         return False
 
 
-def _hyperon_available() -> bool:
-    try:
-        return importlib.util.find_spec("hyperon") is not None
-    except Exception:
-        return False
-
-
 def selected_runtime_name(name: Optional[str] = None) -> str:
     """Validate an explicit runtime name and return the only supported runtime."""
     if name is None:
         import config
         name = config.PLN_RUNTIME
     name = name.strip().lower()
-    if name not in RUNTIME_NAMES:
+    if name != "petta":
         raise ValueError(f"PLN_RUNTIME must be petta; got {name!r}")
     return name
 
@@ -1935,22 +1805,22 @@ def runtime_available_for(name: str, petta_home: Optional[os.PathLike | str] = N
 
 # ── selection ─────────────────────────────────────────────────────────────────
 
-_RUNTIMES: dict[str, Runtime] = {}
+_RUNTIME: Optional[PettaRuntime] = None
 _RUNTIMES_LOCK = threading.Lock()
 
 
-def get_runtime(name: Optional[str] = None) -> Runtime:
+def get_runtime(name: Optional[str] = None) -> PettaRuntime:
     """Return one PeTTa runtime instance per process."""
-    resolved = selected_runtime_name(name)
+    global _RUNTIME
+    selected_runtime_name(name)
     with _RUNTIMES_LOCK:
-        runtime = _RUNTIMES.get(resolved)
-        if runtime is None:
-            runtime = PettaRuntime()
-            _RUNTIMES[resolved] = runtime
-        return runtime
+        if _RUNTIME is None:
+            _RUNTIME = PettaRuntime()
+        return _RUNTIME
 
 
 def reset_runtime_cache() -> None:
     """Forget the cached instances (tests that change PETTA_HOME, the stack limit or the memory limit)."""
+    global _RUNTIME
     with _RUNTIMES_LOCK:
-        _RUNTIMES.clear()
+        _RUNTIME = None

@@ -209,7 +209,7 @@ def route_linage2_query(
 
 
 # ── a small s-expression reader for the answers ──────────────────────────────
-# `_hyperon_run` hands back every result atom as a STRING. The atoms this layer
+# The runtime hands back every result atom as a string. The atoms this layer
 # produces are plain nested expressions of symbols and numbers, so a ~30-line
 # reader is enough to turn them into JSON — the same job `parse_scored` does for
 # the DrugAge ranking, generalised.

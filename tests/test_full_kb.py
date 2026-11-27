@@ -35,8 +35,7 @@ def test_full_discovery_includes_generated_custom_and_oversized_sources(small_kb
     }
 
 
-@pytest.mark.parametrize("runtime_name", ["petta", "hyperon"])
-def test_runner_expands_only_petta_and_deduplicates_copied_facts(small_kb, monkeypatch, runtime_name):
+def test_runner_loads_the_full_kb_and_deduplicates_copied_facts(small_kb, monkeypatch):
     captured = {}
 
     def run_program(text, expressions, **options):
@@ -45,16 +44,18 @@ def test_runner_expands_only_petta_and_deduplicates_copied_facts(small_kb, monke
 
     monkeypatch.setattr(config, "PLN_CHAINER", "legacy")
     monkeypatch.setattr(runner, "get_runtime", lambda: SimpleNamespace(
-        name=runtime_name, run_program=run_program, enforces_deadline=False))
+        name="petta", run_program=run_program))
     result = runner._runtime_run("(RootFact $x)", 0, [small_kb / "rules.metta"], "(RootFact Root)")
     assert result.ok, result.error
     text = captured["text"]
-    if runtime_name == "petta":
-        assert all(head in text for head in ("GeneratedFact", "CustomFact", "LargeFact"))
-        assert text.count("(RootFact Root)") == 1
-    else:
-        assert "GeneratedFact" not in text and "CustomFact" not in text
-        assert text.count("(RootFact Root)") == 2
+    assert all(head in text for head in ("GeneratedFact", "CustomFact", "LargeFact"))
+    assert text.count("(RootFact Root)") == 1
+
+
+def test_runner_refuses_a_partial_kb_if_a_source_is_unreadable(small_kb):
+    result = runner._runtime_run("(RootFact $x)", 0, [small_kb / "missing.metta"])
+    assert result.status == "error"
+    assert result.error_code == "runtime_error" and "missing.metta" in result.error
 
 
 def test_deduplication_preserves_distinct_facts_strings_rules_and_bad_tails():

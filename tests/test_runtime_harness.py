@@ -1,15 +1,10 @@
-"""The runtime-neutral MeTTa harness (tests/runtime_harness.py) behaves the same on both runtimes.
-
-The fifteen modules that load `.metta` files and call `.run("!(...)")` all go through `new_kb`; if it
-disagreed with `hyperon.MeTTa` about the shape of an answer, every one of them would be wrong in the same
-way. These tests pin the shape, on whichever runtime PLN_RUNTIME selects (hyperon by default).
-"""
+"""The PeTTa test harness preserves answer grouping and string output."""
 from __future__ import annotations
 
 import pytest
 
 from runtime_harness import (
-    AtomText, Kb, hyperon_only, new_kb, on_hyperon, on_petta, require_runtime, runtime_name,
+    AtomText, Kb, new_kb, require_runtime,
 )
 
 require_runtime()
@@ -23,9 +18,8 @@ def kb() -> "Kb":
         yield k
 
 
-def test_the_harness_runs_on_the_selected_runtime(kb):
-    assert kb.runtime == runtime_name() in ("hyperon", "petta")
-    assert on_petta() != on_hyperon()
+def test_the_harness_runs_on_petta(kb):
+    assert kb.runtime == "petta"
 
 
 def test_one_group_per_bang_form_and_str_gives_the_atom(kb):
@@ -70,20 +64,7 @@ def test_an_empty_knowledge_base_answers_pure_expressions():
         assert [[str(x) for x in g] for g in k.run("!(+ 1 2)")] == [["3"]]
 
 
-@hyperon_only
-def test_a_hyperon_knowledge_base_is_a_real_metta_and_answers_with_real_atoms(kb):
-    from hyperon import MeTTa
-    assert isinstance(kb.metta, MeTTa)
-    atom = kb.run("!(match &self (Pair a $y) $y)")[0][0]
-    assert not isinstance(atom, str)
-    assert str(atom) == "b"
-
-
 def test_a_petta_answer_is_a_str_that_prints_as_itself():
-    if not on_petta():
-        pytest.skip("PeTTa answers only")
     with new_kb(extra_text=FACTS) as k:
         atom = k.run("!(match &self (Pair a $y) $y)")[0][0]
         assert isinstance(atom, AtomText) and str(atom) == "b" and repr(atom) == "b"
-        with pytest.raises(AttributeError):
-            k.metta

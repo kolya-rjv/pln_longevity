@@ -15,9 +15,11 @@ and how.
 
 ## Run it
 
+Set up SWI-Prolog and the pinned checkout as described under [The PeTTa runtime](#the-petta-runtime).
+
 ```bash
 cd pln_chat
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-petta.txt
 cp .env.example .env   # then fill in OPENAI_API_KEY
 
 python app.py
@@ -182,34 +184,11 @@ else. It belongs in its own change.
 
 ## PLN execution runs in a worker process
 
-hyperon 0.2.10 holds the GIL for the whole of `MeTTa.run()` — measured, two
-MeTTa runs in two Python threads take exactly as long as two runs in sequence
-(ratio 0.998), and a canary thread gets 3 of ~386 expected ticks during one
-2.3-second query. So while a query runs, the event loop and every other caller
-is starved: a `GET /health` issued 0.4 s into a 3.9 s request took 3.5 s, and
-one 35-compound ranking blocked the whole service for 115 s. No threadpool
-size, `async def` conversion or asyncio timeout can fix that — you cannot
-preempt a Rust call that holds the GIL.
-
-MeTTa therefore runs in a separate PROCESS — one forked per query
-(`pln_chat/core/executor.py`). Not a shared pool: a pool cannot aim a kill. A
-timed-out query there forced a pool-wide shutdown, and a healthy 3-second
-ranking well inside its own budget was SIGKILLed by an unrelated caller's
-1-second deadline, then handed a 500 blaming a hyperon abort that never
-happened to it. One process per query makes the kill precise; a
-`BoundedSemaphore` caps how many run at once (`PLN_WORKER_POOL_SIZE`).
-
-Three things follow:
-
-* **The API stays responsive.** `/health` during a 3.7 s hyperon call: 0.007 s.
-* **Deadlines are enforceable.** A query past `PLN_QUERY_TIMEOUT_SECONDS`
-  (default 60) returns **504** `pln_timeout`, and the worker is *killed* — an
-  abandoned divergent recursion pins a core and grows without bound (measured
-  3.7 GB within two minutes), so a signal is the only way to stop it.
-* **A hyperon abort no longer takes the API down.** hyperon aborts the
-  interpreter with a non-unwinding Rust panic on some query shapes past a few
-  hundred rows; `except Exception` cannot catch it. Out of process it is a
-  **500** `pln_worker_crashed` and the service keeps serving.
+Each request runs in a dedicated worker process. A deadline stops that worker
+while other requests continue. PeTTa runs the MeTTa program in its own child.
+A failure inside that child returns `502 runtime_error`. A worker failure
+returns `500 pln_worker_crashed`. A request that exhausts its worker budget
+returns `504 pln_timeout`.
 
 When more than `PLN_MAX_INFLIGHT_QUERIES` PLN tasks are queued or running, new
 ones get **503** `pln_overloaded` with `Retry-After` rather than piling up
@@ -222,7 +201,7 @@ under `pln_execution`.
 | `PLN_QUERY_TIMEOUT_SECONDS`      | 60      | per-request PLN budget; 0 disables                    |
 | `PLN_MAX_INFLIGHT_QUERIES`       | 0       | admission limit; 0 derives 4x `PLN_WORKER_POOL_SIZE`  |
 | `PLN_RUNTIME`                    | petta | optional compatibility setting; remove old `hyperon` or `auto` values |
-| `PETTA_HOME`                     | `<repo>/.petta/PeTTa` | the PeTTa checkout (`src/main.pl`, `python/`); only read for `petta` |
+| `PETTA_HOME`                     | `<repo>/.petta/PeTTa` | the PeTTa checkout containing `src/main.pl` and `python/` |
 | `PETTA_STACK_LIMIT_MB`           | 2048    | SWI-Prolog's stack limit in a PeTTa process; a runaway recursion dies of it. **It does not bound memory** (a string or an atom is on the heap, outside the stacks): that is `PETTA_MEMORY_LIMIT_MB` |
 | `PETTA_MEMORY_LIMIT_MB`          | 2048    | how far a PeTTa process's memory may grow while it runs one program (MB); past it the process is ended and the request is a `502 runtime_error`. Raised to 128 when smaller; `0` turns it off; an unreadable value is ignored with a warning and the default applies. See "What the memory limit is, and is not" |
 | `PLN_PETTA_CHILD_ENV_KEEP`       | (none)  | extra environment variable names a PeTTa child keeps (comma-separated); it keeps `PATH`, `LANG`, `LC_*` and the library-path and `SWI_HOME_DIR` names and drops the rest, API keys included |
@@ -232,14 +211,9 @@ under `pln_execution`.
 | `PLN_ALLOW_CURATED_WRITES`       | 0       | let `/ontology/apply` append to a CURATED `.metta`     |
 | `PLN_MAX_APPLY_BYTES`            | 32000   | largest block one ontology write may append            |
 
-**`PLN_WORKER_POOL_SIZE=0` turns off the deadline and the admission limit**, not
-just the subprocess. Neither is enforceable in-process — you cannot preempt a
-GIL-holding Rust call — so inline mode gets no 504 and no 503, and a hyperon
-abort takes the whole service down again. `GET /health` says so rather than
-advertising protections it is not applying: `pln_execution.timeout_enforced` and
-`admission_control` read `false`, and `timeout_seconds` is `null`. Inline mode
-exists for the in-process contract tests (a forked child cannot see a
-monkeypatched module global) and for debugging; it is not a deployment setting.
+Setting `PLN_WORKER_POOL_SIZE=0` runs the worker task inline and disables the
+worker deadline and admission limit. PeTTa still runs in a bounded child.
+`GET /health` reports the worker limits under `pln_execution`.
 
 `PLN_MAX_RANK_COMPOUNDS` is now applied at every entrance to the ranking engine,
 not just on `DrugAgeRankRequest`. The pool can arrive as a JSON field
@@ -1012,67 +986,11 @@ to queries the engine would have served. Validation is now measured against the
 actual ground atoms. (A p-value written as `2.0e-75` also no longer contributes
 two imaginary "unknown symbols".)
 
-**A note on KB size:** hyperon 0.2.10 panics once a space gets too large, so
-any `.metta` file over `PLN_MAX_KB_FILE_BYTES` (default 60 KB — currently
-just `drugage_etl_short.metta`) is excluded from execution (`run_query`,
-`/metta/run`'s default validation) but still listed by `/ontology/files`
-under `excluded_from_runtime`. It's still queryable in stub mode (no
-`hyperon` installed / `PLN_RUNTIME_AVAILABLE=false`).
-
-There is a second, sharper limit on the same space, and it is not about file
-size — nor, as this document said until the 2026-09-28 re-test, about how many
-expressions or rows the KB holds. **It is the number of distinct key atoms in
-the space** — every distinct symbol, variable, number and string, so in practice
-distinct predicates and values. hyperon 0.2.10 (the latest release) decodes its
-trie keys wrongly past about 1,024 of them (upstream issues #1076 and #1095; the
-one-line fix, PR #1081, is unreleased): such a space loads and answers exact
-lookups, and aborts when a query reads back an atom stored past that point — a
-match that binds it, or a result template the interpreter evaluates, such as
-`(pair $i $h)`. The full shared stack holds about 1,064, which is why
-`(match &self (TargetsHallmark $i $h) (pair $i $h))` aborted it; the generic
-stack holds about 804 and keeps a margin of 77 rows of three new key atoms
-(`tests/test_generic_stack.py`). Measured earlier in units of head symbols, with
-`predict-risk-patient` for Patient001:
-
-| Added to the space the query runs in | Result |
-| --- | --- |
-| patient stack + 400 atoms under ONE new head symbol | answers |
-| patient stack + 86 new head symbols | answers |
-| patient stack + 87 new head symbols | non-unwinding panic, process dies |
-| full shared stack + 1 new head symbol | non-unwinding panic, process dies |
-
-`tests/test_kb_head_symbol_budget.py` asserts the mechanism in the stack the app
-actually runs each query in: 400 atoms under one new head symbol answer, 256 new
-head symbols abort.
-
-The panic is in `hyperon-space/src/index/trie.rs` and no `except` can catch it.
-In the API it surfaces as a 500 and a replaced worker (`core/executor.py`
-exists for exactly this); in the test suite it killed the run with "Fatal
-Python error: Aborted" and no failing test to point at.
-
-**Why this matters more than the atom count.** Trimming rows buys nothing:
-reshaping the human-evidence records to one atom per study rather than one per
-field helped because it removed *predicates*, not because it removed
-expressions. The full shared stack has no margin at all, which is why no query
-runs in it: a program that names a patient runs in the patient stack, every other
-program in the generic stack (see "Where a patient question runs" above), a
-program made only of human-evidence forms in its own four files, and the LinAge2
-and DrugAge forms in theirs (`core.pln_runner`).
-
-**Why a generated file in the root no longer crashes it.** Execution loads only
-the curated stack (`_INFERENCE_STACK`), never every `.metta` in the root. The
-deployment the 2026-09-28 re-test ran against loaded the whole root, so a
-generated ETL file left there — a head symbol per field predicate — took every
-inference query to a 500 at once, while the endpoints that do not go through
-the shared space (`/drugage/*`, `/genes*`, `/evidence/human`, `/hallmarks`)
-kept working. `scripts/run_etl.sh` still refuses to write to the repo root, for
-this build's own reasons: the NHANES reference ETL's output would overwrite the
-committed rules in `nhanes_reference.metta`, and the code reads generated
-records from `./build`. `tests/test_kb_head_symbol_budget.py` checks the
-refusal.
-
-`tests/test_human_evidence.py` also carries the query that died, re-run in a
-**subprocess**, so the next regression is a red test rather than a dead process.
+PeTTa loads every application `.metta` file in the repository root, `build/`,
+and the custom ontology directory. The ontology writer still enforces its
+configured append and file-size limits. `scripts/run_etl.sh` writes generated
+files to `build/` by default and protects the curated files in the repo root
+from overwrite.
 
 The same size question applies to the **prompt**, and used to be fatal there.
 The LLM context pasted every selected file verbatim; selecting a CellAge or
@@ -1116,10 +1034,8 @@ at `PETTA_HOME`. The availability check does not import the engine.
 **Install PeTTa and its dependencies.**
 
 ```bash
-brew install swi-prolog                       # SWI-Prolog >= 9.3 (Homebrew ships 10.0.2)
+brew install swi-prolog                       # SWI-Prolog >= 9.3
 bash scripts/setup_petta.sh                   # clones the pinned PeTTa into ./.petta/PeTTa
-pip install janus-swi                         # or: pip install -r pln_chat/requirements-petta.txt
-cd pln_chat && python app.py                  # PETTA_HOME=/elsewhere/PeTTa to use another checkout
 ```
 
 **One KB load per process.** PeTTa's space and its compiled clauses are
@@ -1246,7 +1162,7 @@ every such route and the one place each is closed).
    character, and cannot miss one. It is not a boundary and nothing relies on it
    being one.
 
-Under hyperon the validator is unchanged. **Not done:** an operating-system
+**Not done:** an operating-system
 profile for the child (seccomp, `sandbox_init`) differs per platform and could
 not be tested on more than one; a deployment that wants a third line should run
 the API in a container with the platform's default seccomp profile, with a
@@ -1318,9 +1234,8 @@ that found nothing. The guard also records the refused name in a side channel
 `PLN_CHAINER=pln` the same two questions are answered through **patham9's PLN**: every answer is a conclusion of the fork's
 `PLN.Derive` loop, run on the vendored library under `vendor/pln_fork/` (PeTTa's `lib/lib_pln.metta` @ fea83178, the fork's
 code ported by its author, MIT; one hunk, the per-step trace, is removed; the rule set is restricted to Revision, Modus
-Ponens and Negation-elimination by a form-level filter, `scripts/make_pln_restricted.py`). It is **opt-in,
-needs `PLN_RUNTIME=petta`, and is not the default**: the owner and Ben Goertzel sign that off later. With the default
-(`PLN_CHAINER=legacy`) nothing in this section applies and nothing changed.
+Ponens and Negation-elimination by a form-level filter, `scripts/make_pln_restricted.py`).
+The default `PLN_CHAINER=legacy` runs the original equations on PeTTa.
 
 **What that does and does not mean.** The mapping is built so that the answers EQUAL the legacy ones: the reported strength is
 the product of the link strengths (recovered exactly from the difference of two Modus Ponens runs, whose fixed 0.02 leak
@@ -1331,12 +1246,12 @@ bounded, confidence-ranked queues and the proof that nothing was dropped. A piec
 behind two hops) is counted twice, as in the legacy chainer: the evidence ids are one per link.
 
 ```bash
-PLN_RUNTIME=petta PLN_CHAINER=pln python app.py
+PLN_CHAINER=pln python app.py
 ```
 
 | setting | values, default | meaning |
 |---|---|---|
-| `PLN_CHAINER` | `legacy` (default), `pln` | `pln` on any runtime but `petta` is a configuration error, not a fall-back |
+| `PLN_CHAINER` | `legacy` (default), `pln` | selects the inference chainer within PeTTa |
 | `PLN_CHAIN_CONFIDENCE` | `legacy` (default), `native` | `legacy`: the library's confidence times `(chain-discount)` = 0.9 once per combination, so every pinned `(s, c)` and ordering holds. `native`: the library's own `c1*c2`; Patient001's personalised order then flips its 4th and 5th places and `diagnose`'s c(CellularSenescence) moves 0.625 to 0.696 |
 | `PLN_QUEUE_SIZE` | integer >= 16, 256 | K, the size of BOTH queues of `PLN.Derive` for the first attempt. A source whose walks need more starts at the first of 256, 2048, 16384 that fits; one that still drops something fails the request; one whose walks cannot fit 16384 at all is refused before any derivation (below) |
 | `PLN_MAX_STEPS` | integer, 0 | tasks one run may expand; 0 = 4 x K of the attempt; clamped to 1..1,000,000. Environment only: no request can set it |
@@ -1839,7 +1754,7 @@ and what was measured. The fast HTTP + combined-mount subset is
 `pytest tests/test_api.py tests/test_combined_app.py -q`, and
 `scripts/test_pln_api.py` is the black-box runner for a live deployment.
 
-You need `hyperon==0.2.10`, `fastapi`, `httpx`, `pytest` and `pandas`. `gradio`
+Install `requirements-dev.txt` and the PeTTa runtime to run the inference tests. `gradio`
 is optional — its tests skip without it — and `bash scripts/run_etl.sh`
 generates `build/`, without which the DrugAge-ranking tests skip and the
 endpoints answer 503 rather than guessing.

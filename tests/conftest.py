@@ -31,7 +31,7 @@ def pytest_configure(config):
     config.addinivalue_line(
         "markers",
         "hyperon_only: asserts a behaviour only hyperon has (a hyperon abort, an unreduced call, hyperon's "
-        "answer order); skipped under PLN_RUNTIME=petta.",
+        "answer order); kept as a historical reference.",
     )
 
 
@@ -55,10 +55,7 @@ def _no_live_patient_extraction(monkeypatch):
 
 
 def pytest_collection_modifyitems(config, items):
-    """Under PLN_RUNTIME=petta, skip what is marked `hyperon_only` (tests/runtime_harness.py)."""
-    from core.metta_runtime import selected_runtime_name
-    if selected_runtime_name() != "petta":
-        return
+    """Skip tests that document historical Hyperon behavior."""
     skip = pytest.mark.skip(reason="asserts a hyperon behaviour")
     for item in items:
         if "hyperon_only" in item.keywords:

@@ -186,16 +186,11 @@ class PlnInputError(PlnChainerError):
 # ── selection ──────────────────────────────────────────────────────────────────
 
 def chainer_mode() -> str:
-    """'legacy' or 'pln': PLN_CHAINER, read when called (a test can change it). `pln` on a runtime other than
-    PeTTa is a configuration error."""
+    """Read the configured chainer mode."""
     import config
     mode = str(getattr(config, "PLN_CHAINER", "legacy") or "legacy").strip().lower()
     if mode not in ("legacy", "pln"):
         raise PlnChainerError(f"PLN_CHAINER must be legacy or pln; got {mode!r}")
-    if mode == "pln":
-        from core.metta_runtime import selected_runtime_name
-        if selected_runtime_name() != "petta":
-            raise PlnChainerError("PLN_CHAINER=pln needs PLN_RUNTIME=petta: patham9's PLN runs on PeTTa only")
     return mode
 
 

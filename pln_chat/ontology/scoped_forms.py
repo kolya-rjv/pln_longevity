@@ -127,11 +127,8 @@ def scoped_form_warnings(
             continue
         route: Optional[str] = _ROUTES.get(name)
         warnings.append(
-            f"`{name}` is defined and loaded, but the generic runtime space "
-            f"holds NO facts for the predicate(s) it reads "
-            f"({', '.join(predicates)}) — those rows are excluded because a "
-            f"variable-slot match over them aborts hyperon 0.2.10. An empty "
-            f"result here means 'this space has no rows', not 'no'."
+            f"`{name}` is defined and loaded, but the application KB holds no facts "
+            f"for {', '.join(predicates)}. An empty result here means the data is unavailable."
             + (f" Use {route} instead." if route else "")
         )
     return warnings

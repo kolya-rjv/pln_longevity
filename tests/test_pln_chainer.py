@@ -870,7 +870,6 @@ def test_selection_counts_by_chunked_resumption_equal_the_one_shot_runs_and_stay
 
 class _FakeRuntime:
     name = "petta"
-    enforces_deadline = True
 
     def __init__(self):
         self.calls = []
@@ -923,12 +922,6 @@ def test_under_pln_a_forged_answer_in_the_callers_atoms_is_a_refused_form(monkey
     result = pln_runner._runtime_run("(infer &self A B)", 0.0, [REPO / "pln_deduction.metta"], FORGED + "\n")
     assert result.status == "error" and result.error_code == "refused_form" and "PLNAnswer" in result.error
     assert fake.calls == []
-
-
-def test_hyperon_refuses_the_hook():
-    from core.metta_runtime import HyperonRuntime
-    with pytest.raises(MettaRuntimeError, match="needs PLN_RUNTIME=petta"):
-        HyperonRuntime().run_program("", ["(+ 1 2)"], after_load=lambda engine: None)
 
 
 def test_the_module_imports_no_engine():

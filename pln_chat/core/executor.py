@@ -1,51 +1,8 @@
-"""Run MeTTa work OUT OF PROCESS, with a real timeout and a real concurrency bound.
+"""Run inference tasks in dedicated workers with a request timeout and admission limit.
 
-Why a thread pool is not enough
--------------------------------
-Every route handler in `api.py` is a plain `def`, so Starlette already runs it in
-anyio's worker threadpool (40 slots). That is not the problem. Measured on this
-codebase (hyperon 0.2.10, CPython 3.11):
-
-    one MeTTa program                       2.46 s
-    the same program twice, serially        4.83 s
-    the same program in two threads         4.83 s   <- ratio 0.998
-
-hyperon holds the GIL for the whole of `MeTTa.run()`. A canary thread doing
-`time.sleep(0.005)` in a loop got 3 ticks (of ~386 expected) during one 2.3 s
-MeTTa call. So while a ranking runs, the event loop — and every other request,
-including `GET /health` — is starved. Reproduced live against uvicorn: a
-`/health` issued 0.4 s into a 3.87 s MeTTa request took 3.47 s. That is the
-"one large request freezes the API for 115 s" finding, and no threadpool size,
-`async def` conversion or `anyio.fail_after` can fix it: you cannot preempt a
-Rust call that holds the GIL.
-
-Three things follow, and all three need a separate PROCESS:
-
-1. **Concurrency.** With MeTTa in a child process the parent's event loop keeps
-   serving. Verified: `/health` during a 3.73 s hyperon call took 0.007 s.
-2. **Timeouts.** A runaway query can be abandoned — `future.result(timeout=...)`
-   returns to the caller and the worker is discarded. In-process this is
-   impossible.
-3. **Crash containment.** hyperon 0.2.10 aborts the whole interpreter with a
-   NON-UNWINDING Rust panic ("called `Option::unwrap()` on a `None` value" in
-   hyperon-space's trie) once a space holds too many DISTINCT HEAD SYMBOLS.
-   Atom count is not the axis; the number of distinct predicates is. Measured
-   with `predict-risk-patient`: the patient stack answers with 400 atoms under
-   ONE new head symbol, and with 86 new head symbols, but aborts at 87; the full
-   shared stack has no margin left for the patient forms at all, which is why
-   `core.pln_runner` runs them, human-evidence-only programs and the LinAge2
-   layers in smaller scoped stacks (`tests/test_kb_head_symbol_budget.py`
-   asserts the mechanism). `except Exception` cannot catch the abort —
-   in-process it kills the uvicorn worker. In a child process it surfaces as
-   `BrokenProcessPool`, which is an ordinary exception the API can answer with
-   a 500.
-
-Inline mode
------------
-`PLN_WORKER_POOL_SIZE=0` runs everything inline, exactly as before. That is what
-the in-process contract tests use: they monkeypatch `api.run_query`, and a child
-process re-imports the module fresh and would never see the patch. Inline mode
-calls the caller-supplied thunk, so the monkeypatch is honoured.
+Each worker runs one task, so reaching its deadline leaves other requests running.
+PeTTa manages its interpreter child separately. With PLN_WORKER_POOL_SIZE=0,
+the supplied inline thunk runs in the caller and the worker limits are disabled.
 """
 from __future__ import annotations
 
@@ -78,32 +35,11 @@ class PLNExecutionTimeout(Exception):
 
 
 class PLNWorkerCrashed(Exception):
-    """The MeTTa worker process died without sending back a result — under PLN_RUNTIME=hyperon (the
-    default), almost always a hyperon abort (below). Under PLN_RUNTIME=petta this is NOT how a PeTTa
-    failure is reported: `PettaRuntime.run_program` catches a dying PeTTa child itself, inside the worker,
-    and returns an ordinary `error_code="runtime_error"` result (never reaching this exception) — so this
-    one, under petta, means the WORKER process itself died for some other reason (killed, OOM, a bug in
-    the fork/pipe plumbing), not a PeTTa-internal crash."""
+    """The worker terminated or reported an unhandled task error."""
 
     def __init__(self, detail: str = "") -> None:
-        super().__init__(
-            "The PLN worker process terminated while running this query. Under the default runtime, "
-            "hyperon 0.2.10 aborts the interpreter (a non-unwinding Rust panic, "
-            "trie.rs:179) when a query reads back an atom from a space that "
-            "stores more than about 1,024 DISTINCT KEY ATOMS -- distinct symbols, "
-            "variables, numbers and strings, NOT rows (upstream issues #1076 and "
-            "#1095). No query runs in the full shared space for that reason: a "
-            "program that reads no patient runs in the generic stack, one that "
-            "names a patient in the patient stack, and the human-evidence, "
-            "LinAge2 and DrugAge forms in their own. If queries start failing, a "
-            "KB change has pushed a stack past the edge: "
-            "tests/test_generic_stack.py, tests/test_patient_stack.py and "
-            "tests/test_kb_head_symbol_budget.py measure the margins. Under PLN_RUNTIME=petta a PeTTa-"
-            "internal crash never reaches this exception at all (it comes back as an ordinary "
-            "runtime_error result), so this one means the worker process itself died. The worker "
-            "has been replaced and the service is still up. "
-            + detail
-        )
+        message = "The PLN worker failed while running this query."
+        super().__init__(f"{message} {detail}" if detail else message)
 
 
 class PLNOverloaded(Exception):
@@ -175,24 +111,8 @@ def _child_init(sys_path_entry: str) -> None:
 
 
 # ── One process per query ────────────────────────────────────────────────────
-# NOT a shared ProcessPoolExecutor. A pool looks like the obvious fit and is the
-# wrong one here, for a reason that only shows up under concurrency: a pool has
-# no way to kill ONE task. `future.cancel()` does nothing to a task that has
-# already started, and the only lever that stops a GIL-holding Rust call is a
-# signal to the process running it — which a pool does not let you aim.
-#
-# Measured, with a shared pool: while an eight-compound ranking was running
-# normally (3 s, well inside its budget), a DIFFERENT caller's runaway query hit
-# its 1 s deadline. Killing the pool to stop the runaway killed the healthy
-# request too, and that caller got a 500 blaming a hyperon abort that never
-# happened to them.
-#
-# Forking one process per query makes the deadline exact: the timeout kills the
-# process running THAT query and nothing else. On Linux the fork is copy-on-
-# write and costs single-digit milliseconds against a 10-600 ms query, which is
-# a cheap price for not failing other people's requests. `fork` also avoids the
-# __main__ re-import that spawn/forkserver would do in every child — under
-# `python app.py` that would rebuild the whole Gradio UI per query.
+# A dedicated worker lets the timeout stop an individual query. A shared
+# ProcessPoolExecutor can only discard the entire pool when a running task hangs.
 
 _inflight = 0
 _inflight_lock = threading.Lock()
@@ -360,18 +280,13 @@ def run_offloaded(
             0.0, budget - (time.monotonic() - started)
         )
         if not parent_conn.poll(remaining):
-            # Still inside a GIL-holding Rust call, so it cannot be asked to
-            # stop. Kill THIS query's process — and only this one.
             _terminate(proc)
             raise PLNExecutionTimeout(budget or 0.0)
 
         try:
             status, payload = parent_conn.recv()
         except EOFError:
-            # The child died without sending anything. Under hyperon, almost always a hyperon abort. Under
-            # petta, this is NOT how a PeTTa-internal crash is reported (PettaRuntime.run_program catches
-            # that itself and returns a normal result) — reaching here under petta means the worker
-            # process itself died for some other reason.
+            # PeTTa reports an interpreter child failure as a runtime result.
             exit_code = proc.exitcode
             _terminate(proc)
             raise PLNWorkerCrashed(

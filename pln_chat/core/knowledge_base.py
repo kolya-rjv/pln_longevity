@@ -1,4 +1,4 @@
-"""The complete application KB for PeTTa; Hyperon keeps its scoped stacks.
+"""Discover and assemble the complete application knowledge base.
 
 Application sources live in the ontology root, build/ (generated data), and the
 custom ontology directory. Tests, examples and vendored interpreter libraries are
@@ -9,11 +9,7 @@ from pathlib import Path
 from typing import Iterable
 
 import config
-from core.metta_runtime import petta_tokens, selected_runtime_name, split_top_level_forms
-
-
-def uses_full_kb() -> bool:
-    return selected_runtime_name() == "petta"
+from core.metta_runtime import petta_tokens, split_top_level_forms
 
 
 def full_kb_paths(additional: Iterable[Path] = ()) -> list[Path]:

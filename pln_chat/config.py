@@ -72,17 +72,11 @@ PLN_RUNTIME: str = _runtime_choice()
 #           exactly what the service always did; every setting below is ignored.
 #   pln     patham9's PLN (the vendored fork library, vendor/pln_fork/): each `infer`/`explain` answer is derived by
 #           his Modus Ponens, Negation-elimination and Revision formulas, his stamp rule and his confidence-ranked
-#           PLN.Derive queue, run inside the PeTTa child before the first query. OPT-IN, and it needs
-#           PLN_RUNTIME=petta (the library is PeTTa-only; hyperon never loads it). It does not become a default
-#           until the owner and Ben Goertzel sign it off. An unknown value, or `pln` on another runtime, is a
-#           configuration error, not a silent fall-back.
+#           PLN.Derive queue, run inside the PeTTa child before the first query. Opt in with PLN_CHAINER=pln.
 def _chainer_choice() -> str:
     choice = os.getenv("PLN_CHAINER", "legacy").strip().lower() or "legacy"
     if choice not in ("legacy", "pln"):
         raise ValueError(f"PLN_CHAINER must be legacy or pln; got {choice!r}")
-    if choice == "pln" and PLN_RUNTIME != "petta":
-        raise ValueError(f"PLN_CHAINER=pln needs PLN_RUNTIME=petta (patham9's PLN runs on PeTTa only); "
-                         f"PLN_RUNTIME is {PLN_RUNTIME!r}")
     return choice
 
 PLN_CHAINER: str = _chainer_choice()

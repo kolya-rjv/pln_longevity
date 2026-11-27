@@ -1,13 +1,6 @@
-"""Execute MeTTa queries against the PLN knowledge base.
+"""Execute queries against the complete application knowledge base on PeTTa.
 
-Two modes:
-  stub    — returns pattern-matched mock results; no runtime dependency.
-  runtime — delegates to the selected MeTTa runtime (core/metta_runtime.py):
-            hyperon (the default) or PeTTa, chosen by PLN_RUNTIME.
-
-PLN_RUNTIME_AVAILABLE is true when the selected runtime can run here (for
-hyperon: the `hyperon` package is importable). Set it to false in your .env to
-force stub mode.
+Set PLN_RUNTIME_AVAILABLE=false to use the pattern-matched mock responses.
 """
 from __future__ import annotations
 
@@ -22,17 +15,9 @@ from typing import Optional
 from config import ONTOLOGY_DIR, PLN_QUERY_TIMEOUT_SECONDS, PLN_RUNTIME_AVAILABLE
 from core import pln_chainer, pln_trace
 from core.metta_runtime import MettaRuntimeError, get_runtime
-from core.knowledge_base import full_kb_paths, unique_fact_blocks, uses_full_kb
+from core.knowledge_base import full_kb_paths, unique_fact_blocks
 
-# ── Scoped DrugAge inference stack ───────────────────────────────────────────────
-# All scoped stacks below apply to Hyperon. PeTTa expands every execution to the
-# complete application KB in _runtime_run, including generated and custom data.
-# The MINIMAL set of hand-written layers needed to lift + rank DrugAge rows,
-# loaded into a QUERY-SCOPED space alongside a filtered row slice (see
-# run_drugage_ranking). It deliberately EXCLUDES grim_age / hallmarks /
-# mechanistic_bridges: those are the CHD axis, add atoms, and would let compound
-# names collide with curated Effect bridges. Keeping the stack minimal is what
-# keeps the space under the hyperon panic threshold.
+# File lists for standalone rule tests and migration benchmarks.
 DRUGAGE_STACK: list[Path] = [
     ONTOLOGY_DIR / f for f in (
         "system_types.metta",
@@ -47,16 +32,6 @@ DRUGAGE_STACK: list[Path] = [
 ]
 
 
-# ── Scoped CellAge inference stack ───────────────────────────────────────────────
-# The MINIMAL set of layers needed to lift a CellAge curated senescence row into
-# an (Effect <gene> CellularSenescence <sign> (stv s c)) link, loaded into a
-# QUERY-SCOPED space alongside a filtered row slice (see run_cellage_effects).
-# It is even smaller than DRUGAGE_STACK: no species taxonomy (CellAge is human
-# cell lines only) and no intervention ranking (a gene is not an intervention,
-# and this layer deliberately does NOT bridge CellularSenescence to mortality —
-# see cellage_calibration.metta §2). Keeping the stack minimal is what keeps the
-# space under the hyperon abort boundary, which for this query shape is between
-# 125 and 150 data rows (measured; ontology.cellage_selector.MAX_ROWS).
 CELLAGE_STACK: list[Path] = [
     ONTOLOGY_DIR / f for f in (
         "system_types.metta",
@@ -110,17 +85,8 @@ NHANES_PATIENT_STACK: list[Path] = [
 
 
 def nhanes_patient_kb(*generated: Path) -> list[Path]:
-    """NHANES_PATIENT_STACK plus any ETL-generated record files that exist.
-
-    The generated files (build/nhanes_reference.metta, build/nhanes_mortality_baseline
-    .metta, build/nhanes_dnam_clocks.metta) are what carry the actual numbers; without
-    them the layers are inert and every lookup correctly yields nothing. Missing paths
-    are skipped rather than raising, so a partial ETL run still works for what it did
-    produce.
-    """
-    if uses_full_kb():
-        return full_kb_paths(p for p in generated if p.exists())
-    return list(NHANES_PATIENT_STACK) + [p for p in generated if p.exists()]
+    """Include existing additional NHANES ETL outputs in the application KB."""
+    return full_kb_paths(p for p in generated if p.exists())
 
 
 # ── Patient stack ─────────────────────────────────────────────────────────────
@@ -157,10 +123,7 @@ PATIENT_STACK_EXCLUDED: tuple[str, ...] = (
 
 
 def patient_stack(runtime_paths: list[Path]) -> list[Path]:
-    """The full PeTTa KB, or Hyperon's runtime stack minus PATIENT_STACK_EXCLUDED."""
-    if uses_full_kb():
-        return full_kb_paths(runtime_paths)
-    return [p for p in runtime_paths if p.name not in PATIENT_STACK_EXCLUDED]
+    return full_kb_paths(runtime_paths)
 
 
 # ── Generic stack ─────────────────────────────────────────────────────────────
@@ -202,10 +165,7 @@ _STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"')
 
 
 def generic_stack(runtime_paths: list[Path]) -> list[Path]:
-    """The full PeTTa KB, or Hyperon's runtime stack minus GENERIC_STACK_EXCLUDED."""
-    if uses_full_kb():
-        return full_kb_paths(runtime_paths)
-    return [p for p in runtime_paths if p.name not in GENERIC_STACK_EXCLUDED]
+    return full_kb_paths(runtime_paths)
 
 
 def defined_heads(path: Path) -> set[str]:
@@ -248,10 +208,7 @@ _HUMAN_EVIDENCE_FORM_RE = re.compile(r"^\s*!?\s*\(\s*human-evidence(?:-intervent
 
 
 def human_evidence_stack(runtime_paths: list[Path]) -> list[Path]:
-    """The full PeTTa KB, or Hyperon's human-evidence files in runtime order."""
-    if uses_full_kb():
-        return full_kb_paths(runtime_paths)
-    return [p for p in runtime_paths if p.name in HUMAN_EVIDENCE_FILES]
+    return full_kb_paths(runtime_paths)
 
 
 def is_human_evidence_program(program: str) -> bool:
@@ -332,24 +289,9 @@ LINAGE2_GENERATED_BASELINE: Path = ONTOLOGY_DIR / "build" / "nhanes_mortality_ba
 
 
 def linage2_patient_kb(*generated: Path) -> list[Path]:
-    """LINAGE2_PATIENT_STACK plus the generated all-cause baseline, when it exists.
-
-    Extra `generated` paths are appended if present, the same contract as
-    `nhanes_patient_kb`. With no baseline file the stack is complete and every
-    LinAge2 form except the absolute risk answers; `linage-risk-patient` then
-    yields nothing, which is the honest answer to "what is my risk" without a
-    baseline to multiply.
-    """
+    """Include existing additional LinAge2 ETL outputs in the application KB."""
     extras = [LINAGE2_GENERATED_BASELINE, *generated]
-    if uses_full_kb():
-        return full_kb_paths(p for p in extras if p.exists())
-    seen: set[Path] = set()
-    out = list(LINAGE2_PATIENT_STACK)
-    for p in extras:
-        if p.exists() and p not in seen:
-            seen.add(p)
-            out.append(p)
-    return out
+    return full_kb_paths(p for p in extras if p.exists())
 
 
 @dataclass
@@ -377,7 +319,7 @@ class PLNRunResult:
     #:                          caller's program is at fault, not the service
     #:   drugage_build_missing — build/drugage_etl.metta has not been generated
     error_code: Optional[str] = None
-    #: Which MeTTa runtime produced a "runtime"-mode result ("hyperon" | "petta"); None for stub results and
+    #: The runtime that produced a "runtime"-mode result ("petta"); None for stub results and
     #: for results built outside the runner. Not part of any API response: /health reports `runtime_name`.
     runtime_name: Optional[str] = None
     #: The reasoning trace (core/pln_trace.py). Only under PLN_CHAINER=pln with PLN_TRACE on; None otherwise.
@@ -604,7 +546,7 @@ def _stub_run(metta_query: str, confidence_threshold: float) -> PLNRunResult:
     )
 
 
-# ── Runtime mode (Hyperon) ─────────────────────────────────────────────────────
+# ── Runtime mode ─────────────────────────────────────────────────────
 
 #: hyperon prints a small magnitude in scientific notation (0.00001 -> 1e-05),
 #: and `[\d.]+` cannot match an exponent or a sign. An unparsed truth value
@@ -742,18 +684,11 @@ _SHARED_DEADLINE: contextvars.ContextVar[Optional[float]] = contextvars.ContextV
 
 
 def run_query_parts(parts: list[dict], confidence_threshold: float = 0.0) -> list[PLNRunResult]:
-    """Run several programs, each against its own KB, one after another in THIS
-    process — so a program split across spaces costs one worker, one deadline and
-    one admission, like any other request. Each part: {metta_query, kb_files,
-    extra_atoms}. (Measured: the LinAge2 scoped stack and the shared stack run back
-    to back in one process in either order.)
+    """Run several PeTTa programs under a single request deadline.
 
-    Every part gets a fresh interpreter (hyperon: a new `MeTTa()`; PeTTa: a new
-    child process, because a second KB load in one process would duplicate every
-    clause). The parts share ONE deadline, PLN_QUERY_TIMEOUT_SECONDS from the
-    first part's start: a part gets what is left of it. A runtime that cannot
-    enforce a deadline in process (hyperon) ignores it; the executor's kill is
-    its deadline."""
+    Each part supplies its query, optional additional KB files and injected
+    atoms. Each runs in a fresh child with the remaining time budget.
+    """
     budget = PLN_QUERY_TIMEOUT_SECONDS
     token = _SHARED_DEADLINE.set(time.monotonic() + budget if budget and budget > 0 else None)
     try:
@@ -792,7 +727,7 @@ def _runtime_run(
     kb_files: Optional[list[Path]],
     extra_atoms: Optional[str] = None,
 ) -> PLNRunResult:
-    """Execute query on the selected MeTTa runtime (core/metta_runtime.py): hyperon by default.
+    """Execute a query on PeTTa with the complete application KB.
 
     The knowledge base is loaded by concatenating every KB file's content into
     one shared space, then the query is run separately against it:
@@ -809,8 +744,7 @@ def _runtime_run(
 
     The runtime gets the KB text and the list of `!` expressions and returns the
     result atoms of each as strings; everything after that (the threshold, the
-    PLNRunResult) is runtime-independent. A runtime failure — hyperon raising, a
-    PeTTa load that fails, a deadline that kills the PeTTa child — is reported
+    PLNRunResult) happens here. A load error or a deadline that stops the PeTTa child is reported
     as status="error", error_code="runtime_error", with the runtime's message.
 
     Parameters
@@ -833,26 +767,13 @@ def _runtime_run(
 
         runtime = get_runtime()
         runtime_name = runtime.name
-        # PeTTa always sees the complete application KB, including generated data,
-        # even when a specialized caller supplies a legacy Hyperon stack.
-        kb_files = full_kb_paths(kb_files or []) if runtime_name == "petta" else (kb_files or [])
-        kb_blocks: list[str] = []
-        kb_names: list[str] = []
-        for path in (kb_files or []):
-            try:
-                kb_blocks.append(path.read_text(encoding="utf-8"))
-                kb_names.append(path.name)
-            except OSError:
-                if runtime_name == "petta":
-                    raise  # a partial KB must never masquerade as the full one
-        # A caller-supplied slice (e.g. a filtered set of DrugAge rows selected
-        # per-query) is injected into the SAME space after the files. This is how
-        # a query-scoped space is assembled without loading a whole ETL dump.
+        kb_files = full_kb_paths(kb_files or ())
+        kb_blocks = [path.read_text(encoding="utf-8") for path in kb_files]
+        kb_names = [path.name for path in kb_files]
         if extra_atoms:
             kb_blocks.append(extra_atoms)
             kb_names.append("extra_atoms")
-        if runtime_name == "petta":
-            kb_blocks = unique_fact_blocks(kb_blocks)
+        kb_blocks = unique_fact_blocks(kb_blocks)
         kb_text = "\n".join(kb_blocks)
 
         # Log the query (and which KB files were loaded) for debugging. The KB
@@ -867,8 +788,6 @@ def _runtime_run(
             pass  # logging must never break query execution
 
         try:
-            runtime = get_runtime()
-            runtime_name = runtime.name
             # ---- PLN_CHAINER=pln (core/pln_chainer.py; opt-in, needs PeTTa): `infer`/`explain` are answered by
             # patham9's PLN. The legacy equations are filtered out of the text, the equations that read the answer
             # table are appended, and a step runs in the PeTTa child after the load. Under the default (legacy) none
@@ -880,9 +799,7 @@ def _runtime_run(
                 if prepared.step is not None:
                     run_kwargs["after_load"] = prepared.step
             # ---- end of PLN_CHAINER=pln ----
-            # Only a runtime that can stop a program itself is given the shared budget: hyperon cannot
-            # (the executor's kill is its deadline), and it keeps running a part however late it starts.
-            remaining = _remaining_deadline() if getattr(runtime, "enforces_deadline", False) else None
+            remaining = _remaining_deadline()
             if remaining is not None and remaining <= 0:
                 raise MettaRuntimeError(
                     "the request's time budget was used up before this part of the program could run",
@@ -921,10 +838,6 @@ def _runtime_run(
         )
 
 
-#: The execution site's old name, kept so an importer (or a test that patches it) keeps working.
-_hyperon_run = _runtime_run
-
-
 # ── Public API ─────────────────────────────────────────────────────────────────
 
 def run_query(
@@ -942,18 +855,14 @@ def run_query(
     confidence_threshold:
         Minimum STV confidence for results to be included.
     kb_files:
-        .metta KB files to load into the Hyperon space (runtime mode only).
+        Additional .metta files to load alongside the application KB.
     extra_atoms:
-        Optional raw MeTTa text injected into the SAME space after the files —
-        used to scope a query to a selected data slice (e.g. DrugAge rows).
+        Optional MeTTa text added after the KB files.
     """
     if not metta_query.strip():
         return PLNRunResult(status="empty", mode="stub" if not PLN_RUNTIME_AVAILABLE else "runtime")
     if PLN_RUNTIME_AVAILABLE:
-        # Through the alias, not _runtime_run directly, so a test (or an importer) that patches
-        # pln_runner._hyperon_run still intercepts this call — a plain module-level name lookup, resolved
-        # at call time, not bound to _runtime_run's object at def time.
-        return _hyperon_run(metta_query, confidence_threshold, kb_files, extra_atoms)
+        return _runtime_run(metta_query, confidence_threshold, kb_files, extra_atoms)
     return _stub_run(metta_query, confidence_threshold)
 
 
@@ -1008,12 +917,9 @@ def run_drugage_ranking(
 ) -> tuple[PLNRunResult, list]:
     """Rank real DrugAge compounds by calibrated, signed effect on lifespan.
 
-    Assembles a QUERY-SCOPED hyperon space = the DrugAge inference stack
-    (DRUGAGE_STACK) + only the DrugAge rows matching `compounds` (selected by
-    ontology.drugage_selector, capped under the panic threshold), then scores
-    each compound against `outcome` (default Mortality — the compound ->
-    Lifespan -> Mortality chain keeps the Neg=beneficial convention; see
-    docs/etl_inference_wiring.md).
+    Selects DrugAge rows matching `compounds` and passes them to the application
+    KB. Scores each compound against `outcome` (default Mortality, preserving
+    the Neg=beneficial convention of the Lifespan-to-Mortality link).
 
     Two strategies, same arithmetic:
 
@@ -1070,8 +976,7 @@ def run_drugage_ranking(
     if strategy not in ("linear", "metta_sort"):
         raise ValueError(f"unknown ranking strategy: {strategy!r}")
 
-    # One expression per compound. `_normalize_query` splits them and hyperon
-    # returns one result group each, so every compound arrives as its own atom.
+    # One expression per compound gives each compound its own result group.
     query = "\n".join(f"!(score-candidate &self {c} {outcome})" for c in cands)
     raw = run_query(
         query,
@@ -1200,11 +1105,9 @@ def run_cellage_effects(
 ) -> tuple[PLNRunResult, list, list[CellAgeEffect]]:
     """Lift the CellAge rows for `genes` into calibrated senescence Effect links.
 
-    Assembles a QUERY-SCOPED hyperon space = CELLAGE_STACK + only the CellAge
-    rows naming one of `genes` (selected by ontology.cellage_selector, capped
-    under the abort boundary), then evaluates `(cellage-effect &self <row>)` once
-    per selected row — one expression per row, so each link comes back as its own
-    atom with its own truth value, exactly as the `linear` DrugAge strategy does.
+    Selects CellAge rows for `genes` and evaluates `(cellage-effect &self <row>)`
+    once per row in the application KB. One expression per row preserves the
+    truth value and provenance of each link.
 
     Per-row rather than per-gene on purpose: a gene with three curated rows (TP53
     has three, one per senescence type) yields three links, and merging them into

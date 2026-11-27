@@ -6,7 +6,7 @@ What it is
 Every pinned (strength, confidence) and every pinned ordering of the chaining contract
 (docs/petta_migration/fork_design/contract/contract.md, sections 4 and 5), asked of the same stack in six lanes:
 
-  legacy (hyperon)   PLN_RUNTIME=hyperon, PLN_CHAINER=legacy       the recorded engine, run now
+  legacy (hyperon)   recorded only                              the historical comparison data
   legacy (PeTTa)     PLN_RUNTIME=petta,   PLN_CHAINER=legacy       the same equations on PeTTa
   pln-R2             PLN_CHAINER=pln, the default: q = e + (1 - e) p, strength |s1 - s0| / (1 - e)^hops,
                      confidence = the library's c x 0.9^(hops - 1)
@@ -18,11 +18,11 @@ Every pinned (strength, confidence) and every pinned ordering of the chaining co
 
 Next to every number the table prints the cost of the derivation that produced it: `st` selections of the source's level-1
 run (PLN.Derive steps; for the full lane the fixed budget, because every run spends it), `tq` and `bq` the queue sizes. The
-legacy chainer is a recursion: it has no queues, and its cells say so. Nothing is copied from an earlier note: each lane is run by
-this script, in a fresh process, through the production path (`core.pln_runner._runtime_run`, the same call the API makes).
+legacy chainer is a recursion, so its cells have no queues. Each live lane runs in a fresh process through
+`core.pln_runner._runtime_run`. The Hyperon column uses the committed recording.
 
     python scripts/pln_number_table.py lane --lane R2            # one lane, writes lane_R2.json
-    python scripts/pln_number_table.py all                       # the six lanes, one subprocess each (about 5 minutes)
+    python scripts/pln_number_table.py all                       # all live PeTTa lanes, one subprocess each
     python scripts/pln_number_table.py render                    # JSON -> the generated blocks of NUMBER_TABLE.md
 
 A cell of the document is generated from the lane JSON, whose `_measured_by` is the command above; the block header repeats it.
@@ -71,6 +71,7 @@ LANES: dict[str, dict] = {
     "full": {"label": "pln-full", "runtime": "petta", "chainer": "pln", "settings": {"chain_confidence": "native", "ruleset": "full"}},
 }
 LANE_ORDER = list(LANES)
+LIVE_LANES = tuple(lane for lane in LANE_ORDER if lane != "legacy-hyperon")
 
 # ══════════════════════════════ the questions ═══════════════════════════════════
 
@@ -127,11 +128,12 @@ class Lane:
     """One configured lane: the runtime, the chainer, and the settings the chainer is given."""
 
     def __init__(self, lane: str, timeout_s: float = 3000.0):
+        if lane not in LIVE_LANES:
+            raise ValueError(f"Only PeTTa lanes can run. Valid lanes: {', '.join(LIVE_LANES)}")
         spec = LANES[lane]
         self.id = lane
         self.spec = spec
         import config
-        config.PLN_RUNTIME = spec["runtime"]
         config.PLN_CHAINER = spec["chainer"]
         config.LOGS_DIR = Path(tempfile.mkdtemp(prefix="pln_number_table_logs_"))
         config.PLN_QUERY_TIMEOUT_SECONDS = timeout_s
@@ -501,10 +503,6 @@ def section_feedback(lane: Lane) -> dict:
     atom = "(Effect ChronicInflammation CellularSenescence Pos (stv 0.5 0.65))\n"
     nodes = patient_nodes()
     queries = [f"!(explain &self {n} $x)" for n in nodes]
-    if lane.id == "legacy-hyperon":          # hyperon cannot stop a program itself: never run the hanging one in this process
-        hang = hang_check("hyperon", 25.0)
-        return {"terminates": bool(hang["finished"]), "status": "hang" if not hang["finished"] else "finished", "error": None, "wall_s": hang["wall_s"],
-                "hang": hang}
     deadline = 10.0 if not lane.pln else None
     res = lane.run(lane.stack("patient"), atom, queries, deadline_s=deadline)
     out: dict[str, Any] = {"wall_s": res["wall_s"], "status": res["status"], "error": res["error"]}
@@ -524,30 +522,6 @@ def section_feedback(lane: Lane) -> dict:
     ref = cd.node_simple_closure(cd.shipped_links(True))
     out["vs_reference"] = closure_stats(out["pairs"], {k: (v[0], v[1], v[2]) for k, v in ref.items()})
     return out
-
-
-def hang_check(runtime: str, timeout_s: float) -> dict:
-    """The feedback program on a runtime that cannot stop itself (hyperon): in a subprocess, killed at the timeout."""
-    argv = [sys.executable, str(Path(__file__).resolve()), "_hang", "--runtime", runtime]
-    t0 = time.perf_counter()
-    try:
-        r = subprocess.run(argv, capture_output=True, text=True, timeout=timeout_s, env={**os.environ, "PYTHON_DOTENV_DISABLED": "1"})
-        return {"finished": True, "returncode": r.returncode, "wall_s": round(time.perf_counter() - t0, 2), "stdout": r.stdout.strip()[-300:]}
-    except subprocess.TimeoutExpired:
-        return {"finished": False, "killed_after_s": timeout_s, "wall_s": round(time.perf_counter() - t0, 2)}
-
-
-def _hang_main(runtime: str) -> None:
-    import config
-    config.PLN_RUNTIME = runtime
-    config.PLN_CHAINER = "legacy"
-    config.LOGS_DIR = Path(tempfile.mkdtemp(prefix="pln_number_table_logs_"))
-    from core import pln_runner
-    import api
-    files = pln_runner.patient_stack(api._runtime_kb_paths())
-    atom = "(Effect ChronicInflammation CellularSenescence Pos (stv 0.5 0.65))\n"
-    r = pln_runner._runtime_run("!(explain &self ChronicInflammation $x)", 0.0, files, atom)
-    print(r.status, len(r.results))
 
 
 # ══════════════════════════════ DrugAge ═════════════════════════════════════════
@@ -727,16 +701,7 @@ def environment() -> dict:
     env = cd.environment()
     env["script_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16]
     env["control_demo_sha256"] = cd.environment()["script_sha256"]
-    env["hyperon"] = _version("hyperon")
     return env
-
-
-def _version(name: str) -> str:
-    try:
-        import importlib.metadata as m
-        return m.version(name)
-    except Exception:                                              # noqa: BLE001
-        return "unknown"
 
 
 def run_lane(lane_id: str, out_dir: Path, sections: Sequence[str] = SECTIONS_ALL) -> dict:
@@ -779,7 +744,7 @@ def run_lane(lane_id: str, out_dir: Path, sections: Sequence[str] = SECTIONS_ALL
     return data
 
 
-def run_all(out_dir: Path, lanes: Sequence[str] = LANE_ORDER) -> None:
+def run_all(out_dir: Path, lanes: Sequence[str] = LIVE_LANES) -> None:
     for lane_id in lanes:
         argv = [sys.executable, str(Path(__file__).resolve()), "lane", "--lane", lane_id, "--out", str(out_dir)]
         r = subprocess.run(argv, env={**os.environ, "PYTHON_DOTENV_DISABLED": "1"})
@@ -1169,26 +1134,26 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     l = sub.add_parser("lane")
-    l.add_argument("--lane", choices=LANE_ORDER, required=True)
+    l.add_argument("--lane", choices=LIVE_LANES, required=True)
     l.add_argument("--out", type=Path, default=DEFAULT_OUT)
     l.add_argument("--sections", default=",".join(SECTIONS_ALL))
     a = sub.add_parser("all")
     a.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    a.add_argument("--lanes", default=",".join(LANE_ORDER))
+    a.add_argument("--lanes", default=",".join(LIVE_LANES))
     r = sub.add_parser("render")
     r.add_argument("--out", type=Path, default=DEFAULT_OUT)
     r.add_argument("--doc", type=Path, default=DOC)
-    h = sub.add_parser("_hang")
-    h.add_argument("--runtime", required=True)
     args = ap.parse_args(argv)
     if args.cmd == "lane":
         run_lane(args.lane, args.out, [s for s in args.sections.split(",") if s])
     elif args.cmd == "all":
-        run_all(args.out, [s for s in args.lanes.split(",") if s])
-    elif args.cmd == "render":
-        render(args.out, args.doc)
+        lanes = [lane for lane in args.lanes.split(",") if lane]
+        invalid = sorted(set(lanes) - set(LIVE_LANES))
+        if invalid:
+            ap.error(f"Only PeTTa lanes can run. Unsupported lanes: {', '.join(invalid)}")
+        run_all(args.out, lanes)
     else:
-        _hang_main(args.runtime)
+        render(args.out, args.doc)
     return 0
 
 

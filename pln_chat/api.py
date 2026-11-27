@@ -29,7 +29,6 @@ be run on its own when an API-only process is useful.
 from __future__ import annotations
 
 import importlib.util
-from functools import lru_cache
 import re
 import secrets
 import sys
@@ -42,7 +41,7 @@ _ROOT = Path(__file__).parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from typing import Callable, Literal, Optional
+from typing import Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -64,7 +63,6 @@ from config import (
     PLN_CORS_ORIGINS,
     PLN_RATE_LIMIT_PER_MINUTE,
     PLN_CHARS_PER_TOKEN,
-    PLN_MAX_KB_FILE_BYTES,
     PLN_MAX_ONTOLOGY_FILES,
     PLN_MAX_PROMPT_TOKENS,
     PLN_PROMPT_FILE_MAX_BYTES,
@@ -123,22 +121,15 @@ from core.drugage_router import (
 )
 from core.llm_translator import translate
 from core.metta_runtime import get_runtime
-from core.knowledge_base import full_kb_paths, uses_full_kb
-from core.metta_validator import ValidationResult, merge_validation_results, validate
+from core.knowledge_base import full_kb_paths
+from core.metta_validator import ValidationResult, validate
 from core.pln_runner import (
     CELLAGE_STACK,
     LINAGE2_GENERATED_BASELINE,
     PLNRunResult,
     linage2_patient_kb,
-    merge_run_results,
-    generic_stack,
-    human_evidence_stack,
-    is_human_evidence_program,
-    needs_patient_layers,
-    patient_stack,
     run_cellage_effects,
     run_query,
-    run_query_parts,
 )
 from core.linage2_builder import feature_listing as linage2_feature_listing
 from core.patient_extract import OpenAIExtractor
@@ -146,9 +137,7 @@ from core.patient_read import read_patient
 from core.pln_trace import limit_trace
 from core.patient_context import (
     build_caller_patient,
-    patient_atoms_for,
     patient_form_warnings,
-    reads_patients,
     patient_knobs,
     patient_prompt_section,
     validation_text,
@@ -159,12 +148,9 @@ from core.linage2_router import (
     LINAGE2_FORMS,
     analysis_program as linage2_analysis_program,
     collect_analysis as linage2_collect_analysis,
-    SplitProgram,
     linage2_form_warnings,
-    nesting_warnings,
     split_linage2_program,
 )
-from ontology.inventory import inventory_for as _inventory_for_paths
 from utils.formatting import format_bot_response
 from utils.logging import log_http_request, log_turn
 
@@ -242,52 +228,8 @@ def _default_selection(choices: list[str]) -> list[str]:
     )
 
 
-# KB files actually usable at EXECUTION time: every discovered file MINUS any
-# over PLN_MAX_KB_FILE_BYTES. hyperon 0.2.10 panics (or silently mis-matches)
-# once a space exceeds a few thousand atoms, and e.g. the ~107 KB
-# drugage_etl_short.metta dump trips it. Mirrors app.py's _runtime_kb_paths();
-# excluded files stay queryable in stub mode and are listed by GET /ontology/files.
-# HYPERON runs the curated stack below. PeTTa discovers all root/build/custom
-# KB files through core.knowledge_base, without this size cap or query scoping.
-#
-# This used to load every discovered file under PLN_MAX_KB_FILE_BYTES, which left the
-# engine almost no room: hyperon 0.2.10 aborts the process — a non-unwinding Rust panic in
-# its space trie, uncatchable from Python — once one space holds too many rule
-# definitions. Measured on this KB, appending trivial definitions:
-#
-#     full repo root (26 files)   -> aborts with NO padding at all
-#     curated stack  (25 files)   -> still answering at +4,096 definitions
-#
-# Three orders of magnitude, from ONE file: cellage_calibration.metta was in the root set
-# but not in the curated stack, so execution paid for it while the translator never saw
-# it. It does not need to be here — the CellAge feature builds its own query-scoped space
-# (core.pln_runner.CELLAGE_STACK) and loads that file itself, which is the pattern that
-# makes this safe, and is why /genes inference keeps working.
-#
-# A per-file byte limit cannot express this constraint, because the failure belongs to the
-# whole space rather than to any one file. Scoping execution to the stack the translator
-# is shown is both the smaller space and the more honest one: what runs is now what the
-# LLM was told exists. The byte filter is kept as a second line of defence.
-#
-# Mirrors app.py; keep in sync. Files outside the stack stay discoverable and queryable in
-# stub mode, and a feature needing one at runtime should scope its own space.
 def _runtime_kb_paths() -> list[Path]:
-    """All application KB files on PeTTa; the capped curated set on Hyperon."""
-    if uses_full_kb():
-        return full_kb_paths()
-    discovered = _discover_metta_files()
-    kept: list[Path] = []
-    for name in _INFERENCE_STACK:
-        path = discovered.get(name)
-        if path is None:
-            continue                      # a stack entry that is not on disk (generated)
-        try:
-            too_big = path.stat().st_size > PLN_MAX_KB_FILE_BYTES
-        except OSError:
-            too_big = False
-        if not too_big:
-            kept.append(path)
-    return kept
+    return full_kb_paths()
 
 
 def _build_context(selected_files: list[str]) -> tuple[OntologyRegistry, dict[str, str]]:
@@ -380,12 +322,7 @@ def _validate_ontology_files(selected_files: list[str]) -> None:
 
 
 def _runtime_registry() -> OntologyRegistry:
-    """Registry built from every file actually used at execution time
-    (_runtime_kb_paths) — the default for validating a raw MeTTa query in
-    /metta/run when the caller hasn't scoped `ontology_files`. Deliberately NOT
-    "every discovered file": a file excluded from execution (oversized) would
-    otherwise validate symbols that then silently fail to resolve at runtime.
-    """
+    """Symbol registry for the application knowledge base used at execution."""
     paths = _runtime_kb_paths()
     if not paths:
         return BUILTIN_REGISTRY
@@ -1181,10 +1118,8 @@ class QueryRequest(BaseModel):
     patient: Optional[PatientIn] = Field(
         default=None,
         description="Ask about YOUR patient instead of a built-in one. The atoms "
-                    "are injected into this request's space(s) only — a LinAge2 "
-                    "block's into the LinAge2 scoped space, the rest into the "
-                    "shared one. Mention the returned id (or just say 'my "
-                    "patient') in `message`.",
+                    "are injected into this request's knowledge base. Mention "
+                    "the returned id (or just say 'my patient') in `message`.",
     )
     show_metta: bool = Field(default=True, description="Include the generated MeTTa query in `answer`.")
     show_explanation: bool = Field(default=True, description="Include the NL explanation in `answer`.")
@@ -1269,11 +1204,8 @@ class QueryResponse(BaseModel):
         description="Set to 'drugage_ranking' when the generated MeTTa was a "
                     "`(rank-drugage-lifespan ...)` form and got dispatched to the scoped "
                     "DrugAge engine instead of the generic KB (see POST /drugage/rank); "
-                    "'linage2' when it called a `(linage-… &self <Patient> …)` form and "
-                    "ran in the LinAge2 scoped space (see GET /linage2/features); "
-                    "'linage2+generic' when it mixed such forms with others — the "
-                    "LinAge2 forms ran in the scoped space, the rest in the generic "
-                    "one, and the results are joined in program order.",
+                    "'linage2' when the generated program calls a LinAge2 form "
+                    "(see GET /linage2/features). Mixed programs run in one space.",
     )
     usage: Optional[dict] = None
     patient: Optional["PatientPreviewResponse"] = Field(
@@ -1401,10 +1333,8 @@ class MettaRunResponse(BaseModel):
         default=None,
         description="Set to 'drugage_ranking' when metta_query was a "
                     "`(rank-drugage-lifespan ...)` form (see POST /drugage/rank); "
-                    "'linage2' when it called a `linage-*` form, which runs in the "
-                    "LinAge2 query-scoped space rather than the generic one; "
-                    "'linage2+generic' when it mixed `linage-*` forms with others, "
-                    "each part running in its own space.",
+                    "'linage2' when the program calls a `linage-*` form. "
+                    "Mixed programs also execute in one space.",
     )
 
 
@@ -1413,8 +1343,7 @@ class OntologyFilesResponse(BaseModel):
     default_selection: list[str]
     excluded_from_runtime: list[str] = Field(
         default_factory=list,
-        description="Discovered files over PLN_MAX_KB_FILE_BYTES, skipped at PLN execution "
-                    "time to avoid a hyperon panic. Still queryable in stub mode.",
+        description="Discovered files outside the application knowledge base.",
     )
 
 
@@ -1523,7 +1452,7 @@ class LinAge2FeaturesResponse(BaseModel):
     )
     clock: dict
     forms: list[str] = Field(description="The MeTTa forms the LinAge2 layer defines.")
-    stack: list[str] = Field(description="The query-scoped files those forms run in.")
+    stack: list[str] = Field(description="The application knowledge base files available to these forms.")
     baseline_available: bool = Field(
         description="True when the generated NHANES all-cause baseline is present, so "
                     "linage-risk-patient returns an absolute risk; otherwise only the "
@@ -3168,9 +3097,7 @@ def patients_from_text(req: PatientTextIn) -> PatientTextResponse:
 # ── LinAge2: the clinical clock ─────────────────────────────────────────────
 # A caller's LinAge2 /predict response arrives under `patient.linage2` and is
 # rendered to request-scoped atoms by core.linage2_builder. The forms that read
-# them live in pln_linage2.metta and run in core.pln_runner.LINAGE2_PATIENT_STACK,
-# a query-scoped space — the shared space cannot take the layer's head symbols
-# (linage2_core.metta header). core/linage2_router.py recognises the forms.
+# them live in pln_linage2.metta. core/linage2_router.py recognises the forms.
 
 _LINAGE2_BASELINE_NOTE_PRESENT = (
     "A generated NHANES all-cause-mortality baseline (build/nhanes_mortality_baseline"
@@ -3206,21 +3133,6 @@ def _linage2_block_description() -> dict:
     }
 
 
-@lru_cache(maxsize=1)
-def _linage2_context():
-    """Registry + inventory over the LinAge2 scoped stack (static files; cached)."""
-    paths = linage2_patient_kb()
-    registry, _ = load_specific_files(paths)
-    return registry, _inventory_for_paths(paths)
-
-
-def _validate_linage2_query(metta_query: str, injected: Optional[str]) -> ValidationResult:
-    """Validate a LinAge2 form against the space it will actually run in."""
-    base_registry, base_inventory = _linage2_context()
-    registry, inventory = with_injected(base_registry, base_inventory, injected)
-    return validate(validation_text(injected, metta_query), registry, inventory)
-
-
 def _offloaded_run(
     metta_query: str, confidence_threshold: float, kb_files: list[Path],
     extra_atoms: Optional[str],
@@ -3240,120 +3152,33 @@ def _offloaded_run(
     )
 
 
-def _generic_kb(metta_query: str) -> list[Path]:
-    """PeTTa always uses the full KB. On Hyperon, never the full shared
-    space: it holds more distinct key atoms than hyperon 0.2.10 can read back
-    (core.pln_runner, "Generic stack"). A program made only of human-evidence forms runs
-    in their stack; one that names a patient, reads patient facts or uses a patient
-    layer's form in the patient stack; every other program in the generic stack."""
-    if uses_full_kb():
-        return full_kb_paths()
-    runtime = _runtime_kb_paths()
-    if is_human_evidence_program(metta_query):
-        return human_evidence_stack(runtime)
-    if reads_patients(metta_query) or needs_patient_layers(metta_query, runtime):
-        return patient_stack(runtime)
-    return generic_stack(runtime)
+def _generic_kb(_metta_query: str) -> list[Path]:
+    return _runtime_kb_paths()
 
 
-def _join_atoms(*parts: Optional[str]) -> Optional[str]:
-    return "\n".join(part for part in parts if part) or None
-
-
-def _validate_generic_with(
-    metta_query: str, registry: OntologyRegistry, injected: Optional[str]
-) -> ValidationResult:
-    """Validate against the shared space as it will actually run: its KB PLUS the
-    atoms injected into it. Without them a caller's own patient id (Caller_W58) is
-    "not found in loaded ontology", and every answer about that patient carried a
-    validation issue on /query."""
-    if uses_full_kb():
-        registry = _runtime_registry()
-    merged, inventory = with_injected(registry, _runtime_inventory(), injected)
-    return validate(validation_text(injected, metta_query), merged, inventory)
-
-
-_SPACE_LABELS = ("LinAge2 space", "shared space")
+def _validate_with_patient(metta_query: str, injected: Optional[str]) -> ValidationResult:
+    """Validate against the execution KB and the facts injected for this request."""
+    registry, inventory = with_injected(_runtime_registry(), _runtime_inventory(), injected)
+    return validate(validation_text(injected, metta_query), registry, inventory)
 
 
 def _run_linage2_program(
     metta_query: str,
-    split: SplitProgram,
     *,
-    linage_atoms: Optional[str],
-    shared_atoms: Optional[str],
+    atoms: Optional[str],
     confidence_threshold: float,
-    validate_generic: Callable[[str], ValidationResult],
     strict: bool,
-    extra_atoms: Optional[str] = None,
 ) -> tuple[str, ValidationResult, PLNRunResult]:
-    """Run a program that calls at least one LinAge2 form.
-
-    A pure LinAge2 program runs in the LinAge2 scoped space with every patient
-    atom. A MIXED one ("my LinAge2 drivers and my supplement plan") is split per
-    top-level expression (`split_linage2_program`): the LinAge2 forms run there, the
-    rest in the shared space with `shared_atoms` — the patient minus its LinAge2
-    atoms, which that space cannot hold (BuiltPatient.shared_atoms), and only if that
-    rest reads patients (`patient_atoms_for`) — plus the caller's own `extra_atoms`.
-    Both halves
-    run in ONE offloaded task (one worker, one deadline, one admission) and the
-    answers come back in program order. `strict` refuses an invalid program with a
-    422 before anything runs (/metta/run); otherwise the verdict travels with the
-    answer (/query).
-    """
-    if uses_full_kb():
-        atoms = _join_atoms(linage_atoms, extra_atoms)
-        validation = _validate_linage2_query(metta_query, atoms)
-        if strict and not validation.valid:
-            raise HTTPException(status_code=422, detail={
-                "code": "invalid_metta_query", "message": "MeTTa validation failed against the full KB.",
-                "issues": validation.issues,
-            })
-        return "linage2", validation, _offloaded_run(
-            metta_query, confidence_threshold, full_kb_paths(), atoms
-        )
-    if not split.mixed:
-        validation = _validate_linage2_query(metta_query, linage_atoms)
-    else:
-        validation = merge_validation_results(
-            _validate_linage2_query(split.linage2, linage_atoms),
-            validate_generic(split.generic),
-            labels=_SPACE_LABELS,
-        )
-    validation.warnings.extend(nesting_warnings(split))
+    """Run the complete program with LinAge2 and patient facts in the same space."""
+    validation = _validate_with_patient(metta_query, atoms)
     if strict and not validation.valid:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "invalid_metta_query",
-                "message": (
-                    "MeTTa validation failed against the LinAge2 scoped space; the "
-                    "query was not executed." if not split.mixed else
-                    "MeTTa validation failed (the program mixes LinAge2 forms, validated "
-                    "against the LinAge2 scoped space, with forms validated against the "
-                    "shared one — each issue names its space); the query was not executed."
-                ),
-                "issues": validation.issues,
-            },
-        )
-    if not split.mixed:
-        result = _offloaded_run(
-            metta_query, confidence_threshold, linage2_patient_kb(), linage_atoms
-        )
-        return "linage2", validation, result
-
-    parts = [
-        {"metta_query": split.linage2, "kb_files": linage2_patient_kb(),
-         "extra_atoms": linage_atoms},
-        {"metta_query": split.generic, "kb_files": _generic_kb(split.generic),
-         "extra_atoms": _join_atoms(patient_atoms_for(split.generic, shared_atoms), extra_atoms)},
-    ]
-    results = run_offloaded(
-        "run_query_parts",
-        {"parts": parts, "confidence_threshold": confidence_threshold},
-        lambda: run_query_parts(parts, confidence_threshold=confidence_threshold),
+        raise HTTPException(status_code=422, detail={
+            "code": "invalid_metta_query", "message": "MeTTa validation failed against the full KB.",
+            "issues": validation.issues,
+        })
+    return "linage2", validation, _offloaded_run(
+        metta_query, confidence_threshold, _runtime_kb_paths(), atoms
     )
-    return "linage2+generic", validation, merge_run_results(results, split.positions())
 
 
 @app.get("/linage2/features", response_model=LinAge2FeaturesResponse)
@@ -3390,8 +3215,8 @@ def linage2_analyze(req: LinAge2AnalyzeRequest) -> LinAge2AnalyzeResponse:
 
     Takes the patient at the TOP LEVEL like /patients/preview, with the `linage2`
     block required. Runs the decomposition, the hazard, the absolute risk (when a
-    baseline is loaded) and one counterfactual per lever in the LinAge2 scoped
-    space, in one MeTTa program, and returns them as JSON rather than atoms.
+    baseline is loaded) and one counterfactual per lever in one MeTTa program,
+    and returns them as JSON rather than atoms.
     """
     payload = req.model_dump(exclude={"levers"})
     if payload.get("linage2") is None:
@@ -3405,7 +3230,7 @@ def linage2_analyze(req: LinAge2AnalyzeRequest) -> LinAge2AnalyzeResponse:
     assert built is not None and built.linage2 is not None
 
     levers = tuple(req.levers) if req.levers else LINAGE2_DEFAULT_LEVERS
-    _, inventory = _linage2_context()
+    inventory = _runtime_inventory()
     unknown = [lv for lv in levers if not inventory.knows_symbol(lv)]
     if unknown:
         raise HTTPException(
@@ -3528,32 +3353,19 @@ def query(req: QueryRequest) -> QueryResponse:
                 confidence_threshold=req.confidence_threshold,
             ),
         )
-    elif (split := split_linage2_program(translation.metta_query)).linage2:
-        # A LinAge2 form. Its layer cannot live in the shared space (head-symbol
-        # budget — linage2_core.metta header), so it is validated against and run
-        # in the LinAge2 scoped stack, with the caller's atoms; anything else the
-        # program asks for runs in the shared space beside it. Same worker pool,
-        # same deadline, same admission limit as everything else.
+    elif split_linage2_program(translation.metta_query).linage2:
         routed, validation, pln_result = _run_linage2_program(
             translation.metta_query,
-            split,
-            linage_atoms=patient.atoms if patient is not None else None,
-            shared_atoms=patient.shared_atoms if patient is not None else None,
+            atoms=patient.atoms if patient is not None else None,
             confidence_threshold=req.confidence_threshold,
-            validate_generic=lambda q: _validate_generic_with(
-                q, registry, patient.shared_atoms if patient is not None else None),
             strict=False,
         )
     else:
-        # The shared space gets the patient WITHOUT its LinAge2 atoms: with them
-        # it aborts on the patient forms (BuiltPatient.shared_atoms) — and only when
-        # the program reads patients (patient_atoms_for).
-        shared = (patient.atoms if patient else None) if uses_full_kb() else patient_atoms_for(
-            translation.metta_query, patient.shared_atoms if patient is not None else None)
-        validation = _validate_generic_with(translation.metta_query, registry, shared)
+        atoms = patient.atoms if patient is not None else None
+        validation = _validate_with_patient(translation.metta_query, atoms)
         pln_result = _offloaded_run(
             translation.metta_query, req.confidence_threshold,
-            _generic_kb(translation.metta_query), shared,
+            _generic_kb(translation.metta_query), atoms,
         )
 
     if pln_result.status == "error":
@@ -3593,8 +3405,7 @@ def query(req: QueryRequest) -> QueryResponse:
         extra_atoms=patient.atoms if patient is not None else None,
         known_patients=known_ids,
     ))
-    # A rule whose data lives in a scoped space. Without this the response is
-    # a well-formed, validated, structurally empty answer that reads as "no".
+    # Explain an empty answer when a rule's data hasn't been generated.
     warnings.extend(scoped_form_warnings(
         translation.metta_query, _runtime_kb_paths(), _runtime_inventory()
     ))
@@ -3671,10 +3482,8 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
     iterating on queries) — no OpenAI call, and no risk of the translator
     reinterpreting a query you already wrote correctly. Equivalent to the
     validate -> run_query half of /query, skipping the translate step. A
-    `(rank-drugage-lifespan ...)` form is dispatched to the scoped DrugAge
-    engine, same as /query (see `routed` in the response) — writing that form
-    by hand and expecting the generic path to see DrugAge data will not work,
-    since that data is deliberately excluded from the generic runtime KB.
+    `(rank-drugage-lifespan ...)` form is dispatched to the DrugAge ranking
+    handler, as on /query (see `routed` in the response).
     """
     if not req.metta_query.strip():
         raise HTTPException(
@@ -3688,23 +3497,6 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
     injected = "\n".join(
         part for part in (patient.atoms if patient else None, req.extra_atoms) if part
     ) or None
-    # What the SHARED space gets: the patient without its LinAge2 atoms, which
-    # abort that space on the patient forms (BuiltPatient.shared_atoms), and only
-    # for a program that reads patients (patient_atoms_for); the caller's own
-    # extra_atoms always.
-    patient_shared = (patient.atoms if uses_full_kb() else patient.shared_atoms) if patient else None
-    injected_shared = _join_atoms(patient_shared, req.extra_atoms)
-
-    def validate_generic(metta_query: str) -> ValidationResult:
-        if req.ontology_files is not None:
-            _validate_ontology_files(req.ontology_files)
-        registry = (
-            _runtime_registry()
-            if req.ontology_files is None
-            else _build_context(req.ontology_files)[0]
-        )
-        return _validate_generic_with(metta_query, registry, injected_shared)
-
     routed: Optional[str] = None
     drugage_compounds = parse_drugage_query(req.metta_query)
     if drugage_compounds is not None:
@@ -3728,21 +3520,17 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
                 confidence_threshold=req.confidence_threshold,
             ),
         )
-    elif (split := split_linage2_program(req.metta_query)).linage2:
-        # A LinAge2 form runs in its own scoped space (see /query for why); the
-        # rest of a mixed program runs in the shared space beside it.
+    elif split_linage2_program(req.metta_query).linage2:
         routed, validation, pln_result = _run_linage2_program(
             req.metta_query,
-            split,
-            linage_atoms=injected,
-            shared_atoms=patient_shared,
-            extra_atoms=req.extra_atoms,
+            atoms=injected,
             confidence_threshold=req.confidence_threshold,
-            validate_generic=validate_generic,
             strict=True,
         )
     else:
-        validation = validate_generic(req.metta_query)
+        if req.ontology_files is not None:
+            _validate_ontology_files(req.ontology_files)
+        validation = _validate_with_patient(req.metta_query, injected)
         if not validation.valid:
             raise HTTPException(
                 status_code=422,
@@ -3753,9 +3541,7 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
                 },
             )
         pln_result = _offloaded_run(
-            req.metta_query, req.confidence_threshold, _generic_kb(req.metta_query),
-            _join_atoms(patient_shared if uses_full_kb() else patient_atoms_for(req.metta_query, patient_shared),
-                        req.extra_atoms),
+            req.metta_query, req.confidence_threshold, _generic_kb(req.metta_query), injected,
         )
 
     if pln_result.status == "error":

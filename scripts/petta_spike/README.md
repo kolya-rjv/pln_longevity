@@ -1,5 +1,8 @@
 # PeTTa spike kit
 
+This is the historical migration kit. Use the original checkout at `68bb767` to
+reproduce live Hyperon comparisons. The current service uses PeTTa.
+
 A ready-to-run kit for Phase 1 of `docs/petta_migration/LAUNCH.md`: does the app's MeTTa work run on PeTTa, how
 fast, and what breaks. It was written **without running PeTTa**. The hyperon half is already recorded:
 `baseline_hyperon.json` holds hyperon 0.2.10's answers and timings for 145 query shapes. Everything in

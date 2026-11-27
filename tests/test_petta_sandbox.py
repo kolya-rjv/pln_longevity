@@ -1191,7 +1191,7 @@ def test_the_validator_names_a_builtin_head_that_extra_atoms_declared():
     from ontology.inventory import RuntimeInventory
     from ontology.registry import OntologyRegistry
     inventory = RuntimeInventory(functions={"maplist": 2, "getenv": 1})
-    result = validate('(maplist getenv ("X"))', OntologyRegistry(), inventory, runtime="petta")
+    result = validate('(maplist getenv ("X"))', OntologyRegistry(), inventory)
     assert not result.valid and any("maplist" in issue for issue in result.issues)
 
 
