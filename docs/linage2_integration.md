@@ -165,7 +165,12 @@ baseline is loaded; `(linage-scenarios-patient …)` runs the four standing leve
 33 measured records took 23 s and over 59 bare numbers 16 s; `foldl-atom` sums 59 in
 15 ms. The full `/linage2/analyze` program runs in ~8 s without a baseline.
 
-## 5. The engine budget, again, and what it forced
+## 5. Hyperon-era engine limits
+
+The measurements and routing below describe the earlier Hyperon implementation.
+PeTTa loads the application KB and one complete patient atom block into the same
+request-local space. The block includes LinAge2 facts, medications, and reported
+conditions and is also used for previews and downloads.
 
 `docs/nhanes_integration.md §8` established that hyperon 0.2.10 aborts the process on
 **distinct head symbols**, not atoms, and that the shared space has none to spare. This
@@ -181,7 +186,7 @@ layer re-measured, and the picture is subtler than a head count:
 | a fresh space with 1,000 heads, or 300 children under one node | runs — the trigger is an interaction, not a simple cap |
 | **shared** space + one LinAge2 **patient's** atoms (61: `LinAgeDelta`, 59 `LinAgeContribution`, the `LinAgeAccel` z) | **abort** on `diagnose-patient`, `predict-risk-patient`, `recommend-supplements-patient` for that patient; the same three answer without those 61 |
 
-Four decisions follow, each asserted in `tests/test_linage2.py`:
+The measurements led to four decisions:
 
 1. **Scoped, not shared.** The LinAge2 files are never in `_INFERENCE_STACK`.
 2. **Minimal underneath.** `LINAGE2_PATIENT_STACK` drops `pln_intervention_ranking`,
@@ -195,11 +200,9 @@ Four decisions follow, each asserted in `tests/test_linage2.py`:
    still injected every atom of a LinAge2 patient into it, so any non-LinAge2 question
    about that patient — risk, differential, supplements — aborted (last row above;
    measured on the server's process-per-query path, not only under pytest).
-   `BuiltPatient.shared_atoms` is the patient minus its LinAge2 atoms, and it is what
-   the shared space gets; `atoms` (everything) goes to the scoped space, the preview and
-   the translator's prompt. A subprocess test asserts both halves: the three forms answer
-   with `shared_atoms`, and still abort with `atoms` — the control that keeps the first
-   assertion meaningful.
+   `BuiltPatient.shared_atoms` supplied the shared space, and `atoms` supplied
+   the LinAge2 space. A subprocess test checked that the three forms answered
+   with the reduced block and reproduced the abort with the larger block.
 
 **Mixed programs.** A question that asks for both — "my LinAge2 drivers and my
 supplement plan" — used to route *wholesale* to the scoped space, whose minimal stack has

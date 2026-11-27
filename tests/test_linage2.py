@@ -75,8 +75,6 @@ from core.pln_runner import (  # noqa: E402
     merge_run_results,
 )
 
-from runtime_compare import assert_same_answers, petta_only  # noqa: E402
-
 FIXTURE = REPO / "tests" / "fixtures" / "linage2_response.json"
 HAZARD_PER_YEAR = 1.093          # linage2_fong2025_evidence.metta
 EVIDENCE_CONFIDENCE = 0.60        # Epidemiological tier
@@ -294,26 +292,18 @@ def test_a_form_for_a_patient_with_no_delta_is_warned():
     assert not linage2_form_warnings("!(predict-risk-patient &self Patient001)")
 
 
-def test_the_shared_space_gets_the_patient_without_its_linage2_atoms():
-    """BuiltPatient.shared_atoms: the patient the SHARED space may hold. Everything
-    but the LinAge2 atoms, which abort that space on the patient forms."""
-    built = build_patient(_patient())
-    shared = built.shared_atoms.splitlines()
-    assert "(PatientSmoking Caller_W58 CurrentSmoker)" in shared
-    assert "(MeasuredZ Caller_W58 HbA1c 1.6)" in shared
-    for head in ("LinAgeDelta", "LinAgeContribution", "LinAgeAccel"):
-        assert head not in built.shared_atoms
-        assert head in built.atoms
-    assert set(shared) <= set(built.atoms.splitlines())
-    # nothing else is withheld: the difference is exactly the LinAge2 atoms
-    withheld = set(built.atoms.splitlines()) - set(shared)
-    assert all(("LinAge" in line) for line in withheld) and len(withheld) == 61
-    # a patient with no LinAge2 result loses nothing
-    plain = build_patient({"id": "P", "age": 50, "sex": "Male", "markers": {"CRP": 1.2}})
-    assert plain.shared_atoms == plain.atoms
-    # the bare clock marker is LinAge2-only too
+def test_the_patient_atom_block_includes_linage2_medication_and_reported_chd():
+    built = build_patient(_patient(medications=["Metformin"], prevalent_chd=["angina"]))
+    lines = built.atoms.splitlines()
+    assert "(PatientSmoking Caller_W58 CurrentSmoker)" in lines
+    assert "(MeasuredZ Caller_W58 HbA1c 1.6)" in lines
+    assert sum(line.startswith("(LinAgeContribution Caller_W58 ") for line in lines) == 59
+    assert any(line.startswith("(LinAgeDelta Caller_W58 ") for line in lines)
+    assert any(line.startswith("(MeasuredZ Caller_W58 LinAgeAccel ") for line in lines)
+    assert lines.count("(CurrentMedication Caller_W58 Metformin)") == 1
+    assert lines.count("(PatientCondition Caller_W58 CoronaryHeartDisease)") == 1
     bare = build_patient({"id": "B", "age": 50, "sex": "Male", "markers": {"LinAgeAccel": 0.5}})
-    assert "LinAgeAccel" in bare.atoms and "LinAgeAccel" not in bare.shared_atoms
+    assert "(MeasuredZ Caller_B LinAgeAccel 0.5)" in bare.atoms.splitlines()
 
 
 def test_a_mixed_program_is_split_by_space_in_order():
@@ -679,95 +669,6 @@ def test_the_scoped_stack_keeps_a_head_symbol_margin():
     )
 
 
-@pytest.mark.hyperon_only                 # the control is a hyperon abort; PeTTa has none (the companion is below)
-@pytest.mark.slow
-def test_the_shared_space_survives_a_patient_with_a_linage2_result():
-    """The crash this split exists for, measured in a subprocess because hyperon
-    0.2.10 aborts the PROCESS: with every atom of a LinAge2 patient in the shared
-    space, diagnose-patient, predict-risk-patient and recommend-supplements-patient
-    abort; with `shared_atoms` all three answer. The control run is what makes the
-    first assertion mean something — if it stops aborting, the engine changed and
-    the split may no longer be needed (it is still correct)."""
-    probe = "\n".join([
-        "import sys",
-        f"sys.path.insert(0, {str(PLN_CHAT)!r}); sys.path.insert(0, {str(REPO / 'tests')!r})",
-        "import api",
-        "from core.patient_builder import build_patient",
-        "from core.pln_runner import run_query",
-        "import test_linage2 as t",
-        "built = build_patient(t._patient(markers={'HbA1c': 1.6, 'CRP': 0.3, 'AgeAccelGrim': 1.6}))",
-        "atoms = built.shared_atoms if sys.argv[1] == 'shared' else built.atoms",
-        "kb = api._runtime_kb_paths()",
-        "for q in ('!(diagnose-patient &self Caller_W58 (CellularSenescence ChronicInflammation InsulinResistance))',",
-        "          '!(predict-risk-patient &self Caller_W58)',",
-        "          '!(recommend-supplements-patient &self Caller_W58)'):",
-        "    if sys.argv[2] and sys.argv[2] not in q: continue",
-        "    r = run_query(q, kb_files=kb, extra_atoms=atoms)",
-        "    assert r.status == 'ok', (q, r.status, r.error)",
-        "print('ok')",
-    ])
-
-    def run(which: str, only: str = "") -> subprocess.CompletedProcess:
-        return subprocess.run(
-            [sys.executable, "-c", probe, which, only],
-            capture_output=True, text=True, timeout=900, cwd=str(REPO),
-        )
-
-    shared = run("shared")
-    assert shared.returncode == 0 and "ok" in shared.stdout, shared.stderr[-800:]
-    # The control, per form: each one must die of hyperon's ABORT (SIGABRT, a
-    # non-unwinding panic) with the full atoms — not of any other error, which
-    # would make this pass for the wrong reason.
-    for form in ("diagnose-patient", "predict-risk-patient", "recommend-supplements-patient"):
-        full = run("full", form)
-        assert full.returncode == -6 and "panic" in full.stderr, (
-            f"{form} no longer aborts the shared space with a LinAge2 patient's full "
-            f"atoms (rc={full.returncode}); the control is void, so this test no longer "
-            f"proves the split is what saves it. stderr: {full.stderr[-400:]}"
-        )
-
-
-@petta_only
-@pytest.mark.slow
-def test_the_shared_space_answers_a_patient_with_a_linage2_result_with_or_without_the_split_on_petta():
-    """The PeTTa companion of the test above. PeTTa has no abort: diagnose-patient, predict-risk-patient and
-    recommend-supplements-patient answer with every atom of a LinAge2 patient in the shared space, and give
-    the same atoms as with `shared_atoms` (the layer's atoms are not read by these forms), so the split
-    changes no answer here; it is only not needed."""
-    probe = "\n".join([
-        "import sys, json",
-        f"sys.path.insert(0, {str(PLN_CHAT)!r}); sys.path.insert(0, {str(REPO / 'tests')!r})",
-        "import api",
-        "from core.patient_builder import build_patient",
-        "from core.pln_runner import run_query",
-        "import test_linage2 as t",
-        "built = build_patient(t._patient(markers={'HbA1c': 1.6, 'CRP': 0.3, 'AgeAccelGrim': 1.6}))",
-        "atoms = built.shared_atoms if sys.argv[1] == 'shared' else built.atoms",
-        "kb = api._runtime_kb_paths()",
-        "out = {}",
-        "for q in ('!(diagnose-patient &self Caller_W58 (CellularSenescence ChronicInflammation InsulinResistance))',",
-        "          '!(predict-risk-patient &self Caller_W58)',",
-        "          '!(recommend-supplements-patient &self Caller_W58)'):",
-        "    r = run_query(q, kb_files=kb, extra_atoms=atoms)",
-        "    assert r.status == 'ok', (q, r.status, r.error)",
-        "    out[q] = [x.atom for x in r.results]",
-        "print('RESULT ' + json.dumps(out))",
-    ])
-
-    def run(which: str) -> dict:
-        done = subprocess.run([sys.executable, "-c", probe, which],
-                              capture_output=True, text=True, timeout=900, cwd=str(REPO))
-        lines = [ln for ln in done.stdout.splitlines() if ln.startswith("RESULT ")]
-        assert done.returncode == 0 and lines, f"{which}: rc={done.returncode} {done.stderr[-800:]}"
-        return json.loads(lines[0][7:])
-
-    shared, full = run("shared"), run("full")
-    assert shared.keys() == full.keys() and len(shared) == 3
-    for form in shared:
-        assert shared[form], form
-        assert_same_answers(full[form], shared[form], what=form)
-
-
 # ═══════════════════════════ HTTP ════════════════════════════════════════════
 
 httpx = pytest.importorskip("httpx")
@@ -781,6 +682,26 @@ def quiet(monkeypatch):
     monkeypatch.setattr(api_module, "log_http_request", Mock())
     monkeypatch.setattr(api_module, "log_turn", Mock())
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 0)
+
+
+@pytest.mark.petta
+def test_a_mixed_metta_request_loads_the_complete_patient_on_petta():
+    patient = _patient(medications=["Metformin"], prevalent_chd=["angina"])
+    query = (
+        "!(linage-delta &self Caller_W58)\n"
+        "!(match &self (CurrentMedication Caller_W58 $drug) $drug)\n"
+        "!(patient-conditions &self Caller_W58)"
+    )
+
+    response = api_module.metta_run(api_module.MettaRunRequest(metta_query=query, patient=patient))
+
+    assert response.pln_status == "ok"
+    assert response.pln_mode == "runtime"
+    assert response.routed == "linage2"
+    delta, medication, conditions = [result.atom for result in response.pln_results]
+    assert float(delta) == pytest.approx(patient["linage2"]["metadata"]["delta_ba_ca"])
+    assert medication == "Metformin"
+    assert conditions == "(CoronaryHeartDisease)"
 
 
 def _request(method: str, path: str, **kwargs):

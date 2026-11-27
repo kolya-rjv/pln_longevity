@@ -206,4 +206,4 @@ def test_a_patient_built_from_the_port_is_a_normal_linage2_patient():
     built = build_patient({"id": "Port", "age": 58, "sex": "Male", "smoking": "CurrentSmoker",
                            "markers": {"HbA1c": 1.8}, "linage2": r.response})
     assert built.has_linage2 and "(LinAgeDelta Caller_Port " in built.atoms
-    assert "LinAgeContribution" not in built.shared_atoms
+    assert "(LinAgeContribution Caller_Port " in built.atoms

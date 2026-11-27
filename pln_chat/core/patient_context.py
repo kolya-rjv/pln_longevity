@@ -299,13 +299,11 @@ def prevalent_chd_prompt_hint(patient: BuiltPatient) -> str:
 
 
 def medication_prompt_hint(patient: BuiltPatient) -> str:
-    """The medication is NOT in the atoms listed above (they also feed the LinAge2 space, where it
-    has no room); the supplement forms read it from the shared space, so the translator is told."""
+    """Tell the translator which forms check the patient's current medications."""
     if not patient.medications:
         return ""
-    return (f"This patient currently takes {', '.join(patient.medications)} (recorded as "
-            f"(CurrentMedication {patient.patient_id} <drug>) in the space the supplement forms read; it "
-            f"is not in the atoms above). A supplement plan, or (supplement-for-patient &self "
+    return (f"This patient currently takes {', '.join(patient.medications)}. "
+            f"A supplement plan, or (supplement-for-patient &self "
             f"{patient.patient_id} <Supplement>), flags an interaction with it.\n")
 
 

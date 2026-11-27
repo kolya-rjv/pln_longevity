@@ -369,22 +369,11 @@ My Patient tab reads with); the age-acceleration markers, the LinAge2 delta
 /patients/preview` shows the atoms and each marker's Elevated/Normal/Low status
 without running anything.
 
-**Where a patient question runs.** A program that names a patient — a built-in
-`Patient00N` or your `Caller_<id>` — runs in the *patient stack*: the shared
-runtime stack minus seven files no patient form reads (the DrugAge species and
-short entries, the DrugAge calibration, the human-evidence and hallmark-targeting
-layers, the López-Otín anchors, the measurement-type vocabulary). The full shared
-space sits at hyperon 0.2.10's head-symbol limit, and there the patient forms
-abort the interpreter depending on details as small as one float — built-in
-patients included (`rank-interventions-for-patient` for Patient001). In the
-patient stack they answer, with at least 64 head symbols of margin, and wherever
-the full stack answers at all the answer is byte-identical
-(`tests/test_patient_stack.py`). A program that names no patient runs in the
-*generic stack*: the shared runtime stack minus the four patient layers
-(`patient_profile`, `pln_counterfactual`, `pln_risk_prediction`,
-`pln_supplement_recommendation`), which no such program needs; one that uses a
-patient layer's form without naming a patient still runs in the patient stack
-(`core.pln_runner.needs_patient_layers`). Nothing runs in the full shared space.
+**Where a patient question runs.** PeTTa loads the complete application KB and
+the caller's patient atom block into one request-local space. The block includes
+demographics, markers, LinAge2 facts, medications, and reported conditions.
+`/patients/preview` returns that same block in `atoms`, and My Patient uses it
+for the UI preview and `.metta` download.
 
 **A z you send and a z we derive are not the same thing, and the atom cannot
 say which is which.** `Reference.to_z` standardises against a single POOLED
@@ -441,9 +430,8 @@ against the raw `extra_atoms` path:
   `unpersonalized` — `rank-interventions-for-patient` otherwise returns a
   confident population-level ranking for a typo'd id.
 * `medications` (`["Metformin"]`, from the drugs the KB holds an interaction fact for; anything else is a
-  422 naming them) becomes `(CurrentMedication <id> <drug>)` in the **shared** space only — not in `atoms`, not
-  in the LinAge2 space — so a supplement plan, and `(supplement-for-patient …)`, flag a supplement that
-  interacts with it. It changes no ranking and no LinAge2 number ("already taking" is not modelled).
+  422 naming them) adds `(CurrentMedication <id> <drug>)` to `atoms`. A supplement plan or
+  `(supplement-for-patient …)` uses that fact to flag a relevant interaction.
 * a patient with no **elevated** value the KB has a curated edge into (CRP, DNAmGDF15,
   DNAmPACKYRS, DNAmPAI1, FastingGlucose, HbA1c, LowSerumAlbumin, RDW, Triglycerides) is told so: `patient.warnings` says its
   diagnosis returns `()`, every supplement tier is empty and its ranking is the population
@@ -453,7 +441,7 @@ against the raw `extra_atoms` path:
   (creatinine, blood pressure, cholesterol), a low value, and a glucose or a triglyceride not typed as fasting count for
   none of them. One exception: a reported heart disease (`prevalent_chd`) is an observation the diagnosis alone explains
   (a prevalence item, never a measured value), so for such a patient the diagnosis answers and the plan and ranking
-  still have nothing to work from. `PatientCondition` is in the shared space only and is not in `atoms`.
+  still have nothing to work from. The builder includes one `PatientCondition` fact in `atoms`.
 
 ### …and your LinAge2 result
 
@@ -478,19 +466,9 @@ curl -X POST localhost:7860/query -H 'Content-Type: application/json' -d '{
 What it becomes: the `LinAgeAccel` clock marker (`z = delta / linage-sd-to-years`,
 8.66 years per SD, the spread of the delta across the model's training cohort) plus
 one `(LinAgeContribution <Patient> <Input> <years> Measured|Imputed)` atom per
-input. What it unlocks — the dedicated forms, which the translator emits for
-matching questions and which run in their own **query-scoped space**
-(`routed: "linage2"`; see "Demo query forms"). A program may mix them with other
-forms — "my LinAge2 drivers and my supplement plan" — and is then split per
-top-level expression: the `linage-*` forms run in the scoped space, the rest in the
-generic one, in one request (one deadline), and the answers come back in program
-order (`routed: "linage2+generic"`). Put each form on its own line: an expression
-that nests a LinAge2 form inside another form cannot be split, and the response
-warns about it. The generic
-space receives the patient **without** the LinAge2 atoms (`LinAgeDelta`,
-`LinAgeContribution`, the `LinAgeAccel` z): with them, hyperon 0.2.10 aborts on
-`diagnose-patient`, `predict-risk-patient` and `recommend-supplements-patient` for
-that patient, and nothing there reads them anyway.
+input. A program can mix `linage-*` forms with diagnosis or supplement forms.
+The API reports `routed: "linage2"`, and PeTTa evaluates the entire program in
+order against the same complete patient block.
 
 | form | answers |
 |---|---|

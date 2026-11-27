@@ -1018,11 +1018,9 @@ class LinAge2In(BaseModel):
 class PatientIn(BaseModel):
     """A patient the CALLER supplies, scored for this request only.
 
-    Nothing is written to disk: the atoms live in the query's hyperon space(s) and
-    disappear with them. (A LinAge2 block's atoms go only to the LinAge2 scoped
-    space; the shared space gets the rest — BuiltPatient.shared_atoms.) The id is namespaced `Caller_…` so it can never collide
-    with a curated patient — submitting a second `Patient001` does not replace
-    the first, it unions both and makes every answer non-deterministic.
+    The complete patient atom block is loaded alongside the application knowledge
+    base in one request-local PeTTa space. The `Caller_…` namespace keeps supplied
+    IDs distinct from curated patient IDs.
 
     `extra="forbid"` is load-bearing. `/query` and `/metta/run` take this object
     NESTED, under a `patient` key; `/patients/preview` takes it at the top
@@ -1058,15 +1056,14 @@ class PatientIn(BaseModel):
                     "from ['coronary heart disease', 'angina', 'heart attack']. The 10-year CHD risk "
                     "model does not read it and estimates a FIRST coronary event, so for someone who "
                     "reports one its answer carries a note that the number does not apply to them. "
-                    "It IS one observation for diagnose-patient alone: (PatientCondition <id> "
-                    "CoronaryHeartDisease) goes to the shared space only (never `atoms`, the LinAge2 "
-                    "space or the full stack); the supplement plan and the ranking do not read it.",
+                    "The patient atom block includes one (PatientCondition <id> "
+                    "CoronaryHeartDisease) observation for diagnose-patient.",
     )
     medications: list[str] = Field(
         default_factory=list, max_length=10,
         description="Drugs the person takes NOW that the knowledge base types a Pharmaceutical and "
-                    "holds an interaction fact for (today ['Metformin']). Becomes `(CurrentMedication <id> <drug>)` "
-                    "in the shared space only; a supplement plan, or supplement-for-patient, flags a "
+                    "holds an interaction fact for (today ['Metformin']). The patient atom block includes "
+                    "`(CurrentMedication <id> <drug>)` so a supplement plan or supplement-for-patient flags a "
                     "supplement that interacts with it. Changes no ranking and no LinAge2 number.",
     )
     markers: dict[str, object] = Field(
@@ -1400,7 +1397,7 @@ class ResolvedMarkerOut(BaseModel):
 
 class PatientPreviewResponse(BaseModel):
     patient_id: str
-    atoms: str = Field(description="The MeTTa facts this patient becomes.")
+    atoms: str = Field(description="The complete MeTTa fact block injected for this patient.")
     markers: list[ResolvedMarkerOut]
     warnings: list[str]
     can_predict_risk: bool = Field(
@@ -1416,8 +1413,7 @@ class PatientPreviewResponse(BaseModel):
     )
     medications: list[str] = Field(
         default_factory=list,
-        description="The current medications recorded (PatientIn.medications). NOT in `atoms`: the "
-                    "`(CurrentMedication …)` fact goes only to the shared space.",
+        description="The current medications also represented as CurrentMedication facts in atoms.",
     )
     has_linage2: bool = Field(
         default=False,

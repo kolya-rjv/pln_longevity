@@ -473,6 +473,7 @@ class ResolvedMarker:
 class BuiltPatient:
     """A validated patient, ready to inject."""
     patient_id: str
+    #: Complete MeTTa fact block for this patient.
     atoms: str
     markers: list[ResolvedMarker] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -488,25 +489,12 @@ class BuiltPatient:
     #: intervention ranking can read. Empty: they have nothing to work from.
     witnesses: list[str] = field(default_factory=list)
 
-    #: Coronary heart disease / angina / heart attack the person reports (PREVALENT_CHD). A
-    #: flag for the 10-year CHD risk (which does not read it), and ONE shared-space atom, (PatientCondition <id>
-    #: CoronaryHeartDisease), that `diagnose-patient` alone explains (item #11).
+    #: A report of coronary heart disease, angina, or heart attack qualifies the risk estimate
+    #: and adds one PatientCondition fact for diagnosis.
     prevalent_chd: list[str] = field(default_factory=list)
 
-    #: Drugs the person takes now that the KB has an Interaction fact for (kb_interaction_drugs).
-    #: `(CurrentMedication <id> <drug>)` goes to `shared_atoms` ONLY: the LinAge2 space has no
-    #: head-symbol room for a new head, and nothing there reads it.
+    #: Current medications with a KB Interaction fact, used by the supplement rules.
     medications: list[str] = field(default_factory=list)
-
-    #: The same patient WITHOUT its LinAge2 atoms — what the SHARED execution space
-    #: gets. `atoms` (everything) is for the LinAge2 scoped space, the preview and
-    #: the translator's prompt. The split is measured, not tidiness: with the
-    #: LinAgeDelta / LinAgeContribution / LinAgeAccel atoms of one /predict response
-    #: in the shared space, hyperon 0.2.10 aborts on diagnose-patient,
-    #: predict-risk-patient and recommend-supplements-patient for that patient, and
-    #: the same three forms answer without them (tests/test_linage2.py). Nothing in
-    #: the shared space reads those atoms — its stack has no LinAge2 layer.
-    shared_atoms: str = ""
 
     @property
     def has_grimage(self) -> bool:
@@ -1002,8 +990,7 @@ def build_patient(
             "have a properly standardised measurement."
         )
 
-    # LinAgeAccel carries a note (it is read only in the LinAge2 scoped space) but it
-    # IS reasoned over there — the hazard is computed from it — so it is not inert.
+    # The LinAge2 hazard uses LinAgeAccel even when the marker carries a note.
     inert = [m.name for m in resolved if m.note and m.name not in LINAGE_YEARS_MARKERS]
     if inert:
         warnings.append(
@@ -1018,26 +1005,17 @@ def build_patient(
         lines.append(f"(PatientSex {patient_id} {sex})")
     if smoking is not None:
         lines.append(f"(PatientSmoking {patient_id} {smoking})")
-    shared_lines = list(lines)
     for marker in sorted(resolved, key=lambda m: m.name):
-        line = f"(MeasuredZ {patient_id} {marker.name} {marker.z:.6g})"
-        lines.append(line)
-        if marker.name not in LINAGE_YEARS_MARKERS:
-            shared_lines.append(line)
-    # a medication goes to the SHARED space only (BuiltPatient.medications): not into `atoms`,
-    # which also feeds the LinAge2 space, where a new head symbol has no room
-    shared_lines.extend(f"(CurrentMedication {patient_id} {drug})" for drug in medications)
-    # a reported coronary heart disease / angina / heart attack is ONE observation for the diagnosis alone
-    # (patient_profile.metta: PatientCondition); SHARED space only, for the same reason as the medication
-    if prevalent_chd:
-        shared_lines.append(f"(PatientCondition {patient_id} CoronaryHeartDisease)")
+        lines.append(f"(MeasuredZ {patient_id} {marker.name} {marker.z:.6g})")
     if built_linage2 is not None:
         lines.append(built_linage2.atoms)
+    lines.extend(f"(CurrentMedication {patient_id} {drug})" for drug in medications)
+    if prevalent_chd:
+        lines.append(f"(PatientCondition {patient_id} CoronaryHeartDisease)")
 
     return BuiltPatient(
         patient_id=patient_id,
         atoms="\n".join(lines),
-        shared_atoms="\n".join(shared_lines),
         markers=resolved,
         warnings=warnings,
         age=age,
