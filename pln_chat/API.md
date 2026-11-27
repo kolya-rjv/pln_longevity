@@ -221,7 +221,7 @@ under `pln_execution`.
 | `PLN_WORKER_POOL_SIZE`           | 2       | concurrent query processes; **0 runs inline** (below) |
 | `PLN_QUERY_TIMEOUT_SECONDS`      | 60      | per-request PLN budget; 0 disables                    |
 | `PLN_MAX_INFLIGHT_QUERIES`       | 0       | admission limit; 0 derives 4x `PLN_WORKER_POOL_SIZE`  |
-| `PLN_RUNTIME`                    | hyperon | the MeTTa engine: `hyperon` \| `petta` \| `auto` (hyperon when importable, else petta) |
+| `PLN_RUNTIME`                    | petta | optional compatibility setting; remove old `hyperon` or `auto` values |
 | `PETTA_HOME`                     | `<repo>/.petta/PeTTa` | the PeTTa checkout (`src/main.pl`, `python/`); only read for `petta` |
 | `PETTA_STACK_LIMIT_MB`           | 2048    | SWI-Prolog's stack limit in a PeTTa process; a runaway recursion dies of it. **It does not bound memory** (a string or an atom is on the heap, outside the stacks): that is `PETTA_MEMORY_LIMIT_MB` |
 | `PETTA_MEMORY_LIMIT_MB`          | 2048    | how far a PeTTa process's memory may grow while it runs one program (MB); past it the process is ended and the request is a `502 runtime_error`. Raised to 128 when smaller; `0` turns it off; an unreadable value is ignored with a warning and the default applies. See "What the memory limit is, and is not" |
@@ -1092,36 +1092,34 @@ above — and an operator sizing `PLN_MAX_PROMPT_TOKENS` off them (say, 60,000 a
 generous headroom) gets a **413 on every default query**. The number is now
 asserted by a test rather than written down twice.
 
-## The PeTTa runtime (optional)
+## The PeTTa runtime
 
-MeTTa runs on **hyperon-experimental 0.2.10** unless told otherwise. With
-`PLN_RUNTIME=petta` it runs on [PeTTa](https://github.com/trueagi-io/PeTTa)
-instead, MeTTa compiled to SWI-Prolog, through the single seam
+MeTTa runs on [PeTTa](https://github.com/trueagi-io/PeTTa), which compiles MeTTa
+to SWI-Prolog, through the single seam
 `pln_chat/core/metta_runtime.py` (`get_runtime().run_program(kb_text,
 expressions)`). PeTTa loads the complete application KB for every execution:
 all `.metta` files in the repository root, `build/`, and the custom ontology
 directory, without the Hyperon file-size cap or query-dependent stack exclusions.
 The same space contains all loaded facts, rules and request-specific patient data.
-Mixed LinAge2/generic programs run together in that one space. Hyperon retains its
-scoped stacks. `GET /health` reports which engine answered:
+Mixed LinAge2/generic programs run together in that one space. `GET /health`
+reports the runtime and its availability:
 
 ```
-"runtime_name": "hyperon"        # or "petta"; `auto` is reported as the one it resolved to
-"runtime_importable": true       # the SELECTED engine is available here
+"runtime_name": "petta"
+"runtime_importable": true
 ```
 
 `pln_mode`, `runtime_ready` and every other key keep their meaning.
-`PLN_RUNTIME_AVAILABLE` is true when the selected runtime can run (for petta:
-`janus_swi` is importable and `PETTA_HOME` holds a PeTTa checkout; nothing is
-imported to find out).
+`PLN_RUNTIME_AVAILABLE` detects an importable `janus_swi` and a PeTTa checkout
+at `PETTA_HOME`. The availability check does not import the engine.
 
-**Install.** hyperon stays the default and needs none of this.
+**Install PeTTa and its dependencies.**
 
 ```bash
 brew install swi-prolog                       # SWI-Prolog >= 9.3 (Homebrew ships 10.0.2)
 bash scripts/setup_petta.sh                   # clones the pinned PeTTa into ./.petta/PeTTa
 pip install janus-swi                         # or: pip install -r pln_chat/requirements-petta.txt
-PLN_RUNTIME=petta python app.py               # PETTA_HOME=/elsewhere/PeTTa to use another checkout
+cd pln_chat && python app.py                  # PETTA_HOME=/elsewhere/PeTTa to use another checkout
 ```
 
 **One KB load per process.** PeTTa's space and its compiled clauses are

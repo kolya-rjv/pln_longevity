@@ -1892,13 +1892,10 @@ class HealthResponse(BaseModel):
     rate_limit_per_minute: int = Field(description="0 when off (the default).")
     pln_mode: str = Field(description="'runtime' | 'stub'.")
     runtime_name: str = Field(
-        description="The MeTTa runtime PLN_RUNTIME selects: 'hyperon' (the default) | 'petta'. "
-                    "`auto` is reported as the one it resolved to.",
+        description="The MeTTa runtime: 'petta'.",
     )
     runtime_importable: bool = Field(
-        description="Is the selected runtime's engine available here? For hyperon: is `hyperon` "
-                    "importable. For petta: is `janus_swi` importable and PETTA_HOME a PeTTa checkout "
-                    "(nothing is imported to find out).",
+        description="Whether `janus_swi` is importable and PETTA_HOME holds a PeTTa checkout.",
     )
     runtime_ready: bool = Field(
         description="Importable AND enabled AND at least one KB file loadable.",
@@ -1920,7 +1917,7 @@ class HealthResponse(BaseModel):
 def health() -> dict:
     """Liveness + config check — confirm the server is reachable before querying."""
     runtime = get_runtime()
-    runtime_importable = runtime.available()        # hyperon: importlib.util.find_spec("hyperon") is not None
+    runtime_importable = runtime.available()
     runtime_ready = PLN_RUNTIME_AVAILABLE and runtime_importable and bool(_runtime_kb_paths())
     return {
         "status": "ok",

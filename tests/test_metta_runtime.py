@@ -592,26 +592,13 @@ def test_under_petta_the_validator_refuses_the_form(name):
     assert any(i.startswith("Form(s) not allowed under the PeTTa runtime:") and name in i for i in result.issues)
 
 
-@pytest.mark.parametrize("name", sorted(REFUSED_PROGRAMS))
-def test_under_hyperon_the_validator_does_not_change_at_all(name, monkeypatch):
-    monkeypatch.setattr(config, "PLN_RUNTIME", "hyperon")
-    program = REFUSED_PROGRAMS[name]
-    explicit, implicit = validate(program, OntologyRegistry(), runtime="hyperon"), validate(program, OntologyRegistry())
-    assert explicit == implicit                                    # the default runtime is hyperon
-    assert explicit.valid is True and explicit.issues == []        # exactly what it said before the PeTTa check existed
-
-
-def test_under_petta_a_read_only_program_validates_as_it_does_under_hyperon():
+def test_read_only_program_validates_with_the_default_runtime():
     program = "!(match &self (= (evidence-confidence $e) $c) (pair $e $c))"
-    assert validate(program, OntologyRegistry(), runtime="petta") == validate(program, OntologyRegistry(), runtime="hyperon")
-
-
-def test_the_validator_follows_pln_runtime_when_it_is_not_told(monkeypatch):
-    program = "!(add-atom &self (Foo a))"
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
-    assert not validate(program, OntologyRegistry()).valid
-    monkeypatch.setattr(config, "PLN_RUNTIME", "hyperon")
     assert validate(program, OntologyRegistry()).valid
+
+
+def test_the_default_validator_applies_petta_refusals():
+    assert not validate("!(add-atom &self (Foo a))", OntologyRegistry()).valid
 
 
 def test_the_check_covers_the_atoms_injected_beside_the_query(monkeypatch):
@@ -641,11 +628,7 @@ def test_the_check_covers_the_atoms_injected_beside_the_query_through_the_real_a
     assert err.value.status_code == 422
     assert "Form(s) not allowed under the PeTTa runtime" in str(err.value.detail)
 
-    monkeypatch.setattr(config, "PLN_RUNTIME", "hyperon")
-    # add-atom is refused under petta only; confirms the 422 above is PeTTa-specific, not generic rejection
-    # of every definition in extra_atoms.
-    assert api.metta_run(api.MettaRunRequest(
-        metta_query="!(+ 1 2)", extra_atoms="(= (f $x) $x)", allow_definitions=True)).metta_query == "!(+ 1 2)"
+
 
 
 @real_petta
@@ -707,38 +690,20 @@ def test_the_other_checks_still_run_under_petta(monkeypatch):
 
 # ═══════════════════════════ runtime selection ════════════════════════════════
 
-def test_hyperon_is_the_runtime_named_hyperon():
-    assert get_runtime("hyperon").name == "hyperon" and isinstance(get_runtime("hyperon"), HyperonRuntime)
-
-
-def test_get_runtime_reads_pln_runtime_and_caches_one_instance_per_process(monkeypatch):
+def test_get_runtime_caches_one_petta_instance_per_process():
     reset_runtime_cache()
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     first = get_runtime()
     assert isinstance(first, PettaRuntime) and first.name == "petta"
     assert get_runtime() is first and get_runtime("petta") is first
-    monkeypatch.setattr(config, "PLN_RUNTIME", "hyperon")
-    assert get_runtime().name == "hyperon" and get_runtime("petta") is first
     reset_runtime_cache()
-    assert get_runtime("petta") is not first
+    assert get_runtime() is not first
 
 
-def test_auto_is_hyperon_when_it_is_importable_else_petta(monkeypatch):
-    monkeypatch.setattr(mr, "_hyperon_available", lambda: True)
-    assert selected_runtime_name("auto") == "hyperon"
-    monkeypatch.setattr(mr, "_hyperon_available", lambda: False)
-    monkeypatch.setattr(mr, "_petta_available", lambda home: True)
-    assert selected_runtime_name("auto") == "petta"
-    monkeypatch.setattr(mr, "_petta_available", lambda home: False)
-    assert selected_runtime_name("auto") == "hyperon"          # neither: hyperon, and the app runs in stub mode
-    assert runtime_available_for("auto", "/nowhere") is False
-
-
-def test_an_unknown_runtime_name_is_an_error_not_a_fallback():
-    with pytest.raises(ValueError, match="PLN_RUNTIME"):
-        get_runtime("prolog")
-    with pytest.raises(ValueError, match="PLN_RUNTIME"):
-        runtime_available_for("prolog")
+@pytest.mark.parametrize("name", ["hyperon", "auto", "prolog"])
+def test_only_petta_can_be_selected(name):
+    for select in (selected_runtime_name, get_runtime, runtime_available_for):
+        with pytest.raises(ValueError, match="PLN_RUNTIME must be petta"):
+            select(name)
 
 
 def _config_in_subprocess(env: dict, expr: str) -> subprocess.CompletedProcess:
@@ -749,13 +714,14 @@ def _config_in_subprocess(env: dict, expr: str) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=full, cwd=str(REPO), timeout=60)
 
 
-def test_pln_runtime_available_reflects_the_selected_runtime(tmp_path):
+def test_pln_runtime_available_reflects_the_petta_checkout(tmp_path):
     out = _config_in_subprocess({"PLN_RUNTIME": "petta", "PETTA_HOME": str(tmp_path / "nope")},
                                 "print(config.PLN_RUNTIME, config.PLN_RUNTIME_AVAILABLE, config.PETTA_HOME)")
     assert out.returncode == 0, out.stderr
     assert out.stdout.split()[:2] == ["petta", "False"]               # no checkout there
-    hyperon = _config_in_subprocess({}, "print(config.PLN_RUNTIME, config.PLN_RUNTIME_AVAILABLE)")
-    assert hyperon.stdout.split() == ["hyperon", str(runtime_available_for("hyperon"))]
+    default = _config_in_subprocess({"PETTA_HOME": str(tmp_path / "nope")},
+                                    "print(config.PLN_RUNTIME, config.PLN_RUNTIME_AVAILABLE)")
+    assert default.stdout.split() == ["petta", "False"]
     forced = _config_in_subprocess({"PLN_RUNTIME_AVAILABLE": "false"}, "print(config.PLN_RUNTIME_AVAILABLE)")
     assert forced.stdout.strip() == "False"
 
@@ -768,9 +734,10 @@ def test_config_defaults_and_overrides_for_the_petta_settings(tmp_path):
     assert custom.stdout.split() == [str(tmp_path), "512"]
 
 
-def test_a_bad_pln_runtime_stops_the_service_at_start():
-    out = _config_in_subprocess({"PLN_RUNTIME": "prolog"}, "pass")
-    assert out.returncode != 0 and "PLN_RUNTIME must be hyperon, petta or auto" in out.stderr
+@pytest.mark.parametrize("name", ["hyperon", "auto", "prolog"])
+def test_a_bad_pln_runtime_stops_the_service_at_start(name):
+    out = _config_in_subprocess({"PLN_RUNTIME": name}, "pass")
+    assert out.returncode != 0 and "PLN_RUNTIME must be petta" in out.stderr
 
 
 def test_available_imports_neither_janus_nor_petta_nor_hyperon():
@@ -779,8 +746,8 @@ def test_available_imports_neither_janus_nor_petta_nor_hyperon():
         f"import sys; sys.path.insert(0, {str(PLN_CHAT)!r})\n"
         "import config\n"
         "from core.metta_runtime import PettaRuntime, get_runtime, runtime_available_for, selected_runtime_name\n"
-        "PettaRuntime().available(); get_runtime('petta').available(); runtime_available_for('auto')\n"
-        "selected_runtime_name('auto'); get_runtime('hyperon').available()\n"
+        "PettaRuntime().available(); get_runtime('petta').available(); runtime_available_for('petta')\n"
+        "selected_runtime_name()\n"
         "bad = [m for m in ('janus_swi', 'petta', 'hyperon') if m in sys.modules]\n"
         "assert not bad, bad\n"
         "print('clean')\n"
@@ -1702,62 +1669,26 @@ def test_a_hyperon_session_is_a_metta_object_with_string_results():
             session.run("!(Foo $x)")
 
 
-@requires_hyperon
-def test_the_runner_on_hyperon_matches_an_inline_metta_run(tmp_path, monkeypatch):
-    """_runtime_run on the default runtime == the old _hyperon_run: same atoms, same expr_index, same STV."""
-    monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
-    from hyperon import MeTTa
-    kb = tmp_path / "kb.metta"
-    kb.write_text(HYPERON_KB, encoding="utf-8")
-    monkeypatch.setattr(config, "PLN_RUNTIME", "hyperon")
-    result = pln_runner._runtime_run("(match &self (Effect A B Pos $t) $t) !(double 21)", 0.0, [kb], None)
-    metta = MeTTa()
-    metta.run(HYPERON_KB)
-    expected = [[str(a) for a in g] for g in metta.run("!(match &self (Effect A B Pos $t) $t)\n!(double 21)")]
-    assert [(r.atom, r.expr_index) for r in result.results] == [
-        (atom, i) for i, group in enumerate(expected) for atom in group]
-    assert result.runtime_name == "hyperon" and result.status == "ok"
-
-
 def test_health_reports_the_runtime_and_keeps_every_other_key(monkeypatch, tmp_path):
     pytest.importorskip("fastapi")
     import api
+
     try:
         body = api.health()
         for key in ("status", "version", "api_key_required", "rate_limit_per_minute", "pln_mode", "runtime_importable",
                     "runtime_ready", "runtime_kb_file_count", "openai_key_configured", "available_models",
                     "drugage_build_available", "pln_execution"):
             assert key in body, key
-        assert body["runtime_name"] in ("hyperon", "petta")
-        assert body["runtime_name"] == get_runtime().name
+        assert body["runtime_name"] == "petta"
         assert body["pln_mode"] == ("runtime" if api.PLN_RUNTIME_AVAILABLE else "stub")
         assert body["runtime_importable"] == get_runtime().available()
         assert "runtime_name" in api.HealthResponse.model_fields
 
-        monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
-        body = api.health()
-        assert body["runtime_name"] == "petta" and body["runtime_importable"] == PettaRuntime().available()
-        monkeypatch.setattr(config, "PLN_RUNTIME", "hyperon")
-        assert api.health()["runtime_name"] == "hyperon"
-
-        # Both engines are available in THIS environment, so every assertion above would pass just the
-        # same if `runtime_importable` were wired to hyperon's own availability regardless of the
-        # selected runtime — this is the case that actually tells the two apart (finding: the test could
-        # not distinguish the selected engine's availability from hyperon's).
-        monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
         monkeypatch.setattr(config, "PETTA_HOME", tmp_path / "nope")
         reset_runtime_cache()
         body = api.health()
         assert body["runtime_name"] == "petta"
         assert body["runtime_importable"] is False and body["runtime_ready"] is False
-
-        # "auto" with hyperon unavailable must report petta (and not silently read as "no runtime at all").
-        monkeypatch.setattr(config, "PLN_RUNTIME", "auto")
-        monkeypatch.setattr(config, "PETTA_HOME", config.ONTOLOGY_DIR / ".petta" / "PeTTa")   # the real one
-        monkeypatch.setattr(mr, "_hyperon_available", lambda: False)
-        reset_runtime_cache()
-        body = api.health()
-        assert body["runtime_name"] == "petta" and body["runtime_importable"] is True
     finally:
         reset_runtime_cache()
 
@@ -2077,7 +2008,7 @@ def test_petta_prints_nothing_into_the_parent(petta, capfd):
 
 
 @real_petta
-@requires_hyperon
+@real_petta
 def test_run_query_parts_runs_two_stacks_under_petta_one_answer_set_per_part(runtime_paths, monkeypatch, tmp_path):
     from core.patient_builder import build_patient
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
@@ -2091,9 +2022,6 @@ def test_run_query_parts_runs_two_stacks_under_petta_one_answer_set_per_part(run
          "kb_files": pln_runner.generic_stack(runtime_paths), "extra_atoms": None},
     ]
     monkeypatch.setattr(pln_runner, "PLN_RUNTIME_AVAILABLE", True)
-    monkeypatch.setattr(config, "PLN_RUNTIME", "hyperon")
-    on_hyperon = pln_runner.run_query_parts(parts)
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     reset_runtime_cache()
     try:
         on_petta = pln_runner.run_query_parts(parts)
@@ -2102,9 +2030,8 @@ def test_run_query_parts_runs_two_stacks_under_petta_one_answer_set_per_part(run
     assert len(on_petta) == 2 and [r.status for r in on_petta] == ["ok", "ok"]
     assert [r.runtime_name for r in on_petta] == ["petta", "petta"]
     assert [r.mode for r in on_petta] == ["runtime", "runtime"]
-    assert len(on_petta[0].results) == 1 and len(on_petta[1].results) == len(on_hyperon[1].results) > 10
-    assert same_answer(on_petta[0].results[0].atom, on_hyperon[0].results[0].atom)
-    assert {r.atom for r in on_petta[1].results} == {r.atom for r in on_hyperon[1].results}
+    assert len(on_petta[0].results) == 1 and len(on_petta[1].results) > 10
+    assert on_petta[0].results[0].atom.startswith("(LinAgeHazard ")
     merged = pln_runner.merge_run_results(on_petta, positions=[[0], [1]])
     assert merged.runtime_name == "petta" and merged.results[0].atom == on_petta[0].results[0].atom
 

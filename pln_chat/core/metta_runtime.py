@@ -147,7 +147,7 @@ __all__ = [
 _LOG = logging.getLogger(__name__)
 
 #: the values of PLN_RUNTIME
-RUNTIME_NAMES: tuple[str, ...] = ("hyperon", "petta", "auto")
+RUNTIME_NAMES: tuple[str, ...] = ("petta",)
 
 #: How far past the parent's deadline a PeTTa child may keep computing if nobody kills it (CPU seconds).
 BACKSTOP_GRACE_S = 10.0
@@ -1912,16 +1912,13 @@ def _hyperon_available() -> bool:
 
 
 def selected_runtime_name(name: Optional[str] = None) -> str:
-    """'hyperon' or 'petta': PLN_RUNTIME (or `name`) with `auto` resolved. `auto` is hyperon when it is
-    importable, else petta; with neither importable it is hyperon, and the app then runs in stub mode."""
+    """Validate an explicit runtime name and return the only supported runtime."""
     if name is None:
         import config
         name = config.PLN_RUNTIME
-    name = (name or "hyperon").strip().lower()
+    name = name.strip().lower()
     if name not in RUNTIME_NAMES:
-        raise ValueError(f"PLN_RUNTIME must be one of {', '.join(RUNTIME_NAMES)}; got {name!r}")
-    if name == "auto":
-        return "hyperon" if _hyperon_available() or not _petta_available(_configured_petta_home()) else "petta"
+        raise ValueError(f"PLN_RUNTIME must be petta; got {name!r}")
     return name
 
 
@@ -1931,17 +1928,9 @@ def _configured_petta_home() -> Path:
 
 
 def runtime_available_for(name: str, petta_home: Optional[os.PathLike | str] = None) -> bool:
-    """Is the runtime `name` (hyperon | petta | auto) runnable here? What config.PLN_RUNTIME_AVAILABLE is
-    made of. Imports neither engine."""
-    name = (name or "hyperon").strip().lower()
-    if name == "hyperon":
-        return _hyperon_available()
-    if name == "petta":
-        return _petta_available(petta_home if petta_home is not None else _configured_petta_home())
-    if name == "auto":
-        return _hyperon_available() or _petta_available(
-            petta_home if petta_home is not None else _configured_petta_home())
-    raise ValueError(f"PLN_RUNTIME must be one of {', '.join(RUNTIME_NAMES)}; got {name!r}")
+    """Check PeTTa availability without importing the engine."""
+    selected_runtime_name(name)
+    return _petta_available(petta_home if petta_home is not None else _configured_petta_home())
 
 
 # ── selection ─────────────────────────────────────────────────────────────────
@@ -1951,12 +1940,12 @@ _RUNTIMES_LOCK = threading.Lock()
 
 
 def get_runtime(name: Optional[str] = None) -> Runtime:
-    """The runtime PLN_RUNTIME selects (or `name`: hyperon | petta | auto), one instance per process."""
+    """Return one PeTTa runtime instance per process."""
     resolved = selected_runtime_name(name)
     with _RUNTIMES_LOCK:
         runtime = _RUNTIMES.get(resolved)
         if runtime is None:
-            runtime = HyperonRuntime() if resolved == "hyperon" else PettaRuntime()
+            runtime = PettaRuntime()
             _RUNTIMES[resolved] = runtime
         return runtime
 

@@ -246,17 +246,6 @@ def test_PLN_CHAINER_accepts_legacy_and_pln_only(monkeypatch, value, ok):
             config._chainer_choice()
 
 
-@pytest.mark.parametrize("runtime, ok", [("petta", True), ("hyperon", False), ("auto", False)])
-def test_PLN_CHAINER_pln_needs_the_petta_runtime(monkeypatch, runtime, ok):
-    monkeypatch.setattr(config, "PLN_RUNTIME", runtime)
-    monkeypatch.setenv("PLN_CHAINER", "pln")
-    if ok:
-        assert config._chainer_choice() == "pln"
-    else:
-        with pytest.raises(ValueError, match="needs PLN_RUNTIME=petta"):
-            config._chainer_choice()
-
-
 @pytest.mark.parametrize("value, ok", [("legacy", True), ("native", True), ("", True), ("fork", False)])
 def test_PLN_CHAIN_CONFIDENCE_accepts_legacy_and_native_only(monkeypatch, value, ok):
     monkeypatch.setenv("PLN_CHAIN_CONFIDENCE", value)
@@ -278,14 +267,10 @@ def test_PLN_RULESET_accepts_restricted_and_full_only(monkeypatch, value, ok):
     assert config.PLN_RULESET == "restricted"
 
 
-def test_the_chainer_mode_is_read_when_asked_and_pln_on_hyperon_is_refused(monkeypatch):
+def test_the_chainer_mode_is_read_when_asked(monkeypatch):
     monkeypatch.setattr(config, "PLN_CHAINER", "legacy")
     assert pc.chainer_mode() == "legacy" and not pc.is_pln()
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
-    monkeypatch.setattr(config, "PLN_RUNTIME", "hyperon")
-    with pytest.raises(pc.PlnChainerError, match="PLN_RUNTIME=petta"):
-        pc.chainer_mode()
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     assert pc.chainer_mode() == "pln" and pc.is_pln()
     monkeypatch.setattr(config, "PLN_CHAINER", "fork")
     with pytest.raises(pc.PlnChainerError):
@@ -395,8 +380,7 @@ def test_every_stack_of_the_app_loses_the_same_equations_and_gains_the_reader():
 
 
 def test_a_stack_with_no_chain_to_replace_is_left_alone():
-    human = pln_runner.human_evidence_stack(__import__("api")._runtime_kb_paths())
-    blocks = [(p.name, p.read_text(encoding="utf-8")) for p in human]
+    blocks = [("human_evidence.metta", _read("human_evidence.metta"))]
     prepared = pc.prepare(blocks)
     assert prepared.removed == 0 and prepared.step is None
     assert prepared.kb_text == "\n".join(t for _, t in blocks)
@@ -896,12 +880,13 @@ class _FakeRuntime:
         return [["(done)"] for _ in expressions]
 
 
-def test_under_the_legacy_chainer_the_runner_hands_the_runtime_exactly_what_it_always_did(monkeypatch, tmp_path):
+def test_under_the_legacy_chainer_the_runner_passes_the_original_equations(monkeypatch, tmp_path):
     fake = _FakeRuntime()
     monkeypatch.setattr(pln_runner, "get_runtime", lambda *a, **k: fake)
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
     monkeypatch.setattr(config, "PLN_CHAINER", "legacy")
     files = [REPO / "system_types.metta", REPO / "pln_deduction.metta"]
+    monkeypatch.setattr(pln_runner, "full_kb_paths", lambda paths: list(paths))
     result = pln_runner._runtime_run("(infer &self A B)", 0.0, files, "(Effect A B Pos (stv 0.5 0.5))\n")
     assert result.status == "ok"
     (call,) = fake.calls
@@ -919,6 +904,7 @@ def test_under_pln_the_runner_filters_the_text_and_passes_the_step(monkeypatch, 
     monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
     files = [REPO / "system_types.metta", REPO / "pln_deduction.metta"]
+    monkeypatch.setattr(pln_runner, "full_kb_paths", lambda paths: list(paths))
     result = pln_runner._runtime_run("(infer &self A B)", 0.0, files, "(Effect A B Pos (stv 0.5 0.5))\n")
     assert result.status == "ok"
     (call,) = fake.calls
@@ -937,16 +923,6 @@ def test_under_pln_a_forged_answer_in_the_callers_atoms_is_a_refused_form(monkey
     result = pln_runner._runtime_run("(infer &self A B)", 0.0, [REPO / "pln_deduction.metta"], FORGED + "\n")
     assert result.status == "error" and result.error_code == "refused_form" and "PLNAnswer" in result.error
     assert fake.calls == []
-
-
-def test_pln_on_a_runtime_that_cannot_run_it_is_an_error_not_a_fallback(monkeypatch, tmp_path):
-    fake = _FakeRuntime()
-    monkeypatch.setattr(pln_runner, "get_runtime", lambda *a, **k: fake)
-    monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
-    monkeypatch.setattr(config, "PLN_RUNTIME", "hyperon")
-    monkeypatch.setattr(config, "PLN_CHAINER", "pln")
-    result = pln_runner._runtime_run("(infer &self A B)", 0.0, [REPO / "pln_deduction.metta"], None)
-    assert result.status == "error" and "PLN_RUNTIME=petta" in result.error and fake.calls == []
 
 
 def test_hyperon_refuses_the_hook():

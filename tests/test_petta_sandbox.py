@@ -1176,17 +1176,14 @@ def test_the_review_reproduction_over_http_is_a_502_and_the_server_goes_on(monke
 
 # ═══════════════════════ the validator and the documentation ═══════════════════════
 
-def test_under_hyperon_a_head_ending_in_a_bang_reads_as_it_always_did():
-    """The head pattern that keeps a trailing `!` exists for the PeTTa check; hyperon must read the heads it
-    always read (`foo!` is `foo`), and PeTTa the head it now reads."""
+def test_the_validator_reads_a_trailing_bang_as_part_of_the_head():
     from core.metta_validator import validate
     from ontology.inventory import RuntimeInventory
     from ontology.registry import OntologyRegistry
+
     inventory = RuntimeInventory(declared_only={"foo"}, functions={"foo": 1})
-    hyperon = validate("(foo! 1)", OntologyRegistry(), inventory, runtime="hyperon")
-    petta = validate("(foo! 1)", OntologyRegistry(), inventory, runtime="petta")
-    assert hyperon.ungrounded_predicates == ["foo"] and hyperon.valid
-    assert petta.ungrounded_predicates == []
+    result = validate("(foo! 1)", OntologyRegistry(), inventory)
+    assert result.ungrounded_predicates == []
 
 
 def test_the_validator_names_a_builtin_head_that_extra_atoms_declared():
