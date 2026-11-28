@@ -12,6 +12,7 @@
 ;;   PubMed: PubMed through the session's PubMed MCP tools (search_articles, get_article_metadata) and NCBI E-utilities (esearch, esummary, efetch) for title-restricted searches
 ;;   Reactome: Reactome release 98 pathway hierarchy (https://reactome.org/download/current/ReactomePathwaysRelation.txt, parent-child pairs; ancestors = transitive closure) for every pathway a target gene is in. The Content Service ancestors endpoint refused parallel requests (HTTP 403); its answer for R-HSA-9969896 matched the closure.
 ;;   UniProt: UniProtKB REST (https://rest.uniprot.org/uniprotkb/<acc>.json): HGNC gene name and FUNCTION text of every human target component
+;;   openFDA: openFDA drug label API (https://api.fda.gov/drug/label.json, public, no key): indications_and_usage by set_id
 ;; Snapshot retrieved: 2026-11-29.
 ;;
 ;; Own stack only: this file is in no existing stack (not _INFERENCE_STACK, not any pln_runner stack).
@@ -28,7 +29,10 @@
 ;;     category by the molecule's ChEMBL max phase: 4 MultipleHumanTrials, 1-3 SingleHumanTrial, else InVitro.
 ;;   Gene -> Pathway: sign only where the gene's role is stated (UniProt function / Reactome, quoted in the
 ;;     snapshot); s 0.8; AnimalStudies_Replicated (mechanistic consensus, as mechanistic_bridges.metta maps it).
-;;   Compound -> Disease: phase-4 indication under MeSH C14 (cerebrovascular C10.228.140.300 excluded) -> Neg.
+;;   Compound -> Disease: phase-4 indication under MeSH C14 (cerebrovascular C10.228.140.300 excluded) -> Neg;
+;;     or, where ChEMBL lags the FDA, a cardiovascular indication on the openFDA label (ApprovedSource FDALabel
+;;     with the set_id; the link's source kind FDALabelIndication). k below is computed from the ChEMBL-approved
+;;     compounds only, so the label approvals do not move it.
 ;;     Graded by the compound's landmark cardiovascular outcome trial when one has a significant protective ratio
 ;;     (snapshot outcome_effects, use 'indication'; PMID and ratio in the EffectSource reference): s =
 ;;     (hr->strength-saturating ratio k) of evidence_calibration.metta, x = |ln ratio|, s = x / (x + k); the
@@ -46,7 +50,7 @@
 ;;   For an approved compound the indication is the one human link: its outcome trial grades that link and is
 ;;     not added as a second one (it would be counted twice).
 ;;
-;; k of the saturating rule = 0.216932: the MEDIAN of x = |ln ratio| over the n = 28 approved compounds
+;; k of the saturating rule = 0.216932: the MEDIAN of x = |ln ratio| over the n = 28 ChEMBL-approved compounds
 ;;   whose indication link an outcome ratio grades (primary endpoint, CI below 1), so a median-effect drug gets
 ;;   s = 0.5, the floor of a link with no usable ratio. The list it came from (compound ratio x, by x):
 ;;   Ezetimibe 0.936 0.0661; BempedoicAcid 0.87 0.1393; Eplerenone 0.87 0.1393; Finerenone 0.87 0.1393
@@ -88,7 +92,7 @@
 (CandidateFor CardiovascularDisease Clopidogrel)
 (CandidateReason CardiovascularDisease Clopidogrel ApprovedCVDDrug "P2Y12 antagonist; ChEMBL phase-4 cardiovascular indications")
 (CandidateFor CardiovascularDisease Colchine)
-(CandidateReason CardiovascularDisease Colchine CardiovascularDrugClass "colchicine, anti-inflammatory with a cardiovascular-outcome RCT (LoDoCo2); ChEMBL lists phase-4 indications for gout and familial Mediterranean fever only. Colchine is the DrugAge spelling, which the KB resolver maps colchicine to (fuzzy rung)")
+(CandidateReason CardiovascularDisease Colchine ApprovedCVDDrug "colchicine 0.5 mg (LODOCO), FDA-labelled to reduce MI, stroke, coronary revascularization and CV death in established atherosclerotic disease (openFDA set_id ff06d68f-d65f-d097-e053-6294a90a7e5f); ChEMBL 37 lists phase-4 indications for gout and familial Mediterranean fever only. Colchine is the DrugAge spelling, which the KB resolver maps colchicine to (fuzzy rung)")
 (CandidateFor CardiovascularDisease Dapagliflozin)
 (CandidateReason CardiovascularDisease Dapagliflozin ApprovedCVDDrug "SGLT2 inhibitor; ChEMBL phase-4 heart-failure indications")
 (CandidateFor CardiovascularDisease DasatinibPlusQuercetin)
@@ -162,7 +166,7 @@
 (CandidateFor CardiovascularDisease Sacubitril)
 (CandidateReason CardiovascularDisease Sacubitril ApprovedCVDDrug "neprilysin inhibitor (with valsartan); ChEMBL phase-4 heart-failure indications")
 (CandidateFor CardiovascularDisease Semaglutide)
-(CandidateReason CardiovascularDisease Semaglutide CardiovascularDrugClass "GLP-1 receptor agonist with a cardiovascular-outcome RCT (SELECT); ChEMBL lists phase-4 indications for diabetes and obesity only")
+(CandidateReason CardiovascularDisease Semaglutide ApprovedCVDDrug "GLP-1 receptor agonist, FDA-labelled (WEGOVY, set_id f5e548d0-cc79-4c34-a3f5-e20a5b8b6564) to reduce major adverse cardiovascular events in established CVD with obesity or overweight, the SELECT population; ChEMBL 37 lists no phase-4 cardiovascular indication")
 (CandidateFor CardiovascularDisease Simvastatin)
 (CandidateReason CardiovascularDisease Simvastatin ApprovedCVDDrug "statin (HMG-CoA reductase inhibitor); ChEMBL phase-4 cardiovascular indications; also ITP-tested (DrugAge)")
 (CandidateFor CardiovascularDisease Spermidine)
@@ -211,6 +215,8 @@
 (ApprovedSource Carvedilol CardiovascularDisease ChEMBLIndication "CHEMBL723:phase4:D002318,D006333,D006973,D009203,D018487 Cardiovascular Diseases; Heart Failure; Hypertension; Myocardial Infarction; Ventricular Dysfunction, Left")
 (Approved Clopidogrel CardiovascularDisease)
 (ApprovedSource Clopidogrel CardiovascularDisease ChEMBLIndication "CHEMBL1771:phase4:D000789,D001281,D009203,D013927,D016491,D054058,D058729 Acute Coronary Syndrome; Angina, Unstable; Atrial Fibrillation; Myocardial Infarction; Peripheral Arterial Disease; Peripheral Vascular Diseases; Thrombosis")
+(Approved Colchine CardiovascularDisease)
+(ApprovedSource Colchine CardiovascularDisease FDALabel "FDA set_id:ff06d68f-d65f-d097-e053-6294a90a7e5f LODOCO effective 20261020 LODOCO is indicated to reduce the risk of myocardial infarction (MI), stroke, coronary revascularization, and cardiovascular death in adult patients with established atherosclerotic disease or with multiple risk factors for cardiovascular disease.")
 (Approved Dapagliflozin CardiovascularDisease)
 (ApprovedSource Dapagliflozin CardiovascularDisease ChEMBLIndication "CHEMBL429910:phase4:D006333,D054143 Heart Failure; Heart Failure, Systolic")
 (Approved Digoxin CardiovascularDisease)
@@ -251,6 +257,8 @@
 (ApprovedSource Rosuvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1496:phase4:D002318,D003324,D050197 Atherosclerosis; Cardiovascular Diseases; Coronary Artery Disease")
 (Approved Sacubitril CardiovascularDisease)
 (ApprovedSource Sacubitril CardiovascularDisease ChEMBLIndication "CHEMBL3137301:phase4:D006333 Heart Failure")
+(Approved Semaglutide CardiovascularDisease)
+(ApprovedSource Semaglutide CardiovascularDisease FDALabel "FDA set_id:f5e548d0-cc79-4c34-a3f5-e20a5b8b6564 WEGOVY effective 20240423 to reduce the risk of major adverse cardiovascular events (cardiovascular death, non-fatal myocardial infarction, or non-fatal stroke) in adults with established cardiovascular disease and either obesity or overweight.")
 (Approved Simvastatin CardiovascularDisease)
 (ApprovedSource Simvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1064:phase4:D002318,D003324,D003327,D009203 Cardiovascular Diseases; Coronary Artery Disease; Coronary Disease; Myocardial Infarction")
 (Approved Spironolactone CardiovascularDisease)
@@ -556,8 +564,8 @@
 (EffectSource Carvedilol CardiovascularDisease ChEMBLIndication "CHEMBL723:phase4:D002318,D006333,D006973,D009203,D018487; PMID:11386263; COPERNICUS; RCT; relative risk reduction 0.65 (0.52-0.81) vs placebo" MultipleHumanTrials)
 (Effect Clopidogrel CardiovascularDisease Neg (stv 0.507057 0.85))
 (EffectSource Clopidogrel CardiovascularDisease ChEMBLIndication "CHEMBL1771:phase4:D000789,D001281,D009203,D013927,D016491,D054058,D058729; PMID:11519503; CURE; RCT; relative risk 0.8 (0.72-0.9) vs placebo" MultipleHumanTrials)
-(Effect Colchine CardiovascularDisease Neg (stv 0.631065 0.7))
-(EffectSource Colchine CardiovascularDisease PubMedRandomizedControlledTrial "PMID:32865380" SingleHumanTrial)
+(Effect Colchine CardiovascularDisease Neg (stv 0.631065 0.85))
+(EffectSource Colchine CardiovascularDisease FDALabelIndication "FDA set_id:ff06d68f-d65f-d097-e053-6294a90a7e5f LODOCO effective 20261020; PMID:32865380; LoDoCo2; RCT; hazard ratio 0.69 (0.57-0.83) vs placebo" MultipleHumanTrials)
 (Effect Dapagliflozin CardiovascularDisease Neg (stv 0.581242 0.85))
 (EffectSource Dapagliflozin CardiovascularDisease ChEMBLIndication "CHEMBL429910:phase4:D006333,D054143; PMID:31535829; DAPA-HF; RCT; hazard ratio 0.74 (0.65-0.85) vs placebo" MultipleHumanTrials)
 (Effect Digoxin CardiovascularDisease Neg (stv 0.5 0.85))
@@ -598,8 +606,8 @@
 (EffectSource Rosuvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1496:phase4:D002318,D003324,D050197; PMID:18997196; JUPITER; RCT; hazard ratio 0.56 (0.46-0.69) vs placebo" MultipleHumanTrials)
 (Effect Sacubitril CardiovascularDisease Neg (stv 0.5 0.85))
 (EffectSource Sacubitril CardiovascularDisease ChEMBLIndication "CHEMBL3137301:phase4:D006333" MultipleHumanTrials)
-(Effect Semaglutide CardiovascularDisease Neg (stv 0.507057 0.7))
-(EffectSource Semaglutide CardiovascularDisease PubMedRandomizedControlledTrial "PMID:37952131" SingleHumanTrial)
+(Effect Semaglutide CardiovascularDisease Neg (stv 0.507057 0.85))
+(EffectSource Semaglutide CardiovascularDisease FDALabelIndication "FDA set_id:f5e548d0-cc79-4c34-a3f5-e20a5b8b6564 WEGOVY effective 20240423; PMID:37952131; SELECT; RCT; hazard ratio 0.8 (0.72-0.9) vs placebo" MultipleHumanTrials)
 (Effect Simvastatin CardiovascularDisease Neg (stv 0.621811 0.85))
 (EffectSource Simvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1064:phase4:D002318,D003324,D003327,D009203; PMID:7968073; 4S; RCT; relative risk 0.7 (0.58-0.85) vs placebo" MultipleHumanTrials)
 (Effect Spermidine CardiovascularDisease Neg (stv 0.5 0.6))

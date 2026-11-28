@@ -15,7 +15,8 @@ What the script DECIDES (so a reader can audit it in one place), and nothing els
   non-protein target) gives no link and is listed.
 * Approved: a compound is `(Approved <C> CardiovascularDisease)` when ChEMBL lists at least one indication with
   `max_phase_for_ind = 4` whose MeSH descriptor has a tree number under C14 (Cardiovascular Diseases), the MeSH tree
-  numbers being in the snapshot.
+  numbers being in the snapshot; or, where ChEMBL 37 lags the FDA, when the snapshot's `fda_labels` hold an openFDA
+  label (use "approval") with a cardiovascular indication (`fda_approvals`; ApprovedSource FDALabel and the set_id).
 * Gene -> Pathway membership: a candidate's target gene is in an ALIS-mapped pathway when one of the gene's Reactome
   pathways (Open Targets) IS the mapped Reactome id or has it as a Reactome ancestor (ancestors in the snapshot), or,
   for a mapped pathway with no Reactome id, when the gene carries the mapped GO biological-process id (Open Targets).
@@ -241,8 +242,19 @@ def indication_outcome(snap: dict, compound: str) -> dict | None:
     return r
 
 
+def fda_approvals(snap: dict) -> dict[str, list[dict]]:
+    """{compound: its snapshotted openFDA labels with use 'approval'}: a cardiovascular indication on the FDA label that
+    ChEMBL 37 does not list yet. Such a compound is Approved (the approval source names FDALabel and the set_id)."""
+    out: dict[str, list[dict]] = {}
+    for l in snap.get("fda_labels", {}).get("labels", []):
+        if l["use"] == "approval":
+            out.setdefault(l["compound"], []).append(l)
+    return {k: sorted(v, key=lambda l: l["set_id"]) for k, v in out.items()}
+
+
 def approved_compounds(snap: dict) -> list[str]:
-    """The candidates the builder files as Approved (a phase-4 C14 indication in ChEMBL), sorted."""
+    """The candidates ChEMBL files as Approved (a phase-4 C14 indication), sorted. k of the saturating rule is computed
+    over these only, so an approval taken from an FDA label (`fda_approvals`) does not move it."""
     return sorted(c["name"] for c in snap["candidates"]
                   if c["name"] in snap["chembl"] and _cv_indications(snap, snap["chembl"][c["name"]]))
 
@@ -253,7 +265,7 @@ def saturation_k(snap: dict) -> dict:
     derivation, which the generated file states: {"k" (the median to 6 decimals), "median", "n", "rows": [(compound,
     ratio, x), ...] sorted by x}."""
     rows = []
-    for name in approved_compounds(snap):
+    for name in approved_compounds(snap):         # ChEMBL-approved only (see approved_compounds)
         oe = indication_outcome(snap, name)
         if oe is not None:
             rows.append((name, oe["hr"], abs(math.log(oe["hr"]))))
@@ -321,9 +333,19 @@ def assemble(snap: dict, conf: dict[str, float]) -> dict:
                                 "kind": "ChEMBLMechanism", "ref": f"{ref_base}:{g}", "cat": cat, "layer": "compound_gene"})
                 target_genes.setdefault(g, set()).add(c["name"])
         cv = _cv_indications(snap, rec)
-        if cv:
-            ref = f"{rec['molecule_chembl_id']}:phase4:" + ",".join(sorted({i["mesh_id"] for i in cv}))
-            approved.append({"compound": c["name"], "ref": ref, "headings": sorted({i["mesh_heading"] for i in cv})})
+        fda = fda_approvals(snap).get(c["name"], [])
+        if cv or fda:
+            if cv:
+                ref = f"{rec['molecule_chembl_id']}:phase4:" + ",".join(sorted({i["mesh_id"] for i in cv}))
+                approved.append({"compound": c["name"], "ref": ref, "headings": sorted({i["mesh_heading"] for i in cv}),
+                                 "kind": "ChEMBLIndication"})
+                link_kind = "ChEMBLIndication"
+            else:
+                # ChEMBL lags the FDA: the openFDA label is the approval (the set_ids name it)
+                ref = "; ".join(f"FDA set_id:{l['set_id']} {l['brand']} effective {l['effective_time']}" for l in fda)
+                approved.append({"compound": c["name"], "ref": ref, "headings": [l["indication_quote"] for l in fda],
+                                 "kind": "FDALabel"})
+                link_kind = "FDALabelIndication"
             # One link per approved compound. Its landmark outcome trial, when one grades it, sets the strength (the
             # saturating rule on its primary-endpoint ratio, the sign staying Neg); otherwise the floor. The tier stays
             # the approval tier either way (coordinator's decision, 2026-11-29).
@@ -335,7 +357,7 @@ def assemble(snap: dict, conf: dict[str, float]) -> dict:
                 ref += (f"; PMID:{oe['pmid']}; {oe['trial']}; {DESIGN_LABEL[oe['design']]}; {oe['measure']} "
                         f"{num(oe['hr'])} ({num(oe['ci95'][0])}-{num(oe['ci95'][1])}) vs {oe['comparator_kind']}")
             effects.append({"from": c["name"], "to": DISEASE, "sign": "Neg", "s": s, "c": conf[cat],
-                            "kind": "ChEMBLIndication", "ref": ref, "cat": cat, "layer": "compound_disease",
+                            "kind": link_kind, "ref": ref, "cat": cat, "layer": "compound_disease",
                             "outcome_pmid": oe["pmid"] if oe else None})
 
     # 2. Gene -> Pathway: membership by Reactome id / ancestor (or GO id where the mapping has no Reactome id)
@@ -445,7 +467,10 @@ def _header(snap: dict, conf: dict[str, float]) -> list[str]:
         ";;     category by the molecule's ChEMBL max phase: 4 MultipleHumanTrials, 1-3 SingleHumanTrial, else InVitro.",
         ";;   Gene -> Pathway: sign only where the gene's role is stated (UniProt function / Reactome, quoted in the",
         ";;     snapshot); s 0.8; AnimalStudies_Replicated (mechanistic consensus, as mechanistic_bridges.metta maps it).",
-        ";;   Compound -> Disease: phase-4 indication under MeSH C14 (cerebrovascular C10.228.140.300 excluded) -> Neg.",
+        ";;   Compound -> Disease: phase-4 indication under MeSH C14 (cerebrovascular C10.228.140.300 excluded) -> Neg;",
+        ";;     or, where ChEMBL lags the FDA, a cardiovascular indication on the openFDA label (ApprovedSource FDALabel",
+        ";;     with the set_id; the link's source kind FDALabelIndication). k below is computed from the ChEMBL-approved",
+        ";;     compounds only, so the label approvals do not move it.",
         ";;     Graded by the compound's landmark cardiovascular outcome trial when one has a significant protective ratio",
         ";;     (snapshot outcome_effects, use 'indication'; PMID and ratio in the EffectSource reference): s =",
         ";;     (hr->strength-saturating ratio k) of evidence_calibration.metta, x = |ln ratio|, s = x / (x + k); the",
@@ -463,7 +488,7 @@ def _header(snap: dict, conf: dict[str, float]) -> list[str]:
         ";;   For an approved compound the indication is the one human link: its outcome trial grades that link and is",
         ";;     not added as a second one (it would be counted twice).",
         ";;",
-        f";; k of the saturating rule = {num(sk['k'])}: the MEDIAN of x = |ln ratio| over the n = {sk['n']} approved compounds",
+        f";; k of the saturating rule = {num(sk['k'])}: the MEDIAN of x = |ln ratio| over the n = {sk['n']} ChEMBL-approved compounds",
         ";;   whose indication link an outcome ratio grades (primary endpoint, CI below 1), so a median-effect drug gets",
         ";;   s = 0.5, the floor of a link with no usable ratio. The list it came from (compound ratio x, by x):",
     ]
@@ -496,7 +521,7 @@ def render(snap: dict, conf: dict[str, float]) -> str:
     out.append("")
     for ap in sorted(a["approved"], key=lambda x: x["compound"]):
         out.append(f"(Approved {ap['compound']} {DISEASE})")
-        out.append(f"(ApprovedSource {ap['compound']} {DISEASE} ChEMBLIndication {mstr(ap['ref'] + ' ' + '; '.join(ap['headings']))})")
+        out.append(f"(ApprovedSource {ap['compound']} {DISEASE} {ap['kind']} {mstr(ap['ref'] + ' ' + '; '.join(ap['headings']))})")
     out.append("")
 
     out.append(";; ================================================================")
