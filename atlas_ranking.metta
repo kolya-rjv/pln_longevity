@@ -6,10 +6,13 @@
 ;;
 ;; What is here, and nothing else:
 ;;   * which mechanisms a request makes relevant (PCMechanism of its PC groups in its window);
+;;   * which biomarkers a request makes relevant (BiomarkerRelevance <biomarker> <condition>, the condition listed in the
+;;     request's PC rows as a PCAssociatedDisease or a PCMechanism; atlas_biomarkers_cvd.metta);
 ;;   * which diseases count for a requested one (itself and its subtypes by Inheritance);
 ;;   * the candidate pool (CandidateFor) and whether the disease is a cause of death in a PC row (PCCauseOfDeath);
 ;;   * the combination of a candidate's routes of one sign: lib_pln's own Truth_Revision over stamp-disjoint routes,
-;;     a route that shares a link (an evidence id) with one already taken being left out (StampDisjoint);
+;;     a route that shares an evidence unit (a link, or a study that two links restate: EvidenceId) with one already
+;;     taken being left out (StampDisjoint);
 ;;   * the animal -> human translation hop a candidate's pooled DrugAge conclusion passes before it reaches Mortality;
 ;;   * the value of each side: the larger of its best single route's s * c and its revised conclusion's s * c, so that
 ;;     revising in a weaker route never takes a side below what its strongest route alone gives;
@@ -22,6 +25,15 @@
 
 (= (atlas-relevant-mechanism $s $pc $w)
    (match $s (PCMechanism $pc $w $m) $m))
+
+;; A biomarker counts for a request when the condition it defines (BiomarkerRelevance) is listed in a requested PC row:
+;; as an associated disease (Hypertension for systolic blood pressure) or as a mechanism (Mech_Inflammation for IL-6
+;; signalling). The facts and their definition sources are in atlas_biomarkers_cvd.metta.
+(= (atlas-relevant-biomarker $s $pc $w)
+   (match $s (, (BiomarkerRelevance $b $c) (PCAssociatedDisease $pc $w $c)) $b))
+
+(= (atlas-relevant-biomarker $s $pc $w)
+   (match $s (, (BiomarkerRelevance $b $c) (PCMechanism $pc $w $c)) $b))
 
 (= (atlas-candidate $s $d)
    (match $s (CandidateFor $d $c) $c))
@@ -45,10 +57,11 @@
             (atlas-disease-target-depth $s $sub (- $n 1)))
        (empty)))
 
-;; Combine the routes of ONE sign. $routes is a tuple of (AtlasRoute <index> (stv s c) (<evidence ids>)), best first
-;; (by s * c, the rank-score convention). Each route is revised into the accumulated conclusion with Truth_Revision when
-;; its stamp is disjoint from the accumulated stamp, else left out (it shares a link with a route already taken, so it
-;; is not independent evidence). The result is (AtlasCombined (stv s c) (<stamp>) (<indices of the routes taken>)).
+;; Combine the routes of ONE sign. $routes is a tuple of (AtlasRoute <index> (stv s c) (<evidence units>)), best first
+;; (by s * c, the rank-score convention). A route's evidence units are its links' evidence ids, two links that rest on one
+;; study (EvidenceId <from> <to> "<study>") counting as one unit. Each route is revised into the accumulated conclusion
+;; with Truth_Revision when its units are disjoint from the accumulated ones, else left out (it shares a link or a study
+;; with a route already taken, so it is not independent evidence). The result is (AtlasCombined (stv s c) (<stamp>) (<indices of the routes taken>)).
 (= (atlas-combine $routes)
    (if (== $routes ())
        AtlasNoConclusion

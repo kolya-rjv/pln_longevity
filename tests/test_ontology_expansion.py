@@ -294,8 +294,12 @@ def test_the_evidence_category_enum_is_read_from_the_calibration_authority():
     declared = re.findall(r"\(:\s+(\w+)\s+EvidenceCategory\)", text)
     assert list(categories) == declared
     # 11 tiers, plus MechanisticReview (atlas workstream A, docs/atlas_pln/CONTRACT.md: a review stating a direction)
-    assert len(categories) == 12
+    # and MendelianRandomization (atlas workstream F: a human genetic causal estimate of a biomarker's effect)
+    assert len(categories) == 13
     assert "MechanisticReview" in categories
+    assert "MendelianRandomization" in categories
+    assert (categories.index("MultipleHumanTrials") < categories.index("MendelianRandomization")
+            < categories.index("SingleHumanTrial"))
     # declared in confidence order, as the reader's docstring says (equal tiers keep the file's order)
     confidence = {k: float(v) for k, v in
                   re.findall(r"\(=\s*\(evidence-confidence\s+(\w+)\)\s+([\d.]+)\)", text)}
@@ -330,6 +334,7 @@ def test_the_prompt_carries_the_schema_and_the_closed_lists():
         assert tier in prompt, tier
     # a tier narrower than its name carries its scope (MechanisticReview: review-level mechanistic direction only)
     assert "Scope of MechanisticReview: ONLY for a review-level mechanistic direction claim" in prompt
+    assert "Scope of MendelianRandomization: ONLY for a Mendelian randomization estimate" in prompt
     for predicate in ("EvidenceIntervention", "EvidenceHallmark", "Effect", "ReportedIn"):
         assert predicate in prompt, predicate
     # ~4 KB of exemplar, not the 6 KB alphabetical slice of 290 KB it replaced.

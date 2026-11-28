@@ -11,6 +11,7 @@
 (: ITP_Positive EvidenceCategory)
 (: ITP_Negative EvidenceCategory)
 (: MultipleHumanTrials EvidenceCategory)
+(: MendelianRandomization EvidenceCategory)
 (: SingleHumanTrial EvidenceCategory)
 (: AnimalStudies_Replicated EvidenceCategory)
 (: Epidemiological EvidenceCategory)
@@ -30,6 +31,15 @@
 (= (evidence-confidence ITP_Positive) 0.90)
 (= (evidence-confidence ITP_Negative) 0.90)        ; High confidence in negative results too
 (= (evidence-confidence MultipleHumanTrials) 0.85)
+;; MendelianRandomization: a human genetic causal estimate (variants that shift a biomarker from conception, so
+;; allocation is random with respect to confounders, as in a trial), reported per unit of the biomarker, usually pooled
+;; over many cohorts (atlas biomarker layer, atlas_biomarkers_cvd.metta, data/atlas/biomarkers_cvd.json). 0.75 sits
+;; between SingleHumanTrial (0.70) and MultipleHumanTrials (0.85): it is randomised, human and typically replicated over
+;; consortia of tens of studies, so it is stronger than one trial; but it rests on untestable instrument assumptions (no
+;; horizontal pleiotropy, no canalisation) and estimates a lifelong genetic exposure rather than the effect of lowering
+;; the biomarker with an intervention, so it is weaker than replicated trials of the intervention itself. ONLY for an
+;; MR estimate of a biomarker's effect on an outcome; never for a compound, and never for an observational association.
+(= (evidence-confidence MendelianRandomization) 0.75)
 
 ;; Moderate Confidence
 (= (evidence-confidence SingleHumanTrial) 0.70)

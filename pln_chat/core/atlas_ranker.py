@@ -8,13 +8,16 @@ contract:
 
 * the relevant mechanisms are the `PCMechanism` of the given PC groups in the given window plus `UnspecifiedWindow` (the rows
   whose window ALIS's transcription of the LinAge2 table leaves unspecified; every window when none is given);
+* the relevant biomarkers are those whose defining condition (`BiomarkerRelevance <biomarker> <condition>`,
+  atlas_biomarkers_cvd.metta) the requested PC rows list, as a `PCAssociatedDisease` or a `PCMechanism`;
 * a route counts when it ends at the disease or a subtype (`Inheritance <subtype> <disease>`) and either passes through a
-  relevant mechanism or is a direct compound -> disease link;
+  relevant mechanism or a relevant biomarker, or is a direct compound -> disease link;
 * the routes are conclusions of the existing `pln` chainer (core/pln_chainer.py: patham9's `PLN.Derive` on PeTTa, the same
   encoding, the same completeness test and queue schedule; no second chainer);
 * stamp-disjoint routes of one sign are combined by lib_pln's own `Truth_Revision`, evaluated by the library in the PeTTa
-  child (`atlas-combine` in atlas_ranking.metta); a route that shares a link with one already taken is left out (routes that
-  share a link are not independent evidence), so the best of them stands. "Best" is the rank-score convention, s * c (ties:
+  child (`atlas-combine` in atlas_ranking.metta); a route that shares an evidence unit with one already taken is left out
+  (routes that share a link, or a study two links restate, are not independent evidence), so the best of them stands. A
+  unit is a link's evidence id, the links named by one `(EvidenceId <from> <to> "<study>")` study counting as one unit. "Best" is the rank-score convention, s * c (ties:
   higher confidence, fewer hops, the stamp);
 * the value of a side (protective = Neg, harmful = Pos) is the larger of its best single route's s * c and its revised
   conclusion's s * c (`atlas-side-value`): Truth_Revision averages strengths, so revising in a weaker route could otherwise
@@ -112,13 +115,15 @@ SEMANTICS = {
     "score": ("protective value - harmful value, where a side's value is max(its best single route's s * c, its revised "
               "conclusion's s * c) (atlas-side-value, atlas-score in atlas_ranking.metta); a side with no route is 0. Each side "
               "reports both: `best_route` and `revision`, and `read_out` names the one taken"),
-    "combination": ("stamp-disjoint routes of one sign are revised with lib_pln's Truth_Revision, best (s * c) first; a route "
-                    "that shares an evidence id with one already taken is left out (`combined: false`). The max with the best "
+    "combination": ("routes of one sign with disjoint evidence units are revised with lib_pln's Truth_Revision, best (s * c) "
+                    "first; a route that shares a unit (a link, or a study that two links restate: EvidenceId) with one "
+                    "already taken is left out (`combined: false`). The max with the best "
                     "route means revising in a weaker route never takes a side below its strongest route; it can still lower "
                     "a side that two or more routes had revised above its best route"),
     "relevance": ("a route counts when it ends at the disease or a subtype and passes through a relevant mechanism "
-                  "(PCMechanism of the requested PC groups in the requested window and UnspecifiedWindow), or is a direct "
-                  "compound -> disease link"),
+                  "(PCMechanism of the requested PC groups in the requested window and UnspecifiedWindow) or a relevant "
+                  "biomarker (BiomarkerRelevance <biomarker> <condition>, the condition a PCAssociatedDisease or "
+                  "PCMechanism of those rows), or is a direct compound -> disease link"),
     "animal_lifespan": ("DrugAge rows folded per paper (the candidate -> AnimalLifespan link), then the animal -> human "
                         "translation hop AnimalLifespan -> Lifespan (strength 1.0, confidence (evidence-confidence "
                         "AnimalStudies_Replicated) when any of the candidate's rows is in a vertebrate, else "
@@ -130,7 +135,8 @@ SEMANTICS = {
     "evidence_kinds": ("descriptive, not used by the score: approved; human_trial / human_trial_harm (a direct link at a "
                        "human-trial tier, not a label), human_cohort / human_cohort_harm (a direct link at an observational "
                        "tier), drugage / drugage_harm (the animal lifespan conclusion), mechanistic / mechanistic_harm (a "
-                       "counted route through a relevant mechanism); the _harm kinds are Pos (harmful) evidence"),
+                       "counted route through a relevant mechanism), biomarker / biomarker_harm (a counted route through a "
+                       "relevant biomarker); the _harm kinds are Pos (harmful) evidence"),
     "pc_contributions": "accepted and not used: the contract's read-out rule has no weight per PC group",
 }
 
@@ -379,13 +385,14 @@ def prune_links(links: Sequence[pc.Link], candidate: str, relevant: Iterable[str
 
 def _irrelevant_reason(cand: str, disease: str, out_by: dict, in_by: dict, targets: Iterable[str], mechanisms: set,
                        pc_groups: Sequence[str], windows: Sequence[str]) -> Optional[str]:
-    """Why `cand` has no counted disease route although the unpruned graph takes it to a target: the mechanisms its routes
-    pass are not relevant to the request (None when no route of it reaches a target at all)."""
+    """Why `cand` has no counted disease route although the unpruned graph takes it to a target: the mechanisms (or
+    biomarkers) its routes pass are not relevant to the request (None when no route of it reaches a target at all)."""
     forward = _forward(out_by, [cand])
     if not forward & set(targets):
         return None
     on_way = sorted(forward & _backward(in_by, targets) & mechanisms)
-    return (f"its routes to {disease} pass only through mechanisms not relevant to {', '.join(pc_groups)} in "
+    what = "mechanisms or biomarkers" if any(n.startswith("Biomarker_") for n in on_way) else "mechanisms"
+    return (f"its routes to {disease} pass only through {what} not relevant to {', '.join(pc_groups)} in "
             f"{' and '.join(windows)}" + (f" ({', '.join(on_way)})" if on_way else ""))
 
 
@@ -412,6 +419,11 @@ class AtlasStep:
         self.settings = settings
         self.deadline_s = deadline_s
         self.result: Optional[dict] = None
+        #: per request (set in _rank): evidence id -> its evidence unit; evidence id -> the studies it rests on; the
+        #: relevant biomarkers
+        self._units: dict[int, int] = {}
+        self._studies: dict[int, list[str]] = {}
+        self._biomarkers: set[str] = set()
 
     def __call__(self, engine: Any) -> dict:
         try:
@@ -456,6 +468,56 @@ class AtlasStep:
             next_id += 1
         pc.assert_ids_unique_along_paths(out)
         return out
+
+    @staticmethod
+    def _evidence_units(ev: Evaluate, links: list, sources: dict, warnings: list) -> tuple[dict, dict, dict]:
+        """(units, studies, links per study). `(EvidenceId <from> <to> "<study>")` says the link from -> to rests on that study
+        (the same study restated by two layers carries the same id: a drug's outcome trial behind both its disease link and
+        its biomarker link). When two links join from -> to, the id names the one whose EffectSource reference cites it.
+        Links that rest on one study are one evidence unit: the smallest of their evidence ids; every other link is a unit
+        of its own. The chainer's ids stay unique (the library refuses a chain whose premises share one); units are used
+        only where independence is decided, the revision of a candidate's routes (atlas-combine). An id that names no link
+        is a warning."""
+        rows: set[tuple[str, str, str]] = set()
+        for raw in ev("(match &self (EvidenceId $a $b $i) (E $a $b $i))"):
+            tree = pc.parse_sexpr(raw)
+            if isinstance(tree, tuple) and len(tree) == 4 and tree[0] == "E":
+                sid = str(tree[3])
+                if len(sid) >= 2 and sid[0] == sid[-1] == '"':
+                    sid = sid[1:-1]
+                rows.add((pc.serialize(tree[1]), pc.serialize(tree[2]), sid))
+        by_pair: dict[tuple[str, str], list] = {}
+        for link in links:
+            by_pair.setdefault((link.src, link.dst), []).append(link)
+        per_study: dict[str, list] = {}
+        for a, b, sid in sorted(rows):
+            found = by_pair.get((a, b), [])
+            if len(found) > 1:
+                found = [l for l in found if (s := sources.get(l.source)) is not None and sid in s.reference]
+            if not found:
+                warnings.append(f'(EvidenceId {a} {b} "{sid}") names no single link of the knowledge base (none joins '
+                                f'{a} -> {b}, or several do and none cites {sid}); it is ignored')
+                continue
+            per_study.setdefault(sid, []).extend(found)
+        parent = {link.id: link.id for link in links}
+
+        def find(x: int) -> int:
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        for group in per_study.values():
+            for link in group[1:]:
+                ra, rb = find(group[0].id), find(link.id)
+                if ra != rb:
+                    parent[max(ra, rb)] = min(ra, rb)
+        units = {link.id: find(link.id) for link in links}
+        studies: dict[int, list[str]] = {}
+        for sid, group in sorted(per_study.items()):
+            for link in group:
+                studies.setdefault(link.id, []).append(sid)
+        return units, studies, per_study
 
     @staticmethod
     def _symbols(ev: Evaluate, expr: str) -> list[str]:
@@ -509,6 +571,13 @@ class AtlasStep:
                 for m in ev(f"(atlas-relevant-mechanism &self {g} {w})"):
                     if m not in relevant:
                         relevant.append(m)
+        relevant_biomarkers: list[str] = []
+        for g in req.pc_groups:
+            for w in windows:
+                for b in ev(f"(atlas-relevant-biomarker &self {g} {w})"):
+                    if b not in relevant_biomarkers:
+                        relevant_biomarkers.append(b)
+        relevant_nodes = relevant + [b for b in relevant_biomarkers if b not in relevant]
         targets = self._symbols(ev, f"(atlas-disease-target &self {disease})")
         if disease not in targets:
             targets.insert(0, disease)
@@ -549,6 +618,8 @@ class AtlasStep:
             if isinstance(tree, tuple) and len(tree) == 3 and str(tree[2]) in targets:
                 approved.add(str(tree[1]))
         all_mechanisms = set(ev("(match &self (PCMechanism $p $w $m) $m)"))
+        # the nodes whose relevance a request decides: an irrelevant one is named when it is why nothing counts
+        all_mechanisms |= set(ev("(match &self (BiomarkerRelevance $b $c) $b)"))
 
         # the links, read off the space with the knowledge base's own functions (the chainer's reader)
         sources, problems = effect_sources(self.blocks)
@@ -599,6 +670,7 @@ class AtlasStep:
                 warnings.append(f"{link.source}: evidence category {src.category} has no evidence-confidence")
             elif abs(tier - link.confidence) > 1e-9:
                 warnings.append(f"{link.source}: confidence {link.confidence} is not (evidence-confidence {src.category}) = {tier}")
+        self._units, self._studies, shared = self._evidence_units(ev, links, sources, warnings)
         t1 = time.perf_counter()
 
         # plan every candidate's derivation before the library is loaded
@@ -612,7 +684,7 @@ class AtlasStep:
                 not_scored.append({"name": cand, "reason": "no Effect link and no DrugAge row for it in the knowledge base"})
                 status[cand] = {"status": "no_route", "links": 0}
                 continue
-            sub = prune_links(links, cand, relevant, targets, out_by=out_by, in_by=in_by)
+            sub = prune_links(links, cand, relevant_nodes, targets, out_by=out_by, in_by=in_by)
             if not sub:
                 reason = (_irrelevant_reason(cand, disease, out_by, in_by, targets, all_mechanisms, req.pc_groups, windows)
                           or f"no route from it reaches {disease} or a subtype")
@@ -662,7 +734,8 @@ class AtlasStep:
         t4 = time.perf_counter()
 
         # the read-out
-        relevant_set = set(relevant)
+        relevant_set = set(relevant_nodes)
+        self._biomarkers = set(relevant_biomarkers)
         link_by_id = {l.id: l for l in links}
         items: list[dict] = []
         for cand, table in tables.items():
@@ -691,7 +764,7 @@ class AtlasStep:
         return {
             "disease": req.disease, "disease_symbol": disease, "disease_targets": targets, "sex": req.sex,
             "pc_groups": list(req.pc_groups), "risk_window": req.risk_window, "windows": list(windows),
-            "relevant_mechanisms": relevant, "items": items, "lifestyle": lifestyle, "screening": screening,
+            "relevant_mechanisms": relevant, "relevant_biomarkers": relevant_biomarkers, "items": items, "lifestyle": lifestyle, "screening": screening,
             "preventive_care": preventive_care,
             "not_scored": not_scored,
             "semantics": semantics(st.chain_confidence),
@@ -702,6 +775,8 @@ class AtlasStep:
                 "leak": leak, "discount": discount, "links": len(links), "mortality_in_score": mortality_in_score,
                 "candidates": status, "skipped": skipped, "warnings": warnings, "modelled_s": round(modelled, 4),
                 "translation": translation,
+                "shared_evidence": [{"study": sid, "links": [f"{l.src} -> {l.dst}" for l in ls]}
+                                    for sid, ls in sorted(shared.items()) if len(ls) > 1],
                 "timing_s": {"facts_and_links": round(t1 - t0, 4), "plan": round(t2 - t1, 4), "library": round(t3 - t2, 4),
                              "derive": round(t4 - t3, 4), "readout": round(t5 - t4, 4), "total": round(t5 - t0, 4)},
             },
@@ -731,22 +806,26 @@ class AtlasStep:
                 entry["rows"] = list(base["rows"])
             if base.get("papers"):
                 entry["papers"] = list(base["papers"])
+            if self._studies.get(link.id):
+                entry["study"] = list(self._studies[link.id])
             evidence.append(entry)
+        units = sorted({self._units.get(i, i) for i in r.stamp})
         return {"nodes": list(r.path), "sign": r.sign, "strength": r.strength, "confidence": r.confidence, "hops": r.hops,
                 "kind": kind, "through": [n for n in r.path[1:-1] if n in relevant], "stamp": list(r.stamp),
-                "combined": False, "evidence": evidence}
+                "units": units, "combined": False, "evidence": evidence}
 
     @staticmethod
     def _order_key(route: dict) -> tuple:
         return (-route["strength"] * route["confidence"], -route["confidence"], route["hops"], tuple(route["stamp"]))
 
     def _combine(self, ev: Evaluate, routes: list[dict]) -> Optional[dict]:
-        """lib_pln's Truth_Revision over the stamp-disjoint routes, best first (atlas-combine); marks the routes taken."""
+        """lib_pln's Truth_Revision over the routes with disjoint evidence units, best first (atlas-combine); marks the
+        routes taken."""
         if not routes:
             return None
         ordered = sorted(routes, key=self._order_key)
         parts = " ".join(f"(AtlasRoute {i} (stv {pc.fnum(r['strength'])} {pc.fnum(r['confidence'])}) "
-                         f"({' '.join(str(x) for x in r['stamp'])}))" for i, r in enumerate(ordered))
+                         f"({' '.join(str(x) for x in r.get('units', r['stamp']))}))" for i, r in enumerate(ordered))
         out = ev(f"(atlas-combine ({parts}))")
         if len(out) != 1:
             raise pc.PlnChainerError(f"atlas-combine gave {len(out)} results; exactly one is a conclusion")
@@ -787,7 +866,9 @@ class AtlasStep:
         animal_routes: list[dict] = []
         for r in table.routes.get(cand, ()):
             if r.end == "State" and r.target in target_set and (r.hops == 1 or any(n in relevant for n in r.path[1:-1])):
-                disease_routes.append(self._route_out(r, link_by_id, sources, "direct" if r.hops == 1 else "mechanistic", relevant))
+                kind = ("direct" if r.hops == 1 else
+                        "mechanistic" if any(n in relevant and n not in self._biomarkers for n in r.path[1:-1]) else "biomarker")
+                disease_routes.append(self._route_out(r, link_by_id, sources, kind, relevant))
             elif r.target == MORTALITY and len(r.path) > 2 and r.path[1] == ANIMAL_LIFESPAN and r.path[2] == LIFESPAN:
                 animal_routes.append(self._route_out(r, link_by_id, sources, "animal_lifespan", relevant))
         scored_animal = animal_routes if mortality_in_score else []
@@ -846,7 +927,8 @@ class AtlasStep:
 
 def _evidence_kinds(approved: bool, disease_routes: list[dict], animal_routes: list[dict]) -> list[str]:
     """What the atlas v2 baseline sorts on, sign-aware: a kind ending in `_harm` is Pos (harmful) evidence. Descriptive: the
-    score never reads it. Order: approved, human_trial(_harm), human_cohort(_harm), drugage(_harm), mechanistic(_harm)."""
+    score never reads it. Order: approved, human_trial(_harm), human_cohort(_harm), drugage(_harm), mechanistic(_harm),
+    biomarker(_harm)."""
     have: set[str] = set()
     for r in disease_routes:
         harm = "_harm" if r["sign"] == "Pos" else ""
@@ -858,12 +940,12 @@ def _evidence_kinds(approved: bool, disease_routes: list[dict], animal_routes: l
                 have.add("human_trial" + harm)
             elif first["tier"] in HUMAN_COHORT_CATEGORIES:
                 have.add("human_cohort" + harm)
-        elif r["kind"] == "mechanistic":
-            have.add("mechanistic" + harm)
+        elif r["kind"] in ("mechanistic", "biomarker"):
+            have.add(r["kind"] + harm)
     for r in animal_routes:
         have.add("drugage" + ("_harm" if r["sign"] == "Pos" else ""))
     order = ["human_trial", "human_trial_harm", "human_cohort", "human_cohort_harm", "drugage", "drugage_harm",
-             "mechanistic", "mechanistic_harm"]
+             "mechanistic", "mechanistic_harm", "biomarker", "biomarker_harm"]
     return (["approved"] if approved else []) + [k for k in order if k in have]
 
 

@@ -1494,14 +1494,22 @@ How a score is made (the one read-out rule):
 
 1. The relevant mechanisms are the `PCMechanism` of the requested PC groups in the requested window plus
    `UnspecifiedWindow` (the rows the LinAge2 table gives no window); every window when none is given. The targets are the
-   disease and its subtypes (`Inheritance <subtype> <disease>`; Stroke is not one of CardiovascularDisease's).
+   disease and its subtypes (`Inheritance <subtype> <disease>`; Stroke is not one of CardiovascularDisease's). The
+   relevant biomarkers (`relevant_biomarkers`) are those whose defining condition (`BiomarkerRelevance`,
+   `atlas_biomarkers_cvd.metta`: LDL -> Hypercholesterolemia/Hyperlipidemia, systolic blood pressure -> Hypertension,
+   BMI -> Obesity, HbA1c -> DiabetesMellitus, IL-6 signalling -> Mech_Inflammation, ...) the same rows list as a
+   `PCAssociatedDisease` or a `PCMechanism`.
 2. Per candidate, the graph is pre-filtered to the links that can lie on a counted route, and patham9's `PLN.Derive`
    derives the routes (the pln chainer, unchanged: same encoding, same completeness test, same queue schedule).
-3. A route counts when it ends at a target and passes through a relevant mechanism, or is a direct compound -> disease
-   link.
-4. Stamp-disjoint routes of one sign are revised with lib_pln's own `Truth_Revision`, evaluated by the library in the
-   PeTTa child, best (strength x confidence) first; a route sharing a link with one already taken is left out
-   (`combined: false`): it is not independent evidence.
+3. A route counts when it ends at a target and passes through a relevant mechanism or a relevant biomarker
+   (`kind: "biomarker"`: compound -> biomarker, from a trial; biomarker -> disease, from Mendelian randomization), or is
+   a direct compound -> disease link.
+4. Routes of one sign with disjoint evidence units are revised with lib_pln's own `Truth_Revision`, evaluated by the
+   library in the PeTTa child, best (strength x confidence) first; a route sharing a unit with one already taken is left
+   out (`combined: false`): it is not independent evidence. A unit is a link's evidence id, the links that rest on one
+   study (`(EvidenceId <from> <to> "<study>")`) counting as one: a drug's outcome trial behind both its disease link and
+   its biomarker link is one piece of evidence. Each route reports `stamp` (the chainer's ids) and `units`; each
+   evidence entry `study` when one is named; `engine.shared_evidence` lists the studies two or more links rest on.
 5. A side's value is `max(s * c of its best single route, s * c of its revision)` (`atlas-side-value`): revision
    averages strengths, so a weaker route revised in could otherwise lower a side below its strongest route.
 6. `score = protective value - harmful value` (Neg = protective; a side with no route is 0), evaluated by the engine;
@@ -1521,8 +1529,8 @@ subtype>)` holds, else `investigational`) and `section_rank` (within the section
 `routes` (nodes, sign, strength, confidence, the relevant mechanisms passed, whether the route was revised in, and per link
 `from`, `to`, `source`, `reference`, `tier`, `file` as `file:line`), `approved`, `animal_lifespan` and `evidence_kinds`
 (descriptive, what atlas v2 sorts on, not used by the score, sign-aware: `approved`, `human_trial`/`human_trial_harm`,
-`human_cohort`/`human_cohort_harm`, `drugage`/`drugage_harm`, `mechanistic`/`mechanistic_harm`; a `_harm` kind is
-harmful evidence). `not_scored` lists the pool's candidates with no counted route, or whose derivation was refused or
+`human_cohort`/`human_cohort_harm`, `drugage`/`drugage_harm`, `mechanistic`/`mechanistic_harm`,
+`biomarker`/`biomarker_harm`; a `_harm` kind is harmful evidence). `not_scored` lists the pool's candidates with no counted route, or whose derivation was refused or
 failed, and why. The pool is `CandidateFor` of the disease and its subtypes; a disease with none is refused (422
 `no_candidate_pool`).
 
