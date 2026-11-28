@@ -328,8 +328,14 @@ def test_on_the_real_kb_relevance_follows_the_pc_rows():
     # not listed: it has nothing that counts. The expected direction: the row that lists the condition ranks it higher.
     assert item(f2, "Inclisiran")["score"] > 0 and item(m19, "Inclisiran") is None
     assert any(n["name"] == "Inclisiran" for n in m19["not_scored"])
-    # diabetes listed (PC19M), not in PC2F: metformin's HbA1c route counts only in PC19M
-    assert _routes_through(item(m19, "Metformin"), "Biomarker_HbA1c")
+    # diabetes listed (PC19M), not in PC2F: metformin's HbA1c route is relevant only in PC19M, and there it is dropped
+    # (2026-11-29, workstream G): it rests on UKPDS 34, the bulk of metformin's null CVD meta-analysis (HumanNull PMID
+    # 28770324), whose direct outcome result supersedes the surrogate inference
+    met19 = item(m19, "Metformin")
+    dropped = (met19["dropped_routes"] if met19 else
+               next(n for n in m19["not_scored"] if n["name"] == "Metformin").get("dropped_routes") or [])
+    assert [d["nodes"][1] for d in dropped] == ["Biomarker_HbA1c"] and dropped[0]["null"] == "28770324"
+    assert not _routes_through(met19, "Biomarker_HbA1c")
     assert not _routes_through(item(f2, "Metformin"), "Biomarker_HbA1c")
     # JUPITER behind both rosuvastatin's LDL link and its disease link: one evidence unit
     rosu = item(f2, "Rosuvastatin")

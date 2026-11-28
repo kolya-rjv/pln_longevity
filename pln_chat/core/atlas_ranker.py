@@ -22,6 +22,14 @@ contract:
 * the value of a side (protective = Neg, harmful = Pos) is the larger of its best single route's s * c and its revised
   conclusion's s * c (`atlas-side-value`): Truth_Revision averages strengths, so revising in a weaker route could otherwise
   lower a side below what its strongest route alone gives;
+* human null outcome evidence (`HumanNull <compound> <disease or subtype> "<pmid>" <tier>`, 2026-11-29, workstream G) is a
+  truth value on the protective side, strength 0.0 at its tier's confidence, with an evidence unit of its own (its PMID; shared
+  only with a link that rests on the same study). It revises each protective conclusion (the best route and the revision) it
+  is stamp-disjoint from, by lib_pln's Truth_Revision (`atlas-revise-nulls`), and the protective value is the larger s * c of
+  the two results, so a null only lowers the protective side. `supportive_value` is the value before the nulls; the harmful
+  side never sees a null. A null shares its unit with a direct route resting on the same trial (that route is not revised
+  against it), and a protective SURROGATE route (through a `Biomarker_` node) resting on the null's study is dropped before
+  the read-out (`dropped_routes`): the study measured the outcome directly and found none;
 * score = protective value - harmful value (`atlas-score`, evaluated by the engine). Neg = protective (lowers the disease).
 
 Animal lifespan evidence (DrugAge, folded per paper by ontology/drugage_fold.py through the chainer's own lift) is reported per
@@ -91,6 +99,9 @@ HUMAN_TRIAL_CATEGORIES = frozenset({"RCT_Human", "MultipleHumanTrials", "SingleH
 HUMAN_COHORT_CATEGORIES = frozenset({"Epidemiological"})
 LABEL_SOURCES = frozenset({"FDALabel"})
 LIFESPAN, MORTALITY = "Lifespan", "Mortality"
+#: a route through a node with this prefix is a surrogate route (atlas_biomarkers_cvd.metta); one resting on the study of a
+#: human null on the disease is dropped (the direct outcome result supersedes the surrogate inference)
+BIOMARKER_PREFIX = "Biomarker_"
 #: the node a candidate's pooled DrugAge conclusion reaches; the translation hop takes it on to Lifespan (atlas_ranking.metta)
 ANIMAL_LIFESPAN = "AnimalLifespan"
 TRANSLATION_SOURCE = "AnimalToHumanTranslation"
@@ -113,13 +124,24 @@ ATLAS_DRUGAGE_SOURCE: Optional[Path] = None
 SEMANTICS = {
     "sign": "Neg = protective (the intervention lowers the disease), Pos = harmful",
     "score": ("protective value - harmful value, where a side's value is max(its best single route's s * c, its revised "
-              "conclusion's s * c) (atlas-side-value, atlas-score in atlas_ranking.metta); a side with no route is 0. Each side "
-              "reports both: `best_route` and `revision`, and `read_out` names the one taken"),
+              "conclusion's s * c) (atlas-side-value, atlas-score in atlas_ranking.metta), on the protective side after the "
+              "candidate's human nulls are revised in (see human_null); a side with no route is 0. Each side reports both: "
+              "`best_route` and `revision` (before nulls), and `read_out` names the one taken"),
     "combination": ("routes of one sign with disjoint evidence units are revised with lib_pln's Truth_Revision, best (s * c) "
                     "first; a route that shares a unit (a link, or a study that two links restate: EvidenceId) with one "
                     "already taken is left out (`combined: false`). The max with the best "
                     "route means revising in a weaker route never takes a side below its strongest route; it can still lower "
                     "a side that two or more routes had revised above its best route"),
+    "human_null": ("a HumanNull <compound> <disease or subtype> \"<pmid>\" <tier> (a human outcome study that found no "
+                   "effect) is a protective-side truth value (stv 0.0 (evidence-confidence <tier>)) with its PMID as its own "
+                   "evidence unit; each protective conclusion (best route, revision) is revised with every null it is "
+                   "stamp-disjoint from by lib_pln's Truth_Revision (atlas-revise-nulls in atlas_ranking.metta), and the "
+                   "protective value is the larger s * c of the two results (atlas-side-value). A null sharing a study with "
+                   "the conclusion (a direct route on the same trial) is not revised in; a protective surrogate route (through a "
+                   "Biomarker_ node) resting on the null's study is dropped (`dropped_routes`, with the reason), the direct "
+                   "outcome result superseding the surrogate inference; nulls never touch the harmful side. `supportive_value` / "
+                   "`supportive_read_out` are the side before the nulls, `null_revision` the two results, the item's "
+                   "`human_nulls` the null evidence"),
     "relevance": ("a route counts when it ends at the disease or a subtype and passes through a relevant mechanism "
                   "(PCMechanism of the requested PC groups in the requested window and UnspecifiedWindow) or a relevant "
                   "biomarker (BiomarkerRelevance <biomarker> <condition>, the condition a PCAssociatedDisease or "
@@ -133,7 +155,8 @@ SEMANTICS = {
     "section": ("treatment when (Approved <candidate> <the disease or a subtype>) holds, else investigational; section_rank "
                 "is the rank within the section, rank the global one"),
     "evidence_kinds": ("descriptive, not used by the score: approved; human_trial / human_trial_harm (a direct link at a "
-                       "human-trial tier, not a label), human_cohort / human_cohort_harm (a direct link at an observational "
+                       "human-trial tier, not a label), human_null (a HumanNull on the disease or a "
+                       "subtype), human_cohort / human_cohort_harm (a direct link at an observational "
                        "tier), drugage / drugage_harm (the animal lifespan conclusion), mechanistic / mechanistic_harm (a "
                        "counted route through a relevant mechanism), biomarker / biomarker_harm (a counted route through a "
                        "relevant biomarker); the _harm kinds are Pos (harmful) evidence"),
@@ -424,6 +447,10 @@ class AtlasStep:
         self._units: dict[int, int] = {}
         self._studies: dict[int, list[str]] = {}
         self._biomarkers: set[str] = set()
+        #: candidate -> its human null evidence relevant to the request (HumanNull on the disease or a subtype)
+        self._nulls: dict[str, list[dict]] = {}
+        #: candidate -> its dropped surrogate routes, when nothing else of it counted (named in not_scored)
+        self._dropped_only: dict[str, list[dict]] = {}
 
     def __call__(self, engine: Any) -> dict:
         try:
@@ -518,6 +545,65 @@ class AtlasStep:
             for link in group:
                 studies.setdefault(link.id, []).append(sid)
         return units, studies, per_study
+
+    def _human_nulls(self, ev: Evaluate, pool: Sequence[str], targets: Sequence[str], links: list, sources: dict,
+                     warnings: list, skipped: list) -> dict[str, list[dict]]:
+        """candidate -> its human null outcome evidence for the request: `(HumanNull <candidate> <t> "<pmid>" <tier>)` for t
+        the disease or a subtype (`atlas-human-null`), one entry per study. Its truth value is the engine's
+        `(atlas-null-truth <tier>)` = (stv 0.0 (evidence-confidence <tier>)); a tier with no confidence is warned and the
+        null left out, and one at confidence 1.0 is left out by name like a link (rule 5: Truth_Revision gives no result at
+        c = 1). Its evidence units: those of the links that rest on the same study (an `EvidenceId` naming the PMID, or an
+        EffectSource reference citing `PMID:<pmid>`), else a fresh unit of its own, so it is stamp-disjoint from every route
+        not built on that trial."""
+        next_unit = max((link.id for link in links), default=0) + 1
+        truth: dict[str, Optional[tuple[float, float]]] = {}
+        out: dict[str, list[dict]] = {}
+        for cand in pool:
+            if not SYMBOL_RE.match(cand):
+                continue
+            seen: dict[str, dict] = {}
+            for t in targets:
+                if not SYMBOL_RE.match(t):
+                    continue
+                for raw in ev(f"(atlas-human-null &self {cand} {t})"):
+                    tree = pc.parse_sexpr(raw)
+                    if not (isinstance(tree, tuple) and len(tree) == 3 and tree[0] == "AtlasNull"):
+                        continue
+                    pmid, tier = study_id(str(tree[1]).strip('"')), str(tree[2])
+                    if pmid in seen:
+                        continue
+                    if tier not in truth:
+                        got: list = []
+                        try:                            # an untyped tier is a PeTTa type error: a warning, not a failure
+                            got = ev(f"(atlas-null-truth {tier})") if SYMBOL_RE.match(tier) else []
+                        except Exception:               # noqa: BLE001
+                            got = []
+                        s, c = pc._truth(pc.parse_sexpr(got[0])) if len(got) == 1 else (None, None)
+                        truth[tier] = (s, c) if s is not None and c is not None else None
+                    atom = f'(HumanNull {cand} {t} "{pmid}" {tier})'
+                    if truth[tier] is None:
+                        warnings.append(f"{atom}: evidence category {tier} has no evidence-confidence; the null is left out")
+                        continue
+                    s, c = truth[tier]
+                    if not 0.0 < c < 1.0:
+                        warnings.append(f"{atom} has confidence {c} by its tier; lib_pln's Truth_Revision gives no result at "
+                                        f"c = 1 (rule 5), so the null is left out of this ranking")
+                        skipped.append({"from": cand, "to": t, "reason": "ConfidenceOne", "kind": "human_null",
+                                        "origin": "curated", "atom": atom})
+                        continue
+                    cites = re.compile(rf"PMID:\s*{re.escape(pmid)}(?![0-9])")
+                    same = [link for link in links
+                            if any(study_id(sid) == pmid for sid in self._studies.get(link.id, ()))
+                            or ((src := sources.get(link.source)) is not None and cites.search(src.reference or ""))]
+                    units = sorted({self._units.get(link.id, link.id) for link in same})
+                    if not units:
+                        units = [next_unit]
+                        next_unit += 1
+                    seen[pmid] = {"pmid": pmid, "disease": t, "tier": tier, "strength": s, "confidence": c, "atom": atom,
+                                  "units": units, "same_study": [f"{link.src} -> {link.dst}" for link in same]}
+            if seen:
+                out[cand] = sorted(seen.values(), key=lambda n: (-n["confidence"], n["pmid"]))
+        return out
 
     @staticmethod
     def _symbols(ev: Evaluate, expr: str) -> list[str]:
@@ -671,6 +757,7 @@ class AtlasStep:
             elif abs(tier - link.confidence) > 1e-9:
                 warnings.append(f"{link.source}: confidence {link.confidence} is not (evidence-confidence {src.category}) = {tier}")
         self._units, self._studies, shared = self._evidence_units(ev, links, sources, warnings)
+        self._nulls = self._human_nulls(ev, pool, targets, links, sources, warnings, skipped)
         t1 = time.perf_counter()
 
         # plan every candidate's derivation before the library is loaded
@@ -747,6 +834,11 @@ class AtlasStep:
                 status[cand].update(status="failed", message=str(exc))
                 continue
             if item is None:
+                if cand in self._dropped_only:
+                    gone = self._dropped_only[cand]
+                    not_scored.append({"name": cand, "reason": f"its only counted route(s) were dropped: {gone[0]['reason']}",
+                                       "dropped_routes": gone})
+                    continue
                 not_scored.append({"name": cand, "reason": self._no_count_reason(
                     cand, table, disease, mortality_in_score, out_by, in_by, targets, all_mechanisms, req.pc_groups, windows)})
                 continue
@@ -840,24 +932,59 @@ class AtlasStep:
             ordered[i]["combined"] = True
         return {"strength": s, "confidence": c, "routes": len(used), "stamp": [int(x) for x in tree[2]]}
 
-    def _side(self, ev: Evaluate, routes: list[dict]) -> Optional[dict]:
+    @staticmethod
+    def _side_value(ev: Evaluate, sb: float, cb: float, sr: float, cr: float, routes: int) -> tuple[float, str]:
+        """(value, read_out): `atlas-side-value` of a best-route and a revised truth value, and which one it came from."""
+        out = ev(f"(atlas-side-value (stv {pc.fnum(sb)} {pc.fnum(cb)}) (stv {pc.fnum(sr)} {pc.fnum(cr)}))")
+        value = pc.number(out[0]) if len(out) == 1 else None
+        if value is None:
+            raise pc.PlnChainerError(f"atlas-side-value did not give a number: {out!r}")
+        from_revision = abs(value - sr * cr) <= abs(value - sb * cb) and routes > 1
+        return value, "revision" if from_revision else "best_route"
+
+    @staticmethod
+    def _revise_nulls(ev: Evaluate, s: float, c: float, stamp: Sequence[int], nulls: Sequence[dict]) -> dict:
+        """lib_pln's Truth_Revision of one protective conclusion with the nulls it is stamp-disjoint from
+        (`atlas-revise-nulls`); `nulls` names the PMIDs revised in."""
+        parts = " ".join(f"(AtlasNull N{k} {n['tier']} ({' '.join(str(u) for u in n['units'])}))" for k, n in enumerate(nulls))
+        out = ev(f"(atlas-revise-nulls (AtlasCombined (stv {pc.fnum(s)} {pc.fnum(c)}) ({' '.join(str(x) for x in stamp)}) "
+                 f"(S)) ({parts}))")
+        tree = pc.parse_sexpr(out[0]) if len(out) == 1 else None
+        if not (isinstance(tree, tuple) and len(tree) == 4 and tree[0] == "AtlasCombined"):
+            raise pc.PlnChainerError(f"atlas-revise-nulls did not revise: {out!r}"[:200])
+        s2, c2 = pc._truth(tree[1])
+        if s2 is None or c2 is None:
+            raise pc.PlnChainerError(f"atlas-revise-nulls gave a truth value that is not a number: {out[0][:120]}")
+        used = sorted(int(str(i)[1:]) for i in tree[3] if str(i).startswith("N"))
+        return {"strength": s2, "confidence": c2, "value": s2 * c2, "nulls": [nulls[k]["pmid"] for k in used]}
+
+    def _side(self, ev: Evaluate, routes: list[dict], nulls: Sequence[dict] = ()) -> Optional[dict]:
         """One side's conclusion: the best single route, the revision of the stamp-disjoint routes (`_combine`), and the
-        side's value, max of their s * c (`atlas-side-value`). `strength` / `confidence` are those of the one the value
-        comes from (`read_out`), so value = strength * confidence."""
+        side's value, max of their s * c (`atlas-side-value`). With `nulls` (the protective side only), each of the two is
+        first revised with the nulls it is stamp-disjoint from (`_revise_nulls`), and the value is the max of the results;
+        `supportive_value` / `supportive_read_out` are the side before the nulls. `strength` / `confidence` are those of
+        the one the value comes from (`read_out`), so value = strength * confidence."""
         revised = self._combine(ev, routes)
         if revised is None:
             return None
         best = sorted(routes, key=self._order_key)[0]
         sb, cb, sr, cr = best["strength"], best["confidence"], revised["strength"], revised["confidence"]
-        out = ev(f"(atlas-side-value (stv {pc.fnum(sb)} {pc.fnum(cb)}) (stv {pc.fnum(sr)} {pc.fnum(cr)}))")
-        value = pc.number(out[0]) if len(out) == 1 else None
-        if value is None:
-            raise pc.PlnChainerError(f"atlas-side-value did not give a number: {out!r}")
-        from_revision = abs(value - sr * cr) <= abs(value - sb * cb) and revised["routes"] > 1
-        s, c = (sr, cr) if from_revision else (sb, cb)
-        return {"strength": s, "confidence": c, "value": value, "read_out": "revision" if from_revision else "best_route",
+        value, read_out = self._side_value(ev, sb, cb, sr, cr, revised["routes"])
+        side = {"read_out": read_out,
                 "best_route": {"strength": sb, "confidence": cb, "value": sb * cb, "nodes": list(best["nodes"])},
-                "revision": {"strength": sr, "confidence": cr, "value": sr * cr, "routes": revised["routes"]}}
+                "revision": {"strength": sr, "confidence": cr, "value": sr * cr, "routes": revised["routes"]},
+                "supportive_value": value, "supportive_read_out": read_out, "null_revision": None}
+        s, c = (sr, cr) if read_out == "revision" else (sb, cb)
+        if nulls:
+            nb = self._revise_nulls(ev, sb, cb, best.get("units", best["stamp"]), nulls)
+            nr = self._revise_nulls(ev, sr, cr, revised["stamp"], nulls)
+            if nb["nulls"] or nr["nulls"]:
+                value, read_out = self._side_value(ev, nb["strength"], nb["confidence"], nr["strength"], nr["confidence"],
+                                                   revised["routes"])
+                side["null_revision"] = {"best_route": nb, "revision": nr}
+                side["read_out"] = read_out
+                s, c = (nr["strength"], nr["confidence"]) if read_out == "revision" else (nb["strength"], nb["confidence"])
+        return {"strength": s, "confidence": c, "value": value, **side}
 
     def _item(self, ev: Evaluate, cand: str, table: Any, relevant: set, targets: list, mortality_in_score: bool,
               approved: set, link_by_id: dict, sources: dict, disease: str, complete: bool) -> Optional[dict]:
@@ -872,11 +999,32 @@ class AtlasStep:
             elif r.target == MORTALITY and len(r.path) > 2 and r.path[1] == ANIMAL_LIFESPAN and r.path[2] == LIFESPAN:
                 animal_routes.append(self._route_out(r, link_by_id, sources, "animal_lifespan", relevant))
         scored_animal = animal_routes if mortality_in_score else []
+        nulls = self._nulls.get(cand, [])
+        # a protective SURROGATE route (through a Biomarker_ node) that rests on the study of a null on the disease is
+        # dropped: that study measured the outcome directly and found no effect, which supersedes the surrogate inference. A
+        # direct (or mechanistic) route sharing the study stays, and the null is not revised against it (_side).
+        dropped: list[dict] = []
+        if nulls:
+            kept: list[dict] = []
+            for r in disease_routes:
+                hit = next((n for n in nulls if set(r["units"]) & set(n["units"])), None)
+                if hit is not None and r["sign"] == "Neg" and any(x.startswith(BIOMARKER_PREFIX) for x in r["nodes"][1:-1]):
+                    dropped.append({"nodes": list(r["nodes"]), "sign": r["sign"], "strength": r["strength"],
+                                    "confidence": r["confidence"], "kind": r["kind"], "units": r["units"],
+                                    "null": hit["pmid"],
+                                    "reason": (f"surrogate route superseded by a direct outcome result: it rests on the study "
+                                               f"of the human null PMID {hit['pmid']} on {hit['disease']}, which measured the "
+                                               f"outcome and found no effect")})
+                else:
+                    kept.append(r)
+            disease_routes = kept
         if not disease_routes and not scored_animal:
+            if dropped:
+                self._dropped_only[cand] = dropped
             return None
         per_sign = {sg: [r for r in disease_routes + scored_animal if r["sign"] == sg] for sg in ("Neg", "Pos")}
-        protective = self._side(ev, per_sign["Neg"])
-        harmful = self._side(ev, per_sign["Pos"])
+        protective = self._side(ev, per_sign["Neg"], nulls)
+        harmful = self._side(ev, per_sign["Pos"])                # a null is no evidence about harm
         vn = protective["value"] if protective else 0.0
         vp = harmful["value"] if harmful else 0.0
         out = ev(f"(atlas-score {pc.fnum(vn)} {pc.fnum(vp)})")
@@ -899,7 +1047,9 @@ class AtlasStep:
         item = {"name": cand, "rank": 0, "section": "treatment" if cand in approved else "investigational", "section_rank": 0,
                 "score": score, "protective": protective, "harmful": harmful,
                 "routes": sorted(disease_routes, key=self._order_key), "approved": cand in approved,
-                "animal_lifespan": animal, "evidence_kinds": _evidence_kinds(cand in approved, disease_routes, animal_routes),
+                "animal_lifespan": animal,
+                "human_nulls": [_null_out(n, protective) for n in nulls], "dropped_routes": dropped,
+                "evidence_kinds": _evidence_kinds(cand in approved, disease_routes, animal_routes, bool(nulls)),
                 "complete": complete}
         if self.request.trace_level > 0 and table.encoding is not None:
             calls = [{"source": cand, "target": t, "answered": True, "expressions": set()}
@@ -925,11 +1075,35 @@ class AtlasStep:
         return irrelevant or f"no derived route to {disease} or a subtype passes through a relevant mechanism"
 
 
-def _evidence_kinds(approved: bool, disease_routes: list[dict], animal_routes: list[dict]) -> list[str]:
+def study_id(sid: str) -> str:
+    """A study id as compared between an `EvidenceId` ("PMID:28770324") and a `HumanNull` ("28770324"): surrounding
+    whitespace and a leading "PMID:" (any case, any whitespace after it) stripped."""
+    s = sid.strip()
+    if s[:5].casefold() == "pmid:":
+        s = s[5:].strip()
+    return s
+
+
+def _null_out(null: dict, protective: Optional[dict]) -> dict:
+    """One human null of an item: its PMID, tier, truth value and evidence units, and whether it was revised into the
+    protective conclusion the value reads (`applied`), with the reason when it was not."""
+    out = {k: null[k] for k in ("pmid", "disease", "tier", "strength", "confidence", "units", "same_study", "atom")}
+    revised = (protective or {}).get("null_revision")
+    if protective is None:
+        out.update(applied=False, reason="no protective route to revise")
+    elif revised is not None and null["pmid"] in revised[protective["read_out"]]["nulls"]:
+        out.update(applied=True, reason=None)
+    else:
+        out.update(applied=False, reason="it rests on the same study as the protective conclusion read out, so it is not "
+                                         "independent of it")
+    return out
+
+
+def _evidence_kinds(approved: bool, disease_routes: list[dict], animal_routes: list[dict], human_null: bool = False) -> list[str]:
     """What the atlas v2 baseline sorts on, sign-aware: a kind ending in `_harm` is Pos (harmful) evidence. Descriptive: the
-    score never reads it. Order: approved, human_trial(_harm), human_cohort(_harm), drugage(_harm), mechanistic(_harm),
-    biomarker(_harm)."""
-    have: set[str] = set()
+    score never reads it. Order: approved, human_trial(_harm), human_null, human_cohort(_harm), drugage(_harm),
+    mechanistic(_harm), biomarker(_harm)."""
+    have: set[str] = {"human_null"} if human_null else set()
     for r in disease_routes:
         harm = "_harm" if r["sign"] == "Pos" else ""
         if r["kind"] == "direct" and r["evidence"]:
@@ -944,7 +1118,7 @@ def _evidence_kinds(approved: bool, disease_routes: list[dict], animal_routes: l
             have.add(r["kind"] + harm)
     for r in animal_routes:
         have.add("drugage" + ("_harm" if r["sign"] == "Pos" else ""))
-    order = ["human_trial", "human_trial_harm", "human_cohort", "human_cohort_harm", "drugage", "drugage_harm",
+    order = ["human_trial", "human_trial_harm", "human_null", "human_cohort", "human_cohort_harm", "drugage", "drugage_harm",
              "mechanistic", "mechanistic_harm", "biomarker", "biomarker_harm"]
     return (["approved"] if approved else []) + [k for k in order if k in have]
 

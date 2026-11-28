@@ -16,6 +16,8 @@
 ;;   * the animal -> human translation hop a candidate's pooled DrugAge conclusion passes before it reaches Mortality;
 ;;   * the value of each side: the larger of its best single route's s * c and its revised conclusion's s * c, so that
 ;;     revising in a weaker route never takes a side below what its strongest route alone gives;
+;;   * human null outcome evidence (HumanNull): a truth value of strength 0.0 at its tier's confidence, revised into each
+;;     protective conclusion it is stamp-disjoint from (atlas-revise-nulls), so it can only lower the protective side;
 ;;   * the score: protective value - harmful value (the rank-score convention, strength times confidence,
 ;;     pln_intervention_ranking.metta).
 ;; The routes themselves are conclusions of the pln chainer (PLN.Derive), handed in by core/atlas_ranker.py.
@@ -109,6 +111,31 @@
    (let* (($best (* $sb $cb))
           ($revised (* $sr $cr)))
          (if (> $revised $best) $revised $best)))
+
+;; Human null outcome evidence (2026-11-29, workstream G). (HumanNull <compound> <disease> "<pmid>" <tier>) records a human
+;; outcome study of the compound that found no effect on the disease (atlas_compounds_cvd.metta: a null gives this fact and
+;; no link). It is evidence that the effect is near zero: a truth value on the PROTECTIVE side, strength 0.0 at the
+;; confidence of its tier (the tier table, never a number typed here; a tier at confidence 1.0 is refused by
+;; core/atlas_ranker.py, as rule 5 refuses such a link). Its evidence unit is its own (its PMID), shared only with a link
+;; that rests on the same study, so it is stamp-disjoint from every route except one built on that trial.
+(= (atlas-human-null $s $c $d)
+   (match $s (HumanNull $c $d $pmid $tier) (AtlasNull $pmid $tier)))
+
+(= (atlas-null-truth $tier)
+   (stv 0.0 (evidence-confidence $tier)))
+
+;; Revise a supportive conclusion (AtlasCombined (stv s c) (<stamp>) (<indices>)) with a candidate's nulls, a tuple of
+;; (AtlasNull <index> <tier> (<evidence units>)), with lib_pln's own Truth_Revision through atlas-combine-into: a null that
+;; shares a unit with the conclusion (the same trial) is left out, every other one is revised in. Strength 0.0 makes the
+;; result's s * c = s * w / (w + w_null + 1) (w = c / (1 - c)), below the conclusion's s * w / (w + 1): a null only lowers.
+(= (atlas-revise-nulls $acc $nulls)
+   (if (== $nulls ())
+       $acc
+       (let* (((AtlasNull $i $tier $stamp) (car-atom $nulls))
+              ($rest (cdr-atom $nulls))
+              ($tv (atlas-null-truth $tier))
+              ($acc2 (atlas-combine-into $acc ((AtlasRoute $i $tv $stamp)))))
+             (atlas-revise-nulls $acc2 $rest))))
 
 ;; The one read-out rule: protective value - harmful value.
 (= (atlas-score $protective $harmful)
