@@ -28,7 +28,12 @@ python app.py
 ```
 
 Equivalent importable combined app:
-`uvicorn server:app --host 127.0.0.1 --port 7860`
+`uvicorn server:app --host 127.0.0.1 --port 7860 --no-proxy-headers`
+(or `python server.py`). Keep `--no-proxy-headers` on any bare `uvicorn`
+command: uvicorn's own default trusts `X-Forwarded-For` from 127.0.0.1, which
+lets a local caller choose the address the rate limit and the log see. The
+`python app.py` / `server.py` / `api.py` launchers turn it off themselves unless
+`PLN_FORWARDED_ALLOW_IPS` is set (see "Forwarded headers" below).
 
 Point ngrok at that one listener:
 
@@ -115,11 +120,29 @@ a FastAPI route). `slowapi` is deliberately not a dependency.
 **This is a courtesy limit, not a security control** — the honesty contract is
 in [`core/rate_limit.py`](core/rate_limit.py). It is per process, so two
 uvicorn workers mean twice the configured rate. Behind ngrok or any reverse
-proxy, `request.client.host` is the proxy, so every caller shares one bucket;
-nothing here reads `X-Forwarded-For`, because trusting a client-settable header
-would make the limit both evadable and abusable. It stops one enthusiastic
-agent or a runaway retry loop, which is the failure mode the evaluation hit. It
-does not stop an adversary.
+proxy, `request.client.host` is the proxy, so every caller shares one bucket.
+It stops one enthusiastic agent or a runaway retry loop, which is the failure
+mode the evaluation hit. It does not stop an adversary.
+
+### Forwarded headers
+
+**Correction.** This page used to say nothing here reads `X-Forwarded-For`. The
+application code does not, but uvicorn does, before the application sees the
+request: its default is `proxy_headers=True` with `forwarded_allow_ips=127.0.0.1`,
+so any request arriving from 127.0.0.1 could name its own client address in one
+header, evading the rate limit and forging the logged `client`. Every launcher
+in this repo (`python app.py`, `python server.py`, `python api.py`) now passes
+`config.uvicorn_proxy_kwargs()`:
+
+| `PLN_FORWARDED_ALLOW_IPS` | uvicorn                                   | `request.client.host` |
+|---------------------------|-------------------------------------------|-----------------------|
+| unset (default)           | `proxy_headers=False`                     | the socket peer       |
+| e.g. `127.0.0.1`          | `proxy_headers=True`, trusts that address | the forwarded client  |
+
+Set it only when a proxy that overwrites `X-Forwarded-For` (ngrok, a local
+nginx) is the sole way in; then each caller gets its own rate-limit bucket. A
+bare `uvicorn …` command must pass `--no-proxy-headers` (or
+`--forwarded-allow-ips <proxy>`) itself.
 
 ### Versioned responses
 
@@ -231,6 +254,11 @@ under `pln_execution`.
 | `PLN_MAX_ONTOLOGY_FILES`         | 64      | cap on an `ontology_files` selection (deduped)        |
 | `PLN_ALLOW_CURATED_WRITES`       | 0       | let `/ontology/apply` append to a CURATED `.metta`     |
 | `PLN_MAX_APPLY_BYTES`            | 32000   | largest block one ontology write may append            |
+| `PLN_OPERATOR_KEYS`              | unset   | keys for the ontology write routes (`X-Operator-Key`)  |
+| `PLN_MAX_REQUEST_BYTES`          | 2097152 | larger API request bodies get 413, unread              |
+| `PLN_LOG_BODY_MAX_BYTES`         | 16384   | how much of a request body reaches the session log     |
+| `PLN_FORWARDED_ALLOW_IPS`        | unset   | proxies uvicorn trusts for `X-Forwarded-For`; unset = none |
+| `PLN_CORS_ORIGINS`               | unset   | browser origins allowed cross-origin; unset = none     |
 
 **`PLN_WORKER_POOL_SIZE=0` turns off the deadline and the admission limit**, not
 just the subprocess. Neither is enforceable in-process — you cannot preempt a
@@ -265,9 +293,25 @@ differently.
 
 OpenAI calls have a 60-second timeout and one SDK retry by default; configure
 `OPENAI_TIMEOUT_SECONDS` / `OPENAI_MAX_RETRIES` as needed. Every HTTP request,
-its raw body, each raw chat prompt, and each translated MeTTa query are written
-to `pln_chat/logs/session_*.jsonl`. For browser clients, set
-`PLN_CORS_ORIGINS` to a comma-separated origin allowlist.
+each raw chat prompt, and each translated MeTTa query are written to
+`pln_chat/logs/session_*.jsonl`. **Request bodies are logged truncated** to
+`PLN_LOG_BODY_MAX_BYTES` (16 KB) with a note of the full size, and multipart
+uploads to the UI are not logged at all: a body can carry patient data, and a
+whole body in the log made the log grow by the size of the largest request.
+
+**Request size cap.** An API request body larger than `PLN_MAX_REQUEST_BYTES`
+(2 MB) is refused with **413 `request_too_large`** before it is buffered,
+validated or logged, whether it declares a `Content-Length` or arrives chunked.
+It used to be read whole first: a 20 MB body to `/patients/preview` was held in
+memory and written into the session log, then rejected.
+
+**CORS: no origins by default.** `PLN_CORS_ORIGINS` used to default to `*`,
+which let any web page open in the operator's browser call this service,
+including the ontology write routes, and read the answers. **This is a
+behaviour change** for a browser client on another origin only: set
+`PLN_CORS_ORIGINS` to a comma-separated allowlist (or `*` knowingly). Scripts
+and agents are not browsers and are unaffected, and the Gradio UI is served
+from the same origin.
 
 ## Endpoints
 
@@ -318,6 +362,7 @@ never noticed. Every failure now carries its own status and a structured
 | `context_length_exceeded` | 413    | upstream rejected the prompt anyway                |
 | `api_key_required`        | 401    | the deployment sets `PLN_API_KEY` and none was sent |
 | `api_key_invalid`         | 401    | the `X-API-Key` header was not recognised          |
+| `request_too_large`       | 413    | the body is over `PLN_MAX_REQUEST_BYTES`; it was not read |
 | `rate_limited`            | 429    | this address' own budget (`Retry-After` is set)    |
 | `rate_limit`              | 429    | upstream throttling (`Retry-After` is set)         |
 | `timeout`                 | 504    | upstream did not answer in time                    |
@@ -1795,9 +1840,8 @@ Three further refusals, each with a measured reason:
   `(= (evidence-confidence RCT_Human) 0.05)` to `epistemic_calibration.metta`
   re-tiers every human trial in the knowledge base, permanently, for every
   later caller — and the response says `applied: true` and nothing else.
-  Caller-generated entries go to `pln_chat/ontology/metta_files/`, which is
-  loaded the same way. Set `PLN_ALLOW_CURATED_WRITES=1` to override, knowing
-  what it means.
+  Caller-generated entries go to `pln_chat/ontology/metta_files/`. Set
+  `PLN_ALLOW_CURATED_WRITES=1` to override, knowing what it means.
 * **422 `block_too_large`** over `PLN_MAX_APPLY_BYTES` (32 KB; the canonical
   taurine block is ~2 KB).
 * **422 `file_would_exceed_kb_cap`** when the append would push the file past
@@ -1807,6 +1851,63 @@ Three further refusals, each with a measured reason:
 
 The Gradio "Apply to Ontology" button goes through the identical gate: it is
 mounted on this same ASGI app, so "it is only the local UI" was never true.
+
+### Written blocks are data, and written names are never a stack file's (2026-11)
+
+A security review found that one unauthenticated request could run code on the
+server. `POST /ontology/apply` with `target_file: "cellage_metadata.metta"` and
+a block whose first line was `!((py-atom os.makedirs) "<dir>")` returned 200:
+the schema gate never looked at `!` lines, `cellage_metadata.metta` was named in
+the runtime stack but had no file in the repo root, so the custom file filled
+its slot, and the next unrelated `/metta/run` loaded it with `metta.run`, which
+executes a top-level `!`. The same review found `/ontology/expand` creating a
+custom twin of `epistemic_calibration.metta` (names were compared before the
+`.metta` suffix was added) and the Gradio expander writing
+`../../../../GRADIO_ESCAPE.metta` outside the tree. All of it is closed in
+depth, and every one of these is now refused before anything is written:
+
+* **422 `block_is_not_data`** on every write (`/ontology/apply`,
+  `/ontology/expand` with `apply: true`, the Gradio button), schema-checked or
+  not: any `!`, any token ending in `!` (`import!`, `bind!`, `println!`, ...),
+  any space reference (`&self`), any `py-` bridge, and `include`, `add-atom`,
+  `remove-atom`, `match` and the other operations listed in
+  `ontology/expansion_schema.py` (`SIDE_EFFECTING_OPERATIONS`). Strings may not
+  hold a backslash or a line break and parentheses must balance, so no block
+  reads one way to the gate and another to hyperon. The same check runs inside
+  `check_entry`, so the extractor refuses such entries too.
+* **One file-name rule for both surfaces** (`ontology/write_gate.py`): strip
+  whitespace, remove one `.metta` suffix (any case), then the stem must match
+  `[A-Za-z0-9_]+`; path separators, `..` and absolute paths are **422
+  `invalid_ontology_filename`**. Names are compared case-insensitively. A name
+  that exists in the repo root means that curated file (so 403 above, never a
+  custom twin); a new name that any runtime stack lists is **403
+  `reserved_ontology_filename`**; `new_filename` (and the UI's "create new file")
+  must be new, else **409 `ontology_file_exists`**. Names with `-` or `.` in the
+  stem, which the old rule allowed, are now refused.
+* **The runtime never lets a custom file stand in for a stack file.** A stack
+  entry is read from the repo root or not at all; a custom file of the same name
+  is ignored with a logged warning. And any file from `metta_files/` that reaches
+  execution is scanned with the same check and, if it holds code, is refused
+  with a logged warning rather than loaded, so a file planted before this fix
+  cannot run. Files in `metta_files/` are kept for review and for the prompt
+  context; they are not part of the execution stack.
+* **`cellage_metadata.metta` left the runtime stack.** It is a generated CellAge
+  ETL output (type declarations only, written to `build/`), was never committed,
+  is read by no rule of the shared stack, and when present in the root it
+  aborted most synthesis forms; the CellAge forms run in their own
+  `CELLAGE_STACK`, which never used it.
+* **`/metta/run` `extra_atoms` is data too: 422 `extra_atoms_not_data`.** Found
+  while fixing the above: a data atom naming `py-atom os makedirs` made those
+  symbols known to the validator, and a `!((py-atom …) …)` line beside it ran.
+  `extra_atoms` may not execute, reach the host or change the space (with
+  `allow_definitions: true`, rule bodies may still `match` over `&self`), and
+  any query that names a host-reaching operation is a validation failure.
+* **Operator key.** When the deployment sets `PLN_API_KEY(S)`, the write routes
+  (`/ontology/apply`, `/ontology/expand` with `apply: true`, the Gradio button)
+  also need a key from `PLN_OPERATOR_KEYS` in an `X-Operator-Key` header: **403
+  `operator_key_required`**, or **403 `ontology_writes_disabled`** when no
+  operator key is configured. With no keys configured at all, writes stay open
+  as before; setting `PLN_OPERATOR_KEYS` alone also gates them.
 
 ### Extracted knowledge now lands in a schema the rules read
 

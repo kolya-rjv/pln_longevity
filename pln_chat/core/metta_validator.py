@@ -44,6 +44,7 @@ from core.metta_runtime import (
     PETTA_ALLOWED_FUN_NAMES, PETTA_KNOWN_FUN_NAMES, petta_refused_forms, selected_runtime_name,
 )
 from core.pln_chainer import answer_head_refusal, audit_symbols
+from ontology.expansion_schema import find_host_access
 from ontology.inventory import RuntimeInventory
 from ontology.registry import OntologyRegistry
 
@@ -234,6 +235,16 @@ def validate(
             issues.append(
                 f"Form(s) not allowed under the PeTTa runtime: {', '.join(refused)}"
             )
+
+    # Never run on a caller's behalf, whatever the inventory knows: the unknown-
+    # symbol check below is not a security control (a caller's own injected
+    # atoms can make any symbol "known").
+    host_access = find_host_access(metta_query)
+    if host_access:
+        issues.append(
+            "Operation(s) that reach the host are not allowed in a query: "
+            + ", ".join(host_access)
+        )
 
     # Blank out string and numeric literals first: the words inside a quoted
     # string are data, and `2.0e-75` must not contribute `e-75`.
