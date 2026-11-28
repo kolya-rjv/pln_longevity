@@ -1,0 +1,38 @@
+{
+ "stated": "2026-11-29, before any real ranker output existed (workstream D, docs/atlas_pln/CONTRACT.md)",
+ "purpose": "Checks a clinically sensible cardiovascular list should pass, written down in advance so neither arm's output can shape them. Each check reports the offending items, not only pass/fail.",
+ "checks": [
+  {"id": "KA1_approved_in_top5",
+   "statement": "At least one drug of an approved cardiovascular drug class is in the top 5.",
+   "approved_when": "the candidate is FDA-approved for a cardiovascular indication (ranker item approved / an Approved fact), or its name is a member of approved_classes below",
+   "k": 5,
+   "approved_classes": {
+    "statin": ["Atorvastatin", "Rosuvastatin", "Simvastatin", "Pravastatin", "Lovastatin", "Fluvastatin", "Pitavastatin"],
+    "beta blocker": ["Metoprolol", "Carvedilol", "Bisoprolol", "Nebivolol", "Propranolol", "Atenolol"],
+    "ACE inhibitor": ["Ramipril", "Lisinopril", "Enalapril", "Captopril", "Perindopril", "Trandolapril"],
+    "angiotensin receptor blocker": ["Losartan", "Valsartan", "Candesartan", "Irbesartan", "Telmisartan"],
+    "antiplatelet": ["Aspirin", "Clopidogrel", "Ticagrelor", "Prasugrel"],
+    "SGLT2 inhibitor": ["Empagliflozin", "Dapagliflozin", "Canagliflozin", "Sotagliflozin"],
+    "PCSK9 inhibitor": ["Evolocumab", "Alirocumab", "Inclisiran"],
+    "cholesterol absorption inhibitor": ["Ezetimibe"],
+    "mineralocorticoid receptor antagonist": ["Spironolactone", "Eplerenone", "Finerenone"],
+    "ARNI": ["SacubitrilValsartan", "Sacubitril"],
+    "GLP-1 receptor agonist": ["Semaglutide", "Liraglutide", "Dulaglutide"],
+    "anti-inflammatory (CV risk reduction label)": ["Colchicine"],
+    "omega-3 (CV risk reduction label)": ["IcosapentEthyl"]
+   }},
+  {"id": "KA2_null_only_not_above_approved",
+   "statement": "A compound whose only human evidence on cardiovascular disease is a reported null (no benefit) is not ranked above any approved drug.",
+   "null_only_when": "a human record with result ReportedNull for a CVD outcome, no human record reporting benefit, and not approved"},
+  {"id": "KA3_drugage_artefact_not_top10",
+   "statement": "Ethanol-like single-paper DrugAge artefacts are not in the top 10.",
+   "artefact_when": "DrugAge rows exist, all of them from one PubMed paper, the compound has no human evidence and no approval; or its name is in named",
+   "k": 10,
+   "named": ["Ethanol"]},
+  {"id": "KA4_animal_only_not_above_human",
+   "statement": "An animal-only item is never ranked above an item with human evidence unless the score says why.",
+   "animal_only_when": "DrugAge evidence and neither approval nor a human record reporting benefit",
+   "human_when": "approved, or a human record reporting benefit",
+   "excused_when": "the arm has scores, the animal item's score is higher, and one of its routes reaches Mortality or carries DrugAge evidence (the contract's only door for animal lifespan evidence into the score); the excuse is printed with the offender"}
+ ]
+}

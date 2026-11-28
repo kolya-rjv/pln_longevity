@@ -1,0 +1,11 @@
+{
+ "enabled": false,
+ "provider": null,
+ "model": null,
+ "max_usd_total": 0.0,
+ "max_usd_per_case": 0.0,
+ "max_calls": 0,
+ "temperature": 0,
+ "prompt": "Rank these candidate interventions for {disease} in a {sex} patient whose risk is driven by {mechanisms}. Use only the evidence given. Return the names, best first, as a JSON list.",
+ "note": "Placeholder. No paid API call is made by this harness (CONTRACT.md rule 4). To run this arm, an integrator must implement LLMArm.client, set enabled=true and a positive budget, and get the owner's sign-off for the spend."
+}
