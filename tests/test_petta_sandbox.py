@@ -1016,7 +1016,11 @@ def test_a_door_the_validator_cannot_see_is_a_422_from_the_engine(canaries, monk
         "extra_atoms": declared,
     })
     assert response.status_code == 422, response.text
-    assert _detail(response).get("code") == "refused_form", response.text
+    # The engine refuses the `match` door. Since the 2026-11 HTTP security review, declaring `eval` in
+    # `extra_atoms` (the "built call" door) is refused earlier, as a side-effecting operation in data
+    # (`extra_atoms_not_data`), before the engine is reached. Either way the caller gets a 422 and nothing runs.
+    expected = {"refused_form", "extra_atoms_not_data"} if label == "built call" else {"refused_form"}
+    assert _detail(response).get("code") in expected, response.text
     assert FILE_VALUE not in response.text and ENV_VALUE not in response.text
     assert str(REPO) not in str(_detail(response).get("message", ""))        # the server's own paths stay home
 

@@ -592,13 +592,24 @@ def test_under_petta_the_validator_refuses_the_form(name):
     assert any(i.startswith("Form(s) not allowed under the PeTTa runtime:") and name in i for i in result.issues)
 
 
+#: Forms the 2026-11 HTTP security review made the validator refuse under EVERY runtime, hyperon included:
+#: they reach the host (a `py-` bridge, an import, an interpreter setting), and no query of this service
+#: needs them (tests/test_security_review_2026_11.py). Every other PeTTa-refused form stays valid under
+#: hyperon, as it was before the PeTTa check existed.
+_HOST_REACHING = {name for name in REFUSED_PROGRAMS if name.startswith("py-") or name in {"import!", "include", "bind!"}}
+
+
 @pytest.mark.parametrize("name", sorted(REFUSED_PROGRAMS))
 def test_under_hyperon_the_validator_does_not_change_at_all(name, monkeypatch):
     monkeypatch.setattr(config, "PLN_RUNTIME", "hyperon")
     program = REFUSED_PROGRAMS[name]
     explicit, implicit = validate(program, OntologyRegistry(), runtime="hyperon"), validate(program, OntologyRegistry())
     assert explicit == implicit                                    # the default runtime is hyperon
-    assert explicit.valid is True and explicit.issues == []        # exactly what it said before the PeTTa check existed
+    if name in _HOST_REACHING:                                     # the security review's refusal, the only change
+        assert explicit.valid is False
+        assert [i for i in explicit.issues if not i.startswith("Operation(s) that reach the host")] == []
+    else:
+        assert explicit.valid is True and explicit.issues == []    # exactly what it said before the PeTTa check existed
 
 
 def test_under_petta_a_read_only_program_validates_as_it_does_under_hyperon():
