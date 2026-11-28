@@ -127,6 +127,8 @@ DESIGN_CATEGORY = {                                   # human study design -> ti
     "MetaAnalysisOfRCTs": "MultipleHumanTrials",
     "ObservationalCohort": "Epidemiological",
 }
+#: designs whose primary-endpoint ratio the saturating rule reads; any other design's ratio gives direction only
+RANDOMIZED_DESIGNS = frozenset({"RandomizedControlledTrial", "MetaAnalysisOfRCTs"})
 DESIGN_LABEL = {"RandomizedControlledTrial": "RCT", "MetaAnalysisOfRCTs": "meta-analysis of RCTs",
                 "ObservationalCohort": "cohort"}
 DIRECTION_SIGN = {"benefit": "Neg", "harm": "Pos"}   # "null" -> no link, a HumanNull fact
@@ -202,13 +204,16 @@ def _cv_indications(snap: dict, rec: dict) -> list[dict]:
 def human_strength(h: dict, k: float) -> float:
     """A human study's link strength: the saturating ratio rule on its ratio when the ratio is the study's PRIMARY
     endpoint (or a meta-analysis's primary pooled outcome); a secondary or modified-ITT endpoint supports the direction
-    only and gets the floor, as does a study that states no ratio. Every record with a ratio says which
-    (`endpoint_role`)."""
+    only and gets the floor, as does a study that states no ratio, and so does an observational cohort (its ratio is
+    confounded, so it gives the direction, not a drug's effect size; the ratio stays in the snapshot as data). Every
+    record with a ratio says which endpoint it is (`endpoint_role`)."""
     if h.get("hr") is None:
         return FLOOR
     role = h.get("endpoint_role")
     if role not in ("primary", "secondary"):
         raise ValueError(f"{h['compound']} PMID {h['pmid']}: a ratio without its endpoint_role")
+    if h["design"] not in RANDOMIZED_DESIGNS:
+        return FLOOR      # an observational ratio is confounded: direction only, as the MR links (coordinator, 2026-11-29)
     return hr_strength_saturating(h["hr"], k) if role == "primary" else FLOOR
 
 
@@ -449,7 +454,8 @@ def _header(snap: dict, conf: dict[str, float]) -> list[str]:
         ";;     No such trial (none, a null primary endpoint, or an endpoint outside",
         ";;     CardiovascularDisease): the floor, s 0.5, MultipleHumanTrials; the snapshot says why per compound.",
         ";;     human studies: RCT SingleHumanTrial, meta-analysis of RCTs MultipleHumanTrials, cohort Epidemiological;",
-        ";;     s = (hr->strength-saturating ratio k) on a primary-endpoint ratio, 0.5 when none is stated.",
+        ";;     s = (hr->strength-saturating ratio k) on a randomized trial's (or RCT meta-analysis's) primary-endpoint",
+        ";;     ratio; 0.5 when none is stated, and for an observational cohort (a confounded ratio: direction only).",
         ";;     RCT_Human (c = 1.0) is never used: lib_pln's Truth_Revision has no result at c = 1.",
         ";;   A reported null gives a HumanNull fact and no link; a reported harm gives Pos.",
         ";;   An effect size comes only from a trial's primary endpoint (or a meta-analysis's primary pooled outcome); a",

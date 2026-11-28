@@ -117,7 +117,8 @@ protective ratio gives Neg, a harmful one Pos; the sign carries the direction, s
 approved drugs' grading outcome ratios in `data/atlas/compounds_cvd.json`, computed by `scripts/atlas/build_compounds.py`
 and written into `atlas_compounds_cvd.metta` with its derivation (`OutcomeRatioHalfSaturation`; n, the median, the list),
 so a median-effect drug gets s = 0.5, the floor kept by a link with no usable ratio (no trial, a null, secondary or
-modified-ITT endpoint, a combination's ratio, an endpoint outside the disease): the floor reads "assume a typical proven
+modified-ITT endpoint, a combination's ratio, an endpoint outside the disease, an observational cohort's confounded
+ratio, kept in the snapshot as data): the floor reads "assume a typical proven
 effect". Confidence is unchanged: an approved drug's indication link stays MultipleHumanTrials (the approval tier), a
 geroprotector's trial link takes its design's tier. `effect->strength`'s buckets stay as they are for the stacks that pin
 them (GrimAge, the hyperon goldens); the biomarker layer keeps its own rules.

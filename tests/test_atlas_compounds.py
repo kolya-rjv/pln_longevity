@@ -377,8 +377,12 @@ def test_an_effect_size_comes_only_from_a_primary_endpoint():
         if e["layer"] == "compound_disease" and e["ref"].startswith("PMID:"):
             h = next(h for h in SNAP["human_evidence"] if f"PMID:{h['pmid']}" == e["ref"])
             want = (B.hr_strength_saturating(h["hr"], K["k"]) if h.get("hr") is not None
-                    and h.get("endpoint_role", "primary") == "primary" else 0.5)
+                    and h.get("endpoint_role", "primary") == "primary" and h["design"] in B.RANDOMIZED_DESIGNS else 0.5)
             assert e["s"] == want, e
+    # an observational cohort's ratio is confounded: direction only, at the floor, its ratio kept as data
+    cohort = [e for e in ASSEMBLED["effects"] if e["kind"] == "PubMedObservationalCohort"]
+    assert cohort and all(e["s"] == B.FLOOR and e["cat"] == "Epidemiological" for e in cohort)
+    assert next(h for h in SNAP["human_evidence"] if h["pmid"] == "36249217")["hr"] == 0.68
     # STOP-NIDDM: secondary, modified-ITT -> the floor at its design tier; ACE (primary, HR 0.98) stays the HumanNull
     stop = [e for e in ASSEMBLED["effects"] if e["ref"] == "PMID:12876091"]
     assert len(stop) == 1 and (stop[0]["s"], stop[0]["cat"]) == (0.5, "SingleHumanTrial")

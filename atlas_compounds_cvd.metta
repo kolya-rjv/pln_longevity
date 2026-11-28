@@ -37,7 +37,8 @@
 ;;     No such trial (none, a null primary endpoint, or an endpoint outside
 ;;     CardiovascularDisease): the floor, s 0.5, MultipleHumanTrials; the snapshot says why per compound.
 ;;     human studies: RCT SingleHumanTrial, meta-analysis of RCTs MultipleHumanTrials, cohort Epidemiological;
-;;     s = (hr->strength-saturating ratio k) on a primary-endpoint ratio, 0.5 when none is stated.
+;;     s = (hr->strength-saturating ratio k) on a randomized trial's (or RCT meta-analysis's) primary-endpoint
+;;     ratio; 0.5 when none is stated, and for an observational cohort (a confounded ratio: direction only).
 ;;     RCT_Human (c = 1.0) is never used: lib_pln's Truth_Revision has no result at c = 1.
 ;;   A reported null gives a HumanNull fact and no link; a reported harm gives Pos.
 ;;   An effect size comes only from a trial's primary endpoint (or a meta-analysis's primary pooled outcome); a
@@ -603,7 +604,7 @@
 (EffectSource Simvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1064:phase4:D002318,D003324,D003327,D009203; PMID:7968073; 4S; RCT; relative risk 0.7 (0.58-0.85) vs placebo" MultipleHumanTrials)
 (Effect Spermidine CardiovascularDisease Neg (stv 0.5 0.6))
 (EffectSource Spermidine CardiovascularDisease PubMedObservationalCohort "PMID:27841876" Epidemiological)
-(Effect Spermidine CardiovascularDisease Neg (stv 0.640003 0.6))
+(Effect Spermidine CardiovascularDisease Neg (stv 0.5 0.6))
 (EffectSource Spermidine CardiovascularDisease PubMedObservationalCohort "PMID:36249217" Epidemiological)
 (Effect Spironolactone CardiovascularDisease Neg (stv 0.621811 0.85))
 (EffectSource Spironolactone CardiovascularDisease ChEMBLIndication "CHEMBL1393:phase4:D000075222,D002318,D006333,D006973,D009203; PMID:10471456; RALES; RCT; relative risk 0.7 (0.6-0.82) vs placebo" MultipleHumanTrials)
