@@ -1,0 +1,937 @@
+{
+ "metadata": {
+  "source": {
+   "repository": "rejuve-bio/chatbot-ALIS",
+   "commit": "2b492e4",
+   "path": "data/pathway_mapping.py",
+   "url": "https://raw.githubusercontent.com/rejuve-bio/chatbot-ALIS/2b492e4/data/pathway_mapping.py",
+   "retrieved": "2026-11-29",
+   "query": "curl -sL https://raw.githubusercontent.com/rejuve-bio/chatbot-ALIS/2b492e4/data/pathway_mapping.py",
+   "how_read": "parsed with Python's ast (literal assignments and references to them); never executed",
+   "attribution": "The ALIS team's reviewed pathway table (pathway_go_reactome_mapping.csv, October 2026): every pathway term of the LinAge2 mechanism categories mapped to GO biological processes and Reactome; only High and Medium rows kept, Low and no-match rows (e.g. AMPK activation, tau pathology, mitochondrial dysfunction, cardiac remodeling, tumor suppressor signaling, tissue remodeling) left out. Marked 'still under review' upstream.",
+   "mapping_section": "`mapping` below is PATHWAY_MAPPING verbatim (shared row dicts expanded)"
+  },
+  "naming_rule": "Mech_ / Pathway_ + the term split on non-alphanumerics, each token's first character upper-cased and the rest kept as is, concatenated ('mTOR signaling' -> Pathway_MTORSignaling, 'Vascular aging' -> Mech_VascularAging). One function: scripts/atlas/build_pc_layer.py term_symbol.",
+  "literature": {
+   "searched": "2026-11-29 with the PubMed MCP tools (search_articles, get_article_metadata); quotes are from the PubMed abstracts, shortened with [...] or ... where marked"
+  },
+  "scope": "signed links only for the mechanisms of the PC rows that list a cardiovascular disease (pc_groups.json metadata.cvd_scope) and for their mapped pathways",
+  "tier_policy": "evidence category by the kind of the cited source: a review -> MechanisticReview (added to epistemic_calibration.metta, 0.55); a meta-analysis of cohort studies -> Epidemiological (0.60); one randomised trial -> SingleHumanTrial (0.70). Confidence is the tier table's number; nothing is 1.0.",
+  "strength_policy": "evidence_calibration.metta's effect->strength rule on the cited ratio (RR or HR of the harmful direction; a protective trial's HR inverted): > 1.5 -> 0.70, > 1.1 -> 0.60, else 0.50. A source stating a direction with no magnitude gets the rule's floor, 0.50 (the value the rule gives a null ratio)."
+ },
+ "mapping": {
+  "Metabolic aging": [
+   {
+    "pathway": "insulin signaling",
+    "go_ids": [
+     "GO:0008286"
+    ],
+    "go_name": "insulin receptor signaling pathway",
+    "reactome_id": "R-HSA-74752",
+    "reactome_name": "Signaling by Insulin receptor",
+    "confidence": "High"
+   },
+   {
+    "pathway": "mTOR signaling",
+    "go_ids": [
+     "GO:0031929"
+    ],
+    "go_name": "TOR signaling",
+    "reactome_id": "R-HSA-165159",
+    "reactome_name": "MTOR signalling",
+    "confidence": "High"
+   },
+   {
+    "pathway": "glucose regulation",
+    "go_ids": [
+     "GO:0042593"
+    ],
+    "go_name": "glucose homeostasis",
+    "reactome_id": "R-HSA-70326",
+    "reactome_name": "Glucose metabolism",
+    "confidence": "High"
+   },
+   {
+    "pathway": "lipid metabolism",
+    "go_ids": [
+     "GO:0006629"
+    ],
+    "go_name": "lipid metabolic process",
+    "reactome_id": "R-HSA-556833",
+    "reactome_name": "Metabolism of lipids",
+    "confidence": "High"
+   }
+  ],
+  "Vascular aging": [
+   {
+    "pathway": "endothelial function",
+    "go_ids": [
+     "GO:0001935",
+     "GO:0043542",
+     "GO:0043534",
+     "GO:0003158",
+     "GO:0048010"
+    ],
+    "go_name": "endothelial cell proliferation and migration; endothelium development; VEGF receptor signaling",
+    "reactome_id": "R-HSA-9860931",
+    "reactome_name": "Response of endothelial cells to shear stress",
+    "confidence": "Medium"
+   },
+   {
+    "pathway": "arterial stiffness",
+    "go_ids": [],
+    "go_name": null,
+    "reactome_id": "R-HSA-5683057",
+    "reactome_name": "MAPK family signaling cascades",
+    "confidence": "Medium"
+   },
+   {
+    "pathway": "angiogenesis",
+    "go_ids": [
+     "GO:0001525"
+    ],
+    "go_name": "angiogenesis",
+    "reactome_id": "R-HSA-4420097",
+    "reactome_name": "VEGFA-VEGFR2 Pathway",
+    "confidence": "High"
+   },
+   {
+    "pathway": "nitric oxide signaling",
+    "go_ids": [
+     "GO:0007263"
+    ],
+    "go_name": "nitric oxide mediated signal transduction",
+    "reactome_id": "R-HSA-202131",
+    "reactome_name": "Metabolism of nitric oxide: NOS3 activation and regulation",
+    "confidence": "High"
+   }
+  ],
+  "Vascular aging (smoking-related)": [
+   {
+    "pathway": "endothelial function",
+    "go_ids": [
+     "GO:0001935",
+     "GO:0043542",
+     "GO:0043534",
+     "GO:0003158",
+     "GO:0048010"
+    ],
+    "go_name": "endothelial cell proliferation and migration; endothelium development; VEGF receptor signaling",
+    "reactome_id": "R-HSA-9860931",
+    "reactome_name": "Response of endothelial cells to shear stress",
+    "confidence": "Medium"
+   },
+   {
+    "pathway": "oxidative stress",
+    "go_ids": [
+     "GO:0006979"
+    ],
+    "go_name": "response to oxidative stress",
+    "reactome_id": "R-HSA-3299685",
+    "reactome_name": "Detoxification of Reactive Oxygen Species",
+    "confidence": "High"
+   },
+   {
+    "pathway": "arterial stiffness",
+    "go_ids": [],
+    "go_name": null,
+    "reactome_id": "R-HSA-5683057",
+    "reactome_name": "MAPK family signaling cascades",
+    "confidence": "Medium"
+   },
+   {
+    "pathway": "platelet aggregation",
+    "go_ids": [
+     "GO:0070527"
+    ],
+    "go_name": "platelet aggregation",
+    "reactome_id": "R-HSA-76009",
+    "reactome_name": "Platelet Aggregation (Plug Formation)",
+    "confidence": "High"
+   }
+  ],
+  "Smoking-related": [
+   {
+    "pathway": "oxidative stress",
+    "go_ids": [
+     "GO:0006979"
+    ],
+    "go_name": "response to oxidative stress",
+    "reactome_id": "R-HSA-3299685",
+    "reactome_name": "Detoxification of Reactive Oxygen Species",
+    "confidence": "High"
+   },
+   {
+    "pathway": "xenobiotic metabolism",
+    "go_ids": [
+     "GO:0006805"
+    ],
+    "go_name": "xenobiotic metabolic process",
+    "reactome_id": "R-HSA-211981",
+    "reactome_name": "Xenobiotics",
+    "confidence": "High"
+   },
+   {
+    "pathway": "airway inflammation",
+    "go_ids": [],
+    "go_name": null,
+    "reactome_id": "R-HSA-9818026",
+    "reactome_name": "NFE2L2 regulating inflammation associated genes",
+    "confidence": "Medium"
+   }
+  ],
+  "Inflammation": [
+   {
+    "pathway": "NF-kB signaling",
+    "go_ids": [
+     "GO:0007249"
+    ],
+    "go_name": "canonical NF-kappaB signal transduction",
+    "reactome_id": "R-HSA-5357956",
+    "reactome_name": "TNFR1-induced NF-kappa-B signaling pathway",
+    "confidence": "High"
+   },
+   {
+    "pathway": "cytokine regulation",
+    "go_ids": [
+     "GO:0019221"
+    ],
+    "go_name": "cytokine-mediated signaling pathway",
+    "reactome_id": "R-HSA-1280215",
+    "reactome_name": "Cytokine Signaling in Immune system",
+    "confidence": "High"
+   },
+   {
+    "pathway": "senescence-associated secretory phenotype",
+    "go_ids": [
+     "GO:0090398"
+    ],
+    "go_name": "cellular senescence",
+    "reactome_id": "R-HSA-2559582",
+    "reactome_name": "Senescence-Associated Secretory Phenotype (SASP)",
+    "confidence": "High"
+   },
+   {
+    "pathway": "innate immune activation",
+    "go_ids": [
+     "GO:0045087"
+    ],
+    "go_name": "innate immune response",
+    "reactome_id": "R-HSA-168249",
+    "reactome_name": "Innate Immune System",
+    "confidence": "High"
+   }
+  ],
+  "Neurodegeneration": [
+   {
+    "pathway": "amyloid clearance",
+    "go_ids": [
+     "GO:0097242"
+    ],
+    "go_name": "amyloid-beta clearance",
+    "reactome_id": null,
+    "reactome_name": null,
+    "confidence": "High"
+   },
+   {
+    "pathway": "synaptic plasticity",
+    "go_ids": [
+     "GO:0048167"
+    ],
+    "go_name": "regulation of synaptic plasticity",
+    "reactome_id": null,
+    "reactome_name": null,
+    "confidence": "High"
+   },
+   {
+    "pathway": "neuroinflammation",
+    "go_ids": [
+     "GO:0150076"
+    ],
+    "go_name": "neuroinflammatory response",
+    "reactome_id": null,
+    "reactome_name": null,
+    "confidence": "High"
+   }
+  ],
+  "Cancer-related": [
+   {
+    "pathway": "DNA damage response",
+    "go_ids": [
+     "GO:0006974"
+    ],
+    "go_name": "DNA damage response",
+    "reactome_id": "R-HSA-73894",
+    "reactome_name": "DNA Repair",
+    "confidence": "High"
+   },
+   {
+    "pathway": "cell cycle regulation",
+    "go_ids": [
+     "GO:0051726"
+    ],
+    "go_name": "regulation of cell cycle",
+    "reactome_id": "R-HSA-1640170",
+    "reactome_name": "Cell Cycle",
+    "confidence": "High"
+   },
+   {
+    "pathway": "apoptosis",
+    "go_ids": [
+     "GO:0006915"
+    ],
+    "go_name": "apoptotic process",
+    "reactome_id": "R-HSA-109581",
+    "reactome_name": "Apoptosis",
+    "confidence": "High"
+   }
+  ],
+  "Cardiac disease-related": [
+   {
+    "pathway": "lipid metabolism",
+    "go_ids": [
+     "GO:0006629"
+    ],
+    "go_name": "lipid metabolic process",
+    "reactome_id": "R-HSA-556833",
+    "reactome_name": "Metabolism of lipids",
+    "confidence": "High"
+   },
+   {
+    "pathway": "arterial stiffness",
+    "go_ids": [],
+    "go_name": null,
+    "reactome_id": "R-HSA-5683057",
+    "reactome_name": "MAPK family signaling cascades",
+    "confidence": "Medium"
+   },
+   {
+    "pathway": "renin-angiotensin system",
+    "go_ids": [
+     "GO:0003081"
+    ],
+    "go_name": "regulation of systemic arterial blood pressure by renin-angiotensin",
+    "reactome_id": null,
+    "reactome_name": null,
+    "confidence": "High"
+   }
+  ],
+  "Lung disease-related": [
+   {
+    "pathway": "oxidative stress",
+    "go_ids": [
+     "GO:0006979"
+    ],
+    "go_name": "response to oxidative stress",
+    "reactome_id": "R-HSA-3299685",
+    "reactome_name": "Detoxification of Reactive Oxygen Species",
+    "confidence": "High"
+   },
+   {
+    "pathway": "airway inflammation",
+    "go_ids": [],
+    "go_name": null,
+    "reactome_id": "R-HSA-9818026",
+    "reactome_name": "NFE2L2 regulating inflammation associated genes",
+    "confidence": "Medium"
+   }
+  ]
+ },
+ "term_id_warnings": [
+  {
+   "pathway": "Pathway_OxidativeStress",
+   "warning": "term = oxidative stress (harmful); mapped Reactome R-HSA-3299685 = Detoxification of ROS (protective). A gene's Reactome membership must NOT be read as Pos on this node."
+  },
+  {
+   "pathway": "Pathway_AirwayInflammation",
+   "warning": "term = airway inflammation; mapped Reactome R-HSA-9818026 = NFE2L2 regulating inflammation associated genes (NRF2 is mostly anti-inflammatory). Do not sign genes into this node from that membership."
+  },
+  {
+   "pathway": "Pathway_ArterialStiffness",
+   "warning": "term = a phenotype; mapped Reactome R-HSA-5683057 = MAPK family signaling cascades, no GO id. MAPK membership says nothing about stiffness direction."
+  },
+  {
+   "pathway": "Pathway_GlucoseRegulation",
+   "warning": "term = a homeostatic function; no Effect is written for it."
+  }
+ ],
+ "signed_links": [
+  {
+   "from": "Pathway_MTORSignaling",
+   "to": "Mech_MetabolicAging",
+   "from_term": "mTOR signaling",
+   "to_term": "Metabolic aging",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "23325216",
+   "doi": "10.1038/nature11861",
+   "citation": "Johnson SC, Rabinovitch PS, Kaeberlein M. mTOR is a key modulator of ageing and age-related disease. Nature 2013;493:338-45",
+   "quote": "Inhibition of this pathway extends lifespan in model organisms and confers protection against a growing list of age-related pathologies.",
+   "evidence_category": "MechanisticReview",
+   "supporting": [
+    {
+     "pmid": "28283069",
+     "doi": "10.1016/j.cell.2017.02.004",
+     "citation": "Saxton RA, Sabatini DM. mTOR Signaling in Growth, Metabolism, and Disease. Cell 2017;168:960-976",
+     "quote": "deregulated mTOR signaling is implicated in the progression of cancer and diabetes, as well as the aging process"
+    }
+   ],
+   "note": "Caveat recorded, sign kept: mTORC2 loss (e.g. chronic rapamycin) causes insulin resistance, so the sign is that of mTORC1 activity, the arm the reviews name; the GO term (TOR signaling) covers both complexes."
+  },
+  {
+   "from": "Pathway_EndothelialFunction",
+   "to": "Mech_VascularAging",
+   "from_term": "endothelial function",
+   "to_term": "Vascular aging",
+   "sign": "Neg",
+   "source_kind": "ReviewArticle",
+   "pmid": "29795441",
+   "doi": "10.1038/s41569-018-0030-z",
+   "citation": "Ungvari Z et al. Endothelial dysfunction and angiogenesis impairment in the ageing vasculature. Nat Rev Cardiol 2018;15:555-565",
+   "quote": "A central mechanism by which ageing promotes vascular pathologies is compromising endothelial health.",
+   "evidence_category": "MechanisticReview",
+   "supporting": [
+    {
+     "pmid": "30355078",
+     "doi": "10.1161/CIRCRESAHA.118.312563",
+     "citation": "Donato AJ, Machin DR, Lesniewski LA. Mechanisms of Dysfunction in the Aging Vasculature and Role in Age-Related Disease. Circ Res 2018;123:825-848",
+     "quote": "Two major age-related arterial phenotypes, large elastic artery stiffening and endothelial dysfunction"
+    }
+   ]
+  },
+  {
+   "from": "Pathway_ArterialStiffness",
+   "to": "Mech_VascularAging",
+   "from_term": "arterial stiffness",
+   "to_term": "Vascular aging",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "33793325",
+   "doi": "10.1161/CIRCRESAHA.121.318061",
+   "citation": "Boutouyrie P, Chowienczyk P, Humphrey JD, Mitchell GF. Arterial Stiffness and Cardiovascular Risk in Hypertension. Circ Res 2021;128:864-886",
+   "quote": "Stiffness is usually considered as an index of vascular aging",
+   "evidence_category": "MechanisticReview",
+   "supporting": [
+    {
+     "pmid": "30355078",
+     "doi": "10.1161/CIRCRESAHA.118.312563",
+     "citation": "Donato AJ, Machin DR, Lesniewski LA. Mechanisms of Dysfunction in the Aging Vasculature and Role in Age-Related Disease. Circ Res 2018;123:825-848",
+     "quote": "Two major age-related arterial phenotypes, large elastic artery stiffening and endothelial dysfunction"
+    }
+   ],
+   "note": "The term is a phenotype, not a signalling pathway; ALIS maps it to Reactome R-HSA-5683057 (MAPK family signaling cascades). The sign is for the term (term_id_warnings)."
+  },
+  {
+   "from": "Pathway_NitricOxideSignaling",
+   "to": "Mech_VascularAging",
+   "from_term": "nitric oxide signaling",
+   "to_term": "Vascular aging",
+   "sign": "Neg",
+   "source_kind": "ReviewArticle",
+   "pmid": "18719233",
+   "doi": "10.1152/japplphysiol.90627.2008",
+   "citation": "Santhanam L et al. Arginase and vascular aging. J Appl Physiol 2008;105:1632-42",
+   "quote": "a decrease in nitric oxide (NO) bioavailability contribute[s] to the endothelial dysfunction that underlies this vascular stiffness",
+   "evidence_category": "MechanisticReview"
+  },
+  {
+   "from": "Pathway_EndothelialFunction",
+   "to": "Mech_VascularAgingSmokingRelated",
+   "from_term": "endothelial function",
+   "to_term": "Vascular aging (smoking-related)",
+   "sign": "Neg",
+   "source_kind": "ReviewArticle",
+   "pmid": "15145091",
+   "doi": "10.1016/j.jacc.2003.12.047",
+   "citation": "Ambrose JA, Barua RS. The pathophysiology of cigarette smoking and cardiovascular disease: an update. J Am Coll Cardiol 2004;43:1731-7",
+   "quote": "Cigarette smoking impacts all phases of atherosclerosis from endothelial dysfunction to acute clinical events",
+   "evidence_category": "MechanisticReview",
+   "supporting": [
+    {
+     "pmid": "29795441",
+     "doi": "10.1038/s41569-018-0030-z",
+     "citation": "Ungvari Z et al. Endothelial dysfunction and angiogenesis impairment in the ageing vasculature. Nat Rev Cardiol 2018;15:555-565",
+     "quote": "A central mechanism by which ageing promotes vascular pathologies is compromising endothelial health."
+    }
+   ]
+  },
+  {
+   "from": "Pathway_OxidativeStress",
+   "to": "Mech_VascularAgingSmokingRelated",
+   "from_term": "oxidative stress",
+   "to_term": "Vascular aging (smoking-related)",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "15145091",
+   "doi": "10.1016/j.jacc.2003.12.047",
+   "citation": "Ambrose JA, Barua RS. The pathophysiology of cigarette smoking and cardiovascular disease: an update. J Am Coll Cardiol 2004;43:1731-7",
+   "quote": "cigarette smoke exposure increases oxidative stress as a potential mechanism for initiating cardiovascular dysfunction",
+   "evidence_category": "MechanisticReview",
+   "note": "ALIS maps the term to Reactome R-HSA-3299685 (Detoxification of Reactive Oxygen Species), an ANTIOXIDANT pathway: the sign is for the term (term_id_warnings)."
+  },
+  {
+   "from": "Pathway_ArterialStiffness",
+   "to": "Mech_VascularAgingSmokingRelated",
+   "from_term": "arterial stiffness",
+   "to_term": "Vascular aging (smoking-related)",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "33793325",
+   "doi": "10.1161/CIRCRESAHA.121.318061",
+   "citation": "Boutouyrie P, Chowienczyk P, Humphrey JD, Mitchell GF. Arterial Stiffness and Cardiovascular Risk in Hypertension. Circ Res 2021;128:864-886",
+   "quote": "Stiffness is usually considered as an index of vascular aging",
+   "evidence_category": "MechanisticReview"
+  },
+  {
+   "from": "Pathway_PlateletAggregation",
+   "to": "Mech_VascularAgingSmokingRelated",
+   "from_term": "platelet aggregation",
+   "to_term": "Vascular aging (smoking-related)",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "16322783",
+   "doi": "10.1172/JCI27196",
+   "citation": "Gawaz M, Langer H, May AE. Platelets in inflammation and atherogenesis. J Clin Invest 2005;115:3378-84",
+   "quote": "Platelet-induced chronic inflammatory processes at the vascular wall result in development of atherosclerotic lesions and atherothrombosis.",
+   "evidence_category": "MechanisticReview",
+   "supporting": [
+    {
+     "pmid": "15145091",
+     "doi": "10.1016/j.jacc.2003.12.047",
+     "citation": "Ambrose JA, Barua RS. The pathophysiology of cigarette smoking and cardiovascular disease: an update. J Am Coll Cardiol 2004;43:1731-7",
+     "quote": "CS increases inflammation, thrombosis, and oxidation of low-density lipoprotein cholesterol"
+    }
+   ]
+  },
+  {
+   "from": "Pathway_NFKBSignaling",
+   "to": "Mech_Inflammation",
+   "from_term": "NF-kB signaling",
+   "to_term": "Inflammation",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "17964225",
+   "doi": "10.1016/j.arr.2007.09.002",
+   "citation": "Salminen A et al. Activation of innate immunity system during aging: NF-kB signaling is the molecular culprit of inflamm-aging. Ageing Res Rev 2008",
+   "quote": "NF-kB signaling seems to be the culprit of inflamm-aging",
+   "evidence_category": "MechanisticReview"
+  },
+  {
+   "from": "Pathway_SenescenceAssociatedSecretoryPhenotype",
+   "to": "Mech_Inflammation",
+   "from_term": "senescence-associated secretory phenotype",
+   "to_term": "Inflammation",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "20390322",
+   "doi": "10.1007/s10555-010-9220-9",
+   "citation": "Davalos AR, Coppe JP, Campisi J, Desprez PY. Senescent cells as a source of inflammatory factors for tumor progression. Cancer Metastasis Rev 2010",
+   "quote": "(SASP), which entails a striking increase in the secretion of pro-inflammatory cytokines",
+   "evidence_category": "MechanisticReview"
+  },
+  {
+   "from": "Pathway_InnateImmuneActivation",
+   "to": "Mech_Inflammation",
+   "from_term": "innate immune activation",
+   "to_term": "Inflammation",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "17964225",
+   "doi": "10.1016/j.arr.2007.09.002",
+   "citation": "Salminen A et al. Activation of innate immunity system during aging: NF-kB signaling is the molecular culprit of inflamm-aging. Ageing Res Rev 2008",
+   "quote": "innate immunity seems to be activated which induces a characteristic pro-inflammatory profile. This process is called inflamm-aging.",
+   "evidence_category": "MechanisticReview",
+   "supporting": [
+    {
+     "pmid": "30046148",
+     "doi": "10.1038/s41574-018-0059-4",
+     "citation": "Franceschi C et al. Inflammaging: a new immune-metabolic viewpoint for age-related diseases. Nat Rev Endocrinol 2018;14:576-590",
+     "quote": "receptors ... activate the innate immune responses"
+    }
+   ]
+  },
+  {
+   "from": "Pathway_AmyloidClearance",
+   "to": "Mech_Neurodegeneration",
+   "from_term": "amyloid clearance",
+   "to_term": "Neurodegeneration",
+   "sign": "Neg",
+   "source_kind": "ReviewArticle",
+   "pmid": "26195256",
+   "doi": "10.1038/nrneurol.2015.119",
+   "citation": "Tarasoff-Conway JM et al. Clearance systems in the brain-implications for Alzheimer disease. Nat Rev Neurol 2015;11:457-70",
+   "quote": "Abeta clearance seems to be impaired in both early and late forms of AD",
+   "evidence_category": "MechanisticReview",
+   "supporting": [
+    {
+     "pmid": "21148344",
+     "doi": "10.1126/science.1197623",
+     "citation": "Mawuenyega KG et al. Decreased clearance of CNS beta-amyloid in Alzheimer's disease. Science 2010;330:1774",
+     "quote": "Clearance rates for both Abeta42 and Abeta40 were impaired in Alzheimer's disease compared with controls."
+    }
+   ]
+  },
+  {
+   "from": "Pathway_Neuroinflammation",
+   "to": "Mech_Neurodegeneration",
+   "from_term": "neuroinflammation",
+   "to_term": "Neurodegeneration",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "25792098",
+   "doi": "10.1016/S1474-4422(15)70016-5",
+   "citation": "Heneka MT et al. Neuroinflammation in Alzheimer's disease. Lancet Neurol 2015;14:388-405",
+   "quote": "trigger an innate immune response characterised by release of inflammatory mediators, which contribute to disease progression and severity",
+   "evidence_category": "MechanisticReview"
+  },
+  {
+   "from": "Pathway_ArterialStiffness",
+   "to": "Mech_CardiacDiseaseRelated",
+   "from_term": "arterial stiffness",
+   "to_term": "Cardiac disease-related",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "33793325",
+   "doi": "10.1161/CIRCRESAHA.121.318061",
+   "citation": "Boutouyrie P, Chowienczyk P, Humphrey JD, Mitchell GF. Arterial Stiffness and Cardiovascular Risk in Hypertension. Circ Res 2021;128:864-886",
+   "quote": "[stiffness affects] the heart by increasing left ventricular systolic load",
+   "evidence_category": "MechanisticReview"
+  },
+  {
+   "from": "Pathway_ReninAngiotensinSystem",
+   "to": "Mech_CardiacDiseaseRelated",
+   "from_term": "renin-angiotensin system",
+   "to_term": "Cardiac disease-related",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "30806496",
+   "doi": "10.1111/jvim.15454",
+   "citation": "Ames MK, Atkins CE, Pitt B. The renin-angiotensin-aldosterone system and its suppression. J Vet Intern Med 2019;33:363-382",
+   "quote": "Chronic activation of the renin-angiotensin-aldosterone system (RAAS) promotes and perpetuates the syndromes of congestive heart failure, systemic hypertension, and chronic kidney disease.",
+   "evidence_category": "MechanisticReview",
+   "note": "The review's examples are partly veterinary (cat, dog); the statement quoted is about the system in general and matches human trial evidence for RAAS blockade."
+  },
+  {
+   "from": "Pathway_OxidativeStress",
+   "to": "Mech_LungDiseaseRelated",
+   "from_term": "oxidative stress",
+   "to_term": "Lung disease-related",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "32336666",
+   "doi": "10.1016/j.redox.2020.101544",
+   "citation": "Barnes PJ. Oxidative stress-based therapeutics in COPD. Redox Biol 2020;33:101544",
+   "quote": "Oxidative stress is a major driving mechanism in the pathogenesis of COPD.",
+   "evidence_category": "MechanisticReview"
+  },
+  {
+   "from": "Pathway_AirwayInflammation",
+   "to": "Mech_LungDiseaseRelated",
+   "from_term": "airway inflammation",
+   "to_term": "Lung disease-related",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "27373322",
+   "doi": "10.1016/j.jaci.2016.05.011",
+   "citation": "Barnes PJ. Inflammatory mechanisms in patients with chronic obstructive pulmonary disease. J Allergy Clin Immunol 2016;138:16-27",
+   "quote": "chronic inflammation affecting predominantly the lung parenchyma and peripheral airways that results in largely irreversible and progressive airflow limitation",
+   "evidence_category": "MechanisticReview",
+   "note": "ALIS maps the term to Reactome R-HSA-9818026 (NFE2L2 regulating inflammation associated genes); NRF2 is largely anti-inflammatory. The sign is for the term (term_id_warnings)."
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "CardiovascularDisease",
+   "from_term": "Vascular aging",
+   "to_term": "Cardiovascular disease",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "20338492",
+   "doi": "10.1016/j.jacc.2009.10.061",
+   "citation": "Vlachopoulos C, Aznaouridis K, Stefanadis C. Prediction of cardiovascular events and all-cause mortality with arterial stiffness: a systematic review and meta-analysis. J Am Coll Cardiol 2010;55:1318-27",
+   "quote": "Aortic stiffness expressed as aortic PWV is a strong predictor of future CV events and all-cause mortality.",
+   "evidence_category": "Epidemiological",
+   "supporting": [
+    {
+     "pmid": "30355078",
+     "doi": "10.1161/CIRCRESAHA.118.312563",
+     "citation": "Donato AJ, Machin DR, Lesniewski LA. Mechanisms of Dysfunction in the Aging Vasculature and Role in Age-Related Disease. Circ Res 2018;123:825-848",
+     "quote": "are independent predictors of future CVD diagnosis and likely are responsible for the development of CVD in older adults"
+    }
+   ],
+   "effect_size": {
+    "metric": "relative_risk",
+    "value": 2.26,
+    "orientation": "direct",
+    "what": "pooled RR of total CV events, high vs low aortic PWV, 14 studies"
+   }
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "CardiovascularDisease",
+   "from_term": "Vascular aging (smoking-related)",
+   "to_term": "Cardiovascular disease",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "15145091",
+   "doi": "10.1016/j.jacc.2003.12.047",
+   "citation": "Ambrose JA, Barua RS. The pathophysiology of cigarette smoking and cardiovascular disease: an update. J Am Coll Cardiol 2004;43:1731-7",
+   "quote": "Cigarette smoking impacts all phases of atherosclerosis from endothelial dysfunction to acute clinical events",
+   "evidence_category": "MechanisticReview"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "CardiovascularDisease",
+   "from_term": "Inflammation",
+   "to_term": "Cardiovascular disease",
+   "sign": "Pos",
+   "source_kind": "RandomizedTrial",
+   "pmid": "28845751",
+   "doi": "10.1056/NEJMoa1707914",
+   "citation": "Ridker PM et al. Antiinflammatory Therapy with Canakinumab for Atherosclerotic Disease (CANTOS). N Engl J Med 2017;377:1119-1131",
+   "quote": "led to a significantly lower rate of recurrent cardiovascular events than placebo, independent of lipid-level lowering",
+   "evidence_category": "SingleHumanTrial",
+   "effect_size": {
+    "metric": "hazard_ratio",
+    "value": 0.85,
+    "orientation": "inverse",
+    "what": "canakinumab 150 mg vs placebo, primary endpoint; lowering inflammation lowered events, so the harmful-direction ratio is 1/0.85"
+   },
+   "note": "One positive trial; CIRT (low-dose methotrexate) was null, colchicine trials (COLCOT, LoDoCo2) positive. Kept at the single-trial tier."
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "CardiovascularDisease",
+   "from_term": "Metabolic aging",
+   "to_term": "Cardiovascular disease",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "20863953",
+   "doi": "10.1016/j.jacc.2010.05.034",
+   "citation": "Mottillo S et al. The metabolic syndrome and cardiovascular risk: a systematic review and meta-analysis. J Am Coll Cardiol 2010;56:1113-32",
+   "quote": "The metabolic syndrome is associated with a 2-fold increase in cardiovascular outcomes",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "relative_risk",
+    "value": 2.35,
+    "orientation": "direct",
+    "what": "pooled RR of CVD, metabolic syndrome vs none, 87 prospective studies"
+   },
+   "note": "'Metabolic aging' is read as the metabolic-syndrome axis the table's PC1M/PC1F rows describe (obesity, hypertension, hypercholesterolemia, diabetes)."
+  }
+ ],
+ "refused_links": [
+  {
+   "from": "Pathway_InsulinSignaling",
+   "to": "Mech_MetabolicAging",
+   "kind": "pathway_mechanism",
+   "reason_short": "mixed: less insulin/IGF signalling extends lifespan in models, impaired insulin signalling is diabetes",
+   "reason": "The direction depends on context: reduced insulin/IGF-1 signalling extends lifespan in model organisms while insulin resistance (reduced signalling in target tissues) is the core of human metabolic disease.",
+   "pmids": [
+    "18769445"
+   ],
+   "quote": "although a reduction of insulin signalling can result in diabetes, its reduction can also increase longevity"
+  },
+  {
+   "from": "Pathway_GlucoseRegulation",
+   "to": "Mech_MetabolicAging",
+   "kind": "pathway_mechanism",
+   "reason_short": "the term names a homeostatic function (GO glucose homeostasis), not an activity with a direction",
+   "reason": "'More glucose regulation' has no defined direction: the GO term is glucose homeostasis and the Reactome pathway is glucose metabolism (glycolysis, gluconeogenesis), whose flux is not by itself protective or harmful.",
+   "pmids": []
+  },
+  {
+   "from": "Pathway_LipidMetabolism",
+   "to": "Mech_MetabolicAging",
+   "kind": "pathway_mechanism",
+   "reason_short": "mixed: the term covers synthesis, oxidation and transport of both atherogenic and protective lipids",
+   "reason": "GO lipid metabolic process / Reactome Metabolism of lipids span fatty-acid oxidation, lipogenesis, cholesterol synthesis and HDL/LDL handling, which move metabolic ageing in opposite directions.",
+   "pmids": []
+  },
+  {
+   "from": "Pathway_LipidMetabolism",
+   "to": "Mech_CardiacDiseaseRelated",
+   "kind": "pathway_mechanism",
+   "reason_short": "mixed: same term as above; e.g. cholesterol synthesis vs fatty-acid oxidation in the heart",
+   "reason": "As for Metabolic aging: the term spans processes of opposite effect (LDL-raising synthesis vs myocardial fatty-acid oxidation and reverse cholesterol transport).",
+   "pmids": []
+  },
+  {
+   "from": "Pathway_Angiogenesis",
+   "to": "Mech_VascularAging",
+   "kind": "pathway_mechanism",
+   "reason_short": "context-dependent: impaired angiogenesis is part of vascular ageing, but plaque neovascularisation destabilises atherosclerosis",
+   "reason": "Ungvari 2018 names impaired angiogenesis as part of the ageing vasculature (more would protect), while intraplaque neovascularisation promotes plaque progression and instability (more would harm).",
+   "pmids": [
+    "29795441",
+    "25515699"
+   ]
+  },
+  {
+   "from": "Pathway_CytokineRegulation",
+   "to": "Mech_Inflammation",
+   "kind": "pathway_mechanism",
+   "reason_short": "mixed: cytokine-mediated signalling includes anti-inflammatory cytokines (IL-10, TGF-beta) as well as pro-inflammatory ones",
+   "reason": "GO cytokine-mediated signaling pathway / Reactome Cytokine Signaling in Immune system cover both pro- and anti-inflammatory signalling; more of it has no single direction on inflammation.",
+   "pmids": []
+  },
+  {
+   "from": "Pathway_SynapticPlasticity",
+   "to": "Mech_Neurodegeneration",
+   "kind": "pathway_mechanism",
+   "reason_short": "not a driver with a direction: lost plasticity is a readout of neurodegeneration; the GO term includes potentiation and depression",
+   "reason": "No source found that states more synaptic-plasticity activity lowers neurodegeneration as a causal direction; the GO term (regulation of synaptic plasticity) spans LTP and LTD, and amyloid-driven aberrant plasticity points the other way.",
+   "pmids": []
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "CardiovascularDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "no source for a neurodegeneration -> CVD direction; the established arrow is the reverse (vascular disease -> cognitive impairment)",
+   "reason": "The table lists both in the same PCs because they share vascular risk factors. The literature states the reverse direction (cerebral small vessel disease causes vascular cognitive impairment). PCAssociatedDisease alone is not a sign (contract).",
+   "pmids": [
+    "36575578"
+   ]
+  },
+  {
+   "from": "Mech_CardiacDiseaseRelated",
+   "to": "CardiovascularDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "definitional: the category is named for the disease, so a link would be a tautology, not evidence",
+   "reason": "'Cardiac disease-related' is the disease itself, not a mechanism upstream of it; a cited direction would only restate the label. Its pathways keep their signed links to the mechanism; the route stops there.",
+   "pmids": []
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "CardiovascularDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "not established independently: the COPD-CVD association is confounded by smoking, and the stated route runs through systemic inflammation (Mech_Inflammation already carries it)",
+   "reason": "Chen 2015 reports more CVD in COPD (OR 2.46) in a meta-analysis of prevalence, with ever-smoking OR 4.25 in the same patients; Barnes 2016 says systemic inflammation in COPD 'can worsen comorbidities, such as cardiovascular diseases', i.e. via inflammation, which Mech_Inflammation -> CardiovascularDisease already represents. A direct link would double-count that route.",
+   "pmids": [
+    "26208998",
+    "27373322"
+   ]
+  }
+ ],
+ "sources": {
+  "15145091": {
+   "citation": "Ambrose JA, Barua RS. The pathophysiology of cigarette smoking and cardiovascular disease: an update. J Am Coll Cardiol 2004;43:1731-7",
+   "doi": "10.1016/j.jacc.2003.12.047",
+   "type": "Review"
+  },
+  "16322783": {
+   "citation": "Gawaz M, Langer H, May AE. Platelets in inflammation and atherogenesis. J Clin Invest 2005;115:3378-84",
+   "doi": "10.1172/JCI27196",
+   "type": "Review"
+  },
+  "17964225": {
+   "citation": "Salminen A et al. Activation of innate immunity system during aging: NF-kB signaling is the molecular culprit of inflamm-aging. Ageing Res Rev 2008",
+   "doi": "10.1016/j.arr.2007.09.002",
+   "type": "Review"
+  },
+  "18719233": {
+   "citation": "Santhanam L et al. Arginase and vascular aging. J Appl Physiol 2008;105:1632-42",
+   "doi": "10.1152/japplphysiol.90627.2008",
+   "type": "Review"
+  },
+  "18769445": {
+   "citation": "Cohen E, Dillin A. The insulin paradox: aging, proteotoxicity and neurodegeneration. Nat Rev Neurosci 2008;9:759-67",
+   "doi": "10.1038/nrn2474",
+   "type": "Review"
+  },
+  "20338492": {
+   "citation": "Vlachopoulos C, Aznaouridis K, Stefanadis C. Prediction of cardiovascular events and all-cause mortality with arterial stiffness: a systematic review and meta-analysis. J Am Coll Cardiol 2010;55:1318-27",
+   "doi": "10.1016/j.jacc.2009.10.061",
+   "type": "Meta-Analysis"
+  },
+  "20390322": {
+   "citation": "Davalos AR, Coppe JP, Campisi J, Desprez PY. Senescent cells as a source of inflammatory factors for tumor progression. Cancer Metastasis Rev 2010",
+   "doi": "10.1007/s10555-010-9220-9",
+   "type": "Review"
+  },
+  "20863953": {
+   "citation": "Mottillo S et al. The metabolic syndrome and cardiovascular risk: a systematic review and meta-analysis. J Am Coll Cardiol 2010;56:1113-32",
+   "doi": "10.1016/j.jacc.2010.05.034",
+   "type": "Meta-Analysis"
+  },
+  "21148344": {
+   "citation": "Mawuenyega KG et al. Decreased clearance of CNS beta-amyloid in Alzheimer's disease. Science 2010;330:1774",
+   "doi": "10.1126/science.1197623",
+   "type": "Journal Article"
+  },
+  "23325216": {
+   "citation": "Johnson SC, Rabinovitch PS, Kaeberlein M. mTOR is a key modulator of ageing and age-related disease. Nature 2013;493:338-45",
+   "doi": "10.1038/nature11861",
+   "type": "Review"
+  },
+  "25515699": {
+   "citation": "Chistiakov DA, Orekhov AN, Bobryshev YV. Contribution of neovascularization and intraplaque haemorrhage to atherosclerotic plaque progression and instability. Acta Physiol 2015;213:539-53",
+   "doi": "10.1111/apha.12438",
+   "type": "Review"
+  },
+  "25792098": {
+   "citation": "Heneka MT et al. Neuroinflammation in Alzheimer's disease. Lancet Neurol 2015;14:388-405",
+   "doi": "10.1016/S1474-4422(15)70016-5",
+   "type": "Review"
+  },
+  "26195256": {
+   "citation": "Tarasoff-Conway JM et al. Clearance systems in the brain-implications for Alzheimer disease. Nat Rev Neurol 2015;11:457-70",
+   "doi": "10.1038/nrneurol.2015.119",
+   "type": "Review"
+  },
+  "26208998": {
+   "citation": "Chen W et al. Risk of cardiovascular comorbidity in patients with COPD: a systematic review and meta-analysis. Lancet Respir Med 2015",
+   "doi": "10.1016/S2213-2600(15)00241-6",
+   "type": "Meta-Analysis"
+  },
+  "27373322": {
+   "citation": "Barnes PJ. Inflammatory mechanisms in patients with chronic obstructive pulmonary disease. J Allergy Clin Immunol 2016;138:16-27",
+   "doi": "10.1016/j.jaci.2016.05.011",
+   "type": "Review"
+  },
+  "28283069": {
+   "citation": "Saxton RA, Sabatini DM. mTOR Signaling in Growth, Metabolism, and Disease. Cell 2017;168:960-976",
+   "doi": "10.1016/j.cell.2017.02.004",
+   "type": "Review"
+  },
+  "28845751": {
+   "citation": "Ridker PM et al. Antiinflammatory Therapy with Canakinumab for Atherosclerotic Disease (CANTOS). N Engl J Med 2017;377:1119-1131",
+   "doi": "10.1056/NEJMoa1707914",
+   "type": "Randomized Controlled Trial"
+  },
+  "29795441": {
+   "citation": "Ungvari Z et al. Endothelial dysfunction and angiogenesis impairment in the ageing vasculature. Nat Rev Cardiol 2018;15:555-565",
+   "doi": "10.1038/s41569-018-0030-z",
+   "type": "Review"
+  },
+  "30046148": {
+   "citation": "Franceschi C et al. Inflammaging: a new immune-metabolic viewpoint for age-related diseases. Nat Rev Endocrinol 2018;14:576-590",
+   "doi": "10.1038/s41574-018-0059-4",
+   "type": "Review"
+  },
+  "30355078": {
+   "citation": "Donato AJ, Machin DR, Lesniewski LA. Mechanisms of Dysfunction in the Aging Vasculature and Role in Age-Related Disease. Circ Res 2018;123:825-848",
+   "doi": "10.1161/CIRCRESAHA.118.312563",
+   "type": "Review"
+  },
+  "30806496": {
+   "citation": "Ames MK, Atkins CE, Pitt B. The renin-angiotensin-aldosterone system and its suppression. J Vet Intern Med 2019;33:363-382",
+   "doi": "10.1111/jvim.15454",
+   "type": "Review"
+  },
+  "32336666": {
+   "citation": "Barnes PJ. Oxidative stress-based therapeutics in COPD. Redox Biol 2020;33:101544",
+   "doi": "10.1016/j.redox.2020.101544",
+   "type": "Review"
+  },
+  "33793325": {
+   "citation": "Boutouyrie P, Chowienczyk P, Humphrey JD, Mitchell GF. Arterial Stiffness and Cardiovascular Risk in Hypertension. Circ Res 2021;128:864-886",
+   "doi": "10.1161/CIRCRESAHA.121.318061",
+   "type": "Review"
+  },
+  "36575578": {
+   "citation": "Markus HS, de Leeuw FE. Cerebral small vessel disease: Recent advances and future directions. Int J Stroke 2023;18:4-14",
+   "doi": "10.1177/17474930221144911",
+   "type": "Review"
+  }
+ }
+}
