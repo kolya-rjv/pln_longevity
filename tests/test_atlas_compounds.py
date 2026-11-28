@@ -158,15 +158,15 @@ K = B.saturation_k(SNAP)
 
 
 def test_k_is_the_median_effect_of_the_approved_drugs_and_the_file_states_it():
-    """Recomputed here from the snapshot, independently of the builder's helper: the median |ln ratio| over the approved
-    compounds whose indication link an outcome ratio grades."""
-    approved = {a["compound"] for a in ASSEMBLED["approved"]}
+    """Recomputed here from the snapshot, independently of the builder's helper: the median |ln ratio| over the
+    ChEMBL-approved compounds whose indication link an outcome ratio grades (the FDA-label approvals do not move k)."""
+    approved = {a["compound"] for a in ASSEMBLED["approved"] if a["kind"] == "ChEMBLIndication"}
     xs = sorted(abs(math.log(r["hr"])) for r in OUTCOMES if r["use"] == "indication" and r["compound"] in approved)
     n = len(xs)
     med = xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
     assert (K["n"], K["k"]) == (n, round(med, 6)) and n >= 20
     assert f"(OutcomeRatioHalfSaturation {B.num(K['k'])})" in LINES
-    assert f";; k of the saturating rule = {B.num(K['k'])}: the MEDIAN of x = |ln ratio| over the n = {n} approved" in TEXT
+    assert f";; k of the saturating rule = {B.num(K['k'])}: the MEDIAN of x = |ln ratio| over the n = {n} ChEMBL-approved" in TEXT
     for name, ratio, x in K["rows"]:                     # the derivation list is in the file
         assert f"{name} {B.num(ratio)} {x:.4f}" in TEXT
     # half the grading drugs sit above the floor and half below: the floor reads "a typical proven effect"
@@ -252,7 +252,7 @@ def test_compound_disease_links_have_a_human_source():
         if e["layer"] != "compound_disease":
             continue
         assert e["to"] == "CardiovascularDisease"
-        if e["kind"] == "ChEMBLIndication":
+        if e["kind"] in INDICATION_KINDS:
             assert e["from"] in approved and e["sign"] == "Neg"
             oe = B.indication_outcome(SNAP, e["from"])
             if oe is None:
@@ -271,6 +271,7 @@ def test_compound_disease_links_have_a_human_source():
 # ══════════════════════════════ outcome trials grade the indication link ═══════
 
 OUTCOMES = SNAP["outcome_effects"]["records"]
+INDICATION_KINDS = ("ChEMBLIndication", "FDALabelIndication")
 RATIO_MEASURES = {"hazard ratio", "relative risk", "risk ratio", "rate ratio"}
 
 
@@ -331,7 +332,7 @@ def test_outcome_strengths_follow_the_hazard_ratio_rule_on_the_one_link():
     for r in OUTCOMES:
         if r["use"] == "indication":
             (e,) = by[r["compound"]]
-            assert e["kind"] == "ChEMBLIndication" and e["sign"] == "Neg"
+            assert e["kind"] in INDICATION_KINDS and e["sign"] == "Neg"
             assert e["s"] == B.hr_strength_saturating(r["hr"], K["k"])
             assert e["s"] == pytest.approx(B.hr_strength_saturating(1.0 / r["hr"], K["k"]), abs=1e-12)
             assert e["cat"] == "MultipleHumanTrials" and e["c"] == CONF["MultipleHumanTrials"] < 1.0
@@ -346,7 +347,7 @@ def test_outcome_strengths_follow_the_hazard_ratio_rule_on_the_one_link():
     # no outcome PMID of an approved compound is an Effect reference of its own
     pmids = {f"PMID:{r['pmid']}" for r in OUTCOMES if r["use"] != "human_evidence"}
     assert not [e for e in ASSEMBLED["effects"] if e["ref"] in pmids]
-    tv = {e["from"]: (e["s"], e["cat"]) for e in ASSEMBLED["effects"] if e["kind"] == "ChEMBLIndication"}
+    tv = {e["from"]: (e["s"], e["cat"]) for e in ASSEMBLED["effects"] if e["kind"] in INDICATION_KINDS}
     assert tv["Furosemide"] == (0.5, "MultipleHumanTrials") and tv["Sacubitril"] == (0.5, "MultipleHumanTrials")
     assert tv["Rosuvastatin"][0] > tv["Atorvastatin"][0] > 0.5 > tv["Aspirin"][0] > tv["Ezetimibe"][0]
     # the approved drugs no longer tie at a few buckets: only identical ratios (and the floor) share a strength
@@ -360,7 +361,7 @@ def test_outcome_strengths_follow_the_hazard_ratio_rule_on_the_one_link():
     assert len(by_s) >= 15
     # not approved: the tier still follows the design
     he = {e["from"]: e["cat"] for e in ASSEMBLED["effects"] if e["kind"] == "PubMedRandomizedControlledTrial"}
-    assert he["Semaglutide"] == he["Colchine"] == "SingleHumanTrial"
+    assert he["Canagliflozin"] == he["Acarbose"] == "SingleHumanTrial" and "Semaglutide" not in he
 
 
 def test_an_effect_size_comes_only_from_a_primary_endpoint():
@@ -420,14 +421,40 @@ def test_display_names_are_present_and_the_symbols_unchanged():
     assert all(disp[s] != s for s in disp)
 
 
-def test_approved_means_a_phase4_cardiovascular_indication_in_chembl():
+def test_approved_means_a_phase4_cardiovascular_indication_in_chembl_or_an_fda_label():
     approved = {a["compound"] for a in ASSEMBLED["approved"]}
-    assert {"Atorvastatin", "Ramipril", "Metoprolol", "Aspirin", "Empagliflozin", "Sacubitril"} <= approved
-    assert not approved & {"Metformin", "Canagliflozin", "Semaglutide", "Colchine", "Inclisiran", "Rapamycin"}
+    chembl = {a["compound"] for a in ASSEMBLED["approved"] if a["kind"] == "ChEMBLIndication"}
+    fda = {a["compound"] for a in ASSEMBLED["approved"] if a["kind"] == "FDALabel"}
+    assert {"Atorvastatin", "Ramipril", "Metoprolol", "Aspirin", "Empagliflozin", "Sacubitril"} <= chembl
+    assert fda == {"Colchine", "Semaglutide"} and not chembl & fda and len(chembl) == 35
+    assert not approved & {"Metformin", "Canagliflozin", "Inclisiran", "Rapamycin"}
     for a in ASSEMBLED["approved"]:
         assert f"(Approved {a['compound']} CardiovascularDisease)" in LINES
     assert len(_facts("Approved")) == len(approved) == len(_facts("ApprovedSource"))
-    assert "FDA" not in "".join(_facts("ApprovedSource"))
+    src = {l.split()[1]: l for l in _facts("ApprovedSource")}
+    for name in fda:
+        assert f"(ApprovedSource {name} CardiovascularDisease FDALabel " in src[name]
+    for name in chembl:
+        assert " ChEMBLIndication " in src[name] and "FDA" not in src[name]
+
+
+def test_fda_labels_are_snapshotted_with_their_query_and_quote():
+    labels = SNAP["fda_labels"]["labels"]
+    assert {l["set_id"] for l in labels} == {"ff06d68f-d65f-d097-e053-6294a90a7e5f", "f5e548d0-cc79-4c34-a3f5-e20a5b8b6564",
+                                             "42bdd912-2393-44c4-b7e0-47672ca28991"}
+    for l in labels:
+        assert l["query"] == f"https://api.fda.gov/drug/label.json?search=set_id:%22{l['set_id']}%22&limit=1"
+        assert re.fullmatch(r"20[0-9]{6}", l["effective_time"]) and l["retrieved"] == "2026-11-29"
+        assert "cardiovascular" in l["indication_quote"] and l["use"] in ("approval", "recorded")
+        if l["use"] == "approval":
+            assert f"set_id:{l['set_id']}" in TEXT
+    # the trial grades the label's indication link once: no second link of its own
+    for comp, pmid in (("Colchine", "32865380"), ("Semaglutide", "37952131")):
+        links = [e for e in ASSEMBLED["effects"] if e["from"] == comp and e["layer"] == "compound_disease"]
+        assert len(links) == 1 and links[0]["kind"] == "FDALabelIndication" and links[0]["outcome_pmid"] == pmid
+        assert links[0]["c"] == CONF["MultipleHumanTrials"]
+        h = next(h for h in SNAP["human_evidence"] if h["pmid"] == pmid)
+        assert h["use"] == "subsumed"
 
 
 # ══════════════════════════════ pool, nulls, unlinked ══════════════════════════

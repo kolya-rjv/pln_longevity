@@ -10,7 +10,8 @@
   "Reactome": "Reactome release 98 pathway hierarchy (https://reactome.org/download/current/ReactomePathwaysRelation.txt, parent-child pairs; ancestors = transitive closure) for every pathway a target gene is in. The Content Service ancestors endpoint refused parallel requests (HTTP 403); its answer for R-HSA-9969896 matched the closure.",
   "ALIS": "rejuve-bio/chatbot-ALIS @ 2b492e4 data/pathway_mapping.py, read as data (the same mapping workstream A uses)",
   "PubMed": "PubMed through the session's PubMed MCP tools (search_articles, get_article_metadata) and NCBI E-utilities (esearch, esummary, efetch) for title-restricted searches",
-  "KB": "human_evidence.metta (human records), pln_chat/core/drugage_router.py:resolve_compounds (KB compound names over the DrugAge build regenerated from data/drugage/dataset.zip)"
+  "KB": "human_evidence.metta (human records), pln_chat/core/drugage_router.py:resolve_compounds (KB compound names over the DrugAge build regenerated from data/drugage/dataset.zip)",
+  "openFDA": "openFDA drug label API (https://api.fda.gov/drug/label.json, public, no key): indications_and_usage by set_id"
  },
  "notes": [
   "All facts retrieved 2026-11-29. The ChEMBL data came through the public REST API rather than the MCP tools because the MCP drug_search returns full molfiles (too large to snapshot per compound); the source is the same database.",
@@ -177,8 +178,8 @@
   },
   {
    "name": "Colchine",
-   "part": "CardiovascularDrugClass",
-   "why": "colchicine, anti-inflammatory with a cardiovascular-outcome RCT (LoDoCo2); ChEMBL lists phase-4 indications for gout and familial Mediterranean fever only. Colchine is the DrugAge spelling, which the KB resolver maps colchicine to (fuzzy rung)",
+   "part": "ApprovedCVDDrug",
+   "why": "colchicine 0.5 mg (LODOCO), FDA-labelled to reduce MI, stroke, coronary revascularization and CV death in established atherosclerotic disease (openFDA set_id ff06d68f-d65f-d097-e053-6294a90a7e5f); ChEMBL 37 lists phase-4 indications for gout and familial Mediterranean fever only. Colchine is the DrugAge spelling, which the KB resolver maps colchicine to (fuzzy rung)",
    "kb_resolution": {
     "query": "colchicine",
     "matched": "Colchine",
@@ -615,8 +616,8 @@
   },
   {
    "name": "Semaglutide",
-   "part": "CardiovascularDrugClass",
-   "why": "GLP-1 receptor agonist with a cardiovascular-outcome RCT (SELECT); ChEMBL lists phase-4 indications for diabetes and obesity only",
+   "part": "ApprovedCVDDrug",
+   "why": "GLP-1 receptor agonist, FDA-labelled (WEGOVY, set_id f5e548d0-cc79-4c34-a3f5-e20a5b8b6564) to reduce major adverse cardiovascular events in established CVD with obesity or overweight, the SELECT population; ChEMBL 37 lists no phase-4 cardiovascular indication",
    "kb_resolution": {
     "query": "semaglutide",
     "matched": null,
@@ -33404,8 +33405,8 @@
    "direction": "benefit",
    "tier": "SingleHumanTrial",
    "quote": "A primary cardiovascular end-point event occurred in 569 of the 8803 patients (6.5%) in the semaglutide group and in 701 of the 8801 patients (8.0%) in the placebo group (hazard ratio, 0.80; 95% confidence interval, 0.72 to 0.90; P<0.001).",
-   "use": "link",
-   "why": "ChEMBL gives semaglutide no phase-4 cardiovascular indication, so the outcome trial is its human link",
+   "use": "subsumed",
+   "why": "grades Semaglutide's FDA-label indication link (WEGOVY; outcome_effects, use 'indication'); a link of its own would count the trial twice",
    "query": "semaglutide cardiovascular outcomes obesity without diabetes SELECT Lincoff",
    "tool": "PubMed MCP search_articles / get_article_metadata",
    "retrieved": "2026-11-29",
@@ -33431,8 +33432,8 @@
    "direction": "benefit",
    "tier": "SingleHumanTrial",
    "quote": "A primary end-point event occurred in 187 patients (6.8%) in the colchicine group and in 264 patients (9.6%) in the placebo group (incidence, 2.5 vs. 3.6 events per 100 person-years; hazard ratio, 0.69; 95% confidence interval [CI], 0.57 to 0.83; P<0.001).",
-   "use": "link",
-   "why": "ChEMBL gives colchicine no phase-4 cardiovascular indication, so the outcome trial is its human link",
+   "use": "subsumed",
+   "why": "grades Colchine's FDA-label indication link (LODOCO; outcome_effects, use 'indication'); a link of its own would count the trial twice",
    "query": "colchicine coronary disease LoDoCo2 Nidorf",
    "tool": "PubMed MCP search_articles / get_article_metadata",
    "retrieved": "2026-11-29",
@@ -34743,8 +34744,8 @@
     "ratio_derivation": null,
     "quote": "A primary end-point event occurred in 187 patients (6.8%) in the colchicine group and in 264 patients (9.6%) in the placebo group (incidence, 2.5 vs. 3.6 events per 100 person-years; hazard ratio, 0.69; 95% confidence interval [CI], 0.57 to 0.83; P<0.001).",
     "quote_location": "abstract",
-    "use": "human_evidence",
-    "why": "not Approved for CardiovascularDisease in ChEMBL: the human_evidence record of the same PMID is the link",
+    "use": "indication",
+    "why": "FDA-labelled cardiovascular indication (LODOCO, fda_labels) that this trial's population and primary endpoint match: the trial grades that indication link (it was the compound's own human_evidence link before the label was snapshotted, and is not counted again)",
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "NCBI E-utilities efetch (PubMed abstract)",
@@ -34775,8 +34776,8 @@
     "ratio_derivation": null,
     "quote": "A primary cardiovascular end-point event occurred in 569 of the 8803 patients (6.5%) in the semaglutide group and in 701 of the 8801 patients (8.0%) in the placebo group (hazard ratio, 0.80; 95% confidence interval, 0.72 to 0.90; P<0.001).",
     "quote_location": "abstract",
-    "use": "human_evidence",
-    "why": "not Approved for CardiovascularDisease in ChEMBL: the human_evidence record of the same PMID is the link",
+    "use": "indication",
+    "why": "FDA-labelled cardiovascular indication (WEGOVY, fda_labels) that this trial's population and primary endpoint match: the trial grades that indication link (it was the compound's own human_evidence link before the label was snapshotted, and is not counted again)",
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
@@ -34889,6 +34890,50 @@
     "symbol": "Rapamycin",
     "display": "Sirolimus",
     "basis": "INN of rapamycin (the KB and DrugAge use Rapamycin)"
+   }
+  ]
+ },
+ "fda_labels": {
+  "note": "ChEMBL 37 lags the FDA: these cardiovascular indications are FDA-labelled but have no phase-4 C14 indication in ChEMBL. A label with use 'approval' makes its compound Approved for CardiovascularDisease; k of the saturating rule is still computed from the ChEMBL-approved compounds only, so it does not move.",
+  "labels": [
+   {
+    "compound": "Colchine",
+    "brand": "LODOCO",
+    "generic": "COLCHICINE TABLETS 0.5 MG",
+    "set_id": "ff06d68f-d65f-d097-e053-6294a90a7e5f",
+    "effective_time": "20261020",
+    "query": "https://api.fda.gov/drug/label.json?search=set_id:%22ff06d68f-d65f-d097-e053-6294a90a7e5f%22&limit=1",
+    "indication_quote": "LODOCO is indicated to reduce the risk of myocardial infarction (MI), stroke, coronary revascularization, and cardiovascular death in adult patients with established atherosclerotic disease or with multiple risk factors for cardiovascular disease.",
+    "use": "approval",
+    "why": "the cardiovascular indication matches the outcome trial that grades the link",
+    "retrieved": "2026-11-29",
+    "tool": "curl, openFDA drug label API (public, no key)"
+   },
+   {
+    "compound": "Semaglutide",
+    "brand": "WEGOVY",
+    "generic": "SEMAGLUTIDE",
+    "set_id": "f5e548d0-cc79-4c34-a3f5-e20a5b8b6564",
+    "effective_time": "20240423",
+    "query": "https://api.fda.gov/drug/label.json?search=set_id:%22f5e548d0-cc79-4c34-a3f5-e20a5b8b6564%22&limit=1",
+    "indication_quote": "to reduce the risk of major adverse cardiovascular events (cardiovascular death, non-fatal myocardial infarction, or non-fatal stroke) in adults with established cardiovascular disease and either obesity or overweight.",
+    "use": "approval",
+    "why": "the cardiovascular indication matches the outcome trial that grades the link",
+    "retrieved": "2026-11-29",
+    "tool": "curl, openFDA drug label API (public, no key)"
+   },
+   {
+    "compound": "Semaglutide",
+    "brand": "Ozempic",
+    "generic": "SEMAGLUTIDE",
+    "set_id": "42bdd912-2393-44c4-b7e0-47672ca28991",
+    "effective_time": "20260730",
+    "query": "https://api.fda.gov/drug/label.json?search=set_id:%2242bdd912-2393-44c4-b7e0-47672ca28991%22&limit=1",
+    "indication_quote": "to reduce the risk of major adverse cardiovascular events (cardiovascular death, non-fatal myocardial infarction or non-fatal stroke) in adults with type 2 diabetes mellitus and established cardiovascular disease.",
+    "use": "recorded",
+    "why": "a second cardiovascular indication of the same compound (type 2 diabetes with established CVD, SUSTAIN-6's population); the approval is already given by WEGOVY, whose indication matches SELECT",
+    "retrieved": "2026-11-29",
+    "tool": "curl, openFDA drug label API (public, no key)"
    }
   ]
  }
