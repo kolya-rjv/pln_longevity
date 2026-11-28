@@ -33,7 +33,7 @@ Three things the extractor used to leave to the language model:
    TYPE; the emitted atom carries `(evidence-confidence <Tier>)` *unevaluated*,
    exactly as `mechanistic_bridges.metta` writes it, so
    `epistemic_calibration.metta` remains the one place a number lives. The
-   eleven legal tiers are READ from that file (`evidence_categories`), never
+   legal tiers are READ from that file (`evidence_categories`), never
    restated here.
 3. **The strength.** Where the KB already has a reproducible transform for a
    reported effect size — `drugage_calibration.metta`'s saturating
@@ -92,7 +92,7 @@ def _ontology_file(name: str, ontology_dir: Optional[Path] = None) -> Optional[P
 def evidence_categories(ontology_dir: Optional[Path] = None) -> tuple[str, ...]:
     """The closed EvidenceCategory enum, read from the calibration authority.
 
-    `epistemic_calibration.metta` declares the enumeration with eleven
+    `epistemic_calibration.metta` declares the enumeration with
     `(: <Tier> EvidenceCategory)` lines and calls itself "the single authority".
     We take it at its word: the legal tiers are whatever that file declares
     today, in declaration order (highest confidence first, as the file groups

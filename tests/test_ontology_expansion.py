@@ -293,7 +293,9 @@ def test_the_evidence_category_enum_is_read_from_the_calibration_authority():
     text = (REPO / "epistemic_calibration.metta").read_text(encoding="utf-8")
     declared = re.findall(r"\(:\s+(\w+)\s+EvidenceCategory\)", text)
     assert list(categories) == declared
-    assert len(categories) == 11
+    # 11 tiers, plus MechanisticReview (atlas workstream A, docs/atlas_pln/CONTRACT.md: a review stating a direction)
+    assert len(categories) == 12
+    assert "MechanisticReview" in categories
     assert "RCT_Human" in categories and "TraditionalUse" in categories
 
 
