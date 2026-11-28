@@ -23,7 +23,9 @@ What the script DECIDES (so a reader can audit it in one place), and nothing els
 * Compound -> Disease: the approved indication (Neg) and the snapshot's human studies; a reported null gives a
   `HumanNull` fact and no link, a reported harm gives Pos. An approved compound's landmark cardiovascular outcome trial
   (`outcome_effects`, use "indication") grades that same indication link, never a second one: its strength is the
-  hazard-ratio rule on 1/HR and its tier is the trial's design (`indication_outcome`).
+  hazard-ratio rule on 1/HR; its tier stays the approval tier, MultipleHumanTrials (approval rests on the whole
+  development programme), so trial evidence never puts an approved compound below one with no trial. The trial's own
+  design is recorded in the snapshot and in the EffectSource reference (`indication_outcome`).
 * Display names: `(DisplayName <Symbol> "<INN>")` for every candidate whose KB symbol is not its INN (`display_names`).
 * Truth values: strength by the rules in `STRENGTH` (one rule per link kind, the same for every link of the kind),
   confidence = `(evidence-confidence <Category>)` read from epistemic_calibration.metta. No c = 1.0 is ever emitted.
@@ -126,6 +128,8 @@ DESIGN_CATEGORY = {                                   # human study design -> ti
     "MetaAnalysisOfRCTs": "MultipleHumanTrials",
     "ObservationalCohort": "Epidemiological",
 }
+DESIGN_LABEL = {"RandomizedControlledTrial": "RCT", "MetaAnalysisOfRCTs": "meta-analysis of RCTs",
+                "ObservationalCohort": "cohort"}
 DIRECTION_SIGN = {"benefit": "Neg", "harm": "Pos"}   # "null" -> no link, a HumanNull fact
 
 
@@ -281,9 +285,10 @@ def assemble(snap: dict, conf: dict[str, float]) -> dict:
             if oe is None:
                 s, cat = hr_strength(None), INDICATION_CATEGORY
             else:
-                s, cat = hr_strength(oe["hr"]), DESIGN_CATEGORY[oe["design"]]
-                ref += (f"; outcome PMID:{oe['pmid']} {oe['trial']} {oe['measure']} {num(oe['hr'])} "
-                        f"({num(oe['ci95'][0])}-{num(oe['ci95'][1])}) vs {oe['comparator_kind']}")
+                # coordinator's decision (2026-11-29): the tier stays the approval tier; the trial sets the strength only
+                s, cat = hr_strength(oe["hr"]), INDICATION_CATEGORY
+                ref += (f"; PMID:{oe['pmid']}; {oe['trial']}; {DESIGN_LABEL[oe['design']]}; {oe['measure']} "
+                        f"{num(oe['hr'])} ({num(oe['ci95'][0])}-{num(oe['ci95'][1])}) vs {oe['comparator_kind']}")
             effects.append({"from": c["name"], "to": DISEASE, "sign": "Neg", "s": s, "c": conf[cat],
                             "kind": "ChEMBLIndication", "ref": ref, "cat": cat, "layer": "compound_disease",
                             "outcome_pmid": oe["pmid"] if oe else None})
@@ -398,8 +403,9 @@ def _header(snap: dict, conf: dict[str, float]) -> list[str]:
         ";;     Graded by the compound's landmark cardiovascular outcome trial when one has a significant protective ratio",
         ";;     (snapshot outcome_effects, use 'indication'; PMID and ratio in the EffectSource reference): s =",
         ";;     effect->strength on 1/HR -- the rule's buckets are written for ratios > 1, so a protective HR < 1 is read",
-        ";;     by its reciprocal and the sign stays Neg -- and the tier is the trial's design (one RCT SingleHumanTrial,",
-        ";;     a meta-analysis MultipleHumanTrials). No such trial (none, a null primary endpoint, or an endpoint outside",
+        ";;     by its reciprocal and the sign stays Neg. The tier stays MultipleHumanTrials, the approval tier (approval",
+        ";;     rests on the whole development programme), whatever the trial's design, which the reference records.",
+        ";;     No such trial (none, a null primary endpoint, or an endpoint outside",
         ";;     CardiovascularDisease): the floor, s 0.5, MultipleHumanTrials; the snapshot says why per compound.",
         ";;     human studies: RCT SingleHumanTrial, meta-analysis of RCTs MultipleHumanTrials, cohort Epidemiological;",
         ";;     s = evidence_calibration.metta effect->strength bucket on max(HR, 1/HR), 0.5 when no HR is stated.",

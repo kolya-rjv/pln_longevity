@@ -8,7 +8,8 @@ What is checked, cheapest first:
 * every sign has a stated source: a ChEMBL action type in the contract's table, a curated Gene -> Pathway role with a
   quote, a phase-4 C14 indication, or a human study in the snapshot with its PMID and quote;
 * every outcome effect (`outcome_effects`) has a PMID and a quote containing its ratio; an approved compound's outcome
-  trial grades its one indication link (strength = the hazard-ratio rule on 1/HR, tier = the design, never c = 1.0)
+  trial grades its one indication link (strength = the hazard-ratio rule on 1/HR, tier = the approval tier MultipleHumanTrials, the
+  trial's design in the reference; never c = 1.0)
   or the snapshot says why the link keeps the floor; the smooth alternative is not wired in;
 * every candidate whose KB symbol is not its INN has a `DisplayName`;
 * every candidate is linked or listed as unlinked with a reason; every reported null is a `HumanNull` atom and a
@@ -215,8 +216,8 @@ def test_compound_disease_links_have_a_human_source():
             if oe is None:
                 assert (e["s"], e["cat"]) == (0.5, B.INDICATION_CATEGORY), e
             else:
-                assert (e["s"], e["cat"]) == (B.hr_strength(oe["hr"]), B.DESIGN_CATEGORY[oe["design"]]), e
-                assert f"PMID:{oe['pmid']}" in e["ref"]
+                assert (e["s"], e["cat"]) == (B.hr_strength(oe["hr"]), B.INDICATION_CATEGORY), e
+                assert f"PMID:{oe['pmid']}; {oe['trial']}; {B.DESIGN_LABEL[oe['design']]};" in e["ref"]
         else:
             h = he[(e["from"], e["ref"])]
             assert h["use"] == "link" and h["direction"] in ("benefit", "harm")
@@ -278,7 +279,7 @@ def test_every_approved_compound_is_graded_by_an_outcome_trial_or_says_why_not()
 
 def test_outcome_strengths_follow_the_hazard_ratio_rule_on_the_one_link():
     """One compound -> disease link per approved compound (the outcome trial is not a second link), strength from
-    effect->strength on 1/HR, tier from the design, no confidence of 1.0."""
+    effect->strength on 1/HR, tier the approval tier (never below a drug with no trial), no confidence of 1.0."""
     by = {}
     for e in ASSEMBLED["effects"]:
         if e["layer"] == "compound_disease":
@@ -289,7 +290,8 @@ def test_outcome_strengths_follow_the_hazard_ratio_rule_on_the_one_link():
             (e,) = by[r["compound"]]
             assert e["kind"] == "ChEMBLIndication" and e["sign"] == "Neg"
             assert e["s"] == B.hr_strength(1.0 / r["hr"]) == B.hr_strength(r["hr"])
-            assert e["c"] == CONF[B.DESIGN_CATEGORY[r["design"]]] < 1.0
+            assert e["cat"] == "MultipleHumanTrials" and e["c"] == CONF["MultipleHumanTrials"] < 1.0
+            assert e["s"] >= B.hr_strength(None)          # trial evidence never lowers it below the no-trial floor
             assert e["outcome_pmid"] == r["pmid"]
         elif r["use"] == "human_evidence":
             # not Approved: its human_evidence record of the same PMID is its one link, never doubled
@@ -302,8 +304,11 @@ def test_outcome_strengths_follow_the_hazard_ratio_rule_on_the_one_link():
     pmids = {f"PMID:{r['pmid']}" for r in OUTCOMES if r["use"] != "human_evidence"}
     assert not [e for e in ASSEMBLED["effects"] if e["ref"] in pmids]
     tv = {e["from"]: (e["s"], e["cat"]) for e in ASSEMBLED["effects"] if e["kind"] == "ChEMBLIndication"}
-    assert tv["Rosuvastatin"] == (0.7, "SingleHumanTrial") and tv["Aspirin"] == (0.6, "MultipleHumanTrials")
-    assert tv["Ezetimibe"] == (0.5, "SingleHumanTrial") and tv["Furosemide"] == (0.5, "MultipleHumanTrials")
+    assert tv["Rosuvastatin"] == (0.7, "MultipleHumanTrials") and tv["Aspirin"] == (0.6, "MultipleHumanTrials")
+    assert tv["Ezetimibe"] == (0.5, "MultipleHumanTrials") and tv["Furosemide"] == (0.5, "MultipleHumanTrials")
+    # not approved: the tier still follows the design
+    he = {e["from"]: e["cat"] for e in ASSEMBLED["effects"] if e["kind"] == "PubMedRandomizedControlledTrial"}
+    assert he["Semaglutide"] == he["Colchine"] == "SingleHumanTrial"
 
 
 def test_the_smooth_alternative_is_not_wired_in():
@@ -458,4 +463,4 @@ def test_the_file_loads_on_petta_and_reads_back():
     assert len(out[2]) == 1 and out[2][0].startswith("(Neg (stv 0.9 0.85")
     assert len(out[3]) == len(_facts("HumanNull"))
     assert out[4] == ['"Colchicine"']
-    assert len(out[5]) == 1 and out[5][0].startswith("(Neg (stv 0.7 0.7")
+    assert len(out[5]) == 1 and out[5][0].startswith("(Neg (stv 0.7 0.85")
