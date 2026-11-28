@@ -16,6 +16,7 @@
 (: Epidemiological EvidenceCategory)
 (: AnimalStudies_Single EvidenceCategory)
 (: Preprint EvidenceCategory)
+(: MechanisticReview EvidenceCategory)
 (: InVitro EvidenceCategory)
 (: TraditionalUse EvidenceCategory)
 
@@ -37,6 +38,15 @@
 
 ;; Low / Preliminary Confidence
 (= (evidence-confidence AnimalStudies_Single) 0.50)
+;; MechanisticReview: a peer-reviewed review that STATES a direction (more X worsens / protects
+;; against Y) between two mechanism-level categories, with no effect size: a pathway and an ageing
+;; mechanism, or an ageing mechanism and a disease (atlas_pathways.metta, data/atlas/pathways.json).
+;; 0.55 sits between AnimalStudies_Single (0.50) and Epidemiological (0.60): a review summarises many
+;; studies, so it is stronger than one animal study, but its directional claim rests mostly on animal
+;; and cell work and links two abstract categories, one step more removed than a replicated animal
+;; result for one intervention (AnimalStudies_Replicated, 0.65, the stand-in mechanistic_bridges.metta
+;; uses for mechanistic consensus and leaves to a dedicated tier) or a human cohort (Epidemiological).
+(= (evidence-confidence MechanisticReview) 0.55)
 (= (evidence-confidence Preprint) 0.40)
 (= (evidence-confidence InVitro) 0.35)
 (= (evidence-confidence TraditionalUse) 0.20)

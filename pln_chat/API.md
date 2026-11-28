@@ -1713,7 +1713,7 @@ of ontology, 2.1 % of the KB and not one example of the target form. It now
 carries ~4 KB of verbatim canonical forms (a `Publication` record, a typed
 intervention node, a raw `Experiment` row, a `HallmarkInterventionEvidence`
 audit record, an `Effect` link, `TargetsHallmark`, `EvidenceLevel` /
-`SafetyProfile`), a closed predicate list, and the eleven-value
+`SafetyProfile`), a closed predicate list, and the
 `EvidenceCategory` enum **read out of `epistemic_calibration.metta`** rather
 than restated. The two prompt lines that asked for invented confidences are
 gone.

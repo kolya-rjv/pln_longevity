@@ -204,7 +204,7 @@ def extract_text_from_upload(data: bytes, filename: str) -> str:
 
 # ── OpenAI extraction ──────────────────────────────────────────────────────────
 
-# The prompt is BUILT, not a constant: the eleven legal evidence tiers and the
+# The prompt is BUILT, not a constant: the legal evidence tiers and the
 # closed predicate list are read out of the .metta files at call time
 # (expansion_schema), so neither can drift from the calibration layer. The two
 # lines the evaluation caught — "extract constant definitions for confidence
