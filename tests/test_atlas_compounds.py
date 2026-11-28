@@ -274,7 +274,8 @@ def test_every_approved_compound_is_graded_by_an_outcome_trial_or_says_why_not()
     for r in OUTCOMES:
         if r["ci95"][1] >= 1.0:
             assert r["use"] != "indication", r
-    assert {"Digoxin", "Fenofibrate"} <= floored and {"Atorvastatin", "Rosuvastatin", "Sacubitril"} <= graded
+    assert {"Digoxin", "Fenofibrate", "Sacubitril", "Hydralazine"} <= floored
+    assert {"Atorvastatin", "Rosuvastatin", "Ticagrelor"} <= graded
 
 
 def test_outcome_strengths_follow_the_hazard_ratio_rule_on_the_one_link():
@@ -297,8 +298,8 @@ def test_outcome_strengths_follow_the_hazard_ratio_rule_on_the_one_link():
             # not Approved: its human_evidence record of the same PMID is its one link, never doubled
             assert r["compound"] not in approved
             links = [e for e in by[r["compound"]] if e["ref"] == f"PMID:{r['pmid']}"]
-            assert len(links) == 1 and links[0]["s"] == B.hr_strength(r["hr"])
             h = next(h for h in SNAP["human_evidence"] if h["pmid"] == r["pmid"])
+            assert len(links) == 1 and links[0]["s"] == B.human_strength(h)
             assert h["hr"] == r["hr"] and _dot(r["stated"]) in _dot(h["quote"])
     # no outcome PMID of an approved compound is an Effect reference of its own
     pmids = {f"PMID:{r['pmid']}" for r in OUTCOMES if r["use"] != "human_evidence"}
@@ -309,6 +310,33 @@ def test_outcome_strengths_follow_the_hazard_ratio_rule_on_the_one_link():
     # not approved: the tier still follows the design
     he = {e["from"]: e["cat"] for e in ASSEMBLED["effects"] if e["kind"] == "PubMedRandomizedControlledTrial"}
     assert he["Semaglutide"] == he["Colchine"] == "SingleHumanTrial"
+
+
+def test_an_effect_size_comes_only_from_a_primary_endpoint():
+    """A secondary or modified-ITT endpoint supports the direction and gets the strength floor; every ratio says which
+    endpoint it comes from; only primary endpoints grade an indication link."""
+    for r in OUTCOMES:
+        assert r["endpoint_role"] in ("primary", "secondary"), r
+        if r["use"] == "indication":
+            assert r["endpoint_role"] == "primary", r
+    for h in SNAP["human_evidence"]:
+        if h.get("hr") is not None:
+            assert h["endpoint_role"] in ("primary", "secondary"), h
+    for e in ASSEMBLED["effects"]:
+        if e["layer"] == "compound_disease" and e["ref"].startswith("PMID:"):
+            h = next(h for h in SNAP["human_evidence"] if f"PMID:{h['pmid']}" == e["ref"])
+            assert e["s"] == (B.hr_strength(h.get("hr")) if h.get("endpoint_role", "primary") == "primary" else 0.5), e
+    # STOP-NIDDM: secondary, modified-ITT -> the floor at its design tier; ACE (primary, HR 0.98) stays the HumanNull
+    stop = [e for e in ASSEMBLED["effects"] if e["ref"] == "PMID:12876091"]
+    assert len(stop) == 1 and (stop[0]["s"], stop[0]["cat"]) == (0.5, "SingleHumanTrial")
+    assert '(HumanNull Acarbose CardiovascularDisease "28917545" SingleHumanTrial)' in LINES
+    # Ticagrelor: PEGASUS-TIMI 54, placebo on aspirin, the 60 mg arm, not the active-controlled PLATO
+    t = next(r for r in OUTCOMES if r["compound"] == "Ticagrelor")
+    assert (t["pmid"], t["hr"], t["comparator_kind"], t["use"]) == ("25773268", 0.84, "placebo", "indication")
+    assert "60 mg" in t["quote"] and "PMID:19717846" not in TEXT
+    # a combination's ratio is not the drug's: Sacubitril floored like Hydralazine
+    sac = next(r for r in OUTCOMES if r["compound"] == "Sacubitril")
+    assert sac["use"] == "indication_floor" and "combination" in sac["why"]
 
 
 def test_the_smooth_alternative_is_not_wired_in():
@@ -360,8 +388,11 @@ def test_every_candidate_is_linked_or_listed_as_unlinked_with_a_reason():
 
 def test_every_reported_null_is_a_human_null_atom_and_a_json_record():
     nulls = [h for h in SNAP["human_evidence"] if h["result"] == "ReportedNull" and h["use"] == "link"]
-    assert {(h["compound"], h["pmid"]) for h in nulls} >= {("Metformin", "28770324"), ("Acarbose", "28917545"),
-                                                          ("Aspirin", "30221597")}
+    assert {(h["compound"], h["pmid"]) for h in nulls} >= {("Metformin", "28770324"), ("Acarbose", "28917545")}
+    # ASPREE: cardiovascular disease was a secondary endpoint, contradicted by ATT 2009's primary-prevention benefit
+    aspree = next(h for h in SNAP["human_evidence"] if h["pmid"] == "30221597")
+    assert aspree["use"] == "not_used" and aspree["endpoint_role"] == "secondary" and "ATT" in aspree["why"]
+    assert not [l for l in _facts("HumanNull") if l.startswith("(HumanNull Aspirin ")]
     for h in nulls:
         assert f'(HumanNull {h["compound"]} CardiovascularDisease "{h["pmid"]}" {h["tier"]})' in LINES
         assert not [e for e in ASSEMBLED["effects"] if e["layer"] == "compound_disease" and e["ref"] == f"PMID:{h['pmid']}"]
