@@ -63,6 +63,33 @@
    (if (> $hr 1.5) 0.70
        (if (> $hr 1.1) 0.60 0.50)))
 
+;; ----------------------------------------------------------------
+;; 2b. Strength  <-  an outcome trial's ratio, saturating   [atlas rule]
+;; ----------------------------------------------------------------
+;; Used by the atlas compound layer (scripts/atlas/build_compounds.py ->
+;; atlas_compounds_cvd.metta) for a compound -> disease link graded by a trial's
+;; PRIMARY-endpoint hazard ratio or relative risk. effect->strength above is left
+;; untouched (the GrimAge stack and the hyperon goldens pin its buckets); its three
+;; buckets tie most outcome trials (HR 0.67-0.91 all give 0.60).
+;;   x = |ln ratio|          a protective ratio r and a harmful 1/r give the same x;
+;;                           the direction is the link's sign (Neg / Pos), not s
+;;   s = x / (x + k)         the saturating form of the DrugAge lifespan rule
+;;                           (drugage_calibration.metta: s = |pct| / (|pct| + k))
+;; k is the half-saturation point: a ratio with x = k gets s = 0.5. The atlas sets
+;; k to the MEDIAN x over the approved drugs' primary-endpoint outcome ratios
+;; (computed by the builder and written, with its derivation, into the generated
+;; file), so a median-effect drug gets 0.5, exactly the floor a drug with no usable
+;; trial keeps: the floor means "assume a typical proven effect".
+;; Callers pass a ratio > 0 (log-math of 0 is -inf, of a negative NaN; the builder
+;; refuses both before it gets here). ln is (log-math e $hr): hyperon 0.2.10 and
+;; PeTTa both provide log-math, neither ln-math. Every intermediate goes through
+;; let* so the grounded ops receive reduced numbers (as drugage-row-strength does).
+(= (hr->strength-saturating $hr $k)
+   (let* (($l   (log-math 2.718281828459045 $hr))
+          ($m   (if (< $l 0.0) (- 0.0 $l) $l))
+          ($den (+ $m $k)))
+     (/ $m $den)))
+
 ;; ================================================================
 ;; 3. Confidence  <-  evidence weight     [reuses epistemic_calibration]
 ;; ================================================================

@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import math
 import re
 import sys
 import zipfile
@@ -141,12 +142,53 @@ def test_strengths_follow_the_one_rule_per_link_kind():
         elif e["layer"] == "gene_pathway":
             assert e["s"] == B.STRENGTH["gene_pathway"]
         else:
-            assert e["s"] in (0.5, 0.6, 0.7)
-    assert B.hr_strength(None) == 0.5 and B.hr_strength(0.51) == 0.7 and B.hr_strength(0.86) == 0.6
-    assert B.hr_strength(0.98) == 0.5 and B.hr_strength(1.6) == 0.7
-    # a protective HR < 1 is read by 1/HR: 0.64 -> 1.5625 (0.7), 0.66 -> 1.515 (0.7), 0.69 -> 1.449 (0.6), 0.936 -> 1.068 (0.5)
-    assert B.hr_strength(0.64) == 0.7 and B.hr_strength(0.66) == 0.7 and B.hr_strength(0.69) == 0.6
-    assert B.hr_strength(0.936) == 0.5
+            assert 0.0 < e["s"] < 1.0 and (e["s"] == B.FLOOR or e.get("outcome_pmid") or e["ref"].startswith("PMID:"))
+    k = K["k"]
+    # x = |ln r|, s = x / (x + k): a ratio and its reciprocal give the same s; x = k gives 0.5; monotone in |ln r|
+    assert B.hr_strength_saturating(0.8, k) == pytest.approx(B.hr_strength_saturating(1.25, k), abs=1e-12)
+    assert B.hr_strength_saturating(math.exp(-k), k) == pytest.approx(0.5, abs=1e-12)
+    assert B.hr_strength_saturating(0.56, k) > B.hr_strength_saturating(0.64, k) > B.hr_strength_saturating(0.936, k)
+    with pytest.raises(ValueError):
+        B.hr_strength_saturating(0.0, k)
+
+
+# ══════════════════════════════ the saturating rule and its k ══════════════════
+
+K = B.saturation_k(SNAP)
+
+
+def test_k_is_the_median_effect_of_the_approved_drugs_and_the_file_states_it():
+    """Recomputed here from the snapshot, independently of the builder's helper: the median |ln ratio| over the approved
+    compounds whose indication link an outcome ratio grades."""
+    approved = {a["compound"] for a in ASSEMBLED["approved"]}
+    xs = sorted(abs(math.log(r["hr"])) for r in OUTCOMES if r["use"] == "indication" and r["compound"] in approved)
+    n = len(xs)
+    med = xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
+    assert (K["n"], K["k"]) == (n, round(med, 6)) and n >= 20
+    assert f"(OutcomeRatioHalfSaturation {B.num(K['k'])})" in LINES
+    assert f";; k of the saturating rule = {B.num(K['k'])}: the MEDIAN of x = |ln ratio| over the n = {n} approved" in TEXT
+    for name, ratio, x in K["rows"]:                     # the derivation list is in the file
+        assert f"{name} {B.num(ratio)} {x:.4f}" in TEXT
+    # half the grading drugs sit above the floor and half below: the floor reads "a typical proven effect"
+    s = sorted(B.hr_strength_saturating(math.exp(-x), K["k"]) for x in xs)
+    assert sum(v > 0.5 for v in s) == sum(v < 0.5 for v in s) == n // 2
+
+
+def test_the_metta_function_gives_the_builders_strengths_on_petta():
+    """evidence_calibration.metta (hr->strength-saturating ratio k) evaluated on the real PeTTa equals the builder."""
+    if not _real_petta_available():
+        pytest.skip("PeTTa is not installed here")
+    from core.metta_runtime import PettaRuntime
+    ratios = [0.56, 0.69, 0.8, 0.87, 0.936, 1.25, 1.6]
+    kb = (REPO / "evidence_calibration.metta").read_text(encoding="utf-8")
+    out = PettaRuntime().run_program(kb, [f"!(hr->strength-saturating {r} {B.num(K['k'])})" for r in ratios], deadline_s=120)
+    for r, got in zip(ratios, out):
+        assert len(got) == 1 and float(got[0]) == pytest.approx(B.hr_strength_saturating(r, K["k"]), abs=1e-12), (r, got)
+    # and the emitted strengths are those values to 6 decimals
+    for e in ASSEMBLED["effects"]:
+        if e.get("outcome_pmid"):
+            oe = B.indication_outcome(SNAP, e["from"])
+            assert f"(Effect {e['from']} CardiovascularDisease Neg (stv {B.num(B.hr_strength_saturating(oe['hr'], K['k']))} 0.85))" in LINES
 
 
 def test_compound_gene_signs_come_from_the_contract_table():
@@ -216,7 +258,7 @@ def test_compound_disease_links_have_a_human_source():
             if oe is None:
                 assert (e["s"], e["cat"]) == (0.5, B.INDICATION_CATEGORY), e
             else:
-                assert (e["s"], e["cat"]) == (B.hr_strength(oe["hr"]), B.INDICATION_CATEGORY), e
+                assert (e["s"], e["cat"]) == (B.hr_strength_saturating(oe["hr"], K["k"]), B.INDICATION_CATEGORY), e
                 assert f"PMID:{oe['pmid']}; {oe['trial']}; {B.DESIGN_LABEL[oe['design']]};" in e["ref"]
         else:
             h = he[(e["from"], e["ref"])]
@@ -280,7 +322,7 @@ def test_every_approved_compound_is_graded_by_an_outcome_trial_or_says_why_not()
 
 def test_outcome_strengths_follow_the_hazard_ratio_rule_on_the_one_link():
     """One compound -> disease link per approved compound (the outcome trial is not a second link), strength from
-    effect->strength on 1/HR, tier the approval tier (never below a drug with no trial), no confidence of 1.0."""
+    the saturating rule on the ratio, tier the approval tier, no confidence of 1.0."""
     by = {}
     for e in ASSEMBLED["effects"]:
         if e["layer"] == "compound_disease":
@@ -290,23 +332,32 @@ def test_outcome_strengths_follow_the_hazard_ratio_rule_on_the_one_link():
         if r["use"] == "indication":
             (e,) = by[r["compound"]]
             assert e["kind"] == "ChEMBLIndication" and e["sign"] == "Neg"
-            assert e["s"] == B.hr_strength(1.0 / r["hr"]) == B.hr_strength(r["hr"])
+            assert e["s"] == B.hr_strength_saturating(r["hr"], K["k"])
+            assert e["s"] == pytest.approx(B.hr_strength_saturating(1.0 / r["hr"], K["k"]), abs=1e-12)
             assert e["cat"] == "MultipleHumanTrials" and e["c"] == CONF["MultipleHumanTrials"] < 1.0
-            assert e["s"] >= B.hr_strength(None)          # trial evidence never lowers it below the no-trial floor
             assert e["outcome_pmid"] == r["pmid"]
         elif r["use"] == "human_evidence":
             # not Approved: its human_evidence record of the same PMID is its one link, never doubled
             assert r["compound"] not in approved
             links = [e for e in by[r["compound"]] if e["ref"] == f"PMID:{r['pmid']}"]
             h = next(h for h in SNAP["human_evidence"] if h["pmid"] == r["pmid"])
-            assert len(links) == 1 and links[0]["s"] == B.human_strength(h)
+            assert len(links) == 1 and links[0]["s"] == B.human_strength(h, K["k"])
             assert h["hr"] == r["hr"] and _dot(r["stated"]) in _dot(h["quote"])
     # no outcome PMID of an approved compound is an Effect reference of its own
     pmids = {f"PMID:{r['pmid']}" for r in OUTCOMES if r["use"] != "human_evidence"}
     assert not [e for e in ASSEMBLED["effects"] if e["ref"] in pmids]
     tv = {e["from"]: (e["s"], e["cat"]) for e in ASSEMBLED["effects"] if e["kind"] == "ChEMBLIndication"}
-    assert tv["Rosuvastatin"] == (0.7, "MultipleHumanTrials") and tv["Aspirin"] == (0.6, "MultipleHumanTrials")
-    assert tv["Ezetimibe"] == (0.5, "MultipleHumanTrials") and tv["Furosemide"] == (0.5, "MultipleHumanTrials")
+    assert tv["Furosemide"] == (0.5, "MultipleHumanTrials") and tv["Sacubitril"] == (0.5, "MultipleHumanTrials")
+    assert tv["Rosuvastatin"][0] > tv["Atorvastatin"][0] > 0.5 > tv["Aspirin"][0] > tv["Ezetimibe"][0]
+    # the approved drugs no longer tie at a few buckets: only identical ratios (and the floor) share a strength
+    by_s = {}
+    for n, (s, _) in tv.items():
+        by_s.setdefault(s, set()).add(n)
+    ratio = {r["compound"]: r["hr"] for r in OUTCOMES if r["use"] == "indication"}
+    for s, names in by_s.items():
+        if s != B.FLOOR:
+            assert len({ratio[n] for n in names}) == 1, names
+    assert len(by_s) >= 15
     # not approved: the tier still follows the design
     he = {e["from"]: e["cat"] for e in ASSEMBLED["effects"] if e["kind"] == "PubMedRandomizedControlledTrial"}
     assert he["Semaglutide"] == he["Colchine"] == "SingleHumanTrial"
@@ -325,7 +376,13 @@ def test_an_effect_size_comes_only_from_a_primary_endpoint():
     for e in ASSEMBLED["effects"]:
         if e["layer"] == "compound_disease" and e["ref"].startswith("PMID:"):
             h = next(h for h in SNAP["human_evidence"] if f"PMID:{h['pmid']}" == e["ref"])
-            assert e["s"] == (B.hr_strength(h.get("hr")) if h.get("endpoint_role", "primary") == "primary" else 0.5), e
+            want = (B.hr_strength_saturating(h["hr"], K["k"]) if h.get("hr") is not None
+                    and h.get("endpoint_role", "primary") == "primary" and h["design"] in B.RANDOMIZED_DESIGNS else 0.5)
+            assert e["s"] == want, e
+    # an observational cohort's ratio is confounded: direction only, at the floor, its ratio kept as data
+    cohort = [e for e in ASSEMBLED["effects"] if e["kind"] == "PubMedObservationalCohort"]
+    assert cohort and all(e["s"] == B.FLOOR and e["cat"] == "Epidemiological" for e in cohort)
+    assert next(h for h in SNAP["human_evidence"] if h["pmid"] == "36249217")["hr"] == 0.68
     # STOP-NIDDM: secondary, modified-ITT -> the floor at its design tier; ACE (primary, HR 0.98) stays the HumanNull
     stop = [e for e in ASSEMBLED["effects"] if e["ref"] == "PMID:12876091"]
     assert len(stop) == 1 and (stop[0]["s"], stop[0]["cat"]) == (0.5, "SingleHumanTrial")
@@ -339,11 +396,14 @@ def test_an_effect_size_comes_only_from_a_primary_endpoint():
     assert sac["use"] == "indication_floor" and "combination" in sac["why"]
 
 
-def test_the_smooth_alternative_is_not_wired_in():
-    assert B.hr_strength_smooth(0.8) == pytest.approx(0.2) and B.hr_strength_smooth(1.25) == pytest.approx(0.2)
-    src = (REPO / "scripts" / "atlas" / "build_compounds.py").read_text(encoding="utf-8")
-    assert src.count("hr_strength_smooth(") == 1                      # its definition only
-    assert {e["s"] for e in ASSEMBLED["effects"] if e["layer"] == "compound_disease"} <= {0.5, 0.6, 0.7}
+def test_the_old_buckets_are_left_alone_for_the_other_stacks():
+    """effect->strength (the GrimAge stack, the hyperon goldens) is unchanged; the atlas rule is a new function."""
+    src = (REPO / "evidence_calibration.metta").read_text(encoding="utf-8")
+    assert """(= (effect->strength "hazard_ratio" $hr)
+   (if (> $hr 1.5) 0.70
+       (if (> $hr 1.1) 0.60 0.50)))""" in src
+    assert "(= (hr->strength-saturating $hr $k)" in src
+    assert not hasattr(B, "hr_strength_smooth")
 
 
 def test_display_names_are_present_and_the_symbols_unchanged():
@@ -494,4 +554,4 @@ def test_the_file_loads_on_petta_and_reads_back():
     assert len(out[2]) == 1 and out[2][0].startswith("(Neg (stv 0.9 0.85")
     assert len(out[3]) == len(_facts("HumanNull"))
     assert out[4] == ['"Colchicine"']
-    assert len(out[5]) == 1 and out[5][0].startswith("(Neg (stv 0.7 0.85")
+    assert len(out[5]) == 1 and out[5][0].startswith(f"(Neg (stv {B.num(B.hr_strength_saturating(0.56, K['k']))} 0.85")

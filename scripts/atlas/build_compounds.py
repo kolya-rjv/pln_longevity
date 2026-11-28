@@ -23,10 +23,15 @@ What the script DECIDES (so a reader can audit it in one place), and nothing els
 * Compound -> Disease: the approved indication (Neg) and the snapshot's human studies; a reported null gives a
   `HumanNull` fact and no link, a reported harm gives Pos. An approved compound's landmark cardiovascular outcome trial
   (`outcome_effects`, use "indication") grades that same indication link, never a second one: its strength is the
-  hazard-ratio rule on 1/HR; its tier stays the approval tier, MultipleHumanTrials (approval rests on the whole
+  saturating ratio rule (`hr->strength-saturating`, below); its tier stays the approval tier, MultipleHumanTrials (approval rests on the whole
   development programme), so trial evidence never puts an approved compound below one with no trial. The trial's own
   design is recorded in the snapshot and in the EffectSource reference (`indication_outcome`).
 * Display names: `(DisplayName <Symbol> "<INN>")` for every candidate whose KB symbol is not its INN (`display_names`).
+* Ratio -> strength: evidence_calibration.metta `(hr->strength-saturating $hr $k)`, s = x / (x + k), x = |ln ratio|,
+  for every compound -> disease link whose ratio is a primary endpoint (approved indications and the human studies);
+  k = the median x over the approved compounds' grading outcome ratios (`saturation_k`), so a median-effect drug gets
+  0.5, the floor a link with no usable ratio keeps. `hr_strength_saturating` mirrors the MeTTa function (a test
+  evaluates both on PeTTa).
 * Truth values: strength by the rules in `STRENGTH` (one rule per link kind, the same for every link of the kind),
   confidence = `(evidence-confidence <Category>)` read from epistemic_calibration.metta. No c = 1.0 is ever emitted.
 
@@ -40,7 +45,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
+import statistics
 import sys
 import unicodedata
 from pathlib import Path
@@ -66,9 +73,8 @@ LINKABLE_TARGET_TYPES = frozenset({"SINGLE PROTEIN", "PROTEIN FAMILY"})
 #: One strength rule per link kind (the magnitude of a link that has no reported effect size is not curated per link).
 #: The numbers are the ones the KB already uses: 0.9 is the contract's own example for a ChEMBL mechanism link;
 #: 0.80 sits inside the curated-prior range of mechanistic_bridges.metta (0.70-0.85) for a stated core role;
-#: the human-outcome rule is evidence_calibration.metta's `effect->strength "hazard_ratio"` bucket, applied to
-#: max(HR, 1/HR) so that a protective HR is read by its magnitude (its direction is the link's sign), with the
-#: lowest bucket when a source states no hazard ratio (an approved indication, a cohort reported without one).
+#: the human-outcome rule is `hr_strength_saturating` (evidence_calibration.metta `hr->strength-saturating`), with
+#: FLOOR when a link has no usable primary-endpoint ratio.
 STRENGTH = {
     "compound_gene_direct": 0.9,
     "compound_gene_indirect": 0.7,
@@ -76,30 +82,23 @@ STRENGTH = {
 }
 
 
-def hr_strength(hr: float | None) -> float:
-    """evidence_calibration.metta `effect->strength "hazard_ratio"`, on the magnitude max(HR, 1/HR).
-
-    The rule's buckets are written for a ratio above 1 (`(if (> $hr 1.5) 0.70 (if (> $hr 1.1) 0.60 0.50))`), and its own
-    comment leaves "HR < 1 (protective)" to the direction. So a protective HR < 1 is read by its reciprocal 1/HR and the
-    link's sign stays Neg (lowers the disease): HR 0.64 -> 1/HR 1.5625 -> 0.70; HR 0.80 -> 1.25 -> 0.60; HR 0.936 ->
-    1.068 -> 0.50. With no ratio stated, the rule's floor 0.50."""
-    if hr is None:
-        return 0.50
-    m = max(hr, 1.0 / hr)
-    return 0.70 if m > 1.5 else (0.60 if m > 1.1 else 0.50)
+#: The strength of a compound -> disease link with no usable primary-endpoint ratio (no trial, a null or secondary
+#: endpoint, a combination's ratio, an endpoint outside CardiovascularDisease). With k the median effect, it reads
+#: "assume a typical proven effect".
+FLOOR = 0.5
 
 
-def hr_strength_smooth(hr: float) -> float:
-    """ALTERNATIVE, NOT WIRED IN: nothing in this builder calls it, and no emitted strength comes from it.
+def hr_strength_saturating(hr: float, k: float) -> float:
+    """evidence_calibration.metta `(hr->strength-saturating $hr $k)`, verbatim: x = |ln hr|, s = x / (x + k).
 
-    A smooth reading of a ratio, for the owner to weigh against the coarse buckets of `hr_strength` (which leave most
-    outcome trials, HR 0.67-0.91, at one strength): s = 1 - HR for a protective ratio, 1 - 1/HR for a harmful one --
-    evidence_calibration.metta's own v1 suggestion `(- 1 (/ 1.0 $hr))`, mirrored by direction. It is not on the scale of
-    the buckets: a null ratio gives 0, not the buckets' floor 0.5, so wiring it in means revisiting the floor too."""
-    return round(1.0 - hr, 6) if hr < 1 else round(1.0 - 1.0 / hr, 6)
+    A protective ratio r and a harmful 1/r give the same s; the direction is the link's sign (Neg / Pos). The MeTTa
+    function computes ln as (log-math e hr); tests/test_atlas_compounds.py evaluates it on PeTTa and compares."""
+    if not (hr > 0 and k > 0):
+        raise ValueError(f"the saturating rule needs a ratio > 0 and k > 0, not {hr}, {k}")
+    x = abs(math.log(hr))
+    return x / (x + k)
 
 
-#: Confidence category per link kind (the number itself is always read from epistemic_calibration.metta).
 def mechanism_category(max_phase: float | None) -> str:
     """A ChEMBL mechanism of a marketed drug (phase 4) is MultipleHumanTrials, as in the contract's example; of a
     clinical candidate (phase 1-3) SingleHumanTrial; of anything else (no clinical phase) InVitro."""
@@ -128,6 +127,8 @@ DESIGN_CATEGORY = {                                   # human study design -> ti
     "MetaAnalysisOfRCTs": "MultipleHumanTrials",
     "ObservationalCohort": "Epidemiological",
 }
+#: designs whose primary-endpoint ratio the saturating rule reads; any other design's ratio gives direction only
+RANDOMIZED_DESIGNS = frozenset({"RandomizedControlledTrial", "MetaAnalysisOfRCTs"})
 DESIGN_LABEL = {"RandomizedControlledTrial": "RCT", "MetaAnalysisOfRCTs": "meta-analysis of RCTs",
                 "ObservationalCohort": "cohort"}
 DIRECTION_SIGN = {"benefit": "Neg", "harm": "Pos"}   # "null" -> no link, a HumanNull fact
@@ -200,16 +201,20 @@ def _cv_indications(snap: dict, rec: dict) -> list[dict]:
     return sorted(out, key=lambda i: i["mesh_id"])
 
 
-def human_strength(h: dict) -> float:
-    """A human study's link strength: the hazard-ratio rule on its ratio when the ratio is the study's PRIMARY endpoint
-    (or a meta-analysis's primary pooled outcome); a secondary or modified-ITT endpoint supports the direction only and
-    gets the floor, as does a study that states no ratio. Every record with a ratio says which (`endpoint_role`)."""
+def human_strength(h: dict, k: float) -> float:
+    """A human study's link strength: the saturating ratio rule on its ratio when the ratio is the study's PRIMARY
+    endpoint (or a meta-analysis's primary pooled outcome); a secondary or modified-ITT endpoint supports the direction
+    only and gets the floor, as does a study that states no ratio, and so does an observational cohort (its ratio is
+    confounded, so it gives the direction, not a drug's effect size; the ratio stays in the snapshot as data). Every
+    record with a ratio says which endpoint it is (`endpoint_role`)."""
     if h.get("hr") is None:
-        return hr_strength(None)
+        return FLOOR
     role = h.get("endpoint_role")
     if role not in ("primary", "secondary"):
         raise ValueError(f"{h['compound']} PMID {h['pmid']}: a ratio without its endpoint_role")
-    return hr_strength(h["hr"]) if role == "primary" else hr_strength(None)
+    if h["design"] not in RANDOMIZED_DESIGNS:
+        return FLOOR      # an observational ratio is confounded: direction only, as the MR links (coordinator, 2026-11-29)
+    return hr_strength_saturating(h["hr"], k) if role == "primary" else FLOOR
 
 
 def indication_outcome(snap: dict, compound: str) -> dict | None:
@@ -236,6 +241,31 @@ def indication_outcome(snap: dict, compound: str) -> dict | None:
     return r
 
 
+def approved_compounds(snap: dict) -> list[str]:
+    """The candidates the builder files as Approved (a phase-4 C14 indication in ChEMBL), sorted."""
+    return sorted(c["name"] for c in snap["candidates"]
+                  if c["name"] in snap["chembl"] and _cv_indications(snap, snap["chembl"][c["name"]]))
+
+
+def saturation_k(snap: dict) -> dict:
+    """k of the saturating rule: the MEDIAN x = |ln ratio| over the approved compounds' grading outcome ratios (the
+    `outcome_effects` records that grade an indication link: primary endpoint, CI below 1). Returned with its
+    derivation, which the generated file states: {"k" (the median to 6 decimals), "median", "n", "rows": [(compound,
+    ratio, x), ...] sorted by x}."""
+    rows = []
+    for name in approved_compounds(snap):
+        oe = indication_outcome(snap, name)
+        if oe is not None:
+            rows.append((name, oe["hr"], abs(math.log(oe["hr"]))))
+    if not rows:
+        raise ValueError("no approved compound has a grading outcome ratio: k is undefined")
+    rows.sort(key=lambda r: (r[2], r[0]))
+    med = statistics.median(r[2] for r in rows)
+    # k is used as written in the generated file (6 decimals), so (hr->strength-saturating ratio k) on the atom's k
+    # reproduces every emitted strength
+    return {"k": round(med, 6), "median": med, "n": len(rows), "rows": rows}
+
+
 def _mapped_pathways(snap: dict) -> list[dict]:
     """The ALIS-mapped pathways, one per distinct term, with their symbol."""
     seen: dict[str, dict] = {}
@@ -254,6 +284,7 @@ def assemble(snap: dict, conf: dict[str, float]) -> dict:
     not_linked_mech: list[dict] = []
     nulls: list[dict] = []
     memberships: list[dict] = []
+    k = saturation_k(snap)["k"]
 
     # 1. Compound -> Gene, and the approved indication
     target_genes: dict[str, set[str]] = {}
@@ -293,14 +324,14 @@ def assemble(snap: dict, conf: dict[str, float]) -> dict:
         if cv:
             ref = f"{rec['molecule_chembl_id']}:phase4:" + ",".join(sorted({i["mesh_id"] for i in cv}))
             approved.append({"compound": c["name"], "ref": ref, "headings": sorted({i["mesh_heading"] for i in cv})})
-            # One link per approved compound. Its landmark outcome trial, when one grades it, sets the strength
-            # (effect->strength on 1/HR, the sign staying Neg) and the tier (the trial's design); otherwise the floor.
+            # One link per approved compound. Its landmark outcome trial, when one grades it, sets the strength (the
+            # saturating rule on its primary-endpoint ratio, the sign staying Neg); otherwise the floor. The tier stays
+            # the approval tier either way (coordinator's decision, 2026-11-29).
             oe = indication_outcome(snap, c["name"])
             if oe is None:
-                s, cat = hr_strength(None), INDICATION_CATEGORY
+                s, cat = FLOOR, INDICATION_CATEGORY
             else:
-                # coordinator's decision (2026-11-29): the tier stays the approval tier; the trial sets the strength only
-                s, cat = hr_strength(oe["hr"]), INDICATION_CATEGORY
+                s, cat = hr_strength_saturating(oe["hr"], k), INDICATION_CATEGORY
                 ref += (f"; PMID:{oe['pmid']}; {oe['trial']}; {DESIGN_LABEL[oe['design']]}; {oe['measure']} "
                         f"{num(oe['hr'])} ({num(oe['ci95'][0])}-{num(oe['ci95'][1])}) vs {oe['comparator_kind']}")
             effects.append({"from": c["name"], "to": DISEASE, "sign": "Neg", "s": s, "c": conf[cat],
@@ -354,7 +385,7 @@ def assemble(snap: dict, conf: dict[str, float]) -> dict:
         if h["direction"] == "null":
             nulls.append({"compound": h["compound"], "kind": "PubMed" + h["design"], "ref": ref, "pmid": h["pmid"], "cat": cat})
             continue
-        effects.append({"from": h["compound"], "to": DISEASE, "sign": DIRECTION_SIGN[h["direction"]], "s": human_strength(h),
+        effects.append({"from": h["compound"], "to": DISEASE, "sign": DIRECTION_SIGN[h["direction"]], "s": human_strength(h, k),
                         "c": conf[cat], "kind": "PubMed" + h["design"], "ref": ref, "cat": cat, "layer": "compound_disease"})
 
     linked = {e["from"] for e in effects}
@@ -396,6 +427,7 @@ def _header(snap: dict, conf: dict[str, float]) -> list[str]:
     ]
     for key in sorted(snap["sources"]):
         lines.append(f";;   {key}: {snap['sources'][key]}")
+    sk = saturation_k(snap)
     lines += [
         f";; Snapshot retrieved: {snap['retrieved']}.",
         ";;",
@@ -416,19 +448,29 @@ def _header(snap: dict, conf: dict[str, float]) -> list[str]:
         ";;   Compound -> Disease: phase-4 indication under MeSH C14 (cerebrovascular C10.228.140.300 excluded) -> Neg.",
         ";;     Graded by the compound's landmark cardiovascular outcome trial when one has a significant protective ratio",
         ";;     (snapshot outcome_effects, use 'indication'; PMID and ratio in the EffectSource reference): s =",
-        ";;     effect->strength on 1/HR -- the rule's buckets are written for ratios > 1, so a protective HR < 1 is read",
-        ";;     by its reciprocal and the sign stays Neg. The tier stays MultipleHumanTrials, the approval tier (approval",
+        ";;     (hr->strength-saturating ratio k) of evidence_calibration.metta, x = |ln ratio|, s = x / (x + k); the",
+        ";;     sign stays Neg. The tier stays MultipleHumanTrials, the approval tier (approval",
         ";;     rests on the whole development programme), whatever the trial's design, which the reference records.",
         ";;     No such trial (none, a null primary endpoint, or an endpoint outside",
         ";;     CardiovascularDisease): the floor, s 0.5, MultipleHumanTrials; the snapshot says why per compound.",
         ";;     human studies: RCT SingleHumanTrial, meta-analysis of RCTs MultipleHumanTrials, cohort Epidemiological;",
-        ";;     s = evidence_calibration.metta effect->strength bucket on max(HR, 1/HR), 0.5 when no HR is stated.",
+        ";;     s = (hr->strength-saturating ratio k) on a randomized trial's (or RCT meta-analysis's) primary-endpoint",
+        ";;     ratio; 0.5 when none is stated, and for an observational cohort (a confounded ratio: direction only).",
         ";;     RCT_Human (c = 1.0) is never used: lib_pln's Truth_Revision has no result at c = 1.",
         ";;   A reported null gives a HumanNull fact and no link; a reported harm gives Pos.",
         ";;   An effect size comes only from a trial's primary endpoint (or a meta-analysis's primary pooled outcome); a",
         ";;     secondary or modified-ITT endpoint supports the direction only, at the strength floor 0.5.",
         ";;   For an approved compound the indication is the one human link: its outcome trial grades that link and is",
         ";;     not added as a second one (it would be counted twice).",
+        ";;",
+        f";; k of the saturating rule = {num(sk['k'])}: the MEDIAN of x = |ln ratio| over the n = {sk['n']} approved compounds",
+        ";;   whose indication link an outcome ratio grades (primary endpoint, CI below 1), so a median-effect drug gets",
+        ";;   s = 0.5, the floor of a link with no usable ratio. The list it came from (compound ratio x, by x):",
+    ]
+    for i in range(0, len(sk["rows"]), 4):
+        lines.append(";;   " + "; ".join(f"{n} {num(r)} {x:.4f}" for n, r, x in sk["rows"][i:i + 4]))
+    lines += [
+        f"(OutcomeRatioHalfSaturation {num(sk['k'])})",
         "",
     ]
     return lines
