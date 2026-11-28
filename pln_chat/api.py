@@ -20,7 +20,7 @@ Run standalone:
     # -> http://0.0.0.0:8000  (interactive docs at /docs, schema at /openapi.json)
 
 Or with uvicorn directly (e.g. for --reload during development):
-    uvicorn api:app --host 0.0.0.0 --port 8000 --reload
+    uvicorn api:app --host 0.0.0.0 --port 8000 --reload --no-proxy-headers
 
 When `app.py` starts, it mounts Gradio at `/` on this FastAPI application, so
 the UI and these routes share one port and ngrok origin. This module can still
@@ -29,6 +29,7 @@ be run on its own when an API-only process is useful.
 from __future__ import annotations
 
 import importlib.util
+import math
 import re
 import secrets
 import sys
@@ -44,8 +45,12 @@ if str(_ROOT) not in sys.path:
 from typing import Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.utils import is_body_allowed_for_status_code
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.routing import APIRoute
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -61,6 +66,9 @@ from config import (
     PLN_API_KEYS,
     PLN_API_VERSION,
     PLN_CORS_ORIGINS,
+    PLN_LOG_BODY_MAX_BYTES,
+    PLN_MAX_REQUEST_BYTES,
+    PLN_OPERATOR_KEYS,
     PLN_RATE_LIMIT_PER_MINUTE,
     PLN_CHARS_PER_TOKEN,
     PLN_MAX_ONTOLOGY_FILES,
@@ -73,7 +81,13 @@ from config import (
 from ontology.hallmarks import hallmark_index
 from ontology.human_evidence import human_evidence_index
 from ontology.scoped_forms import scoped_form_warnings
-from ontology.write_gate import OntologyWriteRefused, guard_ontology_write
+from ontology.write_gate import (
+    OPERATOR_KEY_HEADER_NAME,
+    OntologyWriteRefused,
+    operator_write_refusal,
+    guard_ontology_write,
+    resolve_ontology_target,
+)
 from ontology.inventory import (
     inventory_for,
     schema_card,
@@ -147,6 +161,7 @@ from core.linage2_router import (
     linage2_form_warnings,
     parse_linage2_query,
 )
+from ontology.expansion_schema import find_executable_code
 from utils.formatting import format_bot_response
 from utils.logging import log_http_request, log_turn
 
@@ -159,7 +174,9 @@ def _discover_metta_files() -> dict[str, Path]:
     for base in (ONTOLOGY_DIR, CUSTOM_ONTOLOGY_DIR):
         if base.exists():
             for p in sorted(base.glob("*.metta")):
-                files[p.name] = p
+                # The root (curated) file wins a name collision: a custom file
+                # never stands in for a curated one, in the prompt or anywhere.
+                files.setdefault(p.name, p)
     return files
 
 
@@ -176,7 +193,11 @@ _INFERENCE_STACK: list[str] = [
     "species_taxonomy.metta",
 
     "drugage_entries.metta",
-    "cellage_metadata.metta",
+    # cellage_metadata.metta was listed here. It is a generated CellAge ETL output
+    # (cellage_etl.py writes it to build/), never committed, read by no rule of this
+    # stack, and when present in the root it aborted 11 of 14 synthesis forms. Absent,
+    # its slot was filled by a custom file of the same name (2026-11 security review).
+    # The CellAge forms run in core.pln_runner.CELLAGE_STACK, which never needed it.
 
     "grim_age_core.metta",
     "grim_age_lu2019_evidence.metta",
@@ -321,59 +342,52 @@ def _runtime_registry() -> OntologyRegistry:
     return registry
 
 
-_SAFE_METTA_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.metta$")
+def _write_refusal(exc: OntologyWriteRefused) -> HTTPException:
+    return HTTPException(status_code=exc.status_code, detail=exc.as_detail())
 
 
-def _normalise_metta_name(value: str, *, field: str) -> str:
-    """Return a safe basename ending in .metta, or reject the request."""
-    name = value.strip()
-    if not name.endswith(".metta"):
-        name = f"{name}.metta"
-    if not _SAFE_METTA_NAME.fullmatch(name) or Path(name).name != name:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "invalid_ontology_filename",
-                "message": f"{field} must be a plain .metta filename without path separators.",
-            },
-        )
-    return name
+def _resolve_target_path(
+    target_file: Optional[str], new_filename: Optional[str] = None,
+) -> Path:
+    """Return the Path a write to `target_file` / `new_filename` may use.
 
-
-def _ensure_allowed_target(path: Path) -> Path:
-    """Confine ontology writes to direct children of the two ontology roots."""
-    resolved = path.resolve(strict=False)
-    allowed_parents = {
-        ONTOLOGY_DIR.resolve(strict=False),
-        CUSTOM_ONTOLOGY_DIR.resolve(strict=False),
-    }
-    if resolved.parent not in allowed_parents:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "invalid_ontology_filename",
-                "message": "Ontology target resolves outside an allowed ontology directory.",
-            },
-        )
-    return path
-
-
-def _resolve_target_path(target_file: Optional[str], new_filename: Optional[str]) -> Path:
-    """Return an absolute Path for a .metta file to append extracted entries to.
-
-    If `target_file` names an existing .metta file, append to it in place.
-    Otherwise treat it (or `new_filename`) as the stem of a new file created
-    under CUSTOM_ONTOLOGY_DIR — same behaviour as the "create new file…"
-    option in the Gradio Ontology Expander tab.
+    `target_file` names an existing .metta file to append to, or a new file in
+    CUSTOM_ONTOLOGY_DIR. `new_filename` is always a NEW file (the Gradio
+    "create new file…" option) and is refused if that name already exists.
+    Both go through write_gate's one normaliser and one resolver, the same code
+    the Gradio expander uses: names are compared after normalising, so
+    `epistemic_calibration` and `Epistemic_Calibration.METTA` both mean the
+    curated file, and a name a runtime stack loads is never a custom file.
     """
-    metta_files = _discover_metta_files()
-    if target_file and target_file in metta_files:
-        return _ensure_allowed_target(metta_files[target_file])
+    if target_file:
+        value, must_be_new, field_name = target_file, False, "target_file"
+    elif new_filename:
+        value, must_be_new, field_name = new_filename, True, "new_filename"
+    else:
+        value, must_be_new, field_name = "expanded_ontology", False, "target_file"
+    try:
+        return resolve_ontology_target(
+            value,
+            discovered=_discover_metta_files(),
+            stack_names=_INFERENCE_STACK,
+            ontology_dir=ONTOLOGY_DIR,
+            custom_dir=CUSTOM_ONTOLOGY_DIR,
+            must_be_new=must_be_new,
+            field_name=field_name,
+        )
+    except OntologyWriteRefused as exc:
+        raise _write_refusal(exc) from None
 
-    raw_name = target_file or new_filename or "expanded_ontology"
-    name = _normalise_metta_name(raw_name, field="target_file/new_filename")
-    CUSTOM_ONTOLOGY_DIR.mkdir(parents=True, exist_ok=True)
-    return _ensure_allowed_target(CUSTOM_ONTOLOGY_DIR / name)
+
+def _require_operator(request: Request) -> None:
+    """Ontology writes need an operator key whenever the deployment uses keys
+    (config.PLN_OPERATOR_KEYS; the Gradio button applies the same rule)."""
+    refusal = operator_write_refusal(
+        request.headers.get(OPERATOR_KEY_HEADER_NAME),
+        api_keys=PLN_API_KEYS, operator_keys=PLN_OPERATOR_KEYS,
+    )
+    if refusal is not None:
+        raise _write_refusal(refusal)
 
 
 def _guard_ontology_write(target_path: Path, block: str, *, schema_checked: bool) -> None:
@@ -383,9 +397,12 @@ def _guard_ontology_write(target_path: Path, block: str, *, schema_checked: bool
             target_path, block,
             inventory=_runtime_inventory(),
             schema_checked=schema_checked,
+            stack_names=_INFERENCE_STACK,
+            ontology_dir=ONTOLOGY_DIR,
+            custom_dir=CUSTOM_ONTOLOGY_DIR,
         )
     except OntologyWriteRefused as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.as_detail()) from exc
+        raise _write_refusal(exc) from exc
 
 
 def _append_metta_block(target_path: Path, block: str) -> Optional[str]:
@@ -508,7 +525,28 @@ def _strip_metta_comments(text: str) -> str:
 
 
 def _guard_extra_atoms(text: Optional[str], *, allow_definitions: bool) -> None:
-    if not text or allow_definitions:
+    if not text:
+        return
+    # `extra_atoms` are loaded with `metta.run`, which EXECUTES a top-level `!`.
+    # Found with the 2026-11 security review: a data atom naming `py-atom os
+    # makedirs` made those symbols "known" to the validator, and a `!((py-atom
+    # os.makedirs) …)` line beside it then ran on the server. Facts only (or,
+    # with allow_definitions, rules that still cannot execute or reach the host).
+    findings = find_executable_code(text, allow_rules=allow_definitions)
+    if findings:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "extra_atoms_not_data",
+                "message": (
+                    "`extra_atoms` is loaded into the space as data. It may not "
+                    "execute anything (`!`), reach the host (`py-atom`, `import!`, "
+                    "`include`, ...) or change the space; nothing was run."
+                ),
+                "refusals": [f.as_dict() for f in findings],
+            },
+        )
+    if allow_definitions:
         return
     if _DEFINITION_RE.search(_strip_metta_comments(text)):
         raise HTTPException(
@@ -570,9 +608,11 @@ app = FastAPI(
     version=PLN_API_VERSION,
 )
 
-# Permissive by default so a local agent/script can call this without CORS
-# friction during experimentation. Set PLN_CORS_ORIGINS to a comma-separated
-# allowlist when a browser client reaches this beyond localhost.
+# No cross-origin browser access by default (config.PLN_CORS_ORIGINS). It used to
+# be `*`, which let any page open in the operator's browser call the write routes.
+# Scripts and agents are not browsers and are unaffected; the Gradio UI is
+# same-origin. Set PLN_CORS_ORIGINS to a comma-separated allowlist for a browser
+# client on another origin.
 # `expose_headers` matters for the two headers a browser client has to act on:
 # the version it is coded against, and how long to wait after a 429.
 app.add_middleware(
@@ -757,6 +797,28 @@ def _openapi_with_optional_auth() -> dict:
 app.openapi = _openapi_with_optional_auth
 
 
+def _loggable_body(raw: bytes) -> str:
+    """At most PLN_LOG_BODY_MAX_BYTES of a body, with a note of what was cut."""
+    if len(raw) <= PLN_LOG_BODY_MAX_BYTES:
+        return raw.decode("utf-8", errors="replace")
+    prefix = raw[:PLN_LOG_BODY_MAX_BYTES].decode("utf-8", errors="replace")
+    return f"{prefix}…<truncated: {len(raw)} bytes in all, {PLN_LOG_BODY_MAX_BYTES} logged>"
+
+
+def _payload_too_large() -> JSONResponse:
+    return JSONResponse(
+        status_code=413,
+        content={"detail": {
+            "code": "request_too_large",
+            "message": (
+                f"The request body is larger than {PLN_MAX_REQUEST_BYTES} bytes "
+                f"(PLN_MAX_REQUEST_BYTES), so it was not read."
+            ),
+            "max_bytes": PLN_MAX_REQUEST_BYTES,
+        }},
+    )
+
+
 @app.middleware("http")
 async def log_api_request(request: Request, call_next):
     """Record every API request, including raw JSON/text bodies and failures.
@@ -786,8 +848,61 @@ async def log_api_request(request: Request, call_next):
         )
         return refusal
 
-    raw_body = await request.body()
-    body = raw_body.decode("utf-8", errors="replace")
+    def refuse_and_log(response: JSONResponse, note: str) -> JSONResponse:
+        response.headers["X-API-Version"] = PLN_API_VERSION
+        log_http_request(
+            method=request.method,
+            path=request.url.path,
+            query=request.url.query,
+            body=note,
+            status_code=response.status_code,
+            duration_ms=int((time.monotonic() - started) * 1000),
+            client=request.client.host if request.client else None,
+            content_type=request.headers.get("content-type"),
+            user_agent=request.headers.get("user-agent"),
+            error=None,
+        )
+        return response
+
+    if not _is_api_path(request.url.path):
+        # The Gradio mount. Its uploads (a paper PDF for the expander) are
+        # multipart and can be large; they are not buffered here a second time,
+        # and never logged. Anything else is read and logged truncated.
+        content_type = (request.headers.get("content-type") or "").lower()
+        if content_type.startswith("multipart/"):
+            raw_body = b""
+            body = (f"<multipart body not read or logged: "
+                    f"{request.headers.get('content-length', 'unknown')} bytes>")
+        else:
+            raw_body = await request.body()
+            body = _loggable_body(raw_body)
+    else:
+        # A size cap BEFORE the body is buffered or logged: an API body larger
+        # than PLN_MAX_REQUEST_BYTES is refused with 413. A 20 MB body used to be
+        # read whole and written whole into the session log, before validation.
+        too_large = _payload_too_large()
+        declared = request.headers.get("content-length")
+        try:
+            declared_size = int(declared) if declared is not None else None
+        except ValueError:
+            declared_size = None
+        if declared_size is not None and declared_size > PLN_MAX_REQUEST_BYTES:
+            return refuse_and_log(
+                too_large, f"<not read: declared {declared_size} bytes, cap {PLN_MAX_REQUEST_BYTES}>")
+        chunks: list[bytes] = []
+        received = 0
+        async for chunk in request.stream():
+            received += len(chunk)
+            if received > PLN_MAX_REQUEST_BYTES:
+                return refuse_and_log(
+                    too_large, f"<not read: more than {PLN_MAX_REQUEST_BYTES} bytes>")
+            chunks.append(chunk)
+        raw_body = b"".join(chunks)
+        # BaseHTTPMiddleware replays a body it finds cached on the request to the
+        # route (starlette.middleware.base._CachedRequest.wrapped_receive); this
+        # is the cache `request.body()` itself would have filled.
+        request._body = raw_body
+        body = _loggable_body(raw_body)
     status_code = 500
     error: Optional[str] = None
     try:
@@ -947,6 +1062,44 @@ async def _pln_worker_crashed_handler(request: Request, exc: PLNWorkerCrashed):
     return JSONResponse(
         status_code=500,
         content={"detail": {"code": "pln_worker_crashed", "message": str(exc)}},
+    )
+
+
+def _json_safe(value):
+    """`value` with every NaN / ±Infinity float replaced by its name as a string.
+
+    JSON has no spelling for them, so Starlette's renderer raises on one, and a
+    refusal that ECHOES the caller's bad number (`received: NaN`) turned a 422
+    into a 500. Python's json module parses `NaN` and `Infinity` in a request
+    body, so a caller can always send one.
+    """
+    if isinstance(value, float) and not math.isfinite(value):
+        return repr(value)
+    if isinstance(value, dict):
+        return {k: _json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(v) for v in value]
+    return value
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_exception_handler(request: Request, exc: StarletteHTTPException):
+    # fastapi.exception_handlers.http_exception_handler, plus _json_safe.
+    headers = getattr(exc, "headers", None)
+    if not is_body_allowed_for_status_code(exc.status_code):
+        return Response(status_code=exc.status_code, headers=headers)
+    return JSONResponse(
+        {"detail": _json_safe(exc.detail)}, status_code=exc.status_code, headers=headers,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def _request_validation_handler(request: Request, exc: RequestValidationError):
+    # A non-finite number fails `ge`/`le` (NaN compares false with everything)
+    # and the error echoes it as `input`; the same 500 as above, the same cure.
+    return JSONResponse(
+        status_code=422,
+        content={"detail": _json_safe(jsonable_encoder(exc.errors()))},
     )
 
 
@@ -3630,7 +3783,7 @@ def _entry_out(entry) -> ExtractedEntryOut:
 
 
 @app.post("/ontology/expand", response_model=ExpandResponse)
-def ontology_expand(req: ExpandRequest) -> ExpandResponse:
+def ontology_expand(req: ExpandRequest, request: Request) -> ExpandResponse:
     """Extract new PLN ontology entries from pasted paper text.
 
     Equivalent to the "Ontology Expander" tab's Extract step (and, if
@@ -3649,7 +3802,13 @@ def ontology_expand(req: ExpandRequest) -> ExpandResponse:
                     "message": "paper_text must not be empty."},
         )
 
+    if req.apply:
+        _require_operator(request)
     target_path = _resolve_target_path(req.target_file, req.new_filename)
+    if req.apply:
+        # A target the write would refuse (a curated file, say) is refused
+        # before the paid extraction call, not after it.
+        _guard_ontology_write(target_path, "", schema_checked=True)
 
     # Extraction never writes. The write is done HERE, after the same gate
     # /ontology/apply passes, so both doors refuse the same things — and so an
@@ -3700,7 +3859,7 @@ def ontology_expand(req: ExpandRequest) -> ExpandResponse:
 
 
 @app.post("/ontology/apply", response_model=ApplyResponse)
-def ontology_apply(req: ApplyRequest) -> ApplyResponse:
+def ontology_apply(req: ApplyRequest, request: Request) -> ApplyResponse:
     """Write a previously-previewed MeTTa block to disk.
 
     Equivalent to the "Apply to Ontology" button — pairs with a prior
@@ -3713,10 +3872,8 @@ def ontology_apply(req: ApplyRequest) -> ApplyResponse:
                     "message": "metta_block must not be empty."},
         )
 
-    metta_files = _discover_metta_files()
-    name = _normalise_metta_name(req.target_file, field="target_file")
-    target_path = metta_files.get(name) or (CUSTOM_ONTOLOGY_DIR / name)
-    target_path = _ensure_allowed_target(target_path)
+    _require_operator(request)
+    target_path = _resolve_target_path(req.target_file)
     # The block arrived as text. Nothing so far has required it to be the one
     # /ontology/expand produced, so it faces that endpoint's schema gate here.
     _guard_ontology_write(target_path, req.metta_block, schema_checked=False)
@@ -3731,6 +3888,7 @@ def ontology_apply(req: ApplyRequest) -> ApplyResponse:
 if __name__ == "__main__":
     import uvicorn
 
-    from config import PLN_API_HOST, PLN_API_PORT
+    from config import PLN_API_HOST, PLN_API_PORT, uvicorn_proxy_kwargs
 
-    uvicorn.run(app, host=PLN_API_HOST, port=PLN_API_PORT)
+    # X-Forwarded-For is ignored unless PLN_FORWARDED_ALLOW_IPS is set.
+    uvicorn.run(app, host=PLN_API_HOST, port=PLN_API_PORT, **uvicorn_proxy_kwargs())
