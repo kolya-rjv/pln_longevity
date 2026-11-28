@@ -40,6 +40,8 @@
 ;;     s = evidence_calibration.metta effect->strength bucket on max(HR, 1/HR), 0.5 when no HR is stated.
 ;;     RCT_Human (c = 1.0) is never used: lib_pln's Truth_Revision has no result at c = 1.
 ;;   A reported null gives a HumanNull fact and no link; a reported harm gives Pos.
+;;   An effect size comes only from a trial's primary endpoint (or a meta-analysis's primary pooled outcome); a
+;;     secondary or modified-ITT endpoint supports the direction only, at the strength floor 0.5.
 ;;   For an approved compound the indication is the one human link: its outcome trial grades that link and is
 ;;     not added as a second one (it would be counted twice).
 
@@ -517,7 +519,7 @@
 ;; ================================================================
 ;; 4. Compound -> Disease (approved indication; human studies)
 ;; ================================================================
-(Effect Acarbose CardiovascularDisease Neg (stv 0.7 0.7))
+(Effect Acarbose CardiovascularDisease Neg (stv 0.5 0.7))
 (EffectSource Acarbose CardiovascularDisease PubMedRandomizedControlledTrial "PMID:12876091" SingleHumanTrial)
 (Effect Alirocumab CardiovascularDisease Neg (stv 0.6 0.85))
 (EffectSource Alirocumab CardiovascularDisease ChEMBLIndication "CHEMBL2109540:phase4:D002318,D003324,D050197; PMID:30403574; ODYSSEY OUTCOMES; RCT; hazard ratio 0.85 (0.78-0.93) vs placebo" MultipleHumanTrials)
@@ -581,8 +583,8 @@
 (EffectSource Rivaroxaban CardiovascularDisease ChEMBLIndication "CHEMBL198362:phase4:D001281,D003324,D011655,D013927,D020246,D054058,D054556,D058729; PMID:28844192; COMPASS; RCT; hazard ratio 0.76 (0.66-0.86) vs placebo" MultipleHumanTrials)
 (Effect Rosuvastatin CardiovascularDisease Neg (stv 0.7 0.85))
 (EffectSource Rosuvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1496:phase4:D002318,D003324,D050197; PMID:18997196; JUPITER; RCT; hazard ratio 0.56 (0.46-0.69) vs placebo" MultipleHumanTrials)
-(Effect Sacubitril CardiovascularDisease Neg (stv 0.6 0.85))
-(EffectSource Sacubitril CardiovascularDisease ChEMBLIndication "CHEMBL3137301:phase4:D006333; PMID:25176015; PARADIGM-HF; RCT; hazard ratio 0.8 (0.73-0.87) vs active" MultipleHumanTrials)
+(Effect Sacubitril CardiovascularDisease Neg (stv 0.5 0.85))
+(EffectSource Sacubitril CardiovascularDisease ChEMBLIndication "CHEMBL3137301:phase4:D006333" MultipleHumanTrials)
 (Effect Semaglutide CardiovascularDisease Neg (stv 0.6 0.7))
 (EffectSource Semaglutide CardiovascularDisease PubMedRandomizedControlledTrial "PMID:37952131" SingleHumanTrial)
 (Effect Simvastatin CardiovascularDisease Neg (stv 0.6 0.85))
@@ -594,14 +596,13 @@
 (Effect Spironolactone CardiovascularDisease Neg (stv 0.6 0.85))
 (EffectSource Spironolactone CardiovascularDisease ChEMBLIndication "CHEMBL1393:phase4:D000075222,D002318,D006333,D006973,D009203; PMID:10471456; RALES; RCT; relative risk 0.7 (0.6-0.82) vs placebo" MultipleHumanTrials)
 (Effect Ticagrelor CardiovascularDisease Neg (stv 0.6 0.85))
-(EffectSource Ticagrelor CardiovascularDisease ChEMBLIndication "CHEMBL398435:phase4:D003324,D009203,D013927,D016491,D054058; PMID:19717846; PLATO; RCT; hazard ratio 0.84 (0.77-0.92) vs active" MultipleHumanTrials)
+(EffectSource Ticagrelor CardiovascularDisease ChEMBLIndication "CHEMBL398435:phase4:D003324,D009203,D013927,D016491,D054058; PMID:25773268; PEGASUS-TIMI 54; RCT; hazard ratio 0.84 (0.74-0.95) vs placebo" MultipleHumanTrials)
 (Effect Valsartan CardiovascularDisease Neg (stv 0.6 0.85))
 (EffectSource Valsartan CardiovascularDisease ChEMBLIndication "CHEMBL1069:phase4:D002318,D006333,D006973,D009203,D018487; PMID:11759645; Val-HeFT; RCT; relative risk 0.87 (0.77-0.97) vs placebo" MultipleHumanTrials)
 (Effect Warfarin CardiovascularDisease Neg (stv 0.6 0.85))
 (EffectSource Warfarin CardiovascularDisease ChEMBLIndication "CHEMBL1464:phase4:D001281,D009203,D011655,D013923,D013927,D020246; PMID:2194126; WARIS; RCT; relative risk reduction 0.76 (0.56-0.96) vs placebo" MultipleHumanTrials)
 ;; Reported nulls: no link, recorded because a null and an absence are different answers.
 (HumanNull Acarbose CardiovascularDisease "28917545" SingleHumanTrial)
-(HumanNull Aspirin CardiovascularDisease "30221597" SingleHumanTrial)
 (HumanNull Metformin CardiovascularDisease "28770324" MultipleHumanTrials)
 
 ;; ================================================================

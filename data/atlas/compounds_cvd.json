@@ -33247,10 +33247,11 @@
    "tier": "SingleHumanTrial",
    "quote": "Decreasing postprandial hyperglycemia with acarbose was associated with a 49% relative risk reduction in the development of cardiovascular events (hazard ratio [HR], 0.51; 95% confidence interval [CI]; 0.28-0.95; P =.03)",
    "use": "link",
-   "why": null,
+   "why": "cardiovascular events were a secondary endpoint of STOP-NIDDM (primary: progression to diabetes), analysed in a modified intention-to-treat population (HR 0.51, 95% CI 0.28-0.95): it supports the direction, and the link takes the strength floor 0.5, its design tier SingleHumanTrial kept",
    "query": "STOP-NIDDM acarbose cardiovascular hypertension impaired glucose tolerance",
    "tool": "PubMed MCP search_articles / get_article_metadata",
-   "retrieved": "2026-11-29"
+   "retrieved": "2026-11-29",
+   "endpoint_role": "secondary"
   },
   {
    "compound": "Acarbose",
@@ -33276,7 +33277,8 @@
    "why": "independent of STOP-NIDDM (different population and trial); a reported null",
    "query": "acarbose cardiovascular outcomes coronary heart disease impaired glucose tolerance randomised double-blind Lancet Diabetes Endocrinol 2017",
    "tool": "PubMed MCP search_articles / get_article_metadata",
-   "retrieved": "2026-11-29"
+   "retrieved": "2026-11-29",
+   "endpoint_role": "primary"
   },
   {
    "compound": "Spermidine",
@@ -33325,7 +33327,8 @@
    "why": "an independent cohort (US NHANES, not Bruneck); dietary intake association, not supplementation",
    "query": "(spermidine[Title] OR glycine[Title] OR alpha-ketoglutarate[Title]) AND cardiovascular disease[Title/Abstract] AND (Randomized Controlled Trial[Publication Type] OR Meta-Analysis[Publication Type] OR Cohort Studies[MeSH Terms])",
    "tool": "NCBI E-utilities esearch/efetch (PubMed)",
-   "retrieved": "2026-11-29"
+   "retrieved": "2026-11-29",
+   "endpoint_role": "primary"
   },
   {
    "compound": "Aspirin",
@@ -33347,11 +33350,12 @@
    "direction": "null",
    "tier": "SingleHumanTrial",
    "quote": "The use of low-dose aspirin as a primary prevention strategy in older adults resulted in a significantly higher risk of major hemorrhage and did not result in a significantly lower risk of cardiovascular disease than placebo.",
-   "use": "link",
-   "why": "primary prevention in the healthy elderly, a different population from the approved (secondary-prevention) indication; a null, so no link and no double count",
+   "use": "not_used",
+   "why": "not used: secondary endpoint (ASPREE's primary endpoint was disability-free survival; cardiovascular disease was secondary); contradicted by ATT 2009 (PMID 19482214), whose primary-prevention pooled outcome shows a benefit (rate ratio 0.88, 0.82-0.94). No HumanNull.",
    "query": "ASPREE aspirin cardiovascular disease healthy elderly",
    "tool": "PubMed MCP search_articles / get_article_metadata",
-   "retrieved": "2026-11-29"
+   "retrieved": "2026-11-29",
+   "endpoint_role": "secondary"
   },
   {
    "compound": "Canagliflozin",
@@ -33377,7 +33381,8 @@
    "why": "ChEMBL gives canagliflozin no phase-4 cardiovascular indication, so the outcome trial is its human link (no double count)",
    "query": "canagliflozin cardiovascular renal events type 2 diabetes Neal CANVAS Program",
    "tool": "PubMed MCP search_articles / get_article_metadata",
-   "retrieved": "2026-11-29"
+   "retrieved": "2026-11-29",
+   "endpoint_role": "primary"
   },
   {
    "compound": "Semaglutide",
@@ -33398,12 +33403,13 @@
    "result": "ReportedBenefit",
    "direction": "benefit",
    "tier": "SingleHumanTrial",
-   "quote": "A primary cardiovascular end-point event occurred in 569 of the 8803 patients (6.5%) in the semaglutide group and in 701 of the 8801 patients (8.0%) in the placebo group (hazard ratio, 0.80",
+   "quote": "A primary cardiovascular end-point event occurred in 569 of the 8803 patients (6.5%) in the semaglutide group and in 701 of the 8801 patients (8.0%) in the placebo group (hazard ratio, 0.80; 95% confidence interval, 0.72 to 0.90; P<0.001).",
    "use": "link",
    "why": "ChEMBL gives semaglutide no phase-4 cardiovascular indication, so the outcome trial is its human link",
    "query": "semaglutide cardiovascular outcomes obesity without diabetes SELECT Lincoff",
    "tool": "PubMed MCP search_articles / get_article_metadata",
-   "retrieved": "2026-11-29"
+   "retrieved": "2026-11-29",
+   "endpoint_role": "primary"
   },
   {
    "compound": "Colchine",
@@ -33429,7 +33435,8 @@
    "why": "ChEMBL gives colchicine no phase-4 cardiovascular indication, so the outcome trial is its human link",
    "query": "colchicine coronary disease LoDoCo2 Nidorf",
    "tool": "PubMed MCP search_articles / get_article_metadata",
-   "retrieved": "2026-11-29"
+   "retrieved": "2026-11-29",
+   "endpoint_role": "primary"
   },
   {
    "compound": "Inclisiran",
@@ -33468,14 +33475,6 @@
    "compound": "Acarbose",
    "result": "ReportedNull",
    "pmid": "28917545",
-   "outcome": "CardiovascularDisease",
-   "tier": "SingleHumanTrial",
-   "design": "RandomizedControlledTrial"
-  },
-  {
-   "compound": "Aspirin",
-   "result": "ReportedNull",
-   "pmid": "30221597",
    "outcome": "CardiovascularDisease",
    "tier": "SingleHumanTrial",
    "design": "RandomizedControlledTrial"
@@ -33594,7 +33593,7 @@
  "outcome_effects": {
   "retrieved": "2026-11-29",
   "selection": "Per approved compound, the landmark cardiovascular outcome trial of a ChEMBL phase-4 cardiovascular indication: placebo-controlled (or placebo added to background therapy) where one exists, a meta-analysis of such trials where the drug's evidence is pooled (aspirin), an active-comparator trial only where the landmark trial is active-controlled (recorded as comparator_kind 'active'). Its primary endpoint as the trial defines it; of two primary endpoints, the cardiovascular composite. The choice and its reason are in each record's `why`.",
-  "rule": "use 'indication': the ratio grades the compound's existing Approved-indication Effect (no second link): strength = evidence_calibration.metta effect->strength \"hazard_ratio\" applied to 1/ratio (the rule's buckets are written for ratios > 1; a protective ratio < 1 is read by its reciprocal and the sign stays Neg); tier = MultipleHumanTrials, the approval tier, whatever the trial's design (coordinator's decision 2026-11-29: approval rests on the whole development programme, and the trial sets the strength only, so trial evidence never puts an approved drug below one with no trial); the trial's design is recorded in `design` and in the EffectSource reference. Only a ratio whose CI upper bound is below 1 grades the link. use 'indication_floor': recorded, but the primary endpoint is null or not a CardiovascularDisease endpoint, so the link keeps the floor (s 0.5, MultipleHumanTrials). use 'human_evidence': the compound is not Approved and its human_evidence record of the same PMID is already its link; recorded here only.",
+  "rule": "use 'indication': the ratio grades the compound's existing Approved-indication Effect (no second link): strength = evidence_calibration.metta effect->strength \"hazard_ratio\" applied to 1/ratio (the rule's buckets are written for ratios > 1; a protective ratio < 1 is read by its reciprocal and the sign stays Neg); tier = MultipleHumanTrials, the approval tier, whatever the trial's design (coordinator's decision 2026-11-29: approval rests on the whole development programme, and the trial sets the strength only, so trial evidence never puts an approved drug below one with no trial); the trial's design is recorded in `design` and in the EffectSource reference. Only a ratio whose CI upper bound is below 1 grades the link. use 'indication_floor': recorded, but the primary endpoint is null or not a CardiovascularDisease endpoint, so the link keeps the floor (s 0.5, MultipleHumanTrials). use 'human_evidence': the compound is not Approved and its human_evidence record of the same PMID is already its link; recorded here only. An effect size comes only from a trial's PRIMARY endpoint (or a meta-analysis's primary pooled outcome), recorded as endpoint_role; a secondary or modified-ITT endpoint supports the direction only and the link takes the strength floor 0.5 (coordinator's rule, 2026-11-29).",
   "records": [
    {
     "compound": "Alirocumab",
@@ -33625,7 +33624,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Amlodipine",
@@ -33656,7 +33656,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Apixaban",
@@ -33693,7 +33694,8 @@
     ],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Aspirin",
@@ -33724,7 +33726,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata and get_full_text_article (PMC2715005)",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Atorvastatin",
@@ -33755,7 +33758,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "BempedoicAcid",
@@ -33786,7 +33790,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Candesartan_cilexetil",
@@ -33813,7 +33818,7 @@
     "quote": "334 (33%) of 1013 patients in the candesartan group and 406 (40%) of 1015 in the placebo group had cardiovascular death or hospital admission for CHF (unadjusted hazard ratio 0.77 [95% CI 0.67-0.89], p=0.0004",
     "quote_location": "abstract",
     "use": "indication",
-    "why": "CHARM-Overall's primary endpoint was all-cause mortality (unadjusted HR 0.91, 95% CI 0.83-1.00, p=0.055: not cardiovascular-specific and not significant unadjusted); each CHARM component trial's primary endpoint was CV death or CHF admission, and CHARM-Alternative is the component comparing candesartan with placebo without background ACE inhibition. Unadjusted HR used (the covariate-adjusted 0.70 is not).",
+    "why": "CHARM was a programme of three trials, each with its own primary endpoint, cardiovascular death or hospital admission for CHF; the programme-level primary endpoint, all-cause mortality, gave unadjusted HR 0.91 (95% CI 0.83-1.00, p=0.055), a CI reaching 1. CHARM-Alternative is the component trial in the approved reduced-ejection-fraction population that compares candesartan with placebo without background ACE inhibition, so its primary-endpoint ratio is the drug's own effect. Unadjusted HR used (the covariate-adjusted 0.70 is not).",
     "also_considered": [
      {
       "pmid": "13678868",
@@ -33823,7 +33828,8 @@
     ],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Captopril",
@@ -33854,7 +33860,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Carvedilol",
@@ -33885,7 +33892,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Clopidogrel",
@@ -33916,7 +33924,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Dapagliflozin",
@@ -33947,7 +33956,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Digoxin",
@@ -33978,7 +33988,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Empagliflozin",
@@ -34009,7 +34020,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Enalapril",
@@ -34040,7 +34052,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Eplerenone",
@@ -34077,7 +34090,8 @@
     ],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Evolocumab",
@@ -34108,7 +34122,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Ezetimibe",
@@ -34139,7 +34154,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Fenofibrate",
@@ -34170,7 +34186,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Finerenone",
@@ -34207,7 +34224,8 @@
     ],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Ivabradine",
@@ -34238,7 +34256,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Losartan",
@@ -34269,7 +34288,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Metoprolol",
@@ -34300,7 +34320,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Nebivolol",
@@ -34331,7 +34352,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Ramipril",
@@ -34362,7 +34384,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Rivaroxaban",
@@ -34393,7 +34416,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Rosuvastatin",
@@ -34424,7 +34448,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Sacubitril",
@@ -34450,12 +34475,13 @@
     "ratio_derivation": null,
     "quote": "(hazard ratio in the LCZ696 group, 0.80; 95% confidence interval [CI], 0.73 to 0.87; P<0.001)",
     "quote_location": "abstract",
-    "use": "indication",
-    "why": "the drug is sacubitril-valsartan (LCZ696); its landmark trial is active-controlled against enalapril, itself effective in this population, so the ratio understates the effect against no treatment (conservative)",
+    "use": "indication_floor",
+    "why": "the ratio is for the combination sacubitril-valsartan (LCZ696) against enalapril, and a combination's ratio is not the drug's (as for Hydralazine, whose trials test it only with isosorbide dinitrate); the link keeps the floor",
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Simvastatin",
@@ -34492,7 +34518,8 @@
     ],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Spironolactone",
@@ -34523,38 +34550,46 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Ticagrelor",
-    "trial": "PLATO",
-    "pmid": "19717846",
-    "doi": "10.1056/NEJMoa0904327",
-    "title": "Ticagrelor versus clopidogrel in patients with acute coronary syndromes.",
+    "trial": "PEGASUS-TIMI 54",
+    "pmid": "25773268",
+    "doi": "10.1056/NEJMoa1500857",
+    "title": "Long-term use of ticagrelor in patients with prior myocardial infarction.",
     "journal": "N Engl J Med",
-    "year": 2009,
+    "year": 2015,
     "design": "RandomizedControlledTrial",
-    "comparator": "clopidogrel",
-    "comparator_kind": "active",
-    "population": "18,624 patients hospitalized with an acute coronary syndrome",
-    "endpoint": "death from vascular causes, MI, or stroke",
+    "comparator": "placebo, on low-dose aspirin",
+    "comparator_kind": "placebo",
+    "population": "21,162 patients with a myocardial infarction 1 to 3 years earlier",
+    "endpoint": "cardiovascular death, myocardial infarction, or stroke (primary efficacy end point), ticagrelor 60 mg twice daily vs placebo",
     "measure": "hazard ratio",
     "stated": "0.84",
     "hr": 0.84,
     "ci95": [
-     0.77,
-     0.92
+     0.74,
+     0.95
     ],
     "ci_level": 0.95,
     "ratio_derivation": null,
-    "quote": "(hazard ratio, 0.84; 95% confidence interval [CI], 0.77 to 0.92; P<0.001)",
+    "quote": "hazard ratio for 60 mg of ticagrelor vs. placebo, 0.84; 95% CI, 0.74 to 0.95; P=0.004",
     "quote_location": "abstract",
     "use": "indication",
-    "why": "the landmark ACS trial is active-controlled against clopidogrel, itself effective (CURE), so the ratio understates the effect against no treatment (conservative)",
-    "also_considered": [],
-    "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
-    "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "why": "placebo-controlled (on aspirin) outcome trial of ticagrelor's long-term post-MI use; the 60 mg twice-daily arm, the dose approved for that use (the 90 mg arm: HR 0.85, 0.75-0.96, the same strength bucket). PLATO (PMID 19717846) is active-controlled against clopidogrel and is no longer used.",
+    "also_considered": [
+     {
+      "pmid": "19717846",
+      "trial": "PLATO",
+      "why_not": "active comparator (clopidogrel), HR 0.84 (0.77-0.92)"
+     }
+    ],
+    "query": "PubMed get_article_metadata / NCBI E-utilities efetch by PMID 25773268 (PEGASUS-TIMI 54)",
+    "tool": "NCBI E-utilities efetch (PubMed abstract)",
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Valsartan",
@@ -34585,7 +34620,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Warfarin",
@@ -34616,7 +34652,8 @@
     "also_considered": [],
     "query": "warfarin[Title] AND reinfarction AND survivors of myocardial infarction AND Smith P",
     "tool": "PubMed MCP search_articles / get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Acarbose",
@@ -34643,11 +34680,12 @@
     "quote": "Decreasing postprandial hyperglycemia with acarbose was associated with a 49% relative risk reduction in the development of cardiovascular events (hazard ratio [HR], 0.51; 95% confidence interval [CI]; 0.28-0.95; P =.03)",
     "quote_location": "abstract (as snapshotted in human_evidence)",
     "use": "human_evidence",
-    "why": "not Approved for CardiovascularDisease in ChEMBL: the human_evidence record of the same PMID is the link; the larger ACE trial (PMID 28917545, HR 0.98) is its HumanNull",
+    "why": "not Approved for CardiovascularDisease in ChEMBL: the human_evidence record of the same PMID is the link, at the strength floor because cardiovascular events were a secondary, modified-ITT endpoint; the larger ACE trial (PMID 28917545, primary five-point MACE, HR 0.98) is its HumanNull",
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "secondary"
    },
    {
     "compound": "Canagliflozin",
@@ -34678,7 +34716,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Colchine",
@@ -34709,7 +34748,8 @@
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "NCBI E-utilities efetch (PubMed abstract)",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    },
    {
     "compound": "Semaglutide",
@@ -34733,14 +34773,15 @@
     ],
     "ci_level": 0.95,
     "ratio_derivation": null,
-    "quote": "A primary cardiovascular end-point event occurred in 569 of the 8803 patients (6.5%) in the semaglutide group and in 701 of the 8801 patients (8.0%) in the placebo group (hazard ratio, 0.80",
-    "quote_location": "abstract (as snapshotted in human_evidence)",
+    "quote": "A primary cardiovascular end-point event occurred in 569 of the 8803 patients (6.5%) in the semaglutide group and in 701 of the 8801 patients (8.0%) in the placebo group (hazard ratio, 0.80; 95% confidence interval, 0.72 to 0.90; P<0.001).",
+    "quote_location": "abstract",
     "use": "human_evidence",
     "why": "not Approved for CardiovascularDisease in ChEMBL: the human_evidence record of the same PMID is the link",
     "also_considered": [],
     "query": "PubMed MCP get_article_metadata by PMID (the trial looked up by its name and drug)",
     "tool": "PubMed MCP get_article_metadata",
-    "retrieved": "2026-11-29"
+    "retrieved": "2026-11-29",
+    "endpoint_role": "primary"
    }
   ],
   "floor": [

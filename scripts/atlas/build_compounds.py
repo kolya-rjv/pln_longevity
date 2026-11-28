@@ -200,6 +200,18 @@ def _cv_indications(snap: dict, rec: dict) -> list[dict]:
     return sorted(out, key=lambda i: i["mesh_id"])
 
 
+def human_strength(h: dict) -> float:
+    """A human study's link strength: the hazard-ratio rule on its ratio when the ratio is the study's PRIMARY endpoint
+    (or a meta-analysis's primary pooled outcome); a secondary or modified-ITT endpoint supports the direction only and
+    gets the floor, as does a study that states no ratio. Every record with a ratio says which (`endpoint_role`)."""
+    if h.get("hr") is None:
+        return hr_strength(None)
+    role = h.get("endpoint_role")
+    if role not in ("primary", "secondary"):
+        raise ValueError(f"{h['compound']} PMID {h['pmid']}: a ratio without its endpoint_role")
+    return hr_strength(h["hr"]) if role == "primary" else hr_strength(None)
+
+
 def indication_outcome(snap: dict, compound: str) -> dict | None:
     """The `outcome_effects` record that grades `compound`'s approved-indication link, or None (the link keeps the
     floor). Refuses a record that could not grade a protective link: more than one per compound, a ratio not below 1,
@@ -217,6 +229,8 @@ def indication_outcome(snap: dict, compound: str) -> dict | None:
     lo, hi = r["ci95"]
     if not (r["hr"] < 1.0 and lo <= r["hr"] <= hi < 1.0):
         raise ValueError(f"{compound}: ratio {r['hr']} ({lo}-{hi}) is not a significant protective effect")
+    if r.get("endpoint_role") != "primary":
+        raise ValueError(f"{compound}: an effect size comes only from a primary endpoint, not {r.get('endpoint_role')!r}")
     if r["design"] not in ("RandomizedControlledTrial", "MetaAnalysisOfRCTs"):
         raise ValueError(f"{compound}: design {r['design']} cannot grade the indication link")
     return r
@@ -340,7 +354,7 @@ def assemble(snap: dict, conf: dict[str, float]) -> dict:
         if h["direction"] == "null":
             nulls.append({"compound": h["compound"], "kind": "PubMed" + h["design"], "ref": ref, "pmid": h["pmid"], "cat": cat})
             continue
-        effects.append({"from": h["compound"], "to": DISEASE, "sign": DIRECTION_SIGN[h["direction"]], "s": hr_strength(h.get("hr")),
+        effects.append({"from": h["compound"], "to": DISEASE, "sign": DIRECTION_SIGN[h["direction"]], "s": human_strength(h),
                         "c": conf[cat], "kind": "PubMed" + h["design"], "ref": ref, "cat": cat, "layer": "compound_disease"})
 
     linked = {e["from"] for e in effects}
@@ -411,6 +425,8 @@ def _header(snap: dict, conf: dict[str, float]) -> list[str]:
         ";;     s = evidence_calibration.metta effect->strength bucket on max(HR, 1/HR), 0.5 when no HR is stated.",
         ";;     RCT_Human (c = 1.0) is never used: lib_pln's Truth_Revision has no result at c = 1.",
         ";;   A reported null gives a HumanNull fact and no link; a reported harm gives Pos.",
+        ";;   An effect size comes only from a trial's primary endpoint (or a meta-analysis's primary pooled outcome); a",
+        ";;     secondary or modified-ITT endpoint supports the direction only, at the strength floor 0.5.",
         ";;   For an approved compound the indication is the one human link: its outcome trial grades that link and is",
         ";;     not added as a second one (it would be counted twice).",
         "",
