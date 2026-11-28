@@ -6,7 +6,8 @@ ALIS sends, for one risk, the disease, the sex, the contributing LinAge2 PC grou
 window. The ranker returns the candidates of the disease's pool (`CandidateFor`), each scored by the ONE read-out rule of the
 contract:
 
-* the relevant mechanisms are the `PCMechanism` of the given PC groups in the given window (both windows when none is given);
+* the relevant mechanisms are the `PCMechanism` of the given PC groups in the given window plus `UnspecifiedWindow` (the rows
+  the LinAge2 table gives no window; every window when none is given);
 * a route counts when it ends at the disease or a subtype (`Inheritance <subtype> <disease>`) and either passes through a
   relevant mechanism or is a direct compound -> disease link;
 * the routes are conclusions of the existing `pln` chainer (core/pln_chainer.py: patham9's `PLN.Derive` on PeTTa, the same
@@ -60,13 +61,15 @@ from core import pln_trace
 
 __all__ = [
     "RANKER_VERSION", "AtlasError", "AtlasRequest", "AtlasStep", "rank_atlas", "rank_atlas_outcome", "prune_links",
-    "kb_version", "load_order", "assemble_kb", "effect_sources", "default_settings", "WINDOWS",
+    "kb_version", "load_order", "assemble_kb", "rank", "apply_tier_overrides", "effect_sources", "default_settings", "WINDOWS",
 ]
 
 RANKER_VERSION = "atlas-ranker/1"
 #: risk_window -> the window symbols whose rows count
-WINDOWS: dict[Optional[str], tuple[str, ...]] = {"early": ("EarlyWindow",), "late": ("LateWindow",),
-                                                 None: ("EarlyWindow", "LateWindow")}
+#: (UnspecifiedWindow: the rows Supplementary Table 5 gives no window, workstream A's addition; they count for either window)
+WINDOWS: dict[Optional[str], tuple[str, ...]] = {"early": ("EarlyWindow", "UnspecifiedWindow"),
+                                                 "late": ("LateWindow", "UnspecifiedWindow"),
+                                                 None: ("EarlyWindow", "LateWindow", "UnspecifiedWindow")}
 PC_GROUP_RE = re.compile(r"^PC([1-9][0-9]?)([MF])$")
 SYMBOL_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,120}$")
 #: evidence categories that name human trials (epistemic_calibration.metta); a direct compound -> disease link whose source is
@@ -90,7 +93,8 @@ SEMANTICS = {
     "combination": ("stamp-disjoint routes of one sign are revised with lib_pln's Truth_Revision, best (s * c) first; a route "
                     "that shares an evidence id with one already taken is left out (`combined: false`)"),
     "relevance": ("a route counts when it ends at the disease or a subtype and passes through a relevant mechanism "
-                  "(PCMechanism of the requested PC groups and window), or is a direct compound -> disease link"),
+                  "(PCMechanism of the requested PC groups in the requested window and UnspecifiedWindow), or is a direct "
+                  "compound -> disease link"),
     "animal_lifespan": ("DrugAge rows folded per paper and chained to Mortality; in the score only when the disease is a "
                         "cause of death (PCCauseOfDeath) in a requested PC row, else reported only"),
     "pc_contributions": "accepted and not used: the contract's read-out rule has no weight per PC group",
@@ -327,8 +331,12 @@ class AtlasStep:
     """`run_program(..., after_load=step)`: everything the ranking needs, in the child, after the stack is loaded."""
 
     def __init__(self, request: AtlasRequest, blocks: Sequence[tuple[str, str]], settings: pc.ChainSettings,
-                 deadline_s: Optional[float] = None) -> None:
+                 deadline_s: Optional[float] = None, tier_overrides: Optional[dict] = None,
+                 original_tiers: Optional[dict] = None) -> None:
         self.request = request
+        #: research only (`rank(..., tier_overrides=)`): {EvidenceCategory: confidence}; never set by the HTTP route
+        self.tier_overrides = dict(tier_overrides or {})
+        self.original_tiers = dict(original_tiers or {})
         self.blocks = tuple(blocks)
         self.settings = settings
         self.deadline_s = deadline_s
@@ -368,11 +376,13 @@ class AtlasStep:
                      "(match &self (DiseaseLabel $d $l) $d)"):
             known.update(ev(expr))
         labels: dict[str, str] = {}
-        for raw in ev("(match &self (DiseaseLabel $d $l) (L $d $l))"):
-            tree = pc.parse_sexpr(raw)
-            if isinstance(tree, tuple) and len(tree) == 3:
-                label = str(tree[2]).strip('"')
-                labels.setdefault(" ".join(label.casefold().split()), str(tree[1]))
+        # ALIS's label (DiseaseLabel, atlas_ranking.metta) first, then the table's own text (DiseaseText, atlas_linage2_pc.metta)
+        for head in ("DiseaseLabel", "DiseaseText"):
+            for raw in ev(f"(match &self ({head} $d $l) (L $d $l))"):
+                tree = pc.parse_sexpr(raw)
+                if isinstance(tree, tuple) and len(tree) == 3 and (head == "DiseaseLabel" or str(tree[1]) in known):
+                    label = str(tree[2]).strip('"')
+                    labels.setdefault(" ".join(label.casefold().split()), str(tree[1]))
         asked = req.disease.strip()
         disease = asked if (SYMBOL_RE.match(asked) and asked in known) else labels.get(" ".join(asked.casefold().split()))
         if disease is None or not SYMBOL_RE.match(disease):
@@ -401,11 +411,13 @@ class AtlasStep:
         mortality_in_score = any(ev(f"(atlas-cause-of-death &self {g} {w} {t})")
                                  for g in req.pc_groups for w in windows for t in targets)
         lifestyle: list[str] = []
+        screening: list[str] = []
         for g in req.pc_groups:
             for w in windows:
-                for item in ev(f"(match &self (PCRecommends {g} {w} $l) $l)"):
-                    if item not in lifestyle:
-                        lifestyle.append(item)
+                for head, into in (("PCRecommends", lifestyle), ("PCScreening", screening)):
+                    for item in ev(f"(match &self ({head} {g} {w} $l) $l)"):
+                        if item not in into:
+                            into.append(item)
         pool: list[str] = []
         for t in targets:
             for c in ev(f"(atlas-candidate &self {t})"):
@@ -430,13 +442,27 @@ class AtlasStep:
         links, skipped, nodes = pc.collect_links(ev, self.blocks, caller_blocks=(), drugage_fold=st.drugage_fold,
                                                  zero_rows=st.drugage_zero_rows)
         warnings = list(problems)
+        if self.tier_overrides:
+            # a link whose EffectSource names an overridden tier gets the override in place of that tier, scaled the same way
+            # when its confidence is a documented calibration of the tier (c = k x tier); the tier table itself was rewritten
+            # in the text before the load (`apply_tier_overrides`), which covers the DrugAge lift and every stored call
+            for link in links:
+                src = sources.get(link.source)
+                if src is None or src.category not in self.tier_overrides:
+                    continue
+                old = self.original_tiers.get(src.category)
+                new = self.tier_overrides[src.category]
+                link.confidence = new if not old else min(new * link.confidence / old, 0.999999)
         tiers: dict[str, Optional[float]] = {}
         for link in links:
             src = sources.get(link.source)
             if src is None:
                 continue
             if src.category not in tiers:
-                out = ev(f"(evidence-confidence {src.category})") if SYMBOL_RE.match(src.category) else []
+                try:                                    # an untyped category is a PeTTa type error: a warning, not a failure
+                    out = ev(f"(evidence-confidence {src.category})") if SYMBOL_RE.match(src.category) else []
+                except Exception:                       # noqa: BLE001
+                    out = []
                 tiers[src.category] = pc.number(out[0]) if len(out) == 1 else None
             tier = tiers[src.category]
             if tier is None:
@@ -530,7 +556,8 @@ class AtlasStep:
         return {
             "disease": req.disease, "disease_symbol": disease, "disease_targets": targets, "sex": req.sex,
             "pc_groups": list(req.pc_groups), "risk_window": req.risk_window, "windows": list(windows),
-            "relevant_mechanisms": relevant, "items": items, "lifestyle": lifestyle, "not_scored": not_scored,
+            "relevant_mechanisms": relevant, "items": items, "lifestyle": lifestyle, "screening": screening,
+            "not_scored": not_scored,
             "semantics": SEMANTICS,
             "engine": {
                 "runtime": "petta", "chainer": "pln", "complete": complete, "ranker": RANKER_VERSION,
@@ -665,17 +692,20 @@ class AtlasStep:
 
 def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = None, data_dir: Optional[Path] = None,
                drugage_source: Optional[Path] = None, settings: Optional[pc.ChainSettings] = None,
-               deadline_s: Optional[float] = None) -> dict:
+               deadline_s: Optional[float] = None, tier_overrides: Optional[dict] = None) -> dict:
     """The ranking of `request` (the contract's output JSON), or AtlasError.
 
     `kb_files` (default `pln_runner.atlas_stack(data_dir)`) is the stack; `drugage_source` the DrugAge file the rows of the
     candidates are taken from (default: the build, else the committed sample); `settings` the chainer's (default: the
     configured queue schedule, restricted rules; tests force small queues here); `deadline_s` the budget of the PeTTa child
-    (default 0.9 x PLN_QUERY_TIMEOUT_SECONDS, so the child stops with a named error before the worker would be killed)."""
+    (default 0.9 x PLN_QUERY_TIMEOUT_SECONDS, so the child stops with a named error before the worker would be killed).
+    `tier_overrides` ({EvidenceCategory: confidence in (0, 1)}) replaces `(evidence-confidence <Tier>)` for this run only: the
+    comparison harness's sensitivity rows. Python callers only; the HTTP route has no way to set it."""
     from core import pln_runner
     from core.metta_runtime import MettaRuntimeError, get_runtime, runtime_available_for
 
     request.validate()
+    tier_overrides = _validated_overrides(tier_overrides)
     if not runtime_available_for("petta"):
         raise AtlasError(503, "petta_unavailable",
                          "the atlas ranker runs on PeTTa with the pln chainer, and PeTTa is not available on this server "
@@ -685,6 +715,9 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
     blocks, info = assemble_kb(files, drugage_source or ATLAS_DRUGAGE_SOURCE)
     if not any(name == pln_runner.ATLAS_RANKING_FILE for name, _ in blocks):
         raise AtlasError(503, "atlas_kb_missing", f"the stack does not hold {pln_runner.ATLAS_RANKING_FILE}, the read-out rule")
+    original_tiers: dict[str, float] = {}
+    if tier_overrides:
+        blocks, original_tiers = apply_tier_overrides(blocks, tier_overrides)
     blocks = load_order(blocks)
     version = kb_version(blocks)
     st = settings or default_settings(trace=request.trace_level > 0)
@@ -693,7 +726,8 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
     if deadline_s is None:
         budget = pc.request_budget_s()
         deadline_s = _DEADLINE_SHARE * budget if budget > 0 else None
-    step = AtlasStep(request, blocks, st, deadline_s=deadline_s)
+    step = AtlasStep(request, blocks, st, deadline_s=deadline_s, tier_overrides=tier_overrides,
+                     original_tiers=original_tiers)
     kb_text = "\n".join(text for _, text in blocks)
     started = time.monotonic()
     try:
@@ -715,6 +749,7 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
     engine["kb_version"] = version
     engine["kb_files"] = [name for name, _ in blocks]
     engine.update(info)
+    engine["tier_overrides"] = dict(tier_overrides or {})
     engine["timing_s"]["request"] = round(time.monotonic() - started, 4)
     if request.require_complete and not engine["complete"]:
         bad = {k: v for k, v in engine["candidates"].items() if v.get("status") not in ("complete", "no_route")}
@@ -723,6 +758,56 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
                          f"ranking is not returned as complete. Send require_complete=false to get it flagged, or fewer "
                          f"candidates", candidates=bad, kb_version=version)
     return result
+
+
+def rank(request: dict, *, tier_overrides: Optional[dict] = None, **kwargs: Any) -> dict:
+    """The contract's output for a request dict (the comparison harness's entry point, scripts/atlas/eval/ranker_client.py).
+    Raises AtlasError. `tier_overrides` is a research knob of this Python call only (see `rank_atlas`)."""
+    return rank_atlas(AtlasRequest.from_dict(request), tier_overrides=tier_overrides, **kwargs)
+
+
+def _validated_overrides(overrides: Optional[dict]) -> dict:
+    out: dict[str, float] = {}
+    for tier, value in (overrides or {}).items():
+        if not SYMBOL_RE.match(str(tier)):
+            raise AtlasError(422, "invalid_tier_overrides", f"{tier!r} is not an evidence category")
+        v = float(value)
+        if not 0.0 < v < 1.0:
+            raise AtlasError(422, "invalid_tier_overrides", f"the override of {tier} must be in (0, 1); got {v}")
+        out[str(tier)] = v
+    return out
+
+
+_TIER_EQ_RE = re.compile(r"^([ \t]*)\(=\s*\(\s*evidence-confidence\s+([A-Za-z0-9_\-]+)\s*\)\s*([-+0-9.eE]+)\s*\)", re.M)
+
+
+def apply_tier_overrides(blocks: Sequence[tuple[str, str]], overrides: dict) -> tuple[list[tuple[str, str]], dict[str, float]]:
+    """(blocks, original tiers): the `(= (evidence-confidence <Tier>) <c>)` equations rewritten to the overrides (a tier the
+    table lacks is appended to the block that holds the table), and the numbers they replaced. In the text, before the load:
+    under PeTTa a second equation would ADD an answer, not replace one."""
+    from core.metta_runtime import read_tier_table
+    original = {k: float(v) for k, v in read_tier_table("\n".join(t for _, t in blocks)).items()}
+    out: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    table_block = None
+    for name, text in blocks:
+        if _TIER_EQ_RE.search(text):
+            table_block = table_block or name
+
+            def sub(m: "re.Match") -> str:
+                tier = m.group(2)
+                if tier not in overrides:
+                    return m.group(0)
+                seen.add(tier)
+                return f"{m.group(1)}(= (evidence-confidence {tier}) {pc.fnum(overrides[tier])})"
+            text = _TIER_EQ_RE.sub(sub, text)
+        out.append((name, text))
+    extra = [t for t in overrides if t not in seen]
+    if extra:
+        idx = next((i for i, (n, _) in enumerate(out) if n == table_block), 0)
+        name, text = out[idx]
+        out[idx] = (name, text + "\n" + "\n".join(f"(= (evidence-confidence {t}) {pc.fnum(overrides[t])})" for t in extra) + "\n")
+    return out, original
 
 
 def rank_atlas_outcome(request: dict, **kwargs: Any) -> dict:

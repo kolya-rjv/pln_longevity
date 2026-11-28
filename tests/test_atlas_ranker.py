@@ -11,6 +11,8 @@ What is pinned (docs/atlas_pln/CONTRACT.md, "Ranking"):
 * the animal lifespan block enters the score only when the disease is a cause of death in a requested PC row;
 * the control: the planner's refusal and a `partial` derivation are reported in `engine.complete` and never returned as a
   complete ranking unless the caller asks for it flagged;
+* rows with no window (UnspecifiedWindow) count for any window; screening items are listed apart from lifestyle;
+* `tier_overrides` (the harness's sensitivity knob) works for one Python run and is not reachable over HTTP;
 * the evidence of each route (file:line, source, reference, tier) and the reasoning trace;
 * kb_version, the stack being its own, the global PLN_RUNTIME / PLN_CHAINER defaults untouched, and the HTTP contract.
 
@@ -169,6 +171,8 @@ def test_the_fixture_ranking_and_its_scores():
     assert r["disease_targets"] == ["CardiovascularDisease", "CoronaryHeartDisease", "CongestiveHeartFailure"]
     assert r["relevant_mechanisms"] == ["Mech_VascularAging", "Mech_Inflammation", "Mech_MetabolicAging"]
     assert r["lifestyle"] == ["Lifestyle_IncreaseExercise", "Lifestyle_ReduceCaloricIntake"]
+    assert r["screening"] == ["Screening_CardiovascularDisease"]
+    assert r["windows"] == ["EarlyWindow", "UnspecifiedWindow"]
     for it in r["items"]:
         p, h = it["protective"] or {"strength": 0, "confidence": 0}, it["harmful"] or {"strength": 0, "confidence": 0}
         assert abs(it["score"] - (p["strength"] * p["confidence"] - h["strength"] * h["confidence"])) < TOL
@@ -283,6 +287,56 @@ def test_the_window_selects_the_rows():
     assert "cause of death" in {n["name"]: n["reason"] for n in late["not_scored"]}["Rapamycin"]
     both = _rank(("PC1M",), None)
     assert both["relevant_mechanisms"] == ["Mech_VascularAging", "Mech_Inflammation", "Mech_CellularSenescence"]
+
+
+@real_petta
+def test_rows_with_no_window_count_for_either_window():
+    """PC33M has only an UnspecifiedWindow row (workstream A's addition): it counts for an early, a late or no window."""
+    for window in ("early", "late", None):
+        r = _rank(("PC33M",), window)
+        assert r["relevant_mechanisms"] == ["Mech_CellularSenescence"], window
+        assert "Navitoclax" in [it["name"] for it in r["items"]]
+    assert _rank(("PC33M",), None)["windows"] == ["EarlyWindow", "LateWindow", "UnspecifiedWindow"]
+
+
+@real_petta
+def test_the_table_s_own_disease_text_is_a_label_too(tmp_path):
+    copy = tmp_path / "atlas"
+    shutil.copytree(FIXTURE, copy)
+    path = copy / "atlas_linage2_pc.metta"
+    path.write_text(path.read_text(encoding="utf-8") + '\n(DiseaseText CardiovascularDisease "Cardiovascular disease")\n',
+                    encoding="utf-8")
+    r = ar.rank_atlas(ar.AtlasRequest("cardiovascular  Disease", "M", ("PC1M",), "early"), data_dir=copy, drugage_source=ROWS)
+    assert r["disease_symbol"] == "CardiovascularDisease"
+
+
+@real_petta
+def test_tier_overrides_replace_a_tier_for_one_python_run_only():
+    """The comparison harness's sensitivity rows: `rank(request, tier_overrides=)` replaces (evidence-confidence <Tier>) for that
+    run: the literal confidences of links whose EffectSource names the tier, and the table the DrugAge lift reads."""
+    body = {"disease": LABEL, "sex": "M", "pc_groups": ["PC1M", "PC5M"], "risk_window": "early"}
+    r = ar.rank(body, data_dir=FIXTURE, drugage_source=ROWS,
+                tier_overrides={"MultipleHumanTrials": 0.5, "ITP_Positive": 0.6})
+    ator = _item(r, "Atorvastatin")
+    direct = next(x for x in ator["routes"] if x["kind"] == "direct")
+    assert direct["confidence"] == 0.5 and direct["evidence"][0]["tier"] == "MultipleHumanTrials"
+    rapa_before = _item(_canonical(), "Rapamycin")["animal_lifespan"]["protective"]["confidence"]
+    assert _item(r, "Rapamycin")["animal_lifespan"]["protective"]["confidence"] < rapa_before
+    assert r["engine"]["tier_overrides"] == {"MultipleHumanTrials": 0.5, "ITP_Positive": 0.6}
+    assert r["engine"]["kb_version"] != _canonical()["engine"]["kb_version"]
+    assert r["engine"]["warnings"] == []
+    again = ar.rank(body, data_dir=FIXTURE, drugage_source=ROWS)            # nothing carries over to the next run
+    assert again["engine"]["kb_version"] == _canonical()["engine"]["kb_version"]
+    assert [it["score"] for it in again["items"]] == [it["score"] for it in _canonical()["items"]]
+    with pytest.raises(ar.AtlasError) as err:
+        ar.rank(body, data_dir=FIXTURE, drugage_source=ROWS, tier_overrides={"InVitro": 1.0})
+    assert err.value.code == "invalid_tier_overrides"
+
+
+def test_tier_overrides_are_not_reachable_over_http():
+    import api
+    assert "tier_overrides" not in api.AtlasRankRequest.model_fields
+    assert "tier_overrides" not in ar.AtlasRequest.__dataclass_fields__
 
 
 @real_petta
@@ -470,6 +524,9 @@ def test_http_answers_the_contract_s_output(monkeypatch):
         assert key in body["engine"]
     assert body["engine"]["kb_version"] == _canonical()["engine"]["kb_version"]
     assert {n["name"] for n in body["not_scored"]} == {"Navitoclax", "Tocopherol", "IcosapentEthyl"}
+    assert body["screening"] == ["Screening_CardiovascularDisease"]
+    sneaked = _post(monkeypatch, {**_BODY, "tier_overrides": {"MultipleHumanTrials": 0.1}})     # an unknown field is ignored
+    assert sneaked.status_code == 200 and sneaked.json()["engine"]["kb_version"] == body["engine"]["kb_version"]
 
 
 def test_http_refuses_a_malformed_request_with_422(monkeypatch):

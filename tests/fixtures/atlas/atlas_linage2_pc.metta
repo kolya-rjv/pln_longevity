@@ -9,14 +9,17 @@
 (PCGroupWindow PC1M LateWindow)
 (PCGroupWindow PC5M EarlyWindow)
 (PCGroupWindow PC3M EarlyWindow)
+;; a row the table gives no window (workstream A's UnspecifiedWindow): it counts for either window
+(PCGroupWindow PC33M UnspecifiedWindow)
 
 (PCAssociatedDisease PC1M EarlyWindow CardiovascularDisease)
 (PCAssociatedDisease PC1M LateWindow CardiovascularDisease)
 (PCAssociatedDisease PC5M EarlyWindow CoronaryHeartDisease)
 (PCAssociatedDisease PC3M EarlyWindow CardiovascularDisease)
+(PCAssociatedDisease PC33M UnspecifiedWindow CardiovascularDisease)
 
-;; the disease is a cause of death in this row (contract extension proposed by workstream C: lets animal lifespan
-;; evidence reach the score through Mortality)
+;; the disease is a cause of death in this row (workstream A emits PCCauseOfDeath too; the ranker lets animal lifespan
+;; evidence reach the score through Mortality only then)
 (PCCauseOfDeath PC1M EarlyWindow CardiovascularDisease)
 
 (PCMechanism PC1M EarlyWindow Mech_VascularAging)
@@ -24,10 +27,12 @@
 (PCMechanism PC1M LateWindow Mech_CellularSenescence)
 (PCMechanism PC5M EarlyWindow Mech_MetabolicAging)
 (PCMechanism PC3M EarlyWindow Mech_CellularSenescence)
+(PCMechanism PC33M UnspecifiedWindow Mech_CellularSenescence)
 
 (PCRecommends PC1M EarlyWindow Lifestyle_IncreaseExercise)
 (PCRecommends PC1M LateWindow Lifestyle_QuitSmoking)
 (PCRecommends PC5M EarlyWindow Lifestyle_ReduceCaloricIntake)
+(PCScreening PC1M EarlyWindow Screening_CardiovascularDisease)
 
 ;; disease subtypes (an Effect into a subtype counts for the parent disease)
 (Inheritance CoronaryHeartDisease CardiovascularDisease)

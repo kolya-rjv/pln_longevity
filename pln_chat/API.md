@@ -1492,8 +1492,9 @@ answers 503 `petta_unavailable`: there is no fallback to the legacy chainer's nu
 
 How a score is made (the one read-out rule):
 
-1. The relevant mechanisms are the `PCMechanism` of the requested PC groups in the requested window (both windows when
-   none is given). The targets are the disease and its subtypes (`Inheritance <subtype> <disease>`).
+1. The relevant mechanisms are the `PCMechanism` of the requested PC groups in the requested window plus
+   `UnspecifiedWindow` (the rows the LinAge2 table gives no window); every window when none is given. The targets are the
+   disease and its subtypes (`Inheritance <subtype> <disease>`; Stroke is not one of CardiovascularDisease's).
 2. Per candidate, the graph is pre-filtered to the links that can lie on a counted route, and patham9's `PLN.Derive`
    derives the routes (the pln chainer, unchanged: same encoding, same completeness test, same queue schedule).
 3. A route counts when it ends at a target and passes through a relevant mechanism, or is a direct compound -> disease
@@ -1511,8 +1512,15 @@ The response carries, per item, `score`, `protective`/`harmful` (the revised con
 strength, confidence, the relevant mechanisms passed, whether the route was revised in, and per link `from`, `to`,
 `source`, `reference`, `tier`, `file` as `file:line`), `approved`, `animal_lifespan` and `evidence_kinds` (`approved`,
 `human_trial`, `drugage`, `mechanistic`: descriptive, what atlas v2 sorts on; not used by the score). `not_scored` lists
-the pool's candidates with no counted route and why. `trace_level` 1-3 adds each item's PLN reasoning trace
+the pool's candidates with no counted route and why. `lifestyle` lists the rows' `PCRecommends`, `screening` their
+`PCScreening`. The disease may be the symbol, ALIS's label (`DiseaseLabel` in `atlas_ranking.metta`) or the table's own
+text (`DiseaseText`). `trace_level` 1-3 adds each item's PLN reasoning trace
 (`core/pln_trace.py`). `candidates` restricts the pool (the comparison harness uses it).
+
+For the comparison harness only, the Python entry point `core.atlas_ranker.rank(request, tier_overrides={Tier: c})`
+replaces `(evidence-confidence <Tier>)` for that run (the tier table in the loaded text, and the literal confidence of every
+link whose `EffectSource` names the tier); `engine.tier_overrides` says so. The HTTP request has no such field: one sent
+is ignored.
 
 **Control and completeness.** The planner refuses a candidate whose derivation cannot fit the largest queue, and the whole
 request when the modelled time is over 80 percent of its budget (422 `atlas_refused`). Every derivation reports

@@ -1745,7 +1745,8 @@ class AtlasRankRequest(BaseModel):
         description="Accepted and not used: the contract's read-out rule has no weight per PC group.",
     )
     risk_window: Optional[Literal["early", "late"]] = Field(
-        default=None, description="Which LinAge2 window's rows count; both when omitted.")
+        default=None, description="Which LinAge2 window's rows count, together with the rows the table gives no window "
+                                  "(UnspecifiedWindow); every window when omitted.")
     candidates: Optional[list[str]] = Field(
         default=None, max_length=200,
         description="Restrict the ranking to these names of the disease's candidate pool (a name outside it is listed in "
@@ -1850,6 +1851,7 @@ class AtlasRankResponse(BaseModel):
     relevant_mechanisms: list[str]
     items: list[AtlasItemOut]
     lifestyle: list[str] = Field(description="PCRecommends of the requested PC groups and window.")
+    screening: list[str] = Field(default_factory=list, description="PCScreening of the requested PC groups and window.")
     engine: AtlasEngineOut
     not_scored: list[AtlasNotScoredOut]
     semantics: dict = Field(default_factory=dict)
