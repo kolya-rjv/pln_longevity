@@ -339,6 +339,40 @@ def linage2_patient_kb(*generated: Path) -> list[Path]:
     return out
 
 
+# ── Atlas ranking stack (POST /atlas/rank; core/atlas_ranker.py) ─────────────────
+# Its own stack, on PeTTa with the pln chainer only (docs/atlas_pln/CONTRACT.md). Nothing here joins _INFERENCE_STACK or
+# any other stack, and hyperon never loads it: atlas_ranking.metta calls patham9's Truth_Revision and StampDisjoint, which
+# the ranker loads into the same PeTTa child. The core files are what the DrugAge lift (`drugage-effect`), the chainer's
+# `chain-discount` and the evidence tiers need; the data files are the atlas layer workstreams A and B build. Integration
+# swaps the data files only: ATLAS_DATA_FILES is the one list, and `atlas_stack(data_dir)` points it at another directory
+# (the tests use tests/fixtures/atlas/, which holds files of the same names).
+ATLAS_CORE_FILES: tuple[str, ...] = (
+    "system_types.metta",
+    "logical_predicates.metta",
+    "epistemic_calibration.metta",
+    "species_taxonomy.metta",
+    "pln_deduction.metta",
+    "drugage_calibration.metta",
+)
+ATLAS_DATA_FILES: tuple[str, ...] = (
+    "atlas_linage2_pc.metta",
+    "atlas_pathways.metta",
+    "atlas_compounds_cvd.metta",
+)
+ATLAS_RANKING_FILE: str = "atlas_ranking.metta"
+
+
+def atlas_stack(data_dir: Optional[Path] = None) -> list[Path]:
+    """The atlas stack in load order: the core files, the data files (from `data_dir`, default the repository root), and
+    the read-out rule last."""
+    base = Path(data_dir) if data_dir is not None else ONTOLOGY_DIR
+    return ([ONTOLOGY_DIR / f for f in ATLAS_CORE_FILES] + [base / f for f in ATLAS_DATA_FILES]
+            + [ONTOLOGY_DIR / ATLAS_RANKING_FILE])
+
+
+ATLAS_STACK: list[Path] = atlas_stack()
+
+
 @dataclass
 class PLNAtomResult:
     atom: str
