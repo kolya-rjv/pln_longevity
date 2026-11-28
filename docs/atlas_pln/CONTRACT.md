@@ -104,10 +104,23 @@ Allowed link kinds (route shape: compound -> target -> pathway -> mechanism -> d
 | Gene -> Pathway | the gene's stated role in the pathway (UniProt function, Reactome, or a review); core activator -> Pos, inhibitor of the pathway -> Neg; unclear -> no Effect, keep `GeneInPathway` only | curate only target genes of candidate compounds |
 | Pathway -> Mechanism | a cited review stating that more pathway activity worsens (Pos) or protects against (Neg) the ageing mechanism | |
 | Mechanism -> Disease | `(PCAssociatedDisease ...)` alone is NOT a sign; a cited source for direction | most are Pos |
-| Compound -> Disease | human evidence: FDA-labelled indication (Neg on the disease), human trials in `human_evidence.metta`, or snapshot PubMed RCT/meta-analysis findings with PMID | |
+| Compound -> Disease | human evidence: FDA-labelled indication (Neg on the disease), human trials in `human_evidence.metta`, or snapshot PubMed RCT/meta-analysis findings with PMID | strength: see below |
 | Compound -> Biomarker (2026-11-29) | a trial or a meta-analysis of trials stating that the drug lowers the biomarker (Neg); s = the hazard-ratio rule's floor 0.5, tier by design | `atlas_biomarkers_cvd.metta` |
 | Biomarker -> Disease (2026-11-29) | human genetic causal evidence (Mendelian randomization) that a higher biomarker raises the disease (Pos); s = the hazard-ratio rule on the per-unit ratio, tier `MendelianRandomization` | never a pool of drug outcome trials, so it restates no candidate's trial |
 | Compound -> Lifespan / Mortality | the existing DrugAge lift and paper-level fold (`drugage_calibration.metta`, `pln_chat/ontology/drugage_fold.py`) | animal evidence; reaches Mortality, not the disease, through the translation hop below |
+
+**Compound -> Disease strength** (changed 2026-11-29, workstream E; coordinator's decision). A compound -> disease link
+graded by a trial's PRIMARY-endpoint hazard ratio or relative risk (an approved drug's landmark outcome trial, which grades
+its indication link, or a geroprotector's own trial link) takes s = x / (x + k) with x = |ln ratio|:
+`(hr->strength-saturating ratio k)` in `evidence_calibration.metta`, the saturating form of the DrugAge lifespan rule. A
+protective ratio gives Neg, a harmful one Pos; the sign carries the direction, s the size. k is the median x over the
+approved drugs' grading outcome ratios in `data/atlas/compounds_cvd.json`, computed by `scripts/atlas/build_compounds.py`
+and written into `atlas_compounds_cvd.metta` with its derivation (`OutcomeRatioHalfSaturation`; n, the median, the list),
+so a median-effect drug gets s = 0.5, the floor kept by a link with no usable ratio (no trial, a null, secondary or
+modified-ITT endpoint, a combination's ratio, an endpoint outside the disease): the floor reads "assume a typical proven
+effect". Confidence is unchanged: an approved drug's indication link stays MultipleHumanTrials (the approval tier), a
+geroprotector's trial link takes its design's tier. `effect->strength`'s buckets stay as they are for the stacks that pin
+them (GrimAge, the hyperon goldens); the biomarker layer keeps its own rules.
 
 **The animal -> human translation hop** (changed 2026-11-29, workstream C). Pooling many animal papers raises the
 confidence in the ANIMAL fact; carrying it to human mortality is a separate, uncertain step. The ranker chains a
