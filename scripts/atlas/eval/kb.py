@@ -2,12 +2,19 @@
 
 Nothing here decides an order. It reads the contract's fact and link atoms (CONTRACT.md, Facts and
 Chaining links) from the atlas .metta files, the human study records of human_evidence.metta, the
-DrugAge release CSV, and the GenAge / CellAge gene lists, so that the baseline sees the same
-evidence the PLN ranker sees.
+DrugAge rows, and the GenAge / CellAge gene lists.
+
+DrugAge rows come from the file the ranker itself read, as its response names it
+(`engine.drugage_source`, `engine.drugage_rows`): `use_ranker_drugage` loads that file and checks
+the ranker's own row ids against it, or raises DrugAgeSourceError, and the run refuses to go on.
+The rows are matched to compound names exactly as the ranker matches them
+(ontology/drugage_selector._norm: lower case, separators dropped), with no synonym table, so the
+baseline cannot see rows the ranker did not.
 """
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
 import re
@@ -16,7 +23,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .common import CVD_SYMBOLS, REPO
+from .common import CVD_ROOT, REPO
 
 DRUGAGE_ZIP = REPO / "data" / "drugage" / "dataset.zip"
 GENAGE_HUMAN_ZIP = REPO / "data" / "genage" / "human_genes.zip"
@@ -92,14 +99,96 @@ def camel_words(name: str) -> str:
 
 
 NULL_RESULTS = {"reportednull", "null", "no_effect", "noeffect", "no effect"}
+HARM_RESULTS = {"reportedharm", "harm"}
 
-# INN / KB name -> DrugAge spelling, where the two differ (stated, small, extendable).
-DRUGAGE_SYNONYMS = {
-    "sirolimus": "rapamycin",
-    "acetylsalicylicacid": "aspirin",
-    "candesartan": "candesartan cilexetil",
-    "omega3": "fish oil",
-}
+# ---------------------------------------------------------------- DrugAge rows
+
+class DrugAgeSourceError(RuntimeError):
+    """The baseline cannot read the DrugAge rows the ranker used; the run must not go on."""
+
+
+_ETL_ROW_SPLIT = re.compile(r"(?=^\(InstanceOf\s+\S+\s+Experiment\))", re.M)
+_ETL = {k: re.compile(v) for k, v in {
+    "row_id": r"\(InstanceOf\s+(\S+)\s+Experiment\)",
+    "compound_name": r"\(UsesIntervention\s+\S+\s+([^\s()]+)\)",
+    "species": r"\(UsesSpecies\s+\S+\s+([^\s()]+)\)",
+    "gender": r"\(HasSex\s+\S+\s+([^\s()]+)\)",
+    "pubmed_id": r"\(ReportedIn\s+\S+\s+([^\s()]+)\)",
+    "avg_lifespan_change_percent": r"\(AvgLifespanChangePercent\s+\S+\s+([-\d.eE]+)\)",
+    "avg_lifespan_significance": r"\(AvgLifespanSignificance\s+\S+\s+([^\s()]+)\)",
+}.items()}
+_ETL_ITP = re.compile(r"\(IsITPStudy\s+\S+\)")
+# The ETL's significance words -> the release CSV's codes (what ALIS's chunks carry).
+_SIGNIFICANCE = {"Significant": "S", "NotSignificant": "NS", "Unreported": "NA"}
+
+
+def _etl_rows(text: str) -> list[dict]:
+    """Rows of a DrugAge ETL file (build/drugage_etl.metta, its sample, or a fixture in that shape), in
+    the release CSV's column names so baseline.lifespan_findings reads both alike."""
+    rows = []
+    for part in _ETL_ROW_SPLIT.split(text):
+        got = {k: (m.group(1) if (m := rx.search(part)) else "") for k, rx in _ETL.items()}
+        if not (got["row_id"] and got["compound_name"]):
+            continue
+        got["species"] = got["species"].replace("_", " ")
+        pmid = got["pubmed_id"]
+        got["pubmed_id"] = pmid[5:] if pmid.startswith("PMID_") else pmid
+        got["avg_lifespan_significance"] = _SIGNIFICANCE.get(got["avg_lifespan_significance"],
+                                                             got["avg_lifespan_significance"] or "NA")
+        got["ITP"] = "Yes" if _ETL_ITP.search(part) else "No"
+        rows.append(got)
+    return rows
+
+
+def _csv_rows(text: str, name: str) -> list[dict]:
+    rows = list(csv.DictReader(io.StringIO(text)))
+    for i, row in enumerate(rows):
+        row["row_id"] = f"{name}:{i + 2}"          # the CSV line (header is line 1)
+    return rows
+
+
+def load_drugage_rows(path: Path) -> list[dict]:
+    """Every row of a DrugAge source: the release zip / CSV or an ETL .metta file."""
+    path = Path(path)
+    if path.suffix == ".zip":
+        with zipfile.ZipFile(path) as z:
+            return _csv_rows(z.read("drugage.csv").decode("utf-8"), "drugage.csv")
+    text = path.read_text(encoding="utf-8")
+    return _csv_rows(text, path.name) if path.suffix == ".csv" else _etl_rows(text)
+
+
+def itp_validated(rows: list[dict]) -> bool:
+    """ALIS's chunk flag itp_validated (atlas_v2.py:323, "ITP-validated (mouse, replicated in three labs)"),
+    read from the rows: an ITP row that reports a significant lifespan gain. An ITP row with a null or
+    negative result does not validate anything."""
+    for r in rows:
+        if r.get("ITP") != "Yes" or r.get("avg_lifespan_significance") != "S":
+            continue
+        try:
+            if float(r.get("avg_lifespan_change_percent")) > 0:
+                return True
+        except (TypeError, ValueError):
+            continue
+    return False
+
+
+def _file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _ranker_row_ids(item: dict) -> set[str]:
+    """The DrugAge row ids the ranker cites for an item (its animal_lifespan routes' evidence)."""
+    animal = item.get("animal_lifespan") if isinstance(item, dict) else None
+    out: set[str] = set()
+    if isinstance(animal, dict):
+        for route in animal.get("routes") or []:
+            for ev in (route or {}).get("evidence") or []:
+                out.update(str(r) for r in (ev or {}).get("rows") or [])
+    return out
 
 
 @dataclass
@@ -130,12 +219,16 @@ class KBIndex:
     aging_genes: dict = field(default_factory=dict)          # HGNC symbol -> [field]
     human_nulls: dict = field(default_factory=lambda: defaultdict(list))  # compound -> [dict] from JSON snapshots
     files: list = field(default_factory=list)
+    drugage_source: str | None = None                        # the file self.drugage was read from
+    _drugage_cache: dict = field(default_factory=dict)       # resolved path -> (rows, sha256)
 
     # ---------------------------------------------------------- loading
 
     @classmethod
-    def load(cls, metta_files: list[Path] | None = None, *, drugage: bool = True,
+    def load(cls, metta_files: list[Path] | None = None, *, drugage: Path | bool | None = None,
              genes: bool = True, scan_json: bool = True) -> "KBIndex":
+        """`drugage`: a DrugAge source file to read now (tests); by default none is read here, and a run
+        takes the rows from the file the ranker names (use_ranker_drugage)."""
         kb = cls()
         if EPISTEMIC.exists():
             kb._read_epistemic(EPISTEMIC.read_text(encoding="utf-8"))
@@ -145,8 +238,10 @@ class KBIndex:
                 metta_files.append(HUMAN_EVIDENCE)
         for path in metta_files:
             kb.add_metta(Path(path))
-        if drugage and DRUGAGE_ZIP.exists():
-            kb._read_drugage()
+        if drugage is True:
+            drugage = DRUGAGE_ZIP
+        if drugage:
+            kb.set_drugage(Path(drugage))
         if genes:
             kb._read_genes()
         if scan_json and ATLAS_DATA.exists():
@@ -245,11 +340,79 @@ class KBIndex:
             for v in value:
                 self._scan_json(v)
 
-    def _read_drugage(self) -> None:
-        with zipfile.ZipFile(DRUGAGE_ZIP) as z:
-            text = z.read("drugage.csv").decode("utf-8")
-        for row in csv.DictReader(io.StringIO(text)):
+    def set_drugage(self, path: Path | None) -> None:
+        """Index the rows of one DrugAge source by name key (None: no DrugAge rows at all)."""
+        self.drugage = defaultdict(list)
+        self.drugage_source = None if path is None else str(path)
+        if path is None:
+            return
+        key = str(Path(path).resolve())
+        if key not in self._drugage_cache:
+            self._drugage_cache[key] = (load_drugage_rows(Path(path)), _file_sha256(Path(path)))
+        for row in self._drugage_cache[key][0]:
             self.drugage[name_key(row["compound_name"])].append(row)
+
+    def use_ranker_drugage(self, output: dict, pool: list[str], override: Path | None = None) -> dict:
+        """Point the baseline at the DrugAge file the ranker read for `output`, and check it.
+
+        Reads `engine.drugage_source` (a path; a bare file name is looked up at the repository root and
+        in build/) and `engine.drugage_rows`. `override` is a local copy to use when the ranker's path
+        is not readable here (a remote server); its file name must equal the ranker's. Then checks that
+        every DrugAge row id the ranker cites for an item is a row of that compound in the file read.
+        Returns what was checked; raises DrugAgeSourceError when the rows cannot be the same."""
+        engine = output.get("engine") or {}
+        if "drugage_source" not in engine:
+            raise DrugAgeSourceError(
+                "the ranker's response does not report engine.drugage_source, so the baseline cannot read the "
+                "DrugAge rows the ranker used; refusing to compare arms that may see different animal evidence")
+        reported = engine.get("drugage_source")
+        n_ranker = next((engine[k] for k in ("drugage_rows", "drugage_row_count", "drugage_n_rows")
+                         if isinstance(engine.get(k), int)), None)
+        if reported in (None, ""):
+            if n_ranker:
+                raise DrugAgeSourceError(f"the ranker reports {n_ranker} DrugAge rows but no drugage_source")
+            self.set_drugage(None)
+            return {"source": None, "ranker_rows": n_ranker or 0, "harness_rows": 0, "status": "no DrugAge rows",
+                    "detail": "the ranker loaded no DrugAge rows; the baseline uses none either"}
+        rp = Path(str(reported))
+        tried = [rp] if rp.is_absolute() else [REPO / rp, REPO / "build" / rp.name, REPO / rp.name]
+        path = next((p for p in tried if p.is_file()), None)
+        via = "the ranker's path"
+        if path is None and override is not None:
+            if Path(override).name != rp.name:
+                raise DrugAgeSourceError(f"--drugage-source {override} is not the file the ranker read ({reported})")
+            if not Path(override).is_file():
+                raise DrugAgeSourceError(f"--drugage-source {override} does not exist")
+            path, via = Path(override), "a local copy given with --drugage-source"
+        if path is None:
+            raise DrugAgeSourceError(
+                f"the ranker read DrugAge from {reported}, which is not readable here (tried "
+                f"{', '.join(str(p) for p in tried)}); pass --drugage-source with a copy of that file")
+        self.set_drugage(path)
+        sha = self._drugage_cache[str(path.resolve())][1]
+        missing: dict[str, list[str]] = {}
+        for item in output.get("items") or []:
+            cited = _ranker_row_ids(item)
+            if not cited:
+                continue
+            have = {str(r.get("row_id")) for r in self.drugage_rows(item.get("name", ""))}
+            lost = sorted(cited - have)
+            if lost:
+                missing[item.get("name", "?")] = lost
+        if missing:
+            raise DrugAgeSourceError(
+                f"the ranker cites DrugAge rows that {path} does not hold for the same compounds: "
+                + "; ".join(f"{n}: {', '.join(v[:5])}" for n, v in missing.items()))
+        n_harness = sum(len(self.drugage_rows(n)) for n in pool)
+        same_count = n_ranker is not None and n_harness == n_ranker
+        return {"source": str(path), "reported": str(reported), "via": via, "sha256": sha,
+                "ranker_rows": n_ranker, "harness_rows": n_harness,
+                "status": "checked" if same_count else "row count differs",
+                "detail": (f"same file; the ranker's {n_ranker} rows and the baseline's {n_harness} rows for the pool "
+                           "agree, and every row the ranker cites is in it") if same_count else
+                          (f"same file, but the ranker reports {n_ranker} rows for its stack's candidates and the "
+                           f"baseline matched {n_harness} for this pool (the stack may hold other pools' candidates); "
+                           "every row the ranker cites is in it")}
 
     def _read_genes(self) -> None:
         def csv_rows(zpath, member, delim=","):
@@ -268,34 +431,32 @@ class KBIndex:
 
     # ---------------------------------------------------------- queries
 
-    def is_cvd(self, disease: str) -> bool:
-        seen, todo = set(), [disease]
-        while todo:
-            d = todo.pop()
-            if d in CVD_SYMBOLS:
-                return True
-            if d in seen:
-                continue
-            seen.add(d)
-            todo.extend(self.inheritance.get(d, ()))
-        return False
+    def disease_targets(self, disease: str = CVD_ROOT, depth: int = 4) -> list[str]:
+        """The disease and its Inheritance subtypes, at most `depth` levels down: atlas_ranking.metta's rule
+        (atlas-disease-target), used only when a ranker output carries no disease_targets."""
+        children: dict[str, set] = defaultdict(set)
+        for child, parents in self.inheritance.items():
+            for p in parents:
+                children[p].add(child)
+        out, level = [disease], [disease]
+        for _ in range(depth):
+            level = sorted({c for d in level for c in children.get(d, ())} - set(out))
+            out += level
+        return out
 
-    def is_approved_cvd(self, compound: str) -> bool:
-        return any(c == compound and self.is_cvd(d) for c, d in self.approved)
+    def is_approved_for(self, compound: str, targets) -> bool:
+        return any(c == compound and d in targets for c, d in self.approved)
 
     def targets(self, compound: str) -> set[str]:
         """Genes a compound acts on: its signed Effect links to Gene_* (ChEMBL mechanism targets)."""
         return {e.dst for e in self.effects if e.src == compound and e.dst.startswith("Gene_")}
 
     def drugage_rows(self, compound: str) -> list[dict]:
-        for key in (name_key(compound), name_key(camel_words(compound))):
-            rows = self.drugage.get(key) or self.drugage.get(name_key(DRUGAGE_SYNONYMS.get(key, "")))
-            if rows:
-                return rows
-        return []
+        """The compound's rows, matched as the ranker matches them (drugage_selector._norm == name_key)."""
+        return list(self.drugage.get(name_key(compound), []))
 
-    def human_cvd_records(self, compound: str) -> list[dict]:
-        return [r for r in self.human_records.get(compound, []) if self.is_cvd(r["outcome"])]
+    def human_records_for(self, compound: str, targets) -> list[dict]:
+        return [r for r in self.human_records.get(compound, []) if r["outcome"] in targets]
 
 
 def _line_index(text: str):

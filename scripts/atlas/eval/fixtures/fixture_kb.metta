@@ -21,6 +21,7 @@
 (CandidateFor CardiovascularDisease VitaminE)
 (CandidateFor CardiovascularDisease Ethanol)
 (CandidateFor CardiovascularDisease Curcumin)
+(CandidateFor CardiovascularDisease Rosiglitazone)
 
 (Inheritance CoronaryHeartDisease CardiovascularDisease)
 (Inheritance CongestiveHeartFailure CardiovascularDisease)
@@ -160,6 +161,8 @@
 (EffectSource Metformin CardiovascularDisease PubMedRCT "PMID:9742977" SingleHumanTrial)
 (Effect Aspirin CardiovascularDisease Pos (stv 0.3 0.70))
 (EffectSource Aspirin CardiovascularDisease PubMedRCT "PMID:30221597" SingleHumanTrial)
+(Effect Rosiglitazone CongestiveHeartFailure Pos (stv 0.4 0.85))
+(EffectSource Rosiglitazone CongestiveHeartFailure PubMedMetaAnalysis "fixture:rosiglitazone-heart-failure" MultipleHumanTrials)
 
 (PubMedID Pub_FixtureCanvas "28605608")
 (PublicationYear Pub_FixtureCanvas 2017)

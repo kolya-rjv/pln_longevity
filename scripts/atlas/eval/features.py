@@ -4,17 +4,29 @@ Every candidate in the ranker's pool (items + not_scored) gets the same treatmen
 read from the ranker's output item (when it has one) and from the KB index, never from the item's
 rank or score. The display text is built only from these features, so an item reads the same
 whichever list it appears in and whether or not the ranker scored it.
+
+Which diseases count is the ranker's `disease_targets` (fallback: the KB's Inheritance closure of the
+risk area, the ranker's own rule). Human evidence is read by sign: benefit (counts for the baseline as
+a human paper), no benefit (ReportedNull) and harm (a Pos compound -> disease link, a ReportedHarm
+record, or the ranker's sign-aware kinds `human_harm` / `human_cohort_harm`). Harm never counts for
+the baseline, as paper_check counts benefit only, but it is always shown in the packet.
 """
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .baseline import BaselineFeatures, lifespan_findings, lifespan_phrase
-from .common import CVD_SYMBOLS, strip_prefix
-from .kb import KBIndex
+from .common import CVD_ROOT, strip_prefix
+from .kb import HARM_RESULTS, NULL_RESULTS, KBIndex, itp_validated
 
 HUMAN_TRIAL_TIERS = {"RCT_Human", "MultipleHumanTrials", "SingleHumanTrial", "MetaAnalysis_Human"}
+OBSERVATIONAL_TIERS = {"Epidemiological"}
+# The ranker's evidence_kinds, old and sign-aware: what each says about the candidate.
+HARM_KINDS = {"human_harm": "trial", "human_cohort_harm": "cohort"}
+KNOWN_KINDS = {"approved", "human_trial", "human_harm", "human_cohort", "human_cohort_harm", "drugage",
+               "mechanistic", "mechanistic_harm", "active_trial"}
 LABEL_SOURCE = re.compile(r"label|fda|approv", re.I)
 TRIAL_SOURCE = re.compile(r"clinicaltrials|nct", re.I)
 PMID = re.compile(r"(?:PMID[:\s]*)?\b(\d{6,9})\b")
@@ -32,9 +44,42 @@ def is_human_trial_tier(tier: str | None) -> bool:
     return t in HUMAN_TRIAL_TIERS or ("Human" in t and "Animal" not in t and t != "Epidemiological")
 
 
+def is_observational_tier(tier: str | None) -> bool:
+    return str(tier or "") in OBSERVATIONAL_TIERS
+
+
 def _pmid(reference: str) -> str:
     m = PMID.search(reference or "")
     return m.group(1) if m else ""
+
+
+def disease_targets(output: dict | None, kb: KBIndex) -> list[str]:
+    """The diseases whose evidence counts: the ranker's own list when its output has one."""
+    got = (output or {}).get("disease_targets")
+    if isinstance(got, list) and got:
+        return [str(x) for x in got]
+    return kb.disease_targets((output or {}).get("disease_symbol") or CVD_ROOT)
+
+
+def side_truth(side) -> dict | None:
+    """A ranker side (protective / harmful) read defensively: its own strength / confidence, else those of a
+    nested conclusion ("revised", "conclusion", "combined"); every other field is kept as given. The
+    harness never orders by these; they are recorded in results.json."""
+    if not isinstance(side, dict):
+        return None
+    out = {k: side.get(k) for k in ("strength", "confidence") if isinstance(side.get(k), (int, float))}
+    if len(out) < 2:
+        for key in ("revised", "conclusion", "combined"):
+            sub = side.get(key)
+            if isinstance(sub, dict) and all(isinstance(sub.get(k), (int, float)) for k in ("strength", "confidence")):
+                out = {"strength": sub["strength"], "confidence": sub["confidence"]}
+                break
+    extra = sorted(k for k in side if k not in ("strength", "confidence"))
+    return {**out, **({"other_fields": extra} if extra else {})} or None
+
+
+def _ref(rec: dict) -> str:
+    return f"PMID {rec['pmid']}" if rec.get("pmid") else (rec.get("reference") or "")
 
 
 @dataclass
@@ -47,6 +92,9 @@ class Candidate:
     targets: list = field(default_factory=list)       # [(gene, sign)]
     drugage_pmids: list = field(default_factory=list)  # distinct PMIDs over all DrugAge rows
     not_scored_reason: str | None = None
+    human_harms: list = field(default_factory=list)   # [{design: trial|cohort, outcome, pmid, reference}]
+    human_cohorts: list = field(default_factory=list)  # observational benefit [{outcome, pmid, reference}]
+    mechanistic_harm: bool = False                    # the ranker's kind mechanistic_harm
 
     @property
     def human(self) -> bool:
@@ -60,6 +108,11 @@ class Candidate:
     def animal_only(self) -> bool:
         return not self.human and bool(self.drugage_pmids)
 
+    @property
+    def any_human(self) -> bool:
+        """Any human evidence at all, whatever its sign (benefit, null, harm, observational)."""
+        return self.human or bool(self.human_nulls or self.human_harms or self.human_cohorts)
+
     def kinds(self) -> list[str]:
         """Arm-neutral evidence kinds for the packet."""
         out = []
@@ -69,10 +122,18 @@ class Candidate:
             out.append("Human trial")
         if self.human_nulls:
             out.append("Human trial without benefit")
+        if any(h["design"] == "trial" for h in self.human_harms):
+            out.append("Human trial reporting harm")
+        if self.human_cohorts:
+            out.append("Human observational study")
+        if any(h["design"] == "cohort" for h in self.human_harms):
+            out.append("Human observational study reporting harm")
         if self.drugage_pmids:
             out.append("Animal lifespan (DrugAge)")
         if self.targets:
             out.append("Mechanism")
+        if self.mechanistic_harm:
+            out.append("Mechanism pointing to harm")
         return out
 
     def evidence_text(self) -> str:
@@ -87,8 +148,15 @@ class Candidate:
         for n in self.human_nulls[:2]:
             ref = f" (PMID {n['pmid']})" if n.get("pmid") else ""
             parts.append(f"Human trial reported no benefit for cardiovascular outcomes{ref}.")
+        for h in self.human_harms[:2]:
+            what = "Human trial / meta-analysis" if h["design"] == "trial" else "Human observational study"
+            ref = f" ({_ref(h)})" if _ref(h) else ""
+            parts.append(f"{what} reported harm on {h['outcome']}{ref}.")
+        for c in self.human_cohorts[:2]:
+            ref = f" ({_ref(c)})" if _ref(c) else ""
+            parts.append(f"Human observational study reporting benefit on {c['outcome']}{ref}.")
         if f.drugage:
-            only = "" if self.human else " Animal studies only; not tested for cardiovascular disease in people."
+            only = "" if self.any_human else " Animal studies only; not tested for cardiovascular disease in people."
             parts.append(f"{lifespan_phrase(f.drugage)}.{only}")
         elif self.drugage_pmids:
             parts.append(f"Animal lifespan data in DrugAge ({len(self.drugage_pmids)} "
@@ -96,6 +164,8 @@ class Candidate:
         if self.targets:
             acts = ", ".join(f"{'lowers' if s == 'Neg' else 'raises'} {strip_prefix(g)}" for g, s in self.targets[:4])
             parts.append(f"Mechanism: {acts}.")
+        if self.mechanistic_harm:
+            parts.append("A mechanistic chain points to harm for cardiovascular disease.")
         if f.pathway_hits:
             parts.append("Pathways: " + ", ".join(humanize(strip_prefix(p)) for p in f.pathway_hits[:4]) + ".")
         return " ".join(parts) or "No evidence recorded."
@@ -119,13 +189,29 @@ def _route_evidence(item: dict | None):
             yield route, ev
 
 
+def _effect_sign(kb: KBIndex, name: str, ev: dict, route: dict) -> str | None:
+    """The sign of the link an evidence entry stands for: the entry's own `sign`, else the KB Effect
+    whose paired source has the same reference, else (direct route) the route's sign."""
+    if ev.get("sign") in ("Pos", "Neg"):
+        return ev["sign"]
+    sign = next((e.sign for e in kb.effects if e.src == name and e.dst == ev.get("to")
+                 and any(src["reference"] == str(ev.get("reference")) for src in e.sources)), None)
+    if sign is None and len(route.get("nodes") or []) == 2:
+        sign = route.get("sign")
+    return sign
+
+
 def build_candidate(name: str, item: dict | None, output: dict | None, kb: KBIndex, request: dict,
-                    not_scored_reason: str | None = None) -> Candidate:
+                    not_scored_reason: str | None = None, targets: list[str] | None = None) -> Candidate:
     kinds = set((item or {}).get("evidence_kinds") or [])
     prov: dict[str, str] = {}
+    dtargets = set(targets if targets is not None else disease_targets(output, kb))
+
+    def outcome(sym: str) -> str:
+        return humanize(sym) if sym else "cardiovascular outcomes"
 
     # approved (atlas_v2.py:429-431)
-    approved = bool((item or {}).get("approved")) or "approved" in kinds or kb.is_approved_cvd(name)
+    approved = bool((item or {}).get("approved")) or "approved" in kinds or kb.is_approved_for(name, dtargets)
     prov["approved"] = "ranker item" if (item or {}).get("approved") or "approved" in kinds else (
         "KB Approved fact" if approved else "none")
 
@@ -140,47 +226,80 @@ def build_candidate(name: str, item: dict | None, output: dict | None, kb: KBInd
         if old is None or (y or 0) > (old.get("year") or 0):
             papers[key] = {"pmid": pmid, "reference": ref, "year": int(y) if y else None, "source": source}
 
+    harms: dict[str, dict] = {}
+    cohorts: dict[str, dict] = {}
+
+    def add_signed(store: dict, design: str | None, to: str, ref: str):
+        pmid = _pmid(ref)
+        rec = {"outcome": outcome(to), "pmid": pmid, "reference": "" if pmid else ref}
+        if design:
+            rec["design"] = design
+        store.setdefault(pmid or ref or to, rec)
+
     for route, ev in _route_evidence(item):
-        if ev.get("from") != name or not (kb.is_cvd(ev.get("to", "")) or ev.get("to") in CVD_SYMBOLS
-                                          or ev.get("to") == (route.get("nodes") or [None])[-1]):
+        to = str(ev.get("to", ""))
+        if ev.get("from") != name or not (to in dtargets or to == (route.get("nodes") or [None])[-1]):
             continue
-        if LABEL_SOURCE.search(str(ev.get("source", ""))) or not is_human_trial_tier(ev.get("tier")):
+        if LABEL_SOURCE.search(str(ev.get("source", ""))):
             continue
-        if str(ev.get("result", "")).lower() in ("reportednull", "null", "reportedharm"):
+        result = str(ev.get("result", "")).lower()
+        if result in NULL_RESULTS:
             continue
-        sign = next((e.sign for e in kb.effects if e.src == name and e.dst == ev.get("to")
-                     and any(src["reference"] == str(ev.get("reference")) for src in e.sources)), None)
-        if sign is None and len(route.get("nodes") or []) == 2:
-            sign = route.get("sign")
-        if sign == "Neg":
-            add_paper(str(ev.get("reference", "")), ev.get("year"), "ranker route")
+        trial, cohort = is_human_trial_tier(ev.get("tier")), is_observational_tier(ev.get("tier"))
+        if not (trial or cohort):
+            continue
+        sign = "Pos" if result in HARM_RESULTS else _effect_sign(kb, name, ev, route)
+        ref = str(ev.get("reference") or "")
+        if sign == "Pos":
+            add_signed(harms, "trial" if trial else "cohort", to, ref)
+        elif sign == "Neg" and trial:
+            add_paper(ref, ev.get("year"), "ranker route")
+        elif sign == "Neg":
+            add_signed(cohorts, None, to, ref)
     for e in kb.effects:
-        if e.src == name and e.sign == "Neg" and kb.is_cvd(e.dst):
-            for src in e.sources:
-                if is_human_trial_tier(src["tier"]) and not LABEL_SOURCE.search(src["source"]):
-                    add_paper(src["reference"], None, src["file"])
-    for rec in kb.human_cvd_records(name):
+        if e.src != name or e.dst not in dtargets:
+            continue
+        for src in e.sources:
+            if LABEL_SOURCE.search(src["source"]):
+                continue
+            trial, cohort = is_human_trial_tier(src["tier"]), is_observational_tier(src["tier"])
+            if e.sign == "Neg" and trial:
+                add_paper(src["reference"], None, src["file"])
+            elif e.sign == "Neg" and cohort:
+                add_signed(cohorts, None, e.dst, src["reference"])
+            elif e.sign == "Pos" and (trial or cohort):
+                add_signed(harms, "trial" if trial else "cohort", e.dst, src["reference"])
+    for rec in kb.human_records_for(name, dtargets):
+        ref = f"PMID:{rec['pmid']}" if rec.get("pmid") else rec["id"]
         if rec.get("result") == "ReportedBenefit":
-            add_paper(f"PMID:{rec['pmid']}" if rec.get("pmid") else rec["id"], rec.get("year"), rec["file"])
+            add_paper(ref, rec.get("year"), rec["file"])
+        elif str(rec.get("result", "")).lower() in HARM_RESULTS:
+            add_signed(harms, "trial", rec["outcome"], ref)
+    # The ranker's sign-aware kinds, when nothing above already names that harm.
+    for kind, design in HARM_KINDS.items():
+        if kind in kinds and not any(h["design"] == design for h in harms.values()):
+            harms[kind] = {"design": design, "outcome": "cardiovascular outcomes", "pmid": "", "reference": ""}
+    if "human_cohort" in kinds and not cohorts:
+        cohorts["human_cohort"] = {"outcome": "cardiovascular outcomes", "pmid": "", "reference": ""}
     human_papers = sorted(papers.values(), key=lambda p: p.get("year") or 0, reverse=True)
 
-    nulls = [{"pmid": r.get("pmid"), "id": r["id"]} for r in kb.human_cvd_records(name)
+    nulls = [{"pmid": r.get("pmid"), "id": r["id"]} for r in kb.human_records_for(name, dtargets)
              if r.get("result") == "ReportedNull"]
     nulls += [{"pmid": n.get("pmid")} for n in kb.human_nulls.get(name, [])]
     for _route, ev in _route_evidence(item):
-        if ev.get("from") == name and str(ev.get("result", "")).lower() in ("reportednull", "null"):
+        if ev.get("from") == name and str(ev.get("result", "")).lower() in NULL_RESULTS:
             nulls.append({"pmid": _pmid(str(ev.get("reference", "")))})
 
-    # DrugAge (atlas_v2.py:320-346)
+    # DrugAge (atlas_v2.py:320-346), rows from the file the ranker read (kb.use_ranker_drugage)
     rows = kb.drugage_rows(name)
-    itp = any(r.get("ITP") == "Yes" for r in rows)
-    findings = lifespan_findings(rows, itp)
+    findings = lifespan_findings(rows, itp_validated(rows))
     if not rows and isinstance((item or {}).get("animal_lifespan"), dict):
         alt = item["animal_lifespan"].get("findings")
         if isinstance(alt, list) and all(isinstance(x, dict) and "tier" in x for x in alt):
             findings = alt
             prov["drugage"] = "ranker animal_lifespan.findings"
-    prov.setdefault("drugage", "DrugAge CSV" if rows else "none")
+    prov.setdefault("drugage", f"DrugAge rows of {Path(kb.drugage_source).name}" if rows and kb.drugage_source
+                    else "none")
     drugage_pmids = sorted({r.get("pubmed_id") for r in rows if r.get("pubmed_id")})
 
     # active trial (atlas_v2.py:466-467)
@@ -214,7 +333,9 @@ def build_candidate(name: str, item: dict | None, output: dict | None, kb: KBInd
 
     feats = BaselineFeatures(name=name, approved=approved, human_papers=human_papers, drugage=findings,
                              trial=trial, pathway_hits=sorted(hits), aging_targets=aging, provenance=prov)
-    return Candidate(name, item, feats, nulls, target_signs, drugage_pmids, not_scored_reason)
+    return Candidate(name, item, feats, nulls, target_signs, drugage_pmids, not_scored_reason,
+                     human_harms=list(harms.values()), human_cohorts=list(cohorts.values()),
+                     mechanistic_harm="mechanistic_harm" in kinds)
 
 
 def pool(output: dict) -> list[tuple[str, dict | None, str | None]]:
@@ -230,4 +351,19 @@ def pool(output: dict) -> list[tuple[str, dict | None, str | None]]:
 
 
 def build_candidates(output: dict, kb: KBIndex, request: dict) -> dict[str, Candidate]:
-    return {name: build_candidate(name, item, output, kb, request, reason) for name, item, reason in pool(output)}
+    targets = disease_targets(output, kb)
+    return {name: build_candidate(name, item, output, kb, request, reason, targets)
+            for name, item, reason in pool(output)}
+
+
+def sections(output: dict, candidates: dict[str, Candidate]) -> dict[str, str] | None:
+    """name -> "treatment" | "investigational" when the ranker splits its items into sections (an item's
+    `section`), else None (a mixed list). Pool members the ranker did not score get the section their
+    approval puts them in, the ranker's own rule (treatment = approved for the disease)."""
+    items = output.get("items") or []
+    if not any(isinstance(i, dict) and i.get("section") for i in items):
+        return None
+    out = {i["name"]: str(i.get("section")) for i in items if i.get("section")}
+    for name, c in candidates.items():
+        out.setdefault(name, "treatment" if c.features.approved else "investigational")
+    return out

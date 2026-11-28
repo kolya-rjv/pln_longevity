@@ -6,6 +6,11 @@
 - metrics and known-answer checks on known inputs, with offenders reported
 - the feedback-tool handoff passes a port of ALIS's candidates_from_json
 - the whole run works end to end on the fixture ranker
+- review fixes (findings ids in the test names): harmful human evidence shown and net-harmful PLN items
+  left out of the display (1), DrugAge rows from the ranker's own source or a refusal (2), ITP only on a
+  significant ITP gain (13), the KA4 excuse read from animal_lifespan routes (14, 17), overlap over the
+  shorter list (15), ranker failures per case (29), the ranker's disease_targets (30), the checked schema
+  fields (35), the README commands (37), sections and sign-aware evidence kinds
 """
 from __future__ import annotations
 
@@ -23,9 +28,16 @@ if str(REPO) not in sys.path:
 from scripts.atlas.eval import baseline, cases, checks, feedback, metrics, packet  # noqa: E402
 from scripts.atlas.eval.arms import ArmDisabled, ArmResult, LLMArm  # noqa: E402
 from scripts.atlas.eval.baseline import BaselineFeatures as BF  # noqa: E402
+from scripts.atlas.eval import features  # noqa: E402
 from scripts.atlas.eval.features import Candidate, build_candidates  # noqa: E402
-from scripts.atlas.eval.kb import KBIndex  # noqa: E402
+from scripts.atlas.eval.kb import DrugAgeSourceError, KBIndex  # noqa: E402
 from scripts.atlas.eval import ranker_client  # noqa: E402
+
+REAL_OUT = REPO / "scripts" / "atlas" / "eval" / "fixtures" / "real_ranker_output.json"
+ATLAS_FIX = REPO / "tests" / "fixtures" / "atlas"
+ATLAS_ROWS = ATLAS_FIX / "atlas_drugage_rows.metta"
+REAL_REQUEST = {"disease": "Cardiovascular disease including congestive cardiac failure", "sex": "M",
+                "pc_groups": ["PC1M", "PC5M"], "risk_window": "early"}
 
 
 def finding(species="Mus musculus", studies=1, itp=False, median=10.0, tier=None):
@@ -244,6 +256,7 @@ def _fixture_cases(n=3):
     for c in cases.build_cases()[:n]:
         out = ranker_client.get_ranking(c.request, mode="fixture")
         assert ranker_client.validate_output(out) == []
+        assert kb.use_ranker_drugage(out, [x for x, _, _ in features.pool(out)])["status"] == "checked"
         cands = build_candidates(out, kb, c.request)
         out_cases.append({"case": c.to_dict(), "title": c.title(), "candidates": cands,
                           "lists": {"pln": PLNArm().rank(c.case_id, out, cands).top,
@@ -402,3 +415,295 @@ def test_baseline_ignores_the_ranker_order():
     a = AtlasV2Arm().rank("c", {}, cands).order
     reordered = dict(reversed(list(cands.items())))
     assert AtlasV2Arm().rank("c", {}, reordered).order == a
+
+
+# ------------------------------------------------------------------ review fixes
+
+def real_case(out=None):
+    """The real ranker's output on tests/fixtures/atlas (fixtures/real_ranker_output.json), with the baseline
+    pointed at the DrugAge rows the ranker read."""
+    out = out if out is not None else json.loads(REAL_OUT.read_text(encoding="utf-8"))
+    kb = KBIndex.load(sorted(p for p in ATLAS_FIX.glob("atlas_*.metta") if p != ATLAS_ROWS), genes=False,
+                      scan_json=False)
+    check = kb.use_ranker_drugage(out, [n for n, _, _ in features.pool(out)], override=ATLAS_ROWS)
+    return out, kb, check
+
+
+def test_f1_harmful_human_evidence_is_shown_and_net_harmful_items_left_out(tmp_path):
+    from scripts.atlas.eval.arms import PLNArm
+    out, kb, _ = real_case()
+    cands = build_candidates(out, kb, REAL_REQUEST)
+    rosi = cands["Rosiglitazone"]
+    assert "Human trial reporting harm" in rosi.kinds()
+    assert "Human trial / meta-analysis reported harm on congestive heart failure" in rosi.evidence_text()
+    assert rosi.features.human_papers == []                       # harm never counts as a benefit paper
+    pln = PLNArm().rank("c", out, cands)
+    assert "Rosiglitazone" in pln.order and "Rosiglitazone" not in pln.top
+    assert pln.extra["nonpositive_left_out"] == ["Rosiglitazone"] and pln.extra["n_nonpositive_left_out"] == 1
+    # the ranker's sign-aware kind alone is enough to show the harm, with the PMID when the route has one
+    item = next(i for i in out["items"] if i["name"] == "Rosiglitazone")
+    item["evidence_kinds"] = ["human_harm", "mechanistic"]
+    for r in item["routes"]:
+        for ev in r["evidence"]:
+            if ev["to"] == "CongestiveHeartFailure":
+                ev["reference"] = "PMID:17517853"
+    bare = KBIndex.load([], drugage=False, genes=False, scan_json=False)
+    c = features.build_candidate("Rosiglitazone", item, out, bare, REAL_REQUEST)
+    assert "(PMID 17517853)" in c.evidence_text() and "Human trial reporting harm" in c.kinds()
+    c = features.build_candidate("Rosiglitazone", {**item, "routes": []}, out, bare, REAL_REQUEST)
+    assert "reported harm on cardiovascular outcomes" in c.evidence_text()
+    # the packet stays blind with a harm line in it
+    pc = [{"case": cases.build_cases()[0].to_dict(), "title": "t", "candidates": cands,
+           "lists": {"pln": ["Rosiglitazone", "Atorvastatin"], "atlas_v2": ["Colchicine"]}}]
+    packet.build_packet(pc, tmp_path / "packet", tmp_path / "key", seed=1)
+    import re
+    forbidden = re.compile(r"\bpln\b|atlas|score|random|baseline|truth value|blind_key", re.I)
+    html = (tmp_path / "packet" / "index.html").read_text(encoding="utf-8")
+    assert "Human trial reporting harm" in html and "reported harm on congestive heart failure" in html
+    for f in (tmp_path / "packet").rglob("*"):
+        if f.is_file():
+            assert not forbidden.search(f.read_text(encoding="utf-8")), f.name
+
+
+def test_f1_animal_only_sentence_not_shown_beside_human_evidence():
+    c = Candidate("X", None, BF("X", drugage=[finding()]), human_nulls=[{"pmid": "1"}], drugage_pmids=["5"])
+    assert "Animal studies only" not in c.evidence_text()
+    c = Candidate("X", None, BF("X", drugage=[finding()]), drugage_pmids=["5"])
+    assert "Animal studies only" in c.evidence_text()
+
+
+def test_f2_baseline_reads_the_ranker_drugage_source():
+    out, kb, check = real_case()
+    assert check["status"] == "checked" and check["ranker_rows"] == check["harness_rows"] == 3
+    assert check["via"].startswith("a local copy") and check["source"].endswith("atlas_drugage_rows.metta")
+    cands = build_candidates(out, kb, REAL_REQUEST)
+    assert cands["Rapamycin"].drugage_pmids == ["FIXTURE_1", "FIXTURE_2", "FIXTURE_3"]
+    assert "atlas_drugage_rows.metta" in cands["Rapamycin"].features.provenance["drugage"]
+    assert cands["Metformin"].drugage_pmids == []          # the release CSV has metformin rows; the ranker's file does not
+    assert KBIndex.load([], genes=False, scan_json=False).drugage == {}   # nothing read by default
+
+
+def test_f2_refuses_when_the_rows_cannot_be_the_rankers(tmp_path):
+    base = json.loads(REAL_OUT.read_text(encoding="utf-8"))
+    kb = KBIndex.load([], genes=False, scan_json=False)
+    pool = [n for n, _, _ in features.pool(base)]
+    no_field = json.loads(json.dumps(base))
+    del no_field["engine"]["drugage_source"]
+    with pytest.raises(DrugAgeSourceError, match="does not report engine.drugage_source"):
+        kb.use_ranker_drugage(no_field, pool)
+    with pytest.raises(DrugAgeSourceError, match="not readable here"):
+        kb.use_ranker_drugage(base, pool)                            # a bare name found nowhere here
+    other = tmp_path / "other.metta"
+    other.write_text(ATLAS_ROWS.read_text())
+    with pytest.raises(DrugAgeSourceError, match="is not the file the ranker read"):
+        kb.use_ranker_drugage(base, pool, override=other)
+    # a path the harness can read is used as is, and a cited row it lacks stops the run
+    by_path = json.loads(json.dumps(base))
+    by_path["engine"]["drugage_source"] = str(ATLAS_ROWS)
+    assert kb.use_ranker_drugage(by_path, pool)["via"] == "the ranker's path"
+    rapa = next(i for i in by_path["items"] if i["name"] == "Rapamycin")
+    rapa["animal_lifespan"]["routes"][0]["evidence"][0]["rows"].append("DrugAgeRow_99")
+    with pytest.raises(DrugAgeSourceError, match="Rapamycin: DrugAgeRow_99"):
+        kb.use_ranker_drugage(by_path, pool)
+    # no DrugAge at all on the ranker's side: none on the baseline's either
+    none = json.loads(json.dumps(base))
+    none["engine"].update(drugage_source=None, drugage_rows=0)
+    for it in none["items"]:
+        it["animal_lifespan"] = None
+    assert kb.use_ranker_drugage(none, pool)["status"] == "no DrugAge rows" and kb.drugage == {}
+
+
+def test_f2_run_refuses_and_report_claims_only_what_was_checked(tmp_path, monkeypatch):
+    from scripts.atlas.eval import report, run
+    from scripts.atlas.eval.fixtures import fixture_ranker
+    mod = types.ModuleType("pln_chat.core.atlas_ranker")
+
+    def rank(request):
+        out = fixture_ranker.rank(request)
+        out["engine"].pop("drugage_source")
+        return out
+    mod.rank = rank
+    monkeypatch.setitem(sys.modules, "pln_chat.core.atlas_ranker", mod)
+    fixture_kb = str(REPO / "scripts/atlas/eval/fixtures/fixture_kb.metta")
+    args = ["--mode", "python", "--kb", fixture_kb, "--cases", "cvd-M-early-PC1M+PC5M", "--no-stability",
+            "--runs-dir", str(tmp_path / "runs"), "--report", str(tmp_path / "R.md")]
+    assert run.main(args) == 3 and not (tmp_path / "R.md").exists()
+    assert "not checked" in report._drugage_sentence([{"drugage": None}])
+    differs = report._drugage_sentence([{"drugage": {"source": "f", "status": "row count differs", "detail": "d"}}])
+    assert "may not have seen the same" in differs and "same file, `" not in differs
+
+
+def test_f13_itp_validated_only_on_a_significant_itp_gain():
+    from scripts.atlas.eval.kb import itp_validated
+    mouse = {"species": "Mus musculus", "gender": "Male", "ITP": "Yes"}
+    null_itp = [dict(mouse, avg_lifespan_change_percent=v, pubmed_id=str(i), avg_lifespan_significance="NS")
+                for i, v in enumerate(("-1", "7", "1", "-5", "8"))]
+    assert not itp_validated(null_itp)                             # Fisetin's ITP rows: all NS
+    f = baseline.lifespan_findings(null_itp, itp_validated(null_itp))
+    assert f and not f[0]["itp"] and "ITP" not in baseline.lifespan_phrase(f)
+    gain = null_itp + [dict(mouse, avg_lifespan_change_percent="12", pubmed_id="9", avg_lifespan_significance="S")]
+    assert itp_validated(gain)
+    loss = null_itp + [dict(mouse, avg_lifespan_change_percent="-12", pubmed_id="9", avg_lifespan_significance="S")]
+    assert not itp_validated(loss)
+    assert not itp_validated([dict(mouse, ITP="No", avg_lifespan_change_percent="20", avg_lifespan_significance="S")])
+    # the ETL file the real ranker reads: ITP and significance words map to the CSV's codes
+    from scripts.atlas.eval.kb import load_drugage_rows
+    rows = load_drugage_rows(ATLAS_ROWS)
+    assert [(r["ITP"], r["avg_lifespan_significance"], r["species"]) for r in rows] == [
+        ("Yes", "S", "Mus musculus"), ("Yes", "S", "Mus musculus"), ("No", "NS", "Mus musculus")]
+
+
+def test_f14_f17_ka4_excuse_reads_the_animal_lifespan_routes(ka):
+    from scripts.atlas.eval.arms import PLNArm
+    out, kb, _ = real_case()
+    rapa = next(i for i in out["items"] if i["name"] == "Rapamycin")
+    assert not any(r["nodes"][-1] == "Mortality" for r in rapa["routes"])   # the real shape
+    assert rapa["animal_lifespan"]["in_score"] is True
+    cands = build_candidates(out, kb, REAL_REQUEST)
+    assert cands["Rapamycin"].animal_only and cands["Colchicine"].human
+    ka4 = checks.check_ka4(PLNArm().rank("c", out, cands), cands, ka["KA4_animal_only_not_above_human"])
+    assert ka4["offenders"] == []
+    assert {(e["name"], e["above_human"]) for e in ka4["excused"]} == {("Rapamycin", "Colchicine")}
+    assert "Rapamycin > Lifespan > Mortality" in ka4["excused"][0]["excuse"]
+    # animal evidence that is reported but not in the score excuses nothing
+    rapa["animal_lifespan"]["in_score"] = False
+    cands = build_candidates(out, kb, REAL_REQUEST)
+    ka4 = checks.check_ka4(PLNArm().rank("c", out, cands), cands, ka["KA4_animal_only_not_above_human"])
+    assert [(o["name"], o["above_human"]) for o in ka4["offenders"]] == [("Rapamycin", "Colchicine")]
+
+
+def test_f14_stability_scans_animal_route_tiers():
+    from scripts.atlas.eval import run
+    item = {"routes": [], "animal_lifespan": {"in_score": True, "routes": [
+        {"nodes": ["R", "Lifespan", "Mortality"], "evidence": [{"tier": "ITP_Positive"}]}]}}
+    assert run._evidence_tiers({"items": [item]}) == {"ITP_Positive"}
+
+
+def test_f15_overlap_over_the_shorter_list():
+    o = metrics.topk_overlap(list("ABC"), list("ABC"), 5)
+    assert o["overlap"] == 1.0 and (o["len_a"], o["len_b"], o["denominator"]) == (3, 3, 3)
+    o = metrics.topk_overlap(list("ABCDE"), list("ABCD"), 10)
+    assert o["overlap"] == 1.0 and o["only_a"] == ["E"]
+    assert metrics.topk_overlap(list("AB"), list("XB"), 10)["overlap"] == 0.5
+    assert metrics.topk_overlap([], list("AB"), 10)["overlap"] is None
+
+
+def test_f29_ranker_failures_are_recorded_per_case(tmp_path, monkeypatch):
+    from scripts.atlas.eval import run
+    from scripts.atlas.eval.fixtures import fixture_ranker
+
+    class AtlasError(Exception):
+        def __init__(self, status, code, message):
+            super().__init__(message)
+            self.status, self.code, self.message = status, code, message
+
+    mod = types.ModuleType("pln_chat.core.atlas_ranker")
+
+    def rank(request):
+        if request["pc_groups"] == ["PC1M"]:
+            raise AtlasError(503, "atlas_kb_missing", "missing atlas_compounds_cvd.metta")
+        return fixture_ranker.rank(request)
+    mod.rank = rank
+    monkeypatch.setitem(sys.modules, "pln_chat.core.atlas_ranker", mod)
+    fixture_kb = str(REPO / "scripts/atlas/eval/fixtures/fixture_kb.metta")
+    common = ["--mode", "python", "--kb", fixture_kb, "--no-stability", "--report", str(tmp_path / "R.md")]
+    assert run.main(common + ["--cases", "cvd-M-early-PC1M", "--runs-dir", str(tmp_path / "runs")]) == 0
+    res = json.loads((tmp_path / "runs" / "python" / "results.json").read_text(encoding="utf-8"))
+    assert res["errors"] == [{"case_id": "cvd-M-early-PC1M", "status": 503, "code": "atlas_kb_missing",
+                              "message": "missing atlas_compounds_cvd.metta"}]
+    assert res["n_cases"] == 2
+    assert "## Cases the ranker failed" in (tmp_path / "R.md").read_text(encoding="utf-8")
+    mod.rank = lambda request: (_ for _ in ()).throw(AtlasError(503, "atlas_kb_missing", "missing x"))
+    assert run.main(common + ["--cases", "cvd-M-early-PC1M", "--runs-dir", str(tmp_path / "r2")]) == 2
+    assert not (tmp_path / "r2").exists()
+
+
+def test_f30_cvd_is_the_rankers_disease_targets(tmp_path):
+    p = tmp_path / "kb.metta"
+    p.write_text("(Inheritance CongestiveHeartFailure CardiovascularDisease)\n(Inheritance AcuteMI CoronaryHeartDisease)\n"
+                 "(Inheritance CoronaryHeartDisease CardiovascularDisease)\n"
+                 "(Approved X HeartFailure)\n(Approved Y CongestiveHeartFailure)\n")
+    kb = KBIndex.load([p], genes=False, scan_json=False)
+    assert kb.disease_targets() == ["CardiovascularDisease", "CongestiveHeartFailure", "CoronaryHeartDisease", "AcuteMI"]
+    out = {"disease_targets": ["CardiovascularDisease", "CongestiveHeartFailure"], "items": [],
+           "not_scored": [{"name": "X", "reason": "r"}, {"name": "Y", "reason": "r"}]}
+    c = build_candidates(out, kb, {"pc_groups": []})
+    assert not c["X"].features.approved and c["Y"].features.approved
+    del out["disease_targets"]
+    assert features.disease_targets(out, kb) == kb.disease_targets()
+
+
+def test_f35_schema_check_covers_engine_and_evidence_fields():
+    out, _, _ = real_case()
+    assert ranker_client.validate_output(out) == []
+    bad = json.loads(json.dumps(out))
+    del bad["engine"]["kb_version"]
+    bad["engine"]["complete"] = False
+    del bad["items"][0]["routes"][0]["evidence"][0]["tier"]
+    rapa = next(i for i in bad["items"] if i["name"] == "Rapamycin")
+    del rapa["animal_lifespan"]["routes"][0]["evidence"][0]["file"]
+    probs = " | ".join(ranker_client.validate_output(bad))
+    for frag in ("engine missing 'kb_version'", "engine.complete is false", "evidence[0] missing 'tier'",
+                 "animal_lifespan.routes[0].evidence[0] missing 'file'"):
+        assert frag in probs
+    # a richer side (best single route beside the revised conclusion) and new kinds are not problems
+    rich = json.loads(json.dumps(out))
+    rich["items"][0]["protective"] = {"best_route": {"strength": 0.5, "confidence": 0.6},
+                                      "revised": {"strength": 0.6, "confidence": 0.7}}
+    rich["items"][0]["evidence_kinds"] = ["approved", "human_cohort", "mechanistic_harm"]
+    assert ranker_client.validate_output(rich) == []
+    assert features.side_truth(rich["items"][0]["protective"]) == {
+        "strength": 0.6, "confidence": 0.7, "other_fields": ["best_route", "revised"]}
+
+
+def test_f37_readme_commands_parse():
+    from scripts.atlas.eval import run
+    text = (REPO / "docs/atlas_pln/eval/README.md").read_text(encoding="utf-8").replace("\\\n", " ")
+    lines = [ln.split("#")[0] for ln in text.splitlines() if "-m scripts.atlas.eval.run" in ln]
+    assert len(lines) >= 3
+    for ln in lines:
+        args = ln.split("-m scripts.atlas.eval.run", 1)[1].split()
+        run.build_parser().parse_args(args)                       # raises SystemExit on a bad flag
+    assert "atlas_kb_missing" in text and "build/drugage_etl.metta" in text
+    assert "DRY RUN ON FIXTURES" in (REPO / "docs/atlas_pln/eval/REPORT.md").read_text(encoding="utf-8")
+
+
+def test_sections_compare_investigational_with_investigational(ka):
+    from scripts.atlas.eval.arms import AtlasV2Arm, PLNArm, RandomArm
+    kb = KBIndex.load([REPO / "scripts/atlas/eval/fixtures/fixture_kb.metta"], genes=False, scan_json=False)
+    c = next(x for x in cases.build_cases() if x.case_id == "cvd-M-early-PC1M+PC5M")
+    out = ranker_client.get_ranking(c.request, mode="fixture")
+    kb.use_ranker_drugage(out, [n for n, _, _ in features.pool(out)])
+    cands = build_candidates(out, kb, c.request)
+    pln, atlas, rnd = (a.rank(c.case_id, out, cands) for a in (PLNArm(), AtlasV2Arm(), RandomArm(1)))
+    approved = {n for n, x in cands.items() if x.features.approved}
+    assert approved and not approved & (set(pln.order) | set(atlas.order) | set(rnd.order))
+    assert set(pln.extra["treatment_section"]) == approved & {i["name"] for i in out["items"]}
+    assert atlas.extra["section"] == pln.extra["section"] == "investigational"
+    assert "not compared" in atlas.extra["treatment_comparison"]
+    ka1 = checks.check_ka1(pln, cands, ka["KA1_approved_in_top5"])
+    assert ka1["status"] == "n/a" and "treatment section" in ka1["detail"]
+    # without sections, every arm ranks the whole pool (approved drugs included): never mixed with sectioned
+    for it in out["items"]:
+        it.pop("section"), it.pop("section_rank")
+    pln, atlas = PLNArm().rank("c", out, cands), AtlasV2Arm().rank("c", out, cands)
+    assert pln.extra["section"] is None and atlas.extra["section"] is None
+    assert approved & set(pln.order) and approved & set(atlas.order)
+
+
+def test_sign_aware_kinds_and_cohort_evidence(tmp_path):
+    p = tmp_path / "kb.metta"
+    p.write_text('(Effect Z CardiovascularDisease Neg (stv 0.5 0.6))\n'
+                 '(EffectSource Z CardiovascularDisease PubMedCohort "PMID:11111111" Epidemiological)\n'
+                 '(Effect W CardiovascularDisease Pos (stv 0.5 0.6))\n'
+                 '(EffectSource W CardiovascularDisease PubMedCohort "PMID:22222222" Epidemiological)\n')
+    kb = KBIndex.load([p], genes=False, scan_json=False)
+    out = {"disease_targets": ["CardiovascularDisease"], "items": [
+        {"name": "V", "rank": 1, "score": 0.1, "evidence_kinds": ["human_cohort", "mechanistic_harm"], "routes": []}],
+        "not_scored": [{"name": "Z", "reason": "r"}, {"name": "W", "reason": "r"}]}
+    c = build_candidates(out, kb, {"pc_groups": []})
+    assert "Human observational study" in c["Z"].kinds() and c["Z"].features.human_papers == []
+    assert "benefit on cardiovascular disease (PMID 11111111)" in c["Z"].evidence_text()
+    assert "Human observational study reporting harm" in c["W"].kinds()
+    assert "Human observational study reported harm on cardiovascular disease (PMID 22222222)" in c["W"].evidence_text()
+    assert {"Human observational study", "Mechanism pointing to harm"} <= set(c["V"].kinds())

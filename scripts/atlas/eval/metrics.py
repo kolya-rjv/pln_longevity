@@ -21,10 +21,14 @@ def kendall_tau(order_a: list[str], order_b: list[str]) -> dict:
 
 
 def topk_overlap(list_a: list[str], list_b: list[str], k: int) -> dict:
-    """|A_k ∩ B_k| / k, with the items each top-k has that the other lacks."""
+    """|A_k ∩ B_k| / min(k, len(A), len(B)): a short list is not counted as disagreement (two identical
+    3-item lists overlap 1.0 at k = 5). The list lengths and the denominator are returned with it, so a
+    reader can see when the figure rests on few items. None when either list is empty."""
     a, b = list_a[:k], list_b[:k]
     shared = [x for x in a if x in b]
-    return {"k": k, "overlap": len(shared) / k if k else None, "shared": shared,
+    denom = min(k, len(a), len(b))
+    return {"k": k, "overlap": len(shared) / denom if denom else None, "shared": shared,
+            "len_a": len(a), "len_b": len(b), "denominator": denom,
             "only_a": [x for x in a if x not in b], "only_b": [x for x in b if x not in a]}
 
 

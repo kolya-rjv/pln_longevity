@@ -13,11 +13,11 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 # The disease string ALIS sends for this risk area (pc_chunks.py and atlas_v2.py use it verbatim).
 CVD_REQUEST_DISEASE = "Cardiovascular disease including congestive cardiac failure"
 
-# KB symbols that count as "the disease or a subtype" when the harness reads facts itself.
-CVD_SYMBOLS = frozenset({
-    "CardiovascularDisease", "CoronaryHeartDisease", "CongestiveHeartFailure",
-    "IschemicHeartDisease", "HeartFailure", "CoronaryArteryDisease", "MyocardialInfarction",
-})
+# The KB symbol of this risk area. Which diseases count as "the disease or a subtype" when the harness
+# reads evidence itself is the ranker's own answer (`disease_targets` in its output); when an output
+# lacks it, the harness uses the same rule as the ranker (atlas_ranking.metta: the disease and its
+# Inheritance subtypes, at most four levels down), over the KB it loaded (kb.KBIndex.disease_targets).
+CVD_ROOT = "CardiovascularDisease"
 
 DEFAULT_SEED = 20261129
 

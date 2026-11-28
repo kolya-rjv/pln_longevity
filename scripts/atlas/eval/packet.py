@@ -50,7 +50,8 @@ def _entry(cand, position: int) -> dict:
 
 def build_packet(cases: list[dict], packet_dir: Path, key_dir: Path, seed: int) -> dict:
     """cases: [{"case": Case.to_dict(), "title": str, "lists": {"pln": [...], "atlas_v2": [...]},
-    "candidates": {name: Candidate}}]. Returns the key (also written to key_dir)."""
+    "candidates": {name: Candidate}, "scope": optional str shown under the title (the same for both
+    lists)}]. Returns the key (also written to key_dir)."""
     packet_dir, key_dir = Path(packet_dir), Path(key_dir)
     if key_dir.resolve() == packet_dir.resolve() or packet_dir.resolve() in key_dir.resolve().parents:
         raise ValueError("the key directory must not be inside the packet directory")
@@ -65,7 +66,7 @@ def build_packet(cases: list[dict], packet_dir: Path, key_dir: Path, seed: int) 
         lists = {label: [_entry(c["candidates"][n], i + 1) for i, n in enumerate(c["lists"][arm][:10])]
                  for label, arm in assign.items()}
         blinded.append({"case_id": cid, "title": c["title"], "mechanisms": c["case"].get("mechanisms", []),
-                        "condition": c["case"]["request"]["disease"], "lists": lists})
+                        "condition": c["case"]["request"]["disease"], "lists": lists, "scope": c.get("scope")})
 
     (packet_dir / "index.html").write_text(render_html(blinded), encoding="utf-8")
     _write_csv(packet_dir / "lists.csv", ["case_id", "case", "list", "position", "item", "evidence_kinds", "evidence"],
@@ -154,7 +155,10 @@ def render_html(blinded: list[dict]) -> str:
         cid = e(b["case_id"])
         out.append(f"<section class=\"case\" data-case=\"{cid}\"><h2>{e(b['title'])}</h2>")
         out.append(f"<p class=\"muted\">Case {cid}. Mechanisms listed for these PC groups: "
-                   f"{e(', '.join(b['mechanisms']) or 'none determined')}.</p><div class=\"lists\">")
+                   f"{e(', '.join(b['mechanisms']) or 'none determined')}.</p>")
+        if b.get("scope"):
+            out.append(f"<p class=\"muted\">{e(b['scope'])}</p>")
+        out.append("<div class=\"lists\">")
         for label, entries in b["lists"].items():
             out.append(f"<div><h3>{e(label)}</h3><table><tr><th>#</th><th>Item and evidence</th><th>Rating</th></tr>")
             if not entries:

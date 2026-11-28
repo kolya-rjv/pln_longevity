@@ -7,21 +7,34 @@ Code: `scripts/atlas/eval/`. Tests: `tests/test_atlas_eval.py`. Report: `REPORT.
 ## Files here
 
 - `pc_chunks_snapshot.json`: ALIS `data/pc_chunks.py` at 2b492e4, read with `ast.literal_eval`, retrieved
-  2026-11-29. Used only while `data/atlas/pc_groups.json` (workstream A) does not exist.
+  2026-11-29. The cases come from `data/atlas/pc_groups.json` (workstream A) when it exists, as it now does; the
+  snapshot is the fallback, and the fixture stand-in ranker reads its mechanisms from it.
 - `known_answers.json`: the four known-answer checks, stated before any real ranker output existed.
 - `llm_arm.config.json`: the LLM-only arm's placeholder config; off, zero budget. No paid calls.
 - `runs/<label>/` (git-ignored): `results.json`, `packet/` (send this), `key/blind_key.json` (never send).
 
 ## Running
 
-    ../pln_longevity/.venv/bin/python -m scripts.atlas.eval.run --mode fixture              # dry run, < 1 s
+From the root of a work tree that holds the whole atlas stack (workstreams A-D merged; B's
+`atlas_compounds_cvd.metta` at the repository root) and the DrugAge build `build/drugage_etl.metta`
+(git-ignored; `scripts/run_etl.sh` makes it). Without either, the ranker answers 503 `atlas_kb_missing`
+for every case and the run stops with exit code 2 and that reason.
+
+    ../pln_longevity/.venv/bin/python -m scripts.atlas.eval.run --mode fixture              # dry run, ~1 s
     ../pln_longevity/.venv/bin/python -m scripts.atlas.eval.run --mode python --label real  # in-process ranker
-    ../pln_longevity/.venv/bin/python -m scripts.atlas.eval.run --mode http --url http://127.0.0.1:8000/atlas/rank
+    ../pln_longevity/.venv/bin/python -m scripts.atlas.eval.run --mode http --url http://127.0.0.1:8000/atlas/rank \
+        --label real-http
     ../pln_longevity/.venv/bin/python -m scripts.atlas.eval.report docs/atlas_pln/eval/runs/real/results.json \
         --ratings completed_rating_sheet.csv                                                # after clinicians reply
 
 `--cases <text>` limits the cases, `--no-stability` skips the re-ranking runs (about 2 + 2 x tiers ranker calls
-per case), `--max-tiers N` caps the tier perturbations.
+per case), `--max-tiers N` caps the tier perturbations. `--drugage-source FILE` gives a local copy of the DrugAge
+file the ranker read, for a ranker whose `engine.drugage_source` path is not readable here (a remote server); the
+file name must match.
+
+Exit codes: 0 done; 2 no case ran (every case got a ranker failure, reason printed); 3 refused because the baseline
+cannot read the DrugAge rows the ranker used (reason printed). A ranker failure on some cases only is recorded per
+case in results.json and REPORT.md, and the other cases run.
 
 ## Pointing it at the real ranker (integrator)
 
@@ -32,16 +45,34 @@ per case), `--max-tiers N` caps the tier perturbations.
    call only. The HTTP contract has no such field, so over HTTP those rows read "unsupported". This keyword is
    a proposed contract addition, not in CONTRACT.md.
 2. The baseline reads the KB itself: `atlas_linage2_pc.metta`, `atlas_pathways.metta`, `atlas_compounds_cvd.metta`
-   at the repo root when present, plus `human_evidence.metta`, DrugAge / GenAge / CellAge under `data/`, and
-   `{pmid, year}` pairs in `data/atlas/*.json`. Pass `--kb file ...` to override.
+   at the repo root when present, plus `human_evidence.metta`, GenAge / CellAge under `data/`, and
+   `{pmid, year}` pairs in `data/atlas/*.json`. Pass `--kb file ...` to override. DrugAge rows come from the file
+   each ranker response names in `engine.drugage_source` (a path; a bare name is looked up at the root and in
+   `build/`), so both arms read the same rows: the harness checks that every row id the ranker cites for an item
+   is in that file and compares the row count with `engine.drugage_rows`; REPORT.md says the data match only when
+   these checks pass. A response without `engine.drugage_source` is refused.
+   Which diseases count as cardiovascular is the ranker's `disease_targets` (fallback: the KB's Inheritance
+   closure of `CardiovascularDisease`, the ranker's rule).
+   Sections: when the ranker gives each item a `section` (`treatment` / `investigational`) and `section_rank`,
+   the arms compare the investigational section only, the atlas-v2 key running over that section's pool; the
+   treatment section is recorded but not compared, because ALIS's treatments order needs per-class label and
+   active-trial counts the KB does not hold. Without sections every arm ranks the whole pool.
+   The PLN arm's displayed list leaves out items scored <= 0; results.json and REPORT.md count them.
 3. Things the contract leaves open that the baseline needs, and how the harness reads them:
    - a human trial with no benefit: a `(HumanEvidence ... (result ReportedNull) ...)` record on a CVD outcome,
      an evidence entry with `"result": "ReportedNull"`, or a JSON record `{"compound", "result": "ReportedNull"}`
      in `data/atlas/`. Workstream B should use one of these, or known-answer check KA2 has nothing to test.
    - the year of a human paper: an evidence entry's `year`, `(PubMedID P "pmid")` + `(PublicationYear P y)`
      facts, or `{pmid, year}` in a `data/atlas/` snapshot. Unknown years sort as 0, as ALIS does.
-   - DrugAge names: compound names are matched to DrugAge spellings case- and punctuation-insensitively, with a
-     small synonym table in `kb.DRUGAGE_SYNONYMS`; add to it if a KB name differs from DrugAge's.
+   - DrugAge names: compound names are matched to DrugAge spellings case- and punctuation-insensitively, exactly
+     as the ranker's `drugage_selector._norm` does, with no synonym table (a synonym would give the baseline rows
+     the ranker never saw). A KB name that differs from DrugAge's spelling gets no rows in either arm.
+   - Evidence kinds: the old `approved | human_trial | drugage | mechanistic` and the sign-aware `human_harm`,
+     `human_cohort`, `human_cohort_harm`, `mechanistic_harm` are all read. Harmful human evidence is shown in the
+     packet (text and chip, with the PMID when there is one) and never counts as a human paper for the baseline.
+     Extra fields on an item or a side (`protective` / `harmful`, e.g. the best single route beside the revised
+     conclusion) are kept in results.json and never needed.
    - `Effect` / `EffectSource` pairs are read by adjacency (the source on the line after its Effect), so two
      opposite-sign links between one pair keep their own sources.
 4. Re-run, check `REPORT.md` no longer carries the dry-run banner, and send `runs/real/packet/` only.
+   Until then the committed `REPORT.md` is the fixture dry run and says so in its banner.
