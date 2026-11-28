@@ -334,6 +334,210 @@ class GateFinding:
         return f"{self.code}: {self.message}" + (f" [{self.detail}]" if self.detail else "")
 
 
+# ----------------------------------------------------------------
+# 3a. Data atoms only: nothing in a written block may execute
+# ----------------------------------------------------------------
+# The runtime loads a KB file with `metta.run(file_text)`, and hyperon EXECUTES
+# every top-level `!(...)` it reads that way. `py-atom` reaches arbitrary Python,
+# `import!` / `include` read further files, `bind!` / `add-atom` / `remove-atom`
+# change the space. A 2026-11 security review showed the consequence: the block
+# `!((py-atom os.makedirs) "<dir>")` passed every schema check below (none of them
+# saw `!` lines: `_top_level_expressions` drops anything not starting with `(`),
+# was appended through `POST /ontology/apply`, and ran on the next unrelated
+# query. So before anything else, a written block has to be inert data, and this
+# scan decides that from the text alone.
+#
+# The scan is deliberately stricter than MeTTa's own reader, so that no input can
+# be read one way here and another way by hyperon (or PeTTa):
+#   * a string literal may not contain a backslash or a line break, and must be
+#     closed (escape handling is where two readers disagree);
+#   * parentheses must balance, so a block can never open an expression that
+#     swallows whatever is loaded after it;
+#   * every TOKEN outside strings and `;` comments is checked: any token holding
+#     `!` (the execution prefix, and every bang-suffixed grounded operation:
+#     `import!`, `bind!`, `pragma!`, `println!`, `change-state!`, ...), any
+#     space reference (`&self`, `&kb`), any `py-` bridge, and the named
+#     operations below.
+#: Grounded operations that act on the interpreter, the space or the host, or
+#: read the space. None of them belongs in a data atom; a block naming one is
+#: refused.
+SIDE_EFFECTING_OPERATIONS: frozenset[str] = frozenset({
+    "py-atom", "py-dot", "py-list", "py-dict", "py-tuple", "py-chain",
+    "import!", "include", "register-module!", "git-module!", "load-ascii",
+    "bind!", "pragma!", "add-atom", "remove-atom", "add-reduct", "get-atoms",
+    "new-space", "new-state", "change-state!", "get-state", "mod-space!",
+    "print-mods!", "println!", "trace!", "capture", "eval", "evalc",
+    "metta", "call-native", "match",
+})
+
+
+#: The subset that reaches the HOST (Python, other files, modules, interpreter
+#: settings) rather than one query's own atomspace. Refused in any program the
+#: service runs for a caller, rules included (`find_host_access`).
+HOST_REACHING_OPERATIONS: frozenset[str] = frozenset({
+    "py-atom", "py-dot", "py-list", "py-dict", "py-tuple", "py-chain",
+    "import!", "include", "register-module!", "git-module!", "load-ascii",
+    "bind!", "pragma!", "mod-space!", "print-mods!",
+})
+
+def _lenient_tokens(text: str, *, escapes: bool) -> list[str]:
+    """Tokens outside strings and `;` comments, read the way a MeTTa reader does.
+
+    `escapes` decides whether a backslash escapes the next character inside a
+    string (hyperon's reader) or not (a naive one). Callers take the union of
+    both readings, so no string can hide a token from one reader that the
+    other would execute.
+    """
+    tokens: list[str] = []
+    buf: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch == ";":
+            if buf:
+                tokens.append("".join(buf)); buf = []
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        if ch == '"':
+            if buf:
+                tokens.append("".join(buf)); buf = []
+            i += 1
+            while i < n and text[i] != '"':
+                i += 2 if (escapes and text[i] == "\\") else 1
+            i += 1
+            continue
+        if ch in "()" or ch.isspace():
+            if buf:
+                tokens.append("".join(buf)); buf = []
+        else:
+            buf.append(ch)
+        i += 1
+    if buf:
+        tokens.append("".join(buf))
+    return tokens
+
+
+def find_host_access(metta: str) -> list[str]:
+    """The tokens in `metta` that would reach the host: a `py-` bridge, a module
+    or file import, or an interpreter setting. Comments and strings aside.
+
+    Lenient where `find_executable_code` is strict, because it is applied to
+    QUERIES and rules (which legitimately use `!`, `match` and `&self`); it only
+    has to find the operations no query of this service ever needs.
+    """
+    text = metta or ""
+    found = [
+        token
+        for token in _lenient_tokens(text, escapes=True) + _lenient_tokens(text, escapes=False)
+        if token.startswith("py-") or token in HOST_REACHING_OPERATIONS
+    ]
+    return list(dict.fromkeys(found))
+
+
+def _scan_tokens(text: str) -> tuple[list[str], list[str]]:
+    """Return (tokens outside strings and comments, structural problems)."""
+    tokens: list[str] = []
+    problems: list[str] = []
+    buf: list[str] = []
+    depth = 0
+    i, n = 0, len(text)
+
+    def flush() -> None:
+        if buf:
+            tokens.append("".join(buf))
+            buf.clear()
+
+    while i < n:
+        ch = text[i]
+        if ch == ";":
+            flush()
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        if ch == '"':
+            flush()
+            end = i + 1
+            while end < n and text[end] not in '"\\\n\r':
+                end += 1
+            if end >= n or text[end] != '"':
+                problems.append(
+                    "a string literal holds a backslash or a line break, or is never closed")
+                return tokens, problems
+            i = end + 1
+            continue
+        if ch in "()":
+            flush()
+            depth += 1 if ch == "(" else -1
+            if depth < 0:
+                problems.append("a `)` closes an expression that was never opened")
+                return tokens, problems
+        elif ch.isspace():
+            flush()
+        else:
+            buf.append(ch)
+        i += 1
+    flush()
+    if depth != 0:
+        problems.append("parentheses do not balance")
+    return tokens, problems
+
+
+def find_executable_code(metta: str, *, allow_rules: bool = False) -> list[GateFinding]:
+    """Every reason `metta` is not inert data; an empty list means it is.
+
+    `allow_rules` is for caller atoms that may deliberately carry rule
+    definitions (`/metta/run` with `allow_definitions: true`): a rule body may
+    then `match` over `&self` and compare with `!=`, but nothing may still be
+    executed at load time (`!`), reach the host, or add or remove atoms.
+
+    The one definition used by every ontology write (`check_entry`, and
+    `write_gate.guard_ontology_write` on every block whether or not it was
+    schema-checked) and by the runtime before it loads a file from
+    CUSTOM_ONTOLOGY_DIR (`core.pln_runner.refuse_unsafe_custom_files`).
+    """
+    tokens, problems = _scan_tokens(metta or "")
+    findings = [
+        GateFinding(
+            "unreadable_block",
+            "The block cannot be read unambiguously as data, so it is refused: "
+            f"{problem}.",
+            problem,
+        )
+        for problem in problems
+    ]
+    for token in dict.fromkeys(tokens):
+        if allow_rules:
+            if token == "!=":
+                continue
+            if token in ("match", "get-atoms", "capture", "eval", "evalc", "metta") or token.startswith("&"):
+                continue
+        if "!" in token:
+            findings.append(GateFinding(
+                "executable_expression",
+                "A written block holds data atoms only. `!` makes the interpreter "
+                "EXECUTE the next expression when the file is loaded (and every "
+                "bang-suffixed operation acts on the interpreter), so it is refused.",
+                token,
+            ))
+        elif token.startswith("&"):
+            findings.append(GateFinding(
+                "space_reference",
+                "A data atom does not name an atomspace; a space reference is how "
+                "a rule reads or rewrites the knowledge base, so it is refused.",
+                token,
+            ))
+        elif token.startswith("py-") or token in SIDE_EFFECTING_OPERATIONS:
+            findings.append(GateFinding(
+                "side_effecting_operation",
+                f"`{token}` is a grounded operation that acts on the interpreter, "
+                f"the atomspace or the host. A written block holds data atoms "
+                f"only, so it is refused.",
+                token,
+            ))
+    return findings
+
+
 @dataclass
 class EntryFacts:
     """Everything the gate and the normaliser learned from one entry's MeTTa."""
@@ -445,7 +649,10 @@ def check_entry(
     allowed = allowed_predicates(inventory)
     legal_categories = tuple(categories) if categories is not None else evidence_categories()
     facts = read_entry(metta)
-    findings: list[GateFinding] = []
+    # -- 0. Data atoms only (section 3a) ---------------------------------------
+    # First, because the checks below read only `(`-headed expressions and would
+    # never see a `!` line at all.
+    findings: list[GateFinding] = find_executable_code(metta)
 
     # -- 1. Vocabulary ---------------------------------------------------------
     # Outer heads, heads nested one level down (the `(Evaluation (pred …) …)`

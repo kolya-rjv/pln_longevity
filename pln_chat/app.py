@@ -21,7 +21,9 @@ from config import (
     DEFAULT_MODEL,
     DEFAULT_TEMPERATURE,
     ONTOLOGY_DIR,
+    PLN_API_KEYS,
     PLN_MAX_KB_FILE_BYTES,
+    PLN_OPERATOR_KEYS,
     PLN_PROMPT_FILE_MAX_BYTES,
     SHOW_DEBUG_DEFAULT,
     SHOW_EXPLANATION_DEFAULT,
@@ -32,7 +34,13 @@ from ontology.registry import OntologyRegistry, BUILTIN_REGISTRY
 from ontology.expander import run_expansion_pipeline
 from ontology.lever_gate import lever_warnings
 from ontology.scoped_forms import scoped_form_warnings
-from ontology.write_gate import OntologyWriteRefused, guard_ontology_write
+from ontology.write_gate import (
+    OntologyWriteRefused,
+    guard_ontology_write,
+    OPERATOR_KEY_HEADER_NAME,
+    operator_write_refusal,
+    resolve_ontology_target,
+)
 from ontology.inventory import inventory_for, summarise_oversized
 from core.context_builder import build_system_prompt
 from core.drugage_router import (
@@ -66,6 +74,7 @@ from core.linage2_router import (
 )
 from core.pln_runner import (
     PLNRunResult,
+    curated_stack_file,
     linage2_patient_kb,
     merge_run_results,
     generic_stack,
@@ -94,7 +103,9 @@ def _discover_metta_files() -> dict[str, Path]:
     for base in search_roots:
         if base.exists():
             for p in sorted(base.glob("*.metta")):
-                files[p.name] = p
+                # The root (curated) file wins a name collision: a custom file
+                # never stands in for a curated one, in the prompt or anywhere.
+                files.setdefault(p.name, p)
     return files
 
 
@@ -122,8 +133,7 @@ _INFERENCE_STACK: list[str] = [
     "species_taxonomy.metta",
 
     "drugage_entries.metta",
-    "cellage_metadata.metta",
-    
+    # cellage_metadata.metta was listed here; see api.py's copy for why it is not.
 
     "grim_age_core.metta",
     "grim_age_lu2019_evidence.metta",
@@ -199,7 +209,8 @@ def _runtime_kb_paths() -> list[Path]:
     kept: list[Path] = []
     oversized: list[str] = []
     for name in _INFERENCE_STACK:
-        path = _METTA_FILES.get(name)
+        # The repo-root file only; a custom file never takes a stack file's place.
+        path = curated_stack_file(name, ontology_dir=ONTOLOGY_DIR, custom_dir=CUSTOM_ONTOLOGY_DIR)
         if path is None:
             continue                      # a stack entry that is not on disk (generated)
         try:
@@ -496,14 +507,26 @@ _EXPANDER_CHOICES = _expander_target_choices()
 
 
 def _resolve_target_path(dropdown_val: str, new_name_val: str) -> Path:
-    """Return an absolute Path for the chosen target .metta file."""
-    if dropdown_val == "(create new file…)":
-        stem = (new_name_val or "expanded_ontology").strip().rstrip(".metta")
-        stem = stem if stem else "expanded_ontology"
-        # Write new files into CUSTOM_ONTOLOGY_DIR
-        CUSTOM_ONTOLOGY_DIR.mkdir(parents=True, exist_ok=True)
-        return CUSTOM_ONTOLOGY_DIR / f"{stem}.metta"
-    return _METTA_FILES.get(dropdown_val, ONTOLOGY_DIR / dropdown_val)
+    """Return the Path for the chosen target .metta file, or raise OntologyWriteRefused.
+
+    The same normaliser and resolver POST /ontology/expand uses
+    (ontology.write_gate). This used to be `strip().rstrip(".metta")`, which
+    strips CHARACTERS rather than a suffix and refused nothing, so a new name of
+    `../../../../GRADIO_ESCAPE` wrote outside the tree. Both values come from
+    the browser (a dropdown value is just a string in the request), so both are
+    resolved, never trusted.
+    """
+    creating = dropdown_val == "(create new file…)"
+    value = ((new_name_val or "").strip() or "expanded_ontology") if creating else dropdown_val
+    return resolve_ontology_target(
+        value,
+        discovered=_discover_metta_files(),
+        stack_names=_INFERENCE_STACK,
+        ontology_dir=ONTOLOGY_DIR,
+        custom_dir=CUSTOM_ONTOLOGY_DIR,
+        must_be_new=creating,
+        field_name="new file name" if creating else "target file",
+    )
 
 
 def run_extraction(
@@ -541,7 +564,10 @@ def run_extraction(
     else:
         return "**Please upload a file or paste paper text before extracting.**", "", "", {}
 
-    target_path = _resolve_target_path(target_dropdown, new_filename)
+    try:
+        target_path = _resolve_target_path(target_dropdown, new_filename)
+    except OntologyWriteRefused as exc:
+        return f"**Refused:** {exc}", "", "", {}
 
     result = run_expansion_pipeline(
         paper_data=raw_bytes,
@@ -611,7 +637,16 @@ def run_extraction(
     )
 
 
-def apply_to_ontology(state: dict) -> tuple[str, gr.Button]:
+def _operator_refusal(request: Optional[gr.Request]) -> Optional[OntologyWriteRefused]:
+    """The HTTP routes' operator-key rule, for the button mounted beside them."""
+    headers = getattr(request, "headers", None) or {}
+    presented = headers.get(OPERATOR_KEY_HEADER_NAME.lower()) or headers.get(OPERATOR_KEY_HEADER_NAME)
+    return operator_write_refusal(
+        presented, api_keys=PLN_API_KEYS, operator_keys=PLN_OPERATOR_KEYS,
+    )
+
+
+def apply_to_ontology(state: dict, request: Optional[gr.Request] = None) -> tuple[str, gr.Button]:
     """Handler for the 'Apply to Ontology' button.
 
     Writes the previously-extracted MeTTa block to disk.
@@ -626,8 +661,17 @@ def apply_to_ontology(state: dict) -> tuple[str, gr.Button]:
     # public ASGI app, so "it is only the local UI" was never true: appending to
     # a curated file here changes every future answer for every REST caller too.
     # schema_checked, because these entries came from the extraction pipeline.
+    # It also re-checks the path (state is server-held, but the check is cheap
+    # and is the one place both surfaces share) and scans the block for code.
+    refusal = _operator_refusal(request)
+    if refusal is not None:
+        return f"**Refused:** {refusal}", gr.update(interactive=False)
     try:
-        guard_ontology_write(target_path, metta_block, schema_checked=True)
+        guard_ontology_write(
+            target_path, metta_block, schema_checked=True,
+            stack_names=_INFERENCE_STACK,
+            ontology_dir=ONTOLOGY_DIR, custom_dir=CUSTOM_ONTOLOGY_DIR,
+        )
     except OntologyWriteRefused as exc:
         return f"**Refused:** {exc}", gr.update(interactive=True)
 
@@ -1031,10 +1075,11 @@ def create_combined_app():
 if __name__ == "__main__":
     import uvicorn
 
-    from config import PLN_SERVER_HOST, PLN_SERVER_PORT
+    from config import PLN_SERVER_HOST, PLN_SERVER_PORT, uvicorn_proxy_kwargs
 
     uvicorn.run(
         create_combined_app(),
         host=PLN_SERVER_HOST,
         port=PLN_SERVER_PORT,
+        **uvicorn_proxy_kwargs(),     # X-Forwarded-For is ignored unless PLN_FORWARDED_ALLOW_IPS is set
     )

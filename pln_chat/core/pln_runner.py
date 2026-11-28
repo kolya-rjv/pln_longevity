@@ -10,6 +10,7 @@ ensure `hyperon` is installed.
 """
 from __future__ import annotations
 
+import logging
 import re
 import time
 from functools import lru_cache
@@ -17,7 +18,81 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from config import ONTOLOGY_DIR, PLN_RUNTIME_AVAILABLE
+from config import CUSTOM_ONTOLOGY_DIR, ONTOLOGY_DIR, PLN_RUNTIME_AVAILABLE
+
+_log = logging.getLogger(__name__)
+
+
+# ── What the runtime will load from disk ─────────────────────────────────────────
+#
+# Every stack below names CURATED files, and a curated file lives in the repo root.
+# The API and the UI used to look stack names up in a dict of root AND custom files
+# (custom last), so a file in CUSTOM_ONTOLOGY_DIR with a stack file's name replaced
+# it, and a stack name with no root file (cellage_metadata.metta, a generated ETL
+# output) was filled by whatever the custom directory held. A 2026-11 security
+# review used exactly that: POST /ontology/apply wrote `!((py-atom os.makedirs) …)`
+# to metta_files/cellage_metadata.metta, and the next unrelated query ran it. So:
+#   * a stack file is only ever read from the repo root; a custom file with the same
+#     name (any case) is ignored, with a warning (`curated_stack_file`);
+#   * a file from CUSTOM_ONTOLOGY_DIR that reaches execution anyway is scanned, and
+#     one holding a top-level `!` or a side-effecting operation is not loaded
+#     (`refuse_unsafe_custom_files`), so a file written before the write gate
+#     learned to refuse code cannot run either.
+_WARNED_TWINS: set[Path] = set()
+
+
+def curated_stack_file(name: str, *, ontology_dir: Optional[Path] = None,
+                       custom_dir: Optional[Path] = None) -> Optional[Path]:
+    """The repo-root file a stack entry `name` means, or None when there is none.
+
+    Never a custom file: one with the same name (compared case-insensitively) is
+    logged and ignored, whether or not the root file exists.
+    """
+    root = ontology_dir or ONTOLOGY_DIR
+    custom = custom_dir or CUSTOM_ONTOLOGY_DIR
+    if custom.exists() and custom.resolve() != root.resolve():
+        twins = [p for p in custom.glob("*.metta") if p.name.lower() == name.lower()]
+        for twin in twins:
+            if twin in _WARNED_TWINS:
+                continue                  # the stack is assembled per request; say it once
+            _WARNED_TWINS.add(twin)
+            _log.warning(
+                "PLN runtime: ignoring %s: a custom file may not take the place of the "
+                "stack file %s%s.", twin, name,
+                "" if (root / name).is_file() else " (which is not on disk, so it is skipped)",
+            )
+    path = root / name
+    return path if path.is_file() else None
+
+
+def refuse_unsafe_custom_files(paths: list[Path], *, custom_dir: Optional[Path] = None) -> list[Path]:
+    """`paths` minus any CUSTOM_ONTOLOGY_DIR file that is not inert data.
+
+    A refused file is logged with the reasons and left out of the space; curated
+    files are not scanned (they hold the rules, which legitimately use `match`
+    and `&self`, and they are reviewed in the repository).
+    """
+    from ontology.expansion_schema import find_executable_code
+
+    custom = (custom_dir or CUSTOM_ONTOLOGY_DIR).resolve(strict=False)
+    root = ONTOLOGY_DIR.resolve(strict=False)
+    kept: list[Path] = []
+    for path in paths:
+        resolved = Path(path).resolve(strict=False)
+        if resolved.is_relative_to(custom) and resolved.parent != root:
+            try:
+                text = Path(path).read_text(encoding="utf-8")
+            except OSError:
+                continue
+            findings = find_executable_code(text)
+            if findings:
+                _log.warning(
+                    "PLN runtime: refusing to load %s: it is not inert data (%s).",
+                    path, "; ".join(f"{f.code}: {f.detail}" for f in findings[:5]),
+                )
+                continue
+        kept.append(path)
+    return kept
 
 # ── Scoped DrugAge inference stack ───────────────────────────────────────────────
 # The MINIMAL set of hand-written layers needed to lift + rank DrugAge rows,
@@ -773,7 +848,8 @@ def _hyperon_run(
         # Concatenate every KB file's content into one block. A missing or
         # unreadable file is skipped rather than aborting the whole query.
         kb_blocks: list[str] = []
-        for path in (kb_files or []):
+        kb_files = refuse_unsafe_custom_files(list(kb_files or []))
+        for path in kb_files:
             try:
                 kb_blocks.append(path.read_text(encoding="utf-8"))
             except OSError:

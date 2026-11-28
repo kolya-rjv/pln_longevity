@@ -163,11 +163,43 @@ PLN_API_PORT: int = int(os.getenv("PLN_API_PORT", "8000"))
 # original Gradio listener so an existing ngrok tunnel to port 7860 keeps working.
 PLN_SERVER_HOST: str = os.getenv("PLN_SERVER_HOST", "127.0.0.1")
 PLN_SERVER_PORT: int = int(os.getenv("PLN_SERVER_PORT", "7860"))
+# Browser origins allowed to call the API cross-origin. DEFAULT: NONE. It used to
+# be `*`, which let any web page open in the operator's browser POST to this
+# service (including the ontology write routes) and read the answer. The Gradio
+# UI is served from the same origin and needs no CORS. Set a comma-separated
+# allowlist (e.g. `http://localhost:3000`) for a browser client on another
+# origin, or `*` to restore the old behaviour knowingly.
 PLN_CORS_ORIGINS: list[str] = [
     origin.strip()
-    for origin in os.getenv("PLN_CORS_ORIGINS", "*").split(",")
+    for origin in os.getenv("PLN_CORS_ORIGINS", "").split(",")
     if origin.strip()
-] or ["*"]
+]
+
+# Largest request body the API accepts, in bytes; larger is refused with 413
+# before it is buffered or logged. The largest legitimate bodies are a pasted
+# paper for /ontology/expand and a long /query history, both well under 2 MB.
+PLN_MAX_REQUEST_BYTES: int = int(os.getenv("PLN_MAX_REQUEST_BYTES", str(2 * 1024 * 1024)))
+# At most this many bytes of a request body reach the session log; the rest is
+# replaced by a note giving the full size. Bodies can carry patient data, and a
+# whole body in the log made the log as large as the largest request.
+PLN_LOG_BODY_MAX_BYTES: int = max(0, int(os.getenv("PLN_LOG_BODY_MAX_BYTES", "16384")))
+
+# Which peers uvicorn trusts to set X-Forwarded-For / X-Forwarded-Proto. DEFAULT:
+# NONE, so the client address the rate limit and the log use is the real socket
+# peer. uvicorn's own default trusts 127.0.0.1, which on a host where anything
+# local can connect (or behind a tunnel that does not overwrite the header) lets
+# a caller pick its own address with one header. Set this to the proxy's address
+# (e.g. `127.0.0.1` for ngrok or a local nginx that overwrites X-Forwarded-For)
+# only when such a proxy is the sole way in. Read by server.py, `python app.py`
+# and `python api.py` (see uvicorn_proxy_kwargs).
+PLN_FORWARDED_ALLOW_IPS: str = os.getenv("PLN_FORWARDED_ALLOW_IPS", "").strip()
+
+
+def uvicorn_proxy_kwargs() -> dict:
+    """`proxy_headers` / `forwarded_allow_ips` for every `uvicorn.run` in this repo."""
+    if not PLN_FORWARDED_ALLOW_IPS:
+        return {"proxy_headers": False}
+    return {"proxy_headers": True, "forwarded_allow_ips": PLN_FORWARDED_ALLOW_IPS}
 
 # ── HTTP API: version ────────────────────────────────────────────────────────
 # Reported three ways: the FastAPI `info.version` in /openapi.json, a `version`
@@ -216,6 +248,24 @@ def _collect_api_keys() -> list[str]:
     return keys
 
 PLN_API_KEYS: list[str] = _collect_api_keys()
+# Operator keys for the ontology WRITE routes (POST /ontology/apply, POST
+# /ontology/expand with apply=true, and the Gradio "Apply to Ontology" button),
+# sent in an `X-Operator-Key` header. A write changes what every later caller is
+# answered from, so it is a different privilege from asking a question:
+#   * no API keys and no operator keys (the default): writes stay open, as before;
+#   * API keys set, no operator keys: writes are refused (403) — a deployment
+#     that locked its API did not mean to leave its knowledge base writable;
+#   * operator keys set: a write needs one of them, whatever else is set.
+def _collect_operator_keys() -> list[str]:
+    keys: list[str] = []
+    for raw in (os.getenv("PLN_OPERATOR_KEY", ""), os.getenv("PLN_OPERATOR_KEYS", "")):
+        for candidate in raw.split(","):
+            value = candidate.strip()
+            if value and value not in keys:
+                keys.append(value)
+    return keys
+
+PLN_OPERATOR_KEYS: list[str] = _collect_operator_keys()
 # Requests per minute per client address, 0 = off (the default). This is a
 # per-process courtesy limit keyed on `request.client.host`; see the HONESTY
 # CONTRACT in core/rate_limit.py for what it does and does not defend against.
