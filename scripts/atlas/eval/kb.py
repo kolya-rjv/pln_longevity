@@ -110,6 +110,7 @@ class Effect:
     strength: float
     confidence: float
     line: str = ""
+    sources: list = field(default_factory=list)   # the EffectSource atoms paired with this Effect
 
 
 @dataclass
@@ -166,6 +167,7 @@ class KBIndex:
         line_of = _line_index(text)
         pubs: dict[str, dict] = defaultdict(dict)
         record_pub: dict[str, str] = {}
+        last_effect: Effect | None = None
         for expr, start in _top_level_with_offsets(text):
             if not isinstance(expr, list) or not expr or not isinstance(expr[0], str):
                 continue
@@ -179,10 +181,17 @@ class KBIndex:
             elif head == "Effect" and len(args) == 4 and isinstance(args[3], list):
                 stv = args[3]
                 s, c = (_num(stv[1]), _num(stv[2])) if len(stv) == 3 else (None, None)
-                self.effects.append(Effect(args[0], args[1], args[2], s or 0.0, c or 0.0, where))
+                last_effect = Effect(args[0], args[1], args[2], s or 0.0, c or 0.0, where)
+                self.effects.append(last_effect)
+                continue
             elif head == "EffectSource" and len(args) >= 5:
-                self.effect_sources[(args[0], args[1])].append(
-                    {"source": args[2], "reference": str(args[3]), "tier": args[4], "file": where})
+                src = {"source": args[2], "reference": str(args[3]), "tier": args[4], "file": where}
+                self.effect_sources[(args[0], args[1])].append(src)
+                # The contract puts each EffectSource on the line after its Effect; pair them by
+                # adjacency, so two Effects of opposite sign between one pair keep their own sources.
+                if last_effect is not None and (last_effect.src, last_effect.dst) == (args[0], args[1]):
+                    last_effect.sources.append(src)
+                    continue
             elif head == "GeneInPathway" and len(args) >= 2:
                 self.gene_in_pathway[args[1]].add(args[0])
             elif head == "MechanismPathway" and len(args) >= 2:
@@ -205,6 +214,7 @@ class KBIndex:
                 pubs[args[0]]["year"] = _num(args[1])
             elif head == "SupportedByPublication" and len(args) == 2:
                 record_pub[args[0]] = args[1]
+            last_effect = None
         for pub in pubs.values():
             if pub.get("pmid") and pub.get("year"):
                 self.pmid_year[pub["pmid"]] = int(pub["year"])

@@ -68,7 +68,7 @@ def rank(request: dict, tier_overrides: dict | None = None) -> dict:
         out_edges.setdefault(e.src, []).append(e)
 
     def link_conf(e) -> tuple[float, list[dict]]:
-        srcs = kb.effect_sources.get((e.src, e.dst), [])
+        srcs = e.sources
         c = max((conf.get(s["tier"], e.confidence) for s in srcs), default=e.confidence)
         return min(c, 0.99), [{"from": e.src, "to": e.dst, "source": s["source"], "reference": s["reference"],
                                "tier": s["tier"], "file": s["file"]} for s in srcs]

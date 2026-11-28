@@ -12,13 +12,19 @@ from dataclasses import dataclass, field
 
 from .baseline import BaselineFeatures, lifespan_findings, lifespan_phrase
 from .common import CVD_SYMBOLS, strip_prefix
-from .kb import KBIndex, camel_words
+from .kb import KBIndex
 
 HUMAN_TRIAL_TIERS = {"RCT_Human", "MultipleHumanTrials", "SingleHumanTrial", "MetaAnalysis_Human"}
 LABEL_SOURCE = re.compile(r"label|fda|approv", re.I)
 TRIAL_SOURCE = re.compile(r"clinicaltrials|nct", re.I)
 PMID = re.compile(r"(?:PMID[:\s]*)?\b(\d{6,9})\b")
 WINDOW_SYMBOL = {"early": "EarlyWindow", "late": "LateWindow"}
+
+
+def humanize(symbol: str) -> str:
+    """'MTORSignaling' -> 'MTOR signaling', 'CholesterolBiosynthesis' -> 'cholesterol biosynthesis'."""
+    words = re.findall(r"[A-Z][A-Z0-9]*(?=[A-Z][a-z])|[A-Z]?[a-z0-9]+|[A-Z][A-Z0-9]*", symbol.replace("_", " "))
+    return " ".join(w if w.isupper() and len(w) > 1 else w.lower() for w in words)
 
 
 def is_human_trial_tier(tier: str | None) -> bool:
@@ -91,7 +97,7 @@ class Candidate:
             acts = ", ".join(f"{'lowers' if s == 'Neg' else 'raises'} {strip_prefix(g)}" for g, s in self.targets[:4])
             parts.append(f"Mechanism: {acts}.")
         if f.pathway_hits:
-            parts.append("Pathways: " + ", ".join(camel_words(strip_prefix(p)) for p in f.pathway_hits[:4]) + ".")
+            parts.append("Pathways: " + ", ".join(humanize(strip_prefix(p)) for p in f.pathway_hits[:4]) + ".")
         return " ".join(parts) or "No evidence recorded."
 
 
@@ -142,14 +148,15 @@ def build_candidate(name: str, item: dict | None, output: dict | None, kb: KBInd
             continue
         if str(ev.get("result", "")).lower() in ("reportednull", "null", "reportedharm"):
             continue
-        sign = next((e.sign for e in kb.effects if e.src == name and e.dst == ev.get("to")), None)
+        sign = next((e.sign for e in kb.effects if e.src == name and e.dst == ev.get("to")
+                     and any(src["reference"] == str(ev.get("reference")) for src in e.sources)), None)
         if sign is None and len(route.get("nodes") or []) == 2:
             sign = route.get("sign")
         if sign == "Neg":
             add_paper(str(ev.get("reference", "")), ev.get("year"), "ranker route")
     for e in kb.effects:
         if e.src == name and e.sign == "Neg" and kb.is_cvd(e.dst):
-            for src in kb.effect_sources.get((e.src, e.dst), []):
+            for src in e.sources:
                 if is_human_trial_tier(src["tier"]) and not LABEL_SOURCE.search(src["source"]):
                     add_paper(src["reference"], None, src["file"])
     for rec in kb.human_cvd_records(name):
