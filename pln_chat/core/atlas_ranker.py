@@ -7,7 +7,7 @@ window. The ranker returns the candidates of the disease's pool (`CandidateFor`)
 contract:
 
 * the relevant mechanisms are the `PCMechanism` of the given PC groups in the given window plus `UnspecifiedWindow` (the rows
-  the LinAge2 table gives no window; every window when none is given);
+  whose window ALIS's transcription of the LinAge2 table leaves unspecified; every window when none is given);
 * a route counts when it ends at the disease or a subtype (`Inheritance <subtype> <disease>`) and either passes through a
   relevant mechanism or is a direct compound -> disease link;
 * the routes are conclusions of the existing `pln` chainer (core/pln_chainer.py: patham9's `PLN.Derive` on PeTTa, the same
@@ -66,7 +66,8 @@ __all__ = [
 
 RANKER_VERSION = "atlas-ranker/1"
 #: risk_window -> the window symbols whose rows count
-#: (UnspecifiedWindow: the rows Supplementary Table 5 gives no window, workstream A's addition; they count for either window)
+#: (UnspecifiedWindow: the rows whose window ALIS's transcription leaves unspecified, not verified against Supplementary
+#: Table 5; workstream A's addition; counting them for either window is an assumption)
 WINDOWS: dict[Optional[str], tuple[str, ...]] = {"early": ("EarlyWindow", "UnspecifiedWindow"),
                                                  "late": ("LateWindow", "UnspecifiedWindow"),
                                                  None: ("EarlyWindow", "LateWindow", "UnspecifiedWindow")}
@@ -412,9 +413,11 @@ class AtlasStep:
                                  for g in req.pc_groups for w in windows for t in targets)
         lifestyle: list[str] = []
         screening: list[str] = []
+        preventive_care: list[str] = []
         for g in req.pc_groups:
             for w in windows:
-                for head, into in (("PCRecommends", lifestyle), ("PCScreening", screening)):
+                for head, into in (("PCRecommends", lifestyle), ("PCScreening", screening),
+                                   ("PCPreventiveCare", preventive_care)):
                     for item in ev(f"(match &self ({head} {g} {w} $l) $l)"):
                         if item not in into:
                             into.append(item)
@@ -557,6 +560,7 @@ class AtlasStep:
             "disease": req.disease, "disease_symbol": disease, "disease_targets": targets, "sex": req.sex,
             "pc_groups": list(req.pc_groups), "risk_window": req.risk_window, "windows": list(windows),
             "relevant_mechanisms": relevant, "items": items, "lifestyle": lifestyle, "screening": screening,
+            "preventive_care": preventive_care,
             "not_scored": not_scored,
             "semantics": SEMANTICS,
             "engine": {

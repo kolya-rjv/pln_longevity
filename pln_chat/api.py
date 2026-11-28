@@ -1852,6 +1852,8 @@ class AtlasRankResponse(BaseModel):
     items: list[AtlasItemOut]
     lifestyle: list[str] = Field(description="PCRecommends of the requested PC groups and window.")
     screening: list[str] = Field(default_factory=list, description="PCScreening of the requested PC groups and window.")
+    preventive_care: list[str] = Field(default_factory=list, description="PCPreventiveCare (e.g. vaccination; not "
+                                       "lifestyle) of the requested PC groups and window.")
     engine: AtlasEngineOut
     not_scored: list[AtlasNotScoredOut]
     semantics: dict = Field(default_factory=dict)

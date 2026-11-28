@@ -14,8 +14,9 @@
 ;; this file and in pathways.json (refused_links) with the reason.
 ;;   confidence = (evidence-confidence <EvidenceCategory>) of epistemic_calibration.metta, by the kind of source:
 ;;     a review -> MechanisticReview, a meta-analysis of cohorts -> Epidemiological, one RCT -> SingleHumanTrial.
-;;   strength   = evidence_calibration.metta's effect->strength rule on the cited ratio when there is one,
-;;     else that rule's floor (0.50): a stated direction with no magnitude.
+;;   strength   = evidence_calibration.metta's effect->strength rule on a cited PER-UNIT ratio (the input the
+;;     rule is documented for), else that rule's floor (0.50): a stated direction with no magnitude, or a
+;;     cited size the rule is not defined for (a yes/no exposure, an extreme-category or treatment contrast).
 ;; Load after atlas_linage2_pc.metta. Own stack only; never in _INFERENCE_STACK or another existing stack.
 
 ;; ── types ──
@@ -154,31 +155,21 @@
 ;; ── term/id caveats (pathways.json term_id_warnings): the sign below is for the TERM ──
 ;; Pathway_OxidativeStress: term = oxidative stress (harmful); mapped Reactome R-HSA-3299685 = Detoxification of ROS (protective). A gene's Reactome membership must NOT be read as Pos on this node.
 ;; Pathway_AirwayInflammation: term = airway inflammation; mapped Reactome R-HSA-9818026 = NFE2L2 regulating inflammation associated genes (NRF2 is mostly anti-inflammatory). Do not sign genes into this node from that membership.
-;; Pathway_ArterialStiffness: term = a phenotype; mapped Reactome R-HSA-5683057 = MAPK family signaling cascades, no GO id. MAPK membership says nothing about stiffness direction.
+;; Pathway_ArterialStiffness: term = a phenotype (a readout of vascular ageing); mapped Reactome R-HSA-5683057 = MAPK family signaling cascades, no GO id. MAPK membership says nothing about stiffness direction. Its only Effect is to Mech_CardiacDiseaseRelated (stiffness raises left ventricular load); the links to the vascular-ageing nodes are refused. Do not sign genes into this node.
 ;; Pathway_GlucoseRegulation: term = a homeostatic function; no Effect is written for it.
+;; Pathway_NitricOxideSignaling: term = NO-mediated signalling, both arms: eNOS/NOS3-derived NO (protective) and NOS2-derived NO, which S-nitrosylates and activates arginase (harmful). No Effect leaves this node; do not sign NOS2, NOS3, arginase or other NO-axis genes into it.
+;; Pathway_EndothelialFunction: term = endothelial health (endothelium-dependent dilation), signed Neg; the mapped GO ids (GO:0001935, GO:0043542, GO:0043534, GO:0003158, GO:0048010) are angiogenic processes (endothelial proliferation and migration, VEGFR signalling), whose direction this file calls context-dependent (Pathway_Angiogenesis refusal). Do not sign VEGF/VEGFR-axis genes into this node from GO membership.
 
 ;; ── signed links ──
-;; mTOR signaling -> Metabolic aging: Johnson SC, Rabinovitch PS, Kaeberlein M. mTOR is a key modulator of ageing and age-related disease. Nature 2013;493:338-45
-(Effect Pathway_MTORSignaling Mech_MetabolicAging Pos (stv 0.50 0.55))
-(EffectSource Pathway_MTORSignaling Mech_MetabolicAging ReviewArticle "PMID:23325216" MechanisticReview)
 ;; endothelial function -> Vascular aging: Ungvari Z et al. Endothelial dysfunction and angiogenesis impairment in the ageing vasculature. Nat Rev Cardiol 2018;15:555-565
 (Effect Pathway_EndothelialFunction Mech_VascularAging Neg (stv 0.50 0.55))
 (EffectSource Pathway_EndothelialFunction Mech_VascularAging ReviewArticle "PMID:29795441" MechanisticReview)
-;; arterial stiffness -> Vascular aging: Boutouyrie P, Chowienczyk P, Humphrey JD, Mitchell GF. Arterial Stiffness and Cardiovascular Risk in Hypertension. Circ Res 2021;128:864-886
-(Effect Pathway_ArterialStiffness Mech_VascularAging Pos (stv 0.50 0.55))
-(EffectSource Pathway_ArterialStiffness Mech_VascularAging ReviewArticle "PMID:33793325" MechanisticReview)
-;; nitric oxide signaling -> Vascular aging: Santhanam L et al. Arginase and vascular aging. J Appl Physiol 2008;105:1632-42
-(Effect Pathway_NitricOxideSignaling Mech_VascularAging Neg (stv 0.50 0.55))
-(EffectSource Pathway_NitricOxideSignaling Mech_VascularAging ReviewArticle "PMID:18719233" MechanisticReview)
 ;; endothelial function -> Vascular aging (smoking-related): Ambrose JA, Barua RS. The pathophysiology of cigarette smoking and cardiovascular disease: an update. J Am Coll Cardiol 2004;43:1731-7
 (Effect Pathway_EndothelialFunction Mech_VascularAgingSmokingRelated Neg (stv 0.50 0.55))
 (EffectSource Pathway_EndothelialFunction Mech_VascularAgingSmokingRelated ReviewArticle "PMID:15145091" MechanisticReview)
 ;; oxidative stress -> Vascular aging (smoking-related): Ambrose JA, Barua RS. The pathophysiology of cigarette smoking and cardiovascular disease: an update. J Am Coll Cardiol 2004;43:1731-7
 (Effect Pathway_OxidativeStress Mech_VascularAgingSmokingRelated Pos (stv 0.50 0.55))
 (EffectSource Pathway_OxidativeStress Mech_VascularAgingSmokingRelated ReviewArticle "PMID:15145091" MechanisticReview)
-;; arterial stiffness -> Vascular aging (smoking-related): Boutouyrie P, Chowienczyk P, Humphrey JD, Mitchell GF. Arterial Stiffness and Cardiovascular Risk in Hypertension. Circ Res 2021;128:864-886
-(Effect Pathway_ArterialStiffness Mech_VascularAgingSmokingRelated Pos (stv 0.50 0.55))
-(EffectSource Pathway_ArterialStiffness Mech_VascularAgingSmokingRelated ReviewArticle "PMID:33793325" MechanisticReview)
 ;; platelet aggregation -> Vascular aging (smoking-related): Gawaz M, Langer H, May AE. Platelets in inflammation and atherogenesis. J Clin Invest 2005;115:3378-84
 (Effect Pathway_PlateletAggregation Mech_VascularAgingSmokingRelated Pos (stv 0.50 0.55))
 (EffectSource Pathway_PlateletAggregation Mech_VascularAgingSmokingRelated ReviewArticle "PMID:16322783" MechanisticReview)
@@ -210,26 +201,32 @@
 (Effect Pathway_AirwayInflammation Mech_LungDiseaseRelated Pos (stv 0.50 0.55))
 (EffectSource Pathway_AirwayInflammation Mech_LungDiseaseRelated ReviewArticle "PMID:27373322" MechanisticReview)
 ;; Vascular aging -> Cardiovascular disease: Vlachopoulos C, Aznaouridis K, Stefanadis C. Prediction of cardiovascular events and all-cause mortality with arterial stiffness: a systematic review and meta-analysis. J Am Coll Cardiol 2010;55:1318-27
-(Effect Mech_VascularAging CardiovascularDisease Pos (stv 0.70 0.60))
+(Effect Mech_VascularAging CardiovascularDisease Pos (stv 0.60 0.60))
 (EffectSource Mech_VascularAging CardiovascularDisease MetaAnalysis "PMID:20338492" Epidemiological)
 ;; Vascular aging (smoking-related) -> Cardiovascular disease: Ambrose JA, Barua RS. The pathophysiology of cigarette smoking and cardiovascular disease: an update. J Am Coll Cardiol 2004;43:1731-7
 (Effect Mech_VascularAgingSmokingRelated CardiovascularDisease Pos (stv 0.50 0.55))
 (EffectSource Mech_VascularAgingSmokingRelated CardiovascularDisease ReviewArticle "PMID:15145091" MechanisticReview)
 ;; Inflammation -> Cardiovascular disease: Ridker PM et al. Antiinflammatory Therapy with Canakinumab for Atherosclerotic Disease (CANTOS). N Engl J Med 2017;377:1119-1131
-(Effect Mech_Inflammation CardiovascularDisease Pos (stv 0.60 0.70))
+(Effect Mech_Inflammation CardiovascularDisease Pos (stv 0.50 0.70))
 (EffectSource Mech_Inflammation CardiovascularDisease RandomizedTrial "PMID:28845751" SingleHumanTrial)
 ;; Metabolic aging -> Cardiovascular disease: Mottillo S et al. The metabolic syndrome and cardiovascular risk: a systematic review and meta-analysis. J Am Coll Cardiol 2010;56:1113-32
-(Effect Mech_MetabolicAging CardiovascularDisease Pos (stv 0.70 0.60))
+(Effect Mech_MetabolicAging CardiovascularDisease Pos (stv 0.50 0.60))
 (EffectSource Mech_MetabolicAging CardiovascularDisease MetaAnalysis "PMID:20863953" Epidemiological)
 
 ;; ── refused (no Effect): direction mixed, context-dependent, definitional, or not established ──
 ;; Pathway_InsulinSignaling -> Mech_MetabolicAging: mixed: less insulin/IGF signalling extends lifespan in models, impaired insulin signalling is diabetes
+;; Pathway_MTORSignaling -> Mech_MetabolicAging: mixed on the metabolic-syndrome axis this node means: S6K1/mTORC1 drives insulin resistance, but rapamycin (mTOR inhibition) impairs glucose tolerance via mTORC2
 ;; Pathway_GlucoseRegulation -> Mech_MetabolicAging: the term names a homeostatic function (GO glucose homeostasis), not an activity with a direction
 ;; Pathway_LipidMetabolism -> Mech_MetabolicAging: mixed: the term covers synthesis, oxidation and transport of both atherogenic and protective lipids
 ;; Pathway_LipidMetabolism -> Mech_CardiacDiseaseRelated: mixed: same term as above; e.g. cholesterol synthesis vs fatty-acid oxidation in the heart
 ;; Pathway_Angiogenesis -> Mech_VascularAging: context-dependent: impaired angiogenesis is part of vascular ageing, but plaque neovascularisation destabilises atherosclerosis
+;; Pathway_NitricOxideSignaling -> Mech_VascularAging: mixed: lower eNOS-derived NO bioavailability drives vascular ageing, but NOS2-derived NO S-nitrosylates and activates arginase, which the same source names as a driver
+;; Pathway_ArterialStiffness -> Mech_VascularAging: a readout, not a driver: the cited review calls stiffness an index of vascular ageing; and the Vascular aging -> CVD link already rests on stiffness (aortic PWV)
+;; Pathway_ArterialStiffness -> Mech_VascularAgingSmokingRelated: a readout (as for Vascular aging), and no cited source is about smoking: the only source was a hypertension review
 ;; Pathway_CytokineRegulation -> Mech_Inflammation: mixed: cytokine-mediated signalling includes anti-inflammatory cytokines (IL-10, TGF-beta) as well as pro-inflammatory ones
 ;; Pathway_SynapticPlasticity -> Mech_Neurodegeneration: not a driver with a direction: lost plasticity is a readout of neurodegeneration; the GO term includes potentiation and depression
 ;; Mech_Neurodegeneration -> CardiovascularDisease: no source for a neurodegeneration -> CVD direction; the established arrow is the reverse (vascular disease -> cognitive impairment)
-;; Mech_CardiacDiseaseRelated -> CardiovascularDisease: definitional: the category is named for the disease, so a link would be a tautology, not evidence
+;; Mech_CardiacDiseaseRelated -> CardiovascularDisease: definitional: the category is named for the disease, so a link would restate the label (circular); kept refused, its two incoming links are a documented dead end
+;;   dead end: Pathway_ArterialStiffness -> Mech_CardiacDiseaseRelated reaches no disease
+;;   dead end: Pathway_ReninAngiotensinSystem -> Mech_CardiacDiseaseRelated reaches no disease
 ;; Mech_LungDiseaseRelated -> CardiovascularDisease: not established independently: the COPD-CVD association is confounded by smoking, and the stated route runs through systemic inflammation (Mech_Inflammation already carries it)

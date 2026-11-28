@@ -240,7 +240,7 @@ TRUTH VALUES — read this twice.
   is the knowledge base's single authority on it.
 - Write the confidence slot as (evidence-confidence <Tier>), UNEVALUATED, where
   <Tier> is one of exactly these {n_categories} values:
-  {categories}
+  {categories}{tier_scopes}
 - A two-float truth value such as (stv 0.93 0.9) on an Effect link is REJECTED.
 - You MUST NOT define a new confidence constant. `(= (study-confidence X) 0.92)`
   and anything like it is REJECTED.
@@ -292,6 +292,18 @@ Extraction guidelines:
 """
 
 
+#: Tiers whose use is narrower than their name; the scope is stated in the prompt when the tier is offered.
+#: MechanisticReview: epistemic_calibration.metta's justification of its 0.55 limits it to this scope.
+TIER_SCOPES: dict[str, str] = {
+    "MechanisticReview": (
+        "ONLY for a review-level mechanistic direction claim: a peer-reviewed review that states a direction "
+        "(more X worsens / protects against Y) between two mechanism-level categories (a pathway and an ageing "
+        "mechanism, or an ageing mechanism and a disease), with no effect size. Never for a claim about a compound, "
+        "a gene or an intervention, and never for a primary study."
+    ),
+}
+
+
 def build_extraction_prompt(
     categories: Optional[list[str]] = None,
     predicates: Optional[list[str]] = None,
@@ -304,6 +316,7 @@ def build_extraction_prompt(
         predicates="  " + ", ".join(preds),
         categories="  " + ", ".join(cats),
         n_categories=len(cats),
+        tier_scopes="".join(f"\n  Scope of {t}: {TIER_SCOPES[t]}" for t in cats if t in TIER_SCOPES),
     )
 
 
