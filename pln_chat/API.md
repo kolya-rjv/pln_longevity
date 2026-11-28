@@ -293,6 +293,7 @@ to `pln_chat/logs/session_*.jsonl`. For browser clients, set
 | POST   | `/query`           | Ask a natural-language question of the KB (goes through the LLM translator) |
 | POST   | `/metta/run`       | Validate + execute a raw MeTTa query directly (no LLM call)  |
 | POST   | `/drugage/rank`    | Rank real DrugAge compounds by lifespan/mortality effect, no MeTTa needed |
+| POST   | `/atlas/rank`      | Rank one risk area's candidate interventions by PLN truth values, with routes and evidence (PeTTa + pln; see "The atlas ranker") |
 | POST   | `/ontology/expand` | Extract new ontology entries from pasted paper text, gated against the KB's schema |
 | POST   | `/ontology/apply`  | Write a previously-previewed MeTTa block to disk             |
 
@@ -1471,6 +1472,78 @@ pytest tests/test_pln_chainer.py tests/test_pln_fixes.py tests/test_drugage_fold
 python scripts/regen_pln_chainer_goldens.py                  # rewrite tests/fixtures/pln_chainer/ after a deliberate change
 ```
 
+
+## The atlas ranker (`POST /atlas/rank`, PeTTa + pln only)
+
+ALIS's Intervention Atlas sends, for one risk area, the disease, the sex, the contributing LinAge2 PC groups (strongest
+first) and optionally the risk window. `POST /atlas/rank` returns the disease's candidate interventions ranked by PLN truth
+values, each with the routes and evidence behind it. The contract is `docs/atlas_pln/CONTRACT.md`; the code is
+`core/atlas_ranker.py`, the read-out rule `atlas_ranking.metta`, the stack `core.pln_runner.ATLAS_STACK` (its own; nothing
+in it joins the shared stack, and hyperon never loads it).
+
+```json
+{"disease": "Cardiovascular disease including congestive cardiac failure",
+ "sex": "M", "pc_groups": ["PC1M", "PC5M"], "pc_contributions": {"PC1M": 2.1, "PC5M": 0.7}, "risk_window": "early"}
+```
+
+**It always runs on PeTTa with the pln chainer, for its own run only.** It asks for the PeTTa runtime by name and builds
+its own chainer settings; `PLN_RUNTIME` and `PLN_CHAINER` keep their defaults for every other route. Without PeTTa it
+answers 503 `petta_unavailable`: there is no fallback to the legacy chainer's numbers.
+
+How a score is made (the one read-out rule):
+
+1. The relevant mechanisms are the `PCMechanism` of the requested PC groups in the requested window plus
+   `UnspecifiedWindow` (the rows the LinAge2 table gives no window); every window when none is given. The targets are the
+   disease and its subtypes (`Inheritance <subtype> <disease>`; Stroke is not one of CardiovascularDisease's).
+2. Per candidate, the graph is pre-filtered to the links that can lie on a counted route, and patham9's `PLN.Derive`
+   derives the routes (the pln chainer, unchanged: same encoding, same completeness test, same queue schedule).
+3. A route counts when it ends at a target and passes through a relevant mechanism, or is a direct compound -> disease
+   link.
+4. Stamp-disjoint routes of one sign are revised with lib_pln's own `Truth_Revision`, evaluated by the library in the
+   PeTTa child, best (strength x confidence) first; a route sharing a link with one already taken is left out
+   (`combined: false`): it is not independent evidence.
+5. `score = s_Neg * c_Neg - s_Pos * c_Pos` (Neg = protective), evaluated by the engine; items are sorted by it.
+
+Animal lifespan evidence (DrugAge rows of the candidate, folded per paper, chained to Mortality) is a block of its own per
+item, `animal_lifespan`. It joins the protective or harmful conclusion only when the disease is a cause of death in a
+requested PC row (`PCCauseOfDeath`); `in_score` and `note` say which. `pc_contributions` is accepted and not used.
+
+The response carries, per item, `score`, `protective`/`harmful` (the revised conclusions), `routes` (nodes, sign,
+strength, confidence, the relevant mechanisms passed, whether the route was revised in, and per link `from`, `to`,
+`source`, `reference`, `tier`, `file` as `file:line`), `approved`, `animal_lifespan` and `evidence_kinds` (`approved`,
+`human_trial`, `drugage`, `mechanistic`: descriptive, what atlas v2 sorts on; not used by the score). `not_scored` lists
+the pool's candidates with no counted route and why. `lifestyle` lists the rows' `PCRecommends`, `screening` their
+`PCScreening`. The disease may be the symbol, ALIS's label (`DiseaseLabel` in `atlas_ranking.metta`) or the table's own
+text (`DiseaseText`). `trace_level` 1-3 adds each item's PLN reasoning trace
+(`core/pln_trace.py`). `candidates` restricts the pool (the comparison harness uses it).
+
+For the comparison harness only, the Python entry point `core.atlas_ranker.rank(request, tier_overrides={Tier: c})`
+replaces `(evidence-confidence <Tier>)` for that run (the tier table in the loaded text, and the literal confidence of every
+link whose `EffectSource` names the tier); `engine.tier_overrides` says so. The HTTP request has no such field: one sent
+is ignored.
+
+**Control and completeness.** The planner refuses a candidate whose derivation cannot fit the largest queue, and the whole
+request when the modelled time is over 80 percent of its budget (422 `atlas_refused`). Every derivation reports
+`complete` or `partial` (`engine.candidates`). `engine.complete` is true only when every derivation completed and none was
+refused. By default (`require_complete: true`) an incomplete ranking is never returned: the request fails with 502
+`atlas_incomplete`, naming the candidates. With `require_complete: false` they are listed in `not_scored` and
+`engine.complete` is false. `engine.kb_version` is the sha256 of the loaded text (the stack's files, the DrugAge slice,
+the vendored library and `atlas_ranking.metta`, in load order).
+
+| code                    | status | meaning |
+|-------------------------|--------|---------|
+| `unknown_disease`       | 422    | neither a disease symbol of the atlas nor a label of one (`DiseaseLabel`); the known ones are listed |
+| `unknown_pc_group`      | 422    | no LinAge2 row for that PC group in the requested window |
+| `atlas_refused`         | 422    | the derivations would not fit the request's time; send fewer `candidates` |
+| `atlas_incomplete`      | 502    | a candidate's derivation was refused or cut, and `require_complete` is true |
+| `runtime_error`         | 502    | PeTTa failed (a load, a child that died) |
+| `atlas_kb_missing`      | 503    | a file of the atlas stack is not on this server |
+| `petta_unavailable`     | 503    | PeTTa is not installed or could not start |
+| `pln_timeout`           | 504    | the PeTTa child passed its deadline |
+
+Measured on this Mac (2026-11-29): the fixture (29 links, 8 candidates) 0.3 s a request, of which 0.02 s deriving; a
+synthetic layered graph of 318 links and 60 candidates 1.6 s, one of 818 links and 100 candidates 6.1 s (5.4 s deriving,
+the cost model said 5.9 s); every derivation complete at the first queue size (K = 256).
 
 ## Examples
 

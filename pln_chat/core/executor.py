@@ -151,6 +151,11 @@ def _task_cellage_effects(**kwargs) -> Any:
     return run_cellage_effects(**kwargs)
 
 
+def _task_atlas_rank(**kwargs) -> Any:
+    from core.atlas_ranker import rank_atlas_outcome
+    return rank_atlas_outcome(**kwargs)
+
+
 _TASKS: dict[str, Callable[..., Any]] = {
     "run_query": _task_run_query,
     "run_query_parts": _task_run_query_parts,
@@ -158,6 +163,7 @@ _TASKS: dict[str, Callable[..., Any]] = {
     "route_drugage_ranking": _task_route_drugage_ranking,
     "drugage_top": _task_drugage_top,
     "cellage_effects": _task_cellage_effects,
+    "atlas_rank": _task_atlas_rank,
 }
 
 
