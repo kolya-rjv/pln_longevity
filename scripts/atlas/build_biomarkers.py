@@ -11,10 +11,11 @@ data/atlas/compounds_cvd.json to check which outcome trial each compound's disea
 
 What the script DECIDES, and nothing else:
 
-* Biomarker -> disease: `(Effect <Biomarker> <outcome> Pos ...)`. Strength = evidence_calibration.metta's
-  `effect->strength "hazard_ratio"` on the per-unit ratio read by its magnitude max(r, 1/r) (build_compounds.hr_strength,
-  the same reading as the compound layer); confidence = `(evidence-confidence <tier>)`, the tier being the design
-  (Mendelian randomization -> MendelianRandomization). The sign is Pos: every source states that a higher biomarker
+* Biomarker -> disease: `(Effect <Biomarker> <outcome> Pos ...)`. Strength = the hazard-ratio rule's floor, 0.5: a
+  Mendelian randomization estimate gives the DIRECTION of the causal effect, not a drug-scale size (it estimates a lifelong
+  genetic exposure, and its "per unit" is each source's own unit); the per-unit estimate stays in the snapshot as data.
+  Confidence = `(evidence-confidence <tier>)`, the tier being the design (Mendelian randomization ->
+  MendelianRandomization). The sign is Pos: every source states that a higher biomarker
   raises the outcome (equivalently that a lower one lowers it).
 * Drug -> biomarker: `(Effect <Compound> <Biomarker> Neg ...)`, the sign stated by the source (the drug lowers the
   biomarker). Strength = the hazard-ratio rule's floor, 0.5 (a biomarker change is not a ratio of risks, and no
@@ -23,7 +24,9 @@ What the script DECIDES, and nothing else:
 * Evidence ids: every link gets `(EvidenceId <from> <to> "<study id>")`. A drug -> biomarker link from the same study as
   the compound's disease link (the snapshot's `shares_outcome_trial`) also gives that disease link the same id, after the
   builder has checked, in compounds_cvd.json, that the compound's disease link does rest on that study (and, the other
-  way, that no drug -> biomarker link quietly cites a study the disease link rests on).
+  way, that no drug -> biomarker link quietly cites a study the disease link rests on). A link may carry further ids
+  (`also_study_ids`): a study it overlaps whose result is a null on the disease (a `human_nulls` record of the compound in
+  compounds_cvd.json), so that the ranker can see that a surrogate route shares a study with a null outcome result.
 * Relevance: `(BiomarkerRelevance <Biomarker> <condition>)` with `(BiomarkerRelevanceSource ...)` quoting the MeSH scope
   note that defines the condition by the biomarker.
 * No c = 1.0 is ever emitted.
@@ -42,7 +45,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_compounds import hr_strength, load_confidences  # noqa: E402  (the compound layer's own readings)
+from build_compounds import load_confidences  # noqa: E402  (the compound layer's own reading)
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 SNAPSHOT = ROOT / "data" / "atlas" / "biomarkers_cvd.json"
@@ -91,11 +94,21 @@ def outcome_studies(compounds: dict) -> dict[str, set[str]]:
     return out
 
 
+def null_studies(compounds: dict) -> dict[str, set[str]]:
+    """{compound: the PMIDs of its reported nulls on CardiovascularDisease} (compounds_cvd.json human_nulls)."""
+    out: dict[str, set[str]] = {}
+    for n in compounds.get("human_nulls", []):
+        if n.get("outcome") == DISEASE:
+            out.setdefault(n["compound"], set()).add(f"PMID:{n['pmid']}")
+    return out
+
+
 def assemble(snap: dict, compounds: dict, conf: dict[str, float]) -> dict:
     """The links and facts, checked: {"biomarker_links", "drug_links", "evidence_ids", "relevance"}. Raises ValueError on
     a record that breaks a rule of this file (a tier or design it does not know, a confidence of 1, a shared id the
     compound snapshot does not support, an id it should have shared)."""
     studies = outcome_studies(compounds)
+    nulls = null_studies(compounds)
     pool = {c["name"] for c in compounds.get("candidates", [])}
     biomarkers = {b["symbol"]: b for b in snap["biomarkers"]}
     blinks, dlinks, ids, rel = [], [], [], []
@@ -107,7 +120,7 @@ def assemble(snap: dict, compounds: dict, conf: dict[str, float]) -> dict:
         if tier is None or tier != b["tier"]:
             raise ValueError(f"{sym}: design {b['design']} does not give tier {b['tier']}")
         eff = b["effect"]
-        s, c = hr_strength(float(eff["value"])), conf[tier]
+        s, c = FLOOR, conf[tier]
         if not (0.0 < c < 1.0):
             raise ValueError(f"{sym}: confidence {c} of {tier} is not in (0, 1)")
         ci = eff.get("ci95") or []
@@ -140,6 +153,12 @@ def assemble(snap: dict, compounds: dict, conf: dict[str, float]) -> dict:
         ids.append((comp, bio, sid))
         if shared:
             ids.append((comp, DISEASE, sid))
+        for extra in d.get("also_study_ids", []):
+            if extra not in nulls.get(comp, set()):
+                raise ValueError(f"{comp} -> {bio}: also_study_ids {extra} is not a reported null of {comp} on {DISEASE} "
+                                 f"(compounds_cvd.json human_nulls)")
+            ids.append((comp, bio, extra))
+            dlinks[-1] = dlinks[-1][:6] + (dlinks[-1][6] + f"; overlaps the null outcome study {extra}",) + dlinks[-1][7:]
     for r in snap["relevance"]:
         if r["biomarker"] not in biomarkers or not SYMBOL.match(r["condition"]):
             raise ValueError(f"relevance {r['biomarker']} -> {r['condition']}: unknown biomarker or bad symbol")
@@ -172,15 +191,16 @@ def render(snap: dict, compounds: dict, conf: dict[str, float]) -> str:
         ";; Truth values. Confidence = (evidence-confidence <EvidenceCategory>) of epistemic_calibration.metta, read by the builder",
         ";; (" + ", ".join(f"{t} {fnum(conf[t])}" for t in tiers) + ").",
         ";;   Biomarker -> disease: Pos, human genetic causal evidence (Mendelian randomization), independent of every drug",
-        ";;     trial; s = evidence_calibration.metta effect->strength \"hazard_ratio\" on the per-unit ratio read by its",
-        ";;     magnitude max(r, 1/r) (> 1.5: 0.7, > 1.1: 0.6, else 0.5); tier MendelianRandomization.",
+        ";;     trial; s = the hazard-ratio rule's floor 0.5 (MR gives the direction, not a drug-scale size: it estimates a",
+        ";;     lifelong exposure, per each source's own unit; the estimate is in the reference); tier MendelianRandomization.",
         ";;   Drug -> biomarker: Neg, stated by a trial or a meta-analysis of trials; s = the rule's floor 0.5 (a biomarker",
         ";;     change is not a ratio of risks; its size is in the reference); tier by design (RCT SingleHumanTrial,",
         ";;     meta-analysis of RCTs or two RCTs MultipleHumanTrials).",
         ";; (EvidenceId <from> <to> \"<study id>\"): the study a link rests on (the PMID of its primary publication). Links that",
         ";;   share a study id are one piece of evidence: the ranker never revises two routes that share one as independent.",
         ";;   A drug -> biomarker link taken from the drug's own outcome trial gives the compound -> disease link of",
-        ";;   atlas_compounds_cvd.metta the same id (the line after it below).",
+        ";;   atlas_compounds_cvd.metta the same id (the line after it below). A link from a trial that a null outcome",
+        ";;   meta-analysis pools also carries the null's study id (HumanNull of atlas_compounds_cvd.metta, same PMID).",
         "",
         ";; ================================================================",
         ";; 1. Biomarker nodes and their causal effect on the disease",

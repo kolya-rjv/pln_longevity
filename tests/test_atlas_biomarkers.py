@@ -82,15 +82,16 @@ def test_the_file_is_the_builders_output():
 
 def test_the_required_biomarkers_are_there_with_human_causal_evidence():
     by = {b["symbol"]: b for b in SNAP["biomarkers"]}
-    for sym in ("Biomarker_LDLCholesterol", "Biomarker_SystolicBloodPressure", "Biomarker_HbA1c", "Biomarker_BodyMassIndex",
-                "Biomarker_TriglycerideRichLipoproteins", "Biomarker_IL6Signalling", "Biomarker_LipoproteinA"):
+    assert set(by) == {"Biomarker_LDLCholesterol", "Biomarker_SystolicBloodPressure", "Biomarker_HbA1c",
+                       "Biomarker_BodyMassIndex"}
+    for sym in by:
         b = by[sym]
         assert b["design"].startswith("MendelianRandomization"), sym          # human genetic causal evidence
         assert re.fullmatch(r"\d{7,8}", b["pmid"]) and b["quote"] and b["effect"]["per"], sym
         # the quote states the per-unit estimate the strength is read from
         v = b["effect"]["value"]
         assert (str(v) in b["quote"] or f"{v:.2f}" in b["quote"]
-                or f"{(1 - v) * 100:.1f}% " in b["quote"]), sym                # a ratio, or the risk reduction it is
+                or f"{(1 - v) * 100:.1f}% " in b["quote"]), sym                # kept as data: it no longer grades the link
     links = {(f, t): l for f, t, *l in _links()}
     for sym, b in by.items():
         sign, s, c, kind, ref, tier = links[(sym, b["outcome"])]
@@ -118,7 +119,7 @@ def test_truth_values_come_from_the_tier_table_and_the_documented_rules():
         assert c == TIERS[tier], (f, t)
         if f.startswith("Biomarker_"):
             assert tier == "MendelianRandomization"
-            assert s == bb.hr_strength(by[f]["effect"]["value"])               # the hazard-ratio rule on the per-unit ratio
+            assert s == bb.FLOOR                       # MR gives the direction, not a drug-scale size (per-unit is data)
         else:
             assert sign == "Neg" and s == bb.FLOOR                              # the rule's floor: a change is not a ratio
             rec = next(d for d in SNAP["drug_effects"] if (d["compound"], d["biomarker"]) == (f, t))
@@ -152,7 +153,7 @@ def _disease_refs() -> dict[str, list[str]]:
 def test_a_drug_biomarker_link_from_the_outcome_trial_shares_its_id():
     refs, ids = _disease_refs(), _ids()
     shared = [d for d in SNAP["drug_effects"] if d["shares_outcome_trial"]]
-    assert {d["compound"] for d in shared} >= {"Rosuvastatin", "Simvastatin", "Evolocumab", "Ezetimibe", "BempedoicAcid",
+    assert {d["compound"] for d in shared} == {"Rosuvastatin", "Simvastatin", "Evolocumab", "Ezetimibe", "BempedoicAcid",
                                               "Amlodipine"}
     for d in shared:
         sid = d["study_id"]
@@ -180,6 +181,36 @@ def test_the_builder_refuses_an_unmarked_or_unsupported_shared_study():
         bb.assemble(snap, comp, TIERS)
 
 
+def test_the_removed_surrogates_are_gone_and_recorded():
+    """Triglyceride-rich lipoproteins (null once ApoB is adjusted for), IL-6 signalling (its drug links rested on hsCRP
+    falls) and Lp(a) (a 25-35% cut shows no benefit) are out of the file, with the reason in the snapshot."""
+    text = METTA.read_text(encoding="utf-8")
+    for sym in ("Biomarker_TriglycerideRichLipoproteins", "Biomarker_IL6Signalling", "Biomarker_LipoproteinA"):
+        assert sym not in text
+    rem = SNAP["removed"]
+    assert {n["symbol"] for n in rem["nodes"]} == {"Biomarker_TriglycerideRichLipoproteins", "Biomarker_IL6Signalling",
+                                                   "Biomarker_LipoproteinA"}
+    assert {(d["compound"], d["biomarker"]) for d in rem["drug_effects"]} == {
+        ("Fenofibrate", "Biomarker_TriglycerideRichLipoproteins"), ("Rosuvastatin", "Biomarker_IL6Signalling"),
+        ("Colchine", "Biomarker_IL6Signalling"), ("Evolocumab", "Biomarker_LipoproteinA")}
+    assert all(x["removal_reason"].strip() for k in ("nodes", "drug_effects", "relevance") for x in rem[k])
+    assert "1.014" in next(n for n in rem["nodes"] if n["symbol"] == "Biomarker_TriglycerideRichLipoproteins")["removal_reason"]
+
+
+def test_a_surrogate_link_carries_the_id_of_the_null_outcome_study_that_pools_it():
+    """UKPDS 34 is most of the weight of metformin's null CVD meta-analysis (Griffin 2017): the HbA1c link carries that
+    study's id, in the same PMID as the HumanNull of atlas_compounds_cvd.metta, so the ranker can see the overlap."""
+    ids = _ids()
+    assert ("Metformin", "Biomarker_HbA1c", "PMID:28770324") in ids
+    assert ("Metformin", "Biomarker_HbA1c", "PMID:9742977") in ids
+    assert '(HumanNull Metformin CardiovascularDisease "28770324"' in COMPOUNDS_METTA.read_text(encoding="utf-8")
+    comp = json.loads((REPO / "data" / "atlas" / "compounds_cvd.json").read_text(encoding="utf-8"))
+    snap = json.loads(json.dumps(SNAP))
+    next(d for d in snap["drug_effects"] if d["compound"] == "Acarbose")["also_study_ids"] = ["PMID:28770324"]
+    with pytest.raises(ValueError, match="not a reported null"):
+        bb.assemble(snap, comp, TIERS)
+
+
 # ── relevance facts ─────────────────────────────────────────────────────────────
 
 def test_relevance_names_a_condition_the_pc_rows_use_and_cites_its_definition():
@@ -187,8 +218,7 @@ def test_relevance_names_a_condition_the_pc_rows_use_and_cites_its_definition():
     used = set(re.findall(r"\(PCAssociatedDisease \S+ \S+ (\S+)\)", pc)) | set(re.findall(r"\(PCMechanism \S+ \S+ (\S+)\)", pc))
     rel = {(r["biomarker"], r["condition"]): r for r in SNAP["relevance"]}
     assert {("Biomarker_LDLCholesterol", "Hypercholesterolemia"), ("Biomarker_SystolicBloodPressure", "Hypertension"),
-            ("Biomarker_BodyMassIndex", "Obesity"), ("Biomarker_HbA1c", "DiabetesMellitus"),
-            ("Biomarker_IL6Signalling", "Mech_Inflammation")} <= set(rel)
+            ("Biomarker_BodyMassIndex", "Obesity"), ("Biomarker_HbA1c", "DiabetesMellitus")} <= set(rel)
     text = METTA.read_text(encoding="utf-8")
     for (b, cnd), r in rel.items():
         assert cnd in used, cnd
