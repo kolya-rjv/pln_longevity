@@ -22,7 +22,7 @@ import random
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .baseline import order_investigational
+from .baseline import MAX_ANIMAL_ONLY, order_investigational
 from .common import EVAL_DOCS, stable_int
 from .features import Candidate, sections
 
@@ -88,12 +88,25 @@ class PLNArm(Arm):
                          treatment_comparison=TREATMENTS_NOT_COMPARED)
         else:
             order = [i["name"] for i in items]
-        shown = [n for n in order if _positive(scores.get(n))]
+        positive = [n for n in order if _positive(scores.get(n))]
         nonpositive = [n for n in order if not _positive(scores.get(n))]
+        # The same display rule as atlas v2 (baseline.MAX_ANIMAL_ONLY): at most three animal-only items
+        # in the displayed list, so both arms are shown on equal terms. The PLN order itself is unchanged.
+        shown, capped, animal = [], [], 0
+        for n in positive:
+            if candidates.get(n) is not None and candidates[n].animal_only:
+                animal += 1
+                if animal > MAX_ANIMAL_ONLY:
+                    capped.append(n)
+                    continue
+            shown.append(n)
         extra.update(nonpositive_left_out=nonpositive, n_nonpositive_left_out=len(nonpositive),
-                     n_nonpositive_in_top10=sum(1 for n in order[:10] if n in nonpositive))
+                     n_nonpositive_in_top10=sum(1 for n in order[:10] if n in nonpositive),
+                     animal_only_capped=capped)
         notes = [f"{len(nonpositive)} item(s) scored <= 0 left out of the displayed list: {', '.join(nonpositive)}"] \
             if nonpositive else []
+        if capped:
+            notes.append(f"animal-only cap ({MAX_ANIMAL_ONLY}) removed from the displayed list: {', '.join(capped)}")
         return ArmResult(self.id, order, shown[:10], scores,
                          dropped=[{"name": n["name"], "reason": n.get("reason")} for n in output.get("not_scored", [])],
                          notes=notes, extra=extra)

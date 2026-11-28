@@ -582,6 +582,24 @@ def test_human_cohort_evidence_is_not_animal_only():
     assert animal.animal_only and not cohort.animal_only
 
 
+def test_pln_display_caps_animal_only_items_like_atlas_v2():
+    from scripts.atlas.eval.arms import PLNArm
+    from scripts.atlas.eval.baseline import MAX_ANIMAL_ONLY
+    from scripts.atlas.eval.features import BaselineFeatures, Candidate
+    f = BaselineFeatures.__new__(BaselineFeatures)
+    f.approved, f.human_papers = False, []
+    h = BaselineFeatures.__new__(BaselineFeatures)
+    h.approved, h.human_papers = False, [{"pmid": "1", "year": "2020"}]
+    names = ["A1", "H", "A2", "A3", "A4", "A5"]
+    cands = {n: Candidate(name=n, item=None, features=(h if n == "H" else f), drugage_pmids=["9"]) for n in names}
+    out = {"items": [{"name": n, "rank": i + 1, "score": 0.5 - i * 0.05} for i, n in enumerate(names)],
+           "not_scored": []}
+    res = PLNArm().rank("c", out, cands)
+    assert res.order == names                                   # the ranking itself is untouched
+    assert res.top == ["A1", "H", "A2", "A3"]                   # at most MAX_ANIMAL_ONLY animal-only shown
+    assert res.extra["animal_only_capped"] == ["A4", "A5"] and MAX_ANIMAL_ONLY == 3
+
+
 def test_f14_stability_scans_animal_route_tiers():
     from scripts.atlas.eval import run
     item = {"routes": [], "animal_lifespan": {"in_score": True, "routes": [
