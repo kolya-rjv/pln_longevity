@@ -10,7 +10,11 @@
 ;;   * the candidate pool (CandidateFor) and whether the disease is a cause of death in a PC row (PCCauseOfDeath);
 ;;   * the combination of a candidate's routes of one sign: lib_pln's own Truth_Revision over stamp-disjoint routes,
 ;;     a route that shares a link (an evidence id) with one already taken being left out (StampDisjoint);
-;;   * the score: s_Neg * c_Neg - s_Pos * c_Pos (the rank-score convention, pln_intervention_ranking.metta).
+;;   * the animal -> human translation hop a candidate's pooled DrugAge conclusion passes before it reaches Mortality;
+;;   * the value of each side: the larger of its best single route's s * c and its revised conclusion's s * c, so that
+;;     revising in a weaker route never takes a side below what its strongest route alone gives;
+;;   * the score: protective value - harmful value (the rank-score convention, strength times confidence,
+;;     pln_intervention_ranking.metta).
 ;; The routes themselves are conclusions of the pln chainer (PLN.Derive), handed in by core/atlas_ranker.py.
 
 ;; ALIS sends a disease label; this maps it to the knowledge base's symbol (contract extension: the label table).
@@ -65,6 +69,34 @@
                        (atlas-combine-into (AtlasCombined $tv3 $stamp3 $used3) $rest))
                  (atlas-combine-into $acc $rest)))))
 
-;; The one read-out rule. A side with no conclusion is passed as (stv 0.0 0.0).
-(= (atlas-score (stv $sn $cn) (stv $sp $cp))
-   (- (* $sn $cn) (* $sp $cp)))
+;; The animal -> human translation hop. DrugAge measures lifespan in animals; pooling many papers raises the confidence
+;; in that ANIMAL fact, and carrying it to human mortality is a separate, uncertain step. core/atlas_ranker.py chains a
+;; candidate's pooled DrugAge conclusion as <candidate> -> AnimalLifespan, then this hop AnimalLifespan -> Lifespan
+;; (Pos, strength 1.0, composed by the chainer with lib_pln's Modus Ponens like any other link), then the knowledge
+;; base's own Lifespan -> Mortality (drugage_calibration.metta). Its confidence is a tier of the table, never a number
+;; typed here: AnimalStudies_Replicated (0.65) when any of the candidate's DrugAge rows is in a vertebrate
+;; (species_taxonomy.metta: Inheritance <species> Vertebrate), else AnimalStudies_Single (0.50), worm, fly and yeast
+;; rows being further from a human than a mouse is.
+(= (atlas-vertebrate-row? $s $c)
+   (let $hits (collapse (match $s (, (UsesIntervention $row $c) (UsesSpecies $row $sp) (Inheritance $sp Vertebrate)) $row))
+        (if (== $hits ()) False True)))
+
+(= (atlas-translation-category $s $c)
+   (if (atlas-vertebrate-row? $s $c) AnimalStudies_Replicated AnimalStudies_Single))
+
+(= (atlas-translation $s $c)
+   (let $cat (atlas-translation-category $s $c)
+        (AtlasTranslation $cat (stv 1.0 (evidence-confidence $cat)))))
+
+;; The value of one side (the read-out rule, docs/atlas_pln/CONTRACT.md "Ranking"): the larger of the best single route's
+;; s * c and the revised conclusion's s * c. Truth_Revision gives a confidence-weighted mean of the strengths, so revising a
+;; strong route with a weaker independent one can lower s * c; the best route bounds the side from below. A side with no
+;; route is passed as (stv 0.0 0.0) twice.
+(= (atlas-side-value (stv $sb $cb) (stv $sr $cr))
+   (let* (($best (* $sb $cb))
+          ($revised (* $sr $cr)))
+         (if (> $revised $best) $revised $best)))
+
+;; The one read-out rule: protective value - harmful value.
+(= (atlas-score $protective $harmful)
+   (- $protective $harmful))

@@ -1502,17 +1502,36 @@ How a score is made (the one read-out rule):
 4. Stamp-disjoint routes of one sign are revised with lib_pln's own `Truth_Revision`, evaluated by the library in the
    PeTTa child, best (strength x confidence) first; a route sharing a link with one already taken is left out
    (`combined: false`): it is not independent evidence.
-5. `score = s_Neg * c_Neg - s_Pos * c_Pos` (Neg = protective), evaluated by the engine; items are sorted by it.
+5. A side's value is `max(s * c of its best single route, s * c of its revision)` (`atlas-side-value`): revision
+   averages strengths, so a weaker route revised in could otherwise lower a side below its strongest route.
+6. `score = protective value - harmful value` (Neg = protective; a side with no route is 0), evaluated by the engine;
+   items are sorted by it.
 
-Animal lifespan evidence (DrugAge rows of the candidate, folded per paper, chained to Mortality) is a block of its own per
-item, `animal_lifespan`. It joins the protective or harmful conclusion only when the disease is a cause of death in a
-requested PC row (`PCCauseOfDeath`); `in_score` and `note` say which. `pc_contributions` is accepted and not used.
+Animal lifespan evidence (DrugAge rows of the candidate, folded per paper) is a block of its own per item,
+`animal_lifespan`. It reaches Mortality only through the animal -> human translation hop: `<candidate> -> AnimalLifespan`
+(the pooled rows), `AnimalLifespan -> Lifespan` (strength 1.0, confidence `(evidence-confidence AnimalStudies_Replicated)`
+when any row is in a vertebrate, else `AnimalStudies_Single`; `atlas-translation`), then `Lifespan -> Mortality`. It joins
+the protective or harmful side only when the disease is a cause of death in a requested PC row (`PCCauseOfDeath`);
+`in_score` and `note` say which, `engine.translation` gives each candidate's hop tier. `pc_contributions` is accepted and
+not used.
 
-The response carries, per item, `score`, `protective`/`harmful` (the revised conclusions), `routes` (nodes, sign,
-strength, confidence, the relevant mechanisms passed, whether the route was revised in, and per link `from`, `to`,
-`source`, `reference`, `tier`, `file` as `file:line`), `approved`, `animal_lifespan` and `evidence_kinds` (`approved`,
-`human_trial`, `drugage`, `mechanistic`: descriptive, what atlas v2 sorts on; not used by the score). `not_scored` lists
-the pool's candidates with no counted route and why. `lifestyle` lists the rows' `PCRecommends`, `screening` their
+The response carries, per item, `rank` (global), `section` (`treatment` when `(Approved <candidate> <the disease or a
+subtype>)` holds, else `investigational`) and `section_rank` (within the section), `score`, `protective`/`harmful` (each
+`value`, `read_out`, and both `best_route` and `revision`; `strength`/`confidence` are those of the one read out),
+`routes` (nodes, sign, strength, confidence, the relevant mechanisms passed, whether the route was revised in, and per link
+`from`, `to`, `source`, `reference`, `tier`, `file` as `file:line`), `approved`, `animal_lifespan` and `evidence_kinds`
+(descriptive, what atlas v2 sorts on, not used by the score, sign-aware: `approved`, `human_trial`/`human_trial_harm`,
+`human_cohort`/`human_cohort_harm`, `drugage`/`drugage_harm`, `mechanistic`/`mechanistic_harm`; a `_harm` kind is
+harmful evidence). `not_scored` lists the pool's candidates with no counted route, or whose derivation was refused or
+failed, and why. The pool is `CandidateFor` of the disease and its subtypes; a disease with none is refused (422
+`no_candidate_pool`).
+
+**DrugAge rows.** The service reads the candidates' DrugAge rows from `build/drugage_etl.metta`, which is git-ignored:
+generate it with `bash scripts/run_etl.sh`. Without it the request fails with 503 `atlas_kb_missing` naming that command;
+there is no silent fallback to the committed sample. `engine.drugage_source`, `engine.drugage_path` and
+`engine.drugage_rows` say which file was read and how many of its rows the candidates have. A link with confidence 1.0
+(contract rule 5; only the definitional `Lifespan -> Mortality` may carry it) is left out and named in `engine.warnings`
+and `engine.skipped`; the rest is ranked. `lifestyle` lists the rows' `PCRecommends`, `screening` their
 `PCScreening`. The disease may be the symbol, ALIS's label (`DiseaseLabel` in `atlas_ranking.metta`) or the table's own
 text (`DiseaseText`). `trace_level` 1-3 adds each item's PLN reasoning trace
 (`core/pln_trace.py`). `candidates` restricts the pool (the comparison harness uses it).
@@ -1526,7 +1545,8 @@ is ignored.
 request when the modelled time is over 80 percent of its budget (422 `atlas_refused`). Every derivation reports
 `complete` or `partial` (`engine.candidates`). `engine.complete` is true only when every derivation completed and none was
 refused. By default (`require_complete: true`) an incomplete ranking is never returned: the request fails with 502
-`atlas_incomplete`, naming the candidates. With `require_complete: false` they are listed in `not_scored` and
+`atlas_incomplete`, naming the candidates. With `require_complete: false` a refused or failed candidate is listed in
+`not_scored`, a `partial` one stays in `items`, scored from the routes it derived, with `complete: false`, and
 `engine.complete` is false. `engine.kb_version` is the sha256 of the loaded text (the stack's files, the DrugAge slice,
 the vendored library and `atlas_ranking.metta`, in load order).
 
@@ -1534,10 +1554,11 @@ the vendored library and `atlas_ranking.metta`, in load order).
 |-------------------------|--------|---------|
 | `unknown_disease`       | 422    | neither a disease symbol of the atlas nor a label of one (`DiseaseLabel`); the known ones are listed |
 | `unknown_pc_group`      | 422    | no LinAge2 row for that PC group in the requested window |
+| `no_candidate_pool`     | 422    | the disease is known but has no candidate pool (no `CandidateFor` of it or a subtype); the diseases with one are listed |
 | `atlas_refused`         | 422    | the derivations would not fit the request's time; send fewer `candidates` |
 | `atlas_incomplete`      | 502    | a candidate's derivation was refused or cut, and `require_complete` is true |
 | `runtime_error`         | 502    | PeTTa failed (a load, a child that died) |
-| `atlas_kb_missing`      | 503    | a file of the atlas stack is not on this server |
+| `atlas_kb_missing`      | 503    | a file of the atlas stack, or `build/drugage_etl.metta` (`bash scripts/run_etl.sh`), is not on this server |
 | `petta_unavailable`     | 503    | PeTTa is not installed or could not start |
 | `pln_timeout`           | 504    | the PeTTa child passed its deadline |
 

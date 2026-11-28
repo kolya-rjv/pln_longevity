@@ -16,12 +16,18 @@ contract:
   child (`atlas-combine` in atlas_ranking.metta); a route that shares a link with one already taken is left out (routes that
   share a link are not independent evidence), so the best of them stands. "Best" is the rank-score convention, s * c (ties:
   higher confidence, fewer hops, the stamp);
-* score = s_Neg * c_Neg - s_Pos * c_Pos (`atlas-score`, evaluated by the engine). Neg = protective (lowers the disease).
+* the value of a side (protective = Neg, harmful = Pos) is the larger of its best single route's s * c and its revised
+  conclusion's s * c (`atlas-side-value`): Truth_Revision averages strengths, so revising in a weaker route could otherwise
+  lower a side below what its strongest route alone gives;
+* score = protective value - harmful value (`atlas-score`, evaluated by the engine). Neg = protective (lowers the disease).
 
 Animal lifespan evidence (DrugAge, folded per paper by ontology/drugage_fold.py through the chainer's own lift) is reported per
-item as its own block (`animal_lifespan`). It enters the score only when the disease is a cause of death in one of the
-requested PC rows (`PCCauseOfDeath <pc> <window> <disease>`): its Mortality conclusion then counts as one more route of its sign
-(it is stamp-disjoint from every disease route: its evidence ids are its own). The output says which (`in_score`).
+item as its own block (`animal_lifespan`). The pooled conclusion is an animal fact: it reaches Mortality only through an explicit
+animal -> human translation hop, `AnimalLifespan -> Lifespan` (`atlas-translation` in atlas_ranking.metta: strength 1.0, the
+confidence of AnimalStudies_Replicated when any of the candidate's rows is in a vertebrate, else AnimalStudies_Single), then the
+knowledge base's `Lifespan -> Mortality`. It enters the score only when the disease is a cause of death in one of the requested
+PC rows (`PCCauseOfDeath <pc> <window> <disease>`): its Mortality conclusion then counts as one more route of its sign (it is
+stamp-disjoint from every disease route: its evidence ids are its own). The output says which (`in_score`).
 
 Python assembles the facts, prunes the graph and calls the engine; it does not decide the order. The order is the engine's
 score; Python sorts by it (ties by name).
@@ -35,7 +41,8 @@ refuses, in milliseconds, a candidate whose walks cannot fit the largest queue, 
 over 80 percent of its budget. Each derivation reports `complete` (task queue empty, belief queue below K - 1) or `partial`.
 `engine.complete` is true only when every candidate's derivation was complete and none was refused; a request with
 `require_complete` (the default) FAILS rather than return an incomplete ranking. With `require_complete=false` a refused or
-unfinished candidate is listed in `not_scored` with the reason, and `engine.complete` is false.
+failed candidate is listed in `not_scored` with the reason; a `partial` one stays in `items`, scored from the routes it
+derived and marked `complete: false`; `engine.complete` is false.
 
 Runtime
 -------
@@ -71,37 +78,69 @@ RANKER_VERSION = "atlas-ranker/1"
 WINDOWS: dict[Optional[str], tuple[str, ...]] = {"early": ("EarlyWindow", "UnspecifiedWindow"),
                                                  "late": ("LateWindow", "UnspecifiedWindow"),
                                                  None: ("EarlyWindow", "LateWindow", "UnspecifiedWindow")}
-PC_GROUP_RE = re.compile(r"^PC([1-9][0-9]?)([MF])$")
-SYMBOL_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,120}$")
+#: \Z, not $: `$` also matches before a trailing newline, and no request string reaches MeTTa unless it matched one of these
+PC_GROUP_RE = re.compile(r"^PC([1-9][0-9]?)([MF])\Z")
+SYMBOL_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,120}\Z")
 #: evidence categories that name human trials (epistemic_calibration.metta); a direct compound -> disease link whose source is
-#: one of them, and not an FDA label, is `human_trial` in `evidence_kinds`
+#: one of them, and not an FDA label, is `human_trial` (protective) or `human_trial_harm` (harmful) in `evidence_kinds`
 HUMAN_TRIAL_CATEGORIES = frozenset({"RCT_Human", "MultipleHumanTrials", "SingleHumanTrial"})
+#: evidence categories of human observational studies: a direct link with one is `human_cohort` / `human_cohort_harm`
+HUMAN_COHORT_CATEGORIES = frozenset({"Epidemiological"})
 LABEL_SOURCES = frozenset({"FDALabel"})
 LIFESPAN, MORTALITY = "Lifespan", "Mortality"
+#: the node a candidate's pooled DrugAge conclusion reaches; the translation hop takes it on to Lifespan (atlas_ranking.metta)
+ANIMAL_LIFESPAN = "AnimalLifespan"
+TRANSLATION_SOURCE = "AnimalToHumanTranslation"
+#: the knowledge base's definitional Lifespan -> Mortality bridge (drugage_calibration.metta, stv 1.0 1.0): the one link that
+#: may carry c = 1 (a route through it has the confidence of its other links; lib_pln's Truth_Revision never sees c = 1)
+DEFINITIONAL_BRIDGES = frozenset({(LIFESPAN, MORTALITY)})
+#: the command that writes build/drugage_etl.metta (git-ignored; the service reads the candidates' DrugAge rows from it)
+DRUGAGE_BUILD_COMMAND = "bash scripts/run_etl.sh"
 DRUGAGE_BLOCK = "atlas_drugage_slice"
 #: the request budget share the step plans against (the executor kills the worker at the full budget)
 _DEADLINE_SHARE = 0.9
 _NO_ROW_CAP = 10_000_000
 #: where the atlas data files are read from when a call names none (None: the repository root, pln_runner.ATLAS_STACK) and
-#: which DrugAge file the candidates' rows come from (None: the build, else the committed sample). The tests point both at
+#: which DrugAge file the candidates' rows come from (None: build/drugage_etl.metta, and without it the request fails with 503
+#: `atlas_kb_missing`; the committed 41-compound sample is never a silent fallback). The tests point both at
 #: tests/fixtures/atlas/; nothing else sets them.
 ATLAS_DATA_DIR: Optional[Path] = None
 ATLAS_DRUGAGE_SOURCE: Optional[Path] = None
 
 SEMANTICS = {
     "sign": "Neg = protective (the intervention lowers the disease), Pos = harmful",
-    "score": "s_Neg * c_Neg - s_Pos * c_Pos, evaluated by atlas-score (atlas_ranking.metta)",
+    "score": ("protective value - harmful value, where a side's value is max(its best single route's s * c, its revised "
+              "conclusion's s * c) (atlas-side-value, atlas-score in atlas_ranking.metta); a side with no route is 0. Each side "
+              "reports both: `best_route` and `revision`, and `read_out` names the one taken"),
     "combination": ("stamp-disjoint routes of one sign are revised with lib_pln's Truth_Revision, best (s * c) first; a route "
-                    "that shares an evidence id with one already taken is left out (`combined: false`)"),
+                    "that shares an evidence id with one already taken is left out (`combined: false`). The max with the best "
+                    "route means revising in a weaker route never takes a side below its strongest route; it can still lower "
+                    "a side that two or more routes had revised above its best route"),
     "relevance": ("a route counts when it ends at the disease or a subtype and passes through a relevant mechanism "
                   "(PCMechanism of the requested PC groups in the requested window and UnspecifiedWindow), or is a direct "
                   "compound -> disease link"),
-    "animal_lifespan": ("DrugAge rows folded per paper and chained to Mortality; in the score only when the disease is a "
-                        "cause of death (PCCauseOfDeath) in a requested PC row, else reported only"),
+    "animal_lifespan": ("DrugAge rows folded per paper (the candidate -> AnimalLifespan link), then the animal -> human "
+                        "translation hop AnimalLifespan -> Lifespan (strength 1.0, confidence (evidence-confidence "
+                        "AnimalStudies_Replicated) when any of the candidate's rows is in a vertebrate, else "
+                        "(evidence-confidence AnimalStudies_Single); atlas-translation in atlas_ranking.metta), then "
+                        "Lifespan -> Mortality; in the score only when the disease is a cause of death (PCCauseOfDeath) in a "
+                        "requested PC row, else reported only"),
+    "section": ("treatment when (Approved <candidate> <the disease or a subtype>) holds, else investigational; section_rank "
+                "is the rank within the section, rank the global one"),
+    "evidence_kinds": ("descriptive, not used by the score: approved; human_trial / human_trial_harm (a direct link at a "
+                       "human-trial tier, not a label), human_cohort / human_cohort_harm (a direct link at an observational "
+                       "tier), drugage / drugage_harm (the animal lifespan conclusion), mechanistic / mechanistic_harm (a "
+                       "counted route through a relevant mechanism); the _harm kinds are Pos (harmful) evidence"),
     "pc_contributions": "accepted and not used: the contract's read-out rule has no weight per PC group",
-    "strength_confidence": ("the pln chainer's: strength = product of the link strengths, confidence = the library's "
-                            "c1*c2*... times 0.9 per extra hop (PLN_CHAIN_CONFIDENCE=legacy)"),
 }
+
+
+def semantics(chain_confidence: str) -> dict:
+    """SEMANTICS plus the strength/confidence sentence of the confidence mode this run used (engine.chain_confidence)."""
+    hop = ("times 0.9 per extra hop (PLN_CHAIN_CONFIDENCE=legacy)" if chain_confidence == "legacy" else
+           f"with no per-hop discount (PLN_CHAIN_CONFIDENCE={chain_confidence})")
+    return {**SEMANTICS, "strength_confidence": ("the pln chainer's: strength = product of the link strengths, confidence = "
+                                                 f"the library's c1*c2*... {hop}")}
 
 
 class AtlasError(Exception):
@@ -175,25 +214,41 @@ _CANDIDATE_RE = re.compile(r"^[ \t]*\(CandidateFor\s+[^\s()]+\s+([^\s()]+)\s*\)"
 def assemble_kb(kb_files: Sequence[Path], drugage_source: Optional[Path] = None) -> tuple[list[tuple[str, str]], dict]:
     """(blocks, info): the stack's files as (name, text) in load order, then the DrugAge rows of every compound of any pool
     (ontology.drugage_selector, every row, no cap: the paper-level fold needs them all). Raises AtlasError(503) naming a
-    missing file."""
+    missing file.
+
+    `drugage_source` None means build/drugage_etl.metta; when it is missing the answer is 503 `atlas_kb_missing` naming the
+    build command (the committed sample is used only when a caller passes it). `info` always says which DrugAge file was read
+    and how many of its rows the slice holds: `drugage_source` (file name), `drugage_path` (as given) and `drugage_rows`
+    (engine.* in the response; the comparison harness reads them to use the same rows)."""
     missing = [p.name for p in kb_files if not Path(p).is_file()]
     if missing:
         raise AtlasError(503, "atlas_kb_missing", f"the atlas stack is not complete on this server: missing {', '.join(missing)}",
                          missing=missing)
     blocks = [(Path(p).name, Path(p).read_text(encoding="utf-8")) for p in kb_files]
     compounds = sorted({m.group(1) for _, text in blocks for m in _CANDIDATE_RE.finditer(text)})
-    info: dict = {"drugage_source": None, "drugage_rows": 0}
+    info: dict = {"drugage_source": None, "drugage_path": None, "drugage_rows": 0}
     if compounds:
-        from ontology.drugage_selector import BUILD_DRUGAGE, SAMPLE_DRUGAGE, build_drugage_slice
-        source = drugage_source
-        if source is None:
-            source = BUILD_DRUGAGE if BUILD_DRUGAGE.exists() else (SAMPLE_DRUGAGE if SAMPLE_DRUGAGE.exists() else None)
-        if source is not None and Path(source).exists():
-            text, rows = build_drugage_slice(compounds, best_per_compound=False, limit=_NO_ROW_CAP, source=Path(source))
-            info = {"drugage_source": Path(source).name, "drugage_rows": len(rows)}
-            if rows:
-                blocks.append((DRUGAGE_BLOCK, text))
+        from ontology.drugage_selector import BUILD_DRUGAGE, build_drugage_slice
+        source = Path(drugage_source) if drugage_source is not None else BUILD_DRUGAGE
+        if not source.is_file():
+            hint = (f"; generate it with `{DRUGAGE_BUILD_COMMAND}` (writes build/drugage_etl.metta from data/drugage/dataset.zip)"
+                    if drugage_source is None else "")
+            raise AtlasError(503, "atlas_kb_missing", f"the DrugAge rows of the candidates are not on this server: {source} is "
+                             f"missing{hint}", missing=[source.name], build_command=DRUGAGE_BUILD_COMMAND)
+        text, rows = build_drugage_slice(compounds, best_per_compound=False, limit=_NO_ROW_CAP, source=source)
+        info = {"drugage_source": source.name, "drugage_path": _shown_path(source), "drugage_rows": len(rows)}
+        if rows:
+            blocks.append((DRUGAGE_BLOCK, text))
     return blocks, info
+
+
+def _shown_path(path: Path) -> str:
+    """The path relative to the repository when it lies in it (no server paths in a response), else as given."""
+    from core.pln_runner import ONTOLOGY_DIR
+    try:
+        return str(Path(path).absolute().relative_to(Path(ONTOLOGY_DIR).absolute()))
+    except ValueError:
+        return str(path)
 
 
 LIBRARY_BLOCK = "lib_pln_restricted.metta"
@@ -296,7 +351,8 @@ def prune_links(links: Sequence[pc.Link], candidate: str, relevant: Iterable[str
                 out_by: Optional[dict] = None, in_by: Optional[dict] = None) -> list[pc.Link]:
     """The links that can lie on a route of `candidate` the read-out rule counts, in input order: on a walk from the candidate
     through a relevant mechanism to a target, a direct candidate -> target link, or the candidate's DrugAge lift and
-    `Lifespan -> Mortality`. An over-approximation of the counted routes (the rule is applied to every derived route again);
+    `Lifespan -> Mortality`, through its own translation hop `AnimalLifespan -> Lifespan`. An over-approximation of the
+    counted routes (the rule is applied to every derived route again);
     never an under-approximation, so no counted route is lost and the library's sub-graph stays small."""
     out_by = pc.out_edges(links) if out_by is None else out_by
     in_by = _in_edges(links) if in_by is None else in_by
@@ -313,10 +369,24 @@ def prune_links(links: Sequence[pc.Link], candidate: str, relevant: Iterable[str
             continue
         direct = link.src == candidate and link.dst in targets and not link.terminal
         through = bool(rel) and ((link.dst in to_rel and link.src not in targets) or (link.src in from_rel and link.dst in to_target))
-        lifespan = animal and ((link.src == candidate and link.kind == "drugage") or (link.src == LIFESPAN and link.dst == MORTALITY))
+        lifespan = animal and ((link.src == candidate and link.kind == "drugage")
+                               or (link.kind == "translation" and link.detail.get("candidate") == candidate)
+                               or (link.src == LIFESPAN and link.dst == MORTALITY))
         if direct or through or lifespan:
             keep.append(link)
     return keep
+
+
+def _irrelevant_reason(cand: str, disease: str, out_by: dict, in_by: dict, targets: Iterable[str], mechanisms: set,
+                       pc_groups: Sequence[str], windows: Sequence[str]) -> Optional[str]:
+    """Why `cand` has no counted disease route although the unpruned graph takes it to a target: the mechanisms its routes
+    pass are not relevant to the request (None when no route of it reaches a target at all)."""
+    forward = _forward(out_by, [cand])
+    if not forward & set(targets):
+        return None
+    on_way = sorted(forward & _backward(in_by, targets) & mechanisms)
+    return (f"its routes to {disease} pass only through mechanisms not relevant to {', '.join(pc_groups)} in "
+            f"{' and '.join(windows)}" + (f" ({', '.join(on_way)})" if on_way else ""))
 
 
 # ── the step that runs in the PeTTa child ───────────────────────────────────────
@@ -354,6 +424,39 @@ class AtlasStep:
         self.result = stats.get("chain")
 
     # -- helpers
+    def _translate(self, ev: Evaluate, links: list, nodes: dict) -> list:
+        """The animal -> human translation hop (atlas_ranking.metta, `atlas-translation`): each pooled DrugAge link
+        `<compound> -> Lifespan` becomes `<compound> -> AnimalLifespan`, and the compound gets its own link
+        `AnimalLifespan -> Lifespan` with the truth value the engine gives (strength 1.0, the confidence of its tier), with an
+        evidence id of its own. The per-candidate pre-filter hands each derivation only its candidate's hop."""
+        drug = sorted({link.src for link in links if link.kind == "drugage" and link.dst == LIFESPAN})
+        if not drug:
+            return links
+        from core.pln_runner import ATLAS_RANKING_FILE
+        ranking = next((text for name, text in self.blocks if name == ATLAS_RANKING_FILE), "")
+        line = next((i for i, text in enumerate(ranking.split("\n"), start=1)
+                     if text.startswith("(= (atlas-translation $s $c)")), 0)
+        next_id = max((link.id for link in links), default=0) + 1
+        out = list(links)
+        for link in out:
+            if link.kind == "drugage" and link.dst == LIFESPAN:
+                link.dst = ANIMAL_LIFESPAN
+        nodes.setdefault(ANIMAL_LIFESPAN, ANIMAL_LIFESPAN)
+        for comp in drug:
+            got = ev(f"(atlas-translation &self {comp})") if SYMBOL_RE.match(comp) else []
+            tree = pc.parse_sexpr(got[0]) if len(got) == 1 else None
+            if not (isinstance(tree, tuple) and len(tree) == 3 and tree[0] == "AtlasTranslation"):
+                raise pc.PlnChainerError(f"atlas-translation gave no translation hop for {comp}: {got!r}"[:200])
+            s, c = pc._truth(tree[2])
+            if s is None or c is None or not (0.0 < c < 1.0):
+                raise pc.PlnChainerError(f"atlas-translation gave a truth value that is not usable for {comp}: {got[0][:120]}")
+            out.append(pc.Link(ANIMAL_LIFESPAN, LIFESPAN, "Pos", s, c, kind="translation", needs_continuation=True,
+                               source=f"{ATLAS_RANKING_FILE}:{line}", tier=str(tree[1]),
+                               detail={"candidate": comp, "hop": TRANSLATION_SOURCE}, id=next_id))
+            next_id += 1
+        pc.assert_ids_unique_along_paths(out)
+        return out
+
     @staticmethod
     def _symbols(ev: Evaluate, expr: str) -> list[str]:
         seen: list[str] = []
@@ -426,6 +529,13 @@ class AtlasStep:
             for c in ev(f"(atlas-candidate &self {t})"):
                 if c not in pool:
                     pool.append(c)
+        if not pool:
+            # a disease the PC layer names but no pool covers: an empty "complete" ranking would read as "nothing helps"
+            pooled = sorted(set(ev("(match &self (CandidateFor $d $c) $d)")))
+            raise AtlasError(422, "no_candidate_pool",
+                             f"{disease} has no candidate pool in the atlas (no CandidateFor of it or of a subtype), so there is "
+                             f"nothing to rank; the diseases with a pool are: {', '.join(pooled) or 'none'}",
+                             disease_symbol=disease, disease_targets=targets, diseases_with_pool=pooled)
         not_scored: list[dict] = []
         if req.candidates is not None:
             wanted = list(dict.fromkeys(req.candidates))
@@ -445,13 +555,30 @@ class AtlasStep:
         links, skipped, nodes = pc.collect_links(ev, self.blocks, caller_blocks=(), drugage_fold=st.drugage_fold,
                                                  zero_rows=st.drugage_zero_rows)
         warnings = list(problems)
+        # contract rule 5: no confidence of exactly 1.0 (lib_pln's Truth_Revision gives no result at c = 1). Such a link is left
+        # out, named, and the rest is ranked; only the definitional Lifespan -> Mortality bridge may carry it.
+        kept: list[pc.Link] = []
+        for link in links:
+            if link.confidence >= 1.0 and (link.src, link.dst) not in DEFINITIONAL_BRIDGES:
+                atom = f"(Effect {link.src} {link.dst} {link.sign} (stv {pc.fnum(link.strength)} {pc.fnum(link.confidence)}))"
+                where = link.source or link.kind
+                warnings.append(f"{where}: {atom} has confidence 1.0, which the contract forbids (lib_pln's Truth_Revision "
+                                f"gives no result at c = 1); the link is left out of this ranking")
+                skipped.append({"from": link.src, "to": link.dst, "reason": "ConfidenceOne", "kind": link.kind,
+                                "origin": "curated", "atom": f"{where} {atom}"})
+                continue
+            kept.append(link)
+        links = kept
+        links = self._translate(ev, links, nodes)
         if self.tier_overrides:
             # a link whose EffectSource names an overridden tier gets the override in place of that tier, scaled the same way
             # when its confidence is a documented calibration of the tier (c = k x tier); the tier table itself was rewritten
-            # in the text before the load (`apply_tier_overrides`), which covers the DrugAge lift and every stored call
+            # in the text before the load (`apply_tier_overrides`), which covers the DrugAge lift, the translation hop and every
+            # stored call. A link written with a stored call `(evidence-confidence <Tier>)` (link.tier set) already holds the
+            # new number after the load: scaling it again would give new^2 / old.
             for link in links:
                 src = sources.get(link.source)
-                if src is None or src.category not in self.tier_overrides:
+                if src is None or src.category not in self.tier_overrides or link.tier:
                     continue
                 old = self.original_tiers.get(src.category)
                 new = self.tier_overrides[src.category]
@@ -487,13 +614,8 @@ class AtlasStep:
                 continue
             sub = prune_links(links, cand, relevant, targets, out_by=out_by, in_by=in_by)
             if not sub:
-                reaches = _forward(out_by, [cand]) & set(targets)
-                if reaches:
-                    on_way = sorted(_forward(out_by, [cand]) & _backward(in_by, targets) & all_mechanisms)
-                    reason = (f"its routes to {disease} pass only through mechanisms not relevant to "
-                              f"{', '.join(req.pc_groups)} in {' and '.join(windows)}" + (f" ({', '.join(on_way)})" if on_way else ""))
-                else:
-                    reason = f"no route from it reaches {disease} or a subtype"
+                reason = (_irrelevant_reason(cand, disease, out_by, in_by, targets, all_mechanisms, req.pc_groups, windows)
+                          or f"no route from it reaches {disease} or a subtype")
                 not_scored.append({"name": cand, "reason": reason})
                 status[cand] = {"status": "no_route", "links": 0}
                 continue
@@ -544,31 +666,42 @@ class AtlasStep:
         link_by_id = {l.id: l for l in links}
         items: list[dict] = []
         for cand, table in tables.items():
-            item = self._item(ev, cand, table, relevant_set, targets, mortality_in_score, approved, link_by_id, sources,
-                              disease, status[cand]["status"] == "complete")
+            try:
+                item = self._item(ev, cand, table, relevant_set, targets, mortality_in_score, approved, link_by_id, sources,
+                                  disease, status[cand]["status"] == "complete")
+            except pc.PlnChainerError as exc:          # one candidate's read-out never fails the others
+                not_scored.append({"name": cand, "reason": f"the read-out did not finish: {exc}"})
+                status[cand].update(status="failed", message=str(exc))
+                continue
             if item is None:
-                not_scored.append({"name": cand, "reason": self._no_count_reason(cand, table, disease, mortality_in_score)})
+                not_scored.append({"name": cand, "reason": self._no_count_reason(
+                    cand, table, disease, mortality_in_score, out_by, in_by, targets, all_mechanisms, req.pc_groups, windows)})
                 continue
             items.append(item)
         items.sort(key=lambda it: (-it["score"], it["name"]))
+        within: dict[str, int] = {}
         for rank, it in enumerate(items, start=1):
             it["rank"] = rank
+            within[it["section"]] = within.get(it["section"], 0) + 1
+            it["section_rank"] = within[it["section"]]
         t5 = time.perf_counter()
 
         complete = all(v["status"] in ("complete", "no_route") for v in status.values())
+        translation = {link.detail["candidate"]: link.tier for link in links if link.kind == "translation"}
         return {
             "disease": req.disease, "disease_symbol": disease, "disease_targets": targets, "sex": req.sex,
             "pc_groups": list(req.pc_groups), "risk_window": req.risk_window, "windows": list(windows),
             "relevant_mechanisms": relevant, "items": items, "lifestyle": lifestyle, "screening": screening,
             "preventive_care": preventive_care,
             "not_scored": not_scored,
-            "semantics": SEMANTICS,
+            "semantics": semantics(st.chain_confidence),
             "engine": {
                 "runtime": "petta", "chainer": "pln", "complete": complete, "ranker": RANKER_VERSION,
                 "ruleset": st.ruleset, "mapping": st.mapping, "chain_confidence": st.chain_confidence,
                 "queue_size": st.queue_size, "rungs": st.rungs, "on_incomplete": st.on_incomplete,
                 "leak": leak, "discount": discount, "links": len(links), "mortality_in_score": mortality_in_score,
                 "candidates": status, "skipped": skipped, "warnings": warnings, "modelled_s": round(modelled, 4),
+                "translation": translation,
                 "timing_s": {"facts_and_links": round(t1 - t0, 4), "plan": round(t2 - t1, 4), "library": round(t3 - t2, 4),
                              "derive": round(t4 - t3, 4), "readout": round(t5 - t4, 4), "total": round(t5 - t0, 4)},
             },
@@ -584,10 +717,14 @@ class AtlasStep:
                 continue
             base = pln_trace._evidence(link)           # kind, file:line, tier, DrugAge rows and papers
             src = sources.get(link.source)
+            translation = link.kind == "translation"
             entry = {"from": link.src, "to": link.dst, "sign": link.sign, "strength": link.strength,
                      "confidence": link.confidence, "evidence_id": link.id, "kind": base["kind"],
-                     "source": src.kind if src else ("DrugAge" if link.kind == "drugage" else None),
-                     "reference": src.reference if src else (", ".join(base.get("papers") or ()) or None),
+                     "source": src.kind if src else ("DrugAge" if link.kind == "drugage" else
+                                                     TRANSLATION_SOURCE if translation else None),
+                     "reference": src.reference if src else (
+                         f"atlas-translation: the animal -> human hop of {link.detail.get('candidate')}" if translation
+                         else (", ".join(base.get("papers") or ()) or None)),
                      "tier": src.category if src else base.get("tier"),
                      "file": None if link.kind == "drugage" else (link.source or None)}
             if base.get("rows"):
@@ -624,6 +761,25 @@ class AtlasStep:
             ordered[i]["combined"] = True
         return {"strength": s, "confidence": c, "routes": len(used), "stamp": [int(x) for x in tree[2]]}
 
+    def _side(self, ev: Evaluate, routes: list[dict]) -> Optional[dict]:
+        """One side's conclusion: the best single route, the revision of the stamp-disjoint routes (`_combine`), and the
+        side's value, max of their s * c (`atlas-side-value`). `strength` / `confidence` are those of the one the value
+        comes from (`read_out`), so value = strength * confidence."""
+        revised = self._combine(ev, routes)
+        if revised is None:
+            return None
+        best = sorted(routes, key=self._order_key)[0]
+        sb, cb, sr, cr = best["strength"], best["confidence"], revised["strength"], revised["confidence"]
+        out = ev(f"(atlas-side-value (stv {pc.fnum(sb)} {pc.fnum(cb)}) (stv {pc.fnum(sr)} {pc.fnum(cr)}))")
+        value = pc.number(out[0]) if len(out) == 1 else None
+        if value is None:
+            raise pc.PlnChainerError(f"atlas-side-value did not give a number: {out!r}")
+        from_revision = abs(value - sr * cr) <= abs(value - sb * cb) and revised["routes"] > 1
+        s, c = (sr, cr) if from_revision else (sb, cb)
+        return {"strength": s, "confidence": c, "value": value, "read_out": "revision" if from_revision else "best_route",
+                "best_route": {"strength": sb, "confidence": cb, "value": sb * cb, "nodes": list(best["nodes"])},
+                "revision": {"strength": sr, "confidence": cr, "value": sr * cr, "routes": revised["routes"]}}
+
     def _item(self, ev: Evaluate, cand: str, table: Any, relevant: set, targets: list, mortality_in_score: bool,
               approved: set, link_by_id: dict, sources: dict, disease: str, complete: bool) -> Optional[dict]:
         target_set = set(targets)
@@ -632,17 +788,17 @@ class AtlasStep:
         for r in table.routes.get(cand, ()):
             if r.end == "State" and r.target in target_set and (r.hops == 1 or any(n in relevant for n in r.path[1:-1])):
                 disease_routes.append(self._route_out(r, link_by_id, sources, "direct" if r.hops == 1 else "mechanistic", relevant))
-            elif r.target == MORTALITY and len(r.path) > 1 and r.path[1] == LIFESPAN:
+            elif r.target == MORTALITY and len(r.path) > 2 and r.path[1] == ANIMAL_LIFESPAN and r.path[2] == LIFESPAN:
                 animal_routes.append(self._route_out(r, link_by_id, sources, "animal_lifespan", relevant))
         scored_animal = animal_routes if mortality_in_score else []
         if not disease_routes and not scored_animal:
             return None
         per_sign = {sg: [r for r in disease_routes + scored_animal if r["sign"] == sg] for sg in ("Neg", "Pos")}
-        protective = self._combine(ev, per_sign["Neg"])
-        harmful = self._combine(ev, per_sign["Pos"])
-        sn, cn = (protective["strength"], protective["confidence"]) if protective else (0.0, 0.0)
-        sp, cp = (harmful["strength"], harmful["confidence"]) if harmful else (0.0, 0.0)
-        out = ev(f"(atlas-score (stv {pc.fnum(sn)} {pc.fnum(cn)}) (stv {pc.fnum(sp)} {pc.fnum(cp)}))")
+        protective = self._side(ev, per_sign["Neg"])
+        harmful = self._side(ev, per_sign["Pos"])
+        vn = protective["value"] if protective else 0.0
+        vp = harmful["value"] if harmful else 0.0
+        out = ev(f"(atlas-score {pc.fnum(vn)} {pc.fnum(vp)})")
         score = pc.number(out[0]) if len(out) == 1 else None
         if score is None:
             raise pc.PlnChainerError(f"atlas-score did not give a number for {cand}: {out!r}")
@@ -659,20 +815,11 @@ class AtlasStep:
                                if mortality_in_score else
                                "reported only: the disease is not a cause of death in the requested PC rows"),
                       "papers": papers, "rows": len(rows), "routes": animal_routes}
-        kinds: list[str] = []
-        if cand in approved:
-            kinds.append("approved")
-        if any(r["kind"] == "direct" and r["evidence"] and r["evidence"][0]["tier"] in HUMAN_TRIAL_CATEGORIES
-               and r["evidence"][0]["source"] not in LABEL_SOURCES for r in disease_routes):
-            kinds.append("human_trial")
-        if animal is not None:
-            kinds.append("drugage")
-        if any(r["kind"] == "mechanistic" for r in disease_routes):
-            kinds.append("mechanistic")
-        item = {"name": cand, "rank": 0, "score": score,
-                "protective": _tv(sn, cn) if protective else None, "harmful": _tv(sp, cp) if harmful else None,
+        item = {"name": cand, "rank": 0, "section": "treatment" if cand in approved else "investigational", "section_rank": 0,
+                "score": score, "protective": protective, "harmful": harmful,
                 "routes": sorted(disease_routes, key=self._order_key), "approved": cand in approved,
-                "animal_lifespan": animal, "evidence_kinds": kinds, "complete": complete}
+                "animal_lifespan": animal, "evidence_kinds": _evidence_kinds(cand in approved, disease_routes, animal_routes),
+                "complete": complete}
         if self.request.trace_level > 0 and table.encoding is not None:
             calls = [{"source": cand, "target": t, "answered": True, "expressions": set()}
                      for t in sorted({r["nodes"][-1] for r in disease_routes + scored_animal})]
@@ -684,12 +831,40 @@ class AtlasStep:
         return item
 
     @staticmethod
-    def _no_count_reason(cand: str, table: Any, disease: str, mortality_in_score: bool) -> str:
+    def _no_count_reason(cand: str, table: Any, disease: str, mortality_in_score: bool, out_by: dict, in_by: dict,
+                         targets: Sequence[str], mechanisms: set, pc_groups: Sequence[str], windows: Sequence[str]) -> str:
+        """Why a derived candidate has nothing to score, read off the UNPRUNED graph: its disease routes (if any) pass only
+        irrelevant mechanisms, and/or its only other evidence is animal lifespan that does not enter the score."""
         routes = table.routes.get(cand, ())
+        irrelevant = _irrelevant_reason(cand, disease, out_by, in_by, targets, mechanisms, pc_groups, windows)
         if any(r.target == MORTALITY for r in routes) and not mortality_in_score:
-            return (f"only animal lifespan evidence, and {disease} is not a cause of death in the requested PC rows, so it "
-                    f"does not enter the score")
-        return f"no derived route to {disease} or a subtype passes through a relevant mechanism"
+            animal = (f"its animal lifespan evidence does not enter the score: {disease} is not a cause of death in the "
+                      f"requested PC rows")
+            return f"{irrelevant}; {animal}" if irrelevant else f"only animal lifespan evidence, and {animal.split(': ', 1)[1]}"
+        return irrelevant or f"no derived route to {disease} or a subtype passes through a relevant mechanism"
+
+
+def _evidence_kinds(approved: bool, disease_routes: list[dict], animal_routes: list[dict]) -> list[str]:
+    """What the atlas v2 baseline sorts on, sign-aware: a kind ending in `_harm` is Pos (harmful) evidence. Descriptive: the
+    score never reads it. Order: approved, human_trial(_harm), human_cohort(_harm), drugage(_harm), mechanistic(_harm)."""
+    have: set[str] = set()
+    for r in disease_routes:
+        harm = "_harm" if r["sign"] == "Pos" else ""
+        if r["kind"] == "direct" and r["evidence"]:
+            first = r["evidence"][0]
+            if first["source"] in LABEL_SOURCES:
+                continue
+            if first["tier"] in HUMAN_TRIAL_CATEGORIES:
+                have.add("human_trial" + harm)
+            elif first["tier"] in HUMAN_COHORT_CATEGORIES:
+                have.add("human_cohort" + harm)
+        elif r["kind"] == "mechanistic":
+            have.add("mechanistic" + harm)
+    for r in animal_routes:
+        have.add("drugage" + ("_harm" if r["sign"] == "Pos" else ""))
+    order = ["human_trial", "human_trial_harm", "human_cohort", "human_cohort_harm", "drugage", "drugage_harm",
+             "mechanistic", "mechanistic_harm"]
+    return (["approved"] if approved else []) + [k for k in order if k in have]
 
 
 # ── the parent side ─────────────────────────────────────────────────────────────
@@ -700,8 +875,8 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
     """The ranking of `request` (the contract's output JSON), or AtlasError.
 
     `kb_files` (default `pln_runner.atlas_stack(data_dir)`) is the stack; `drugage_source` the DrugAge file the rows of the
-    candidates are taken from (default: the build, else the committed sample); `settings` the chainer's (default: the
-    configured queue schedule, restricted rules; tests force small queues here); `deadline_s` the budget of the PeTTa child
+    candidates are taken from (default: build/drugage_etl.metta; missing, a 503 `atlas_kb_missing`); `settings` the
+    chainer's (default: the configured queue schedule, restricted rules; tests force small queues here); `deadline_s` the budget of the PeTTa child
     (default 0.9 x PLN_QUERY_TIMEOUT_SECONDS, so the child stops with a named error before the worker would be killed).
     `tier_overrides` ({EvidenceCategory: confidence in (0, 1)}) replaces `(evidence-confidence <Tier>)` for this run only: the
     comparison harness's sensitivity rows. Python callers only; the HTTP route has no way to set it."""
