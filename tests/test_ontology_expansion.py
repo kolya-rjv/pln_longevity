@@ -296,6 +296,10 @@ def test_the_evidence_category_enum_is_read_from_the_calibration_authority():
     # 11 tiers, plus MechanisticReview (atlas workstream A, docs/atlas_pln/CONTRACT.md: a review stating a direction)
     assert len(categories) == 12
     assert "MechanisticReview" in categories
+    # declared in confidence order, as the reader's docstring says (equal tiers keep the file's order)
+    confidence = {k: float(v) for k, v in
+                  re.findall(r"\(=\s*\(evidence-confidence\s+(\w+)\)\s+([\d.]+)\)", text)}
+    assert [confidence[c] for c in categories] == sorted((confidence[c] for c in categories), reverse=True)
     assert "RCT_Human" in categories and "TraditionalUse" in categories
 
 
@@ -324,6 +328,8 @@ def test_the_prompt_carries_the_schema_and_the_closed_lists():
         assert form in prompt, form
     for tier in evidence_categories():
         assert tier in prompt, tier
+    # a tier narrower than its name carries its scope (MechanisticReview: review-level mechanistic direction only)
+    assert "Scope of MechanisticReview: ONLY for a review-level mechanistic direction claim" in prompt
     for predicate in ("EvidenceIntervention", "EvidenceHallmark", "Effect", "ReportedIn"):
         assert predicate in prompt, predicate
     # ~4 KB of exemplar, not the 6 KB alphabetical slice of 290 KB it replaced.

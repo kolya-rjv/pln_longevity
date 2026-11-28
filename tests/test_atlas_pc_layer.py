@@ -169,6 +169,62 @@ def test_strength_is_the_existing_rule():
         assert link["sign"] == e.group(3)
 
 
+def test_the_strength_rule_reads_only_per_unit_ratios():
+    """evidence_calibration.metta documents effect->strength for a per-unit HR; any other cited size gets the floor."""
+    floor = bpl.effect_to_strength(1.0)
+    for link in PW["signed_links"]:
+        size = link.get("effect_size")
+        if size is None:
+            continue
+        assert size["scale"] in bpl.EFFECT_SCALES, link["from"]
+        if size["scale"] != "per_unit":
+            assert bpl.link_strength(link) == floor, link["from"]
+    big = {"from": "A", "to": "B", "effect_size": {"metric": "relative_risk", "value": 2.35, "scale": "categorical"}}
+    assert bpl.link_strength(big) == floor
+    big["effect_size"]["scale"] = "per_unit"
+    assert bpl.link_strength(big) == pytest.approx(0.70)
+    big["effect_size"].pop("scale")
+    with pytest.raises(ValueError):
+        bpl.link_strength(big)
+    vasc = next(l for l in PW["signed_links"] if (l["from"], l["to"]) == ("Mech_VascularAging", "CardiovascularDisease"))
+    assert vasc["effect_size"]["scale"] == "per_unit" and bpl.link_strength(vasc) == pytest.approx(0.60)
+
+
+def test_each_mechanism_node_means_one_thing_on_both_sides():
+    """Review findings: a node's incoming links must not borrow a meaning its outgoing link is not cited for."""
+    signed = {(l["from"], l["to"]) for l in PW["signed_links"]}
+    refused = {(r["from"], r["to"]) for r in PW["refused_links"]}
+    # Metabolic aging is the metabolic-syndrome axis (Mottillo); the geroscience mTOR link is refused, like insulin
+    assert ("Pathway_MTORSignaling", "Mech_MetabolicAging") in refused
+    assert not any(b == "Mech_MetabolicAging" for _, b in signed)
+    # NO signalling has a harmful NOS2 arm in its own source; stiffness is a readout of vascular ageing
+    for pair in (("Pathway_NitricOxideSignaling", "Mech_VascularAging"),
+                 ("Pathway_ArterialStiffness", "Mech_VascularAging"),
+                 ("Pathway_ArterialStiffness", "Mech_VascularAgingSmokingRelated")):
+        assert pair in refused and pair not in signed
+    warned = {w["pathway"] for w in PW["term_id_warnings"]}
+    assert {"Pathway_NitricOxideSignaling", "Pathway_ArterialStiffness", "Pathway_EndothelialFunction"} <= warned
+    # the definitional refusal stays, and its dead end is written down
+    cardiac = next(r for r in PW["refused_links"] if r["from"] == "Mech_CardiacDiseaseRelated")
+    assert {d.split(" -> ")[0] for d in cardiac["dead_end"]} == \
+        {a for a, b in signed if b == "Mech_CardiacDiseaseRelated"}
+
+
+def test_no_supporting_quote_is_padding():
+    for link in PW["signed_links"]:
+        for s in link.get("supporting", []):
+            assert s["pmid"] in PW["sources"] and len(s["quote"].split()) >= 6, (link["from"], s["pmid"])
+
+
+def test_complications_are_not_subtypes_and_vaccination_is_not_lifestyle():
+    code = _code(PC_METTA)
+    assert "(Inheritance DiabeticComplications DiabetesMellitus)" not in code
+    assert "(ComplicationOf DiabeticComplications DiabetesMellitus)" in code
+    assert "Lifestyle_ConsiderAgeAppropriateVaccinations" not in code
+    assert re.search(r"^\(PCPreventiveCare PC1M EarlyWindow Preventive_ConsiderAgeAppropriateVaccinations\)$", code, re.M)
+    assert "the table gives no window" not in PC_METTA.read_text(encoding="utf-8")
+
+
 def test_no_confidence_of_one_anywhere_in_the_atlas_files():
     for path in (PC_METTA, PW_METTA):
         for m in re.finditer(r"\(stv\s+([0-9.]+)\s+([0-9.]+)\)", _code(path)):
@@ -274,6 +330,10 @@ def test_the_alis_risk_area_string_is_a_cvd_disease():
     for sub in ("CoronaryHeartDisease", "CongestiveHeartFailure", "Angina", "AcuteMyocardialInfarction"):
         assert bpl.is_cardiovascular(PC, sub)
     assert not bpl.is_cardiovascular(PC, "Stroke") and not bpl.is_cardiovascular(PC, "Hypertension")
+    # the exclusion is by scope (separate ALIS risk areas), and the notes say where the table heads them under CVD
+    for name in ("Stroke", "Hypertension"):
+        assert "separate ALIS risk area" in PC["disease_map"][name]["note"]
+        assert "Cardiovascular disease" in PC["disease_map"][name]["note"]
 
 
 def test_every_cvd_mechanism_and_its_pathways_are_signed_or_refused():
@@ -362,7 +422,8 @@ def test_loads_and_answers_on_petta():
     assert out[4][0].count("Pathway_") == 4
     assert float(out[5][0]) == pytest.approx(0.55)
     assert out[6][0].count("PC") == 56
-    assert out[7][0].replace(" ", "") in ("((Pos0.60.7))", "((Pos0.600.70))")
+    # CANTOS is a treatment contrast, not a per-unit ratio: the rule's floor, at the single-trial tier
+    assert out[7][0].replace(" ", "") in ("((Pos0.50.7))", "((Pos0.500.70))")
     assert out[8][0] == '("Quit smoking")'
 
 

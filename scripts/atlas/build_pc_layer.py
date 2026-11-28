@@ -12,12 +12,13 @@ Two committed JSON snapshots are the only inputs, so the build runs offline and 
 It writes two MeTTa files at the repository root (their own stack; never `_INFERENCE_STACK`):
 
   atlas_linage2_pc.metta      PCGroupWindow, PCGroupSex, PCAssociatedDisease, PCAssociatedFactor, PCCauseOfDeath,
-                              PCMechanism, PCRecommends, PCScreening, the disease hierarchy, texts, type declarations.
+                              PCMechanism, PCRecommends, PCScreening, PCPreventiveCare, the disease hierarchy
+                              (Inheritance) and complications (ComplicationOf), texts, type declarations.
   atlas_pathways.metta        MechanismPathway, PathwayReactome, PathwayGO, and the Effect / EffectSource pairs.
 
 Truth values are not typed anywhere: confidence is read from the tier table of epistemic_calibration.metta; strength
-is the existing `effect->strength` rule of evidence_calibration.metta applied to the cited effect size, or that rule's
-floor when the source states a direction without one (see `link_strength`).
+is the existing `effect->strength` rule of evidence_calibration.metta applied to a cited per-unit ratio (the input the
+rule is documented for), or that rule's floor otherwise (see `link_strength`).
 
     python scripts/atlas/build_pc_layer.py            # regenerate both .metta files
     python scripts/atlas/build_pc_layer.py --check    # exit 1 if a file on disk differs from a fresh build
@@ -90,12 +91,23 @@ def effect_to_strength(ratio: float) -> float:
     return 0.70 if ratio > 1.5 else (0.60 if ratio > 1.1 else 0.50)
 
 
+#: effect_size.scale values. The rule is documented for a per-unit hazard ratio (evidence_calibration.metta: "v0
+#: buckets a per-unit HR"); only `per_unit` sizes are fed to it. The others are recorded and get the floor.
+EFFECT_SCALES = ("per_unit", "categorical", "treatment_contrast")
+
+
 def link_strength(link: dict) -> float:
-    """The strength of a signed link. With a cited ratio effect size (hazard or relative risk of the outcome per the
-    harmful direction; a protective trial's HR is inverted, recorded as orientation "inverse"), the existing rule.
-    Without one (a review states a direction, no magnitude), the rule's floor, `effect->strength` of a null ratio."""
+    """The strength of a signed link. With a cited per-unit ratio (hazard or relative risk of the outcome per unit of
+    the exposure, in the harmful direction; an inverted ratio is recorded as orientation "inverse"), the existing rule.
+    Otherwise the rule's floor, `effect->strength` of a null ratio: a review that states a direction with no magnitude,
+    and a cited size the rule is not defined for (a yes/no exposure, an extreme-category or treatment contrast)."""
     size = link.get("effect_size")
     if not size:
+        return effect_to_strength(1.0)
+    scale = size.get("scale")
+    if scale not in EFFECT_SCALES:
+        raise ValueError(f"{link.get('from')} -> {link.get('to')}: effect_size.scale {scale!r} is not one of {EFFECT_SCALES}")
+    if scale != "per_unit":
         return effect_to_strength(1.0)
     value = float(size["value"])
     if size.get("orientation") == "inverse":
@@ -232,13 +244,19 @@ def cvd_mechanism_terms(pc: dict) -> list[str]:
     return out
 
 
+#: the relation each kind of recommended intervention is written with
+INTERVENTION_RELATION = {"lifestyle": "PCRecommends", "preventive": "PCPreventiveCare", "screening": "PCScreening"}
+
+
 def intervention_symbol(pc: dict, text: str) -> tuple[str, str]:
-    """('lifestyle' | 'screening', symbol) for a recommended-intervention text."""
+    """('lifestyle' | 'preventive' | 'screening', symbol) for a recommended-intervention text."""
     if text in pc["lifestyle_items"]:
         return "lifestyle", term_symbol("Lifestyle", text)
+    if text in pc.get("preventive_items", []):
+        return "preventive", term_symbol("Preventive", text)
     prefix = pc["metadata"]["screening_prefix"]
     if not text.startswith(prefix):
-        raise ValueError(f"intervention {text!r} is neither a listed lifestyle item nor a screening item")
+        raise ValueError(f"intervention {text!r} is neither a listed lifestyle or preventive item nor a screening item")
     return "screening", term_symbol("Screening", text[len(prefix):])
 
 
@@ -272,14 +290,16 @@ def build_pc_metta(pc: dict) -> str:
         "",
         "Non-chaining facts: relevance and context for the atlas ranker. Nothing here is a sign. The disease",
         "hierarchy (Inheritance) is what lets a route ending at a subtype count for CardiovascularDisease.",
-        "Risk windows: EarlyWindow / LateWindow per the contract; UnspecifiedWindow for the four rows the table",
-        "gives no window (a contract addition, flagged in the workstream report).",
+        "Risk windows: EarlyWindow / LateWindow per the contract; UnspecifiedWindow for the four rows whose window",
+        "ALIS's transcription leaves unspecified (not verified against the table: it may be blank there, or unread).",
+        "Counting them for either window is an assumption (a contract addition, flagged in the workstream report).",
         "A mechanism the table calls Indeterminate gets no PCMechanism atom (pc_groups.json, unmapped_mechanisms).",
         "Load after system_types.metta. Own stack only; never in _INFERENCE_STACK or another existing stack.",
     ])
 
     L.append(";; ── types ──")
-    for t in ("PCGroup", "RiskWindow", "Disease", "RiskFactor", "LinAge2Mechanism", "ScreeningRecommendation"):
+    for t in ("PCGroup", "RiskWindow", "Disease", "RiskFactor", "LinAge2Mechanism", "ScreeningRecommendation",
+              "PreventiveRecommendation"):
         L.append(f"(: {t} Type)")
     for p, sig in (("PCGroupWindow", "PCGroup RiskWindow"), ("PCGroupSex", "PCGroup Atom"),
                    ("PCAssociatedDisease", "PCGroup RiskWindow Disease"),
@@ -288,8 +308,11 @@ def build_pc_metta(pc: dict) -> str:
                    ("PCMechanism", "PCGroup RiskWindow LinAge2Mechanism"),
                    ("PCRecommends", "PCGroup RiskWindow Intervention"),
                    ("PCScreening", "PCGroup RiskWindow ScreeningRecommendation"),
+                   ("PCPreventiveCare", "PCGroup RiskWindow PreventiveRecommendation"),
+                   ("ComplicationOf", "Disease Disease"),
                    ("MechanismText", "LinAge2Mechanism String"), ("LifestyleText", "Intervention String"),
-                   ("ScreeningText", "ScreeningRecommendation String"), ("FactorText", "RiskFactor String"),
+                   ("ScreeningText", "ScreeningRecommendation String"),
+                   ("PreventiveText", "PreventiveRecommendation String"), ("FactorText", "RiskFactor String"),
                    ("DiseaseText", "Disease String")):
         L.append(f"(: {p} (-> {sig} Atom))")
     for w in WINDOW_SYMBOL.values():
@@ -301,8 +324,7 @@ def build_pc_metta(pc: dict) -> str:
     diseases: dict[str, str] = {}
     factors: dict[str, list[str]] = {}
     mechs: dict[str, str] = {}
-    lifestyle: dict[str, str] = {}
-    screening: dict[str, str] = {}
+    by_kind: dict[str, dict[str, str]] = {k: {} for k in INTERVENTION_RELATION}
     for r in rows:
         for text in r["diseases"]:
             e = disease_entry(pc, text)
@@ -321,8 +343,8 @@ def build_pc_metta(pc: dict) -> str:
                 mechs[mech_symbol(m)] = m
         for text in r["interventions"]:
             kind, s = intervention_symbol(pc, text)
-            (lifestyle if kind == "lifestyle" else screening)[s] = text
-    for child, parent in pc["disease_hierarchy"]:
+            by_kind[kind][s] = text
+    for child, parent in [*pc["disease_hierarchy"], *pc.get("disease_complications", [])]:
         diseases.setdefault(child, child)
         diseases.setdefault(parent, parent)
 
@@ -341,26 +363,39 @@ def build_pc_metta(pc: dict) -> str:
         L.append(f"(: {sym(s)} Disease)")
         L.append(f"(DiseaseText {s} {mstr(diseases[s])})")
     L.append("")
-    L.append(";; ── disease hierarchy (child, parent): pc_groups.json disease_hierarchy, with the reason for each ──")
+    L.append(";; ── disease hierarchy (child is a kind of parent): pc_groups.json disease_hierarchy and its notes ──")
+    notes = pc.get("disease_hierarchy_notes", {})
     for child, parent in pc["disease_hierarchy"]:
+        note = notes.get(f"{child}->{parent}")
+        if note:
+            L.append(f";; {note}")
         L.append(f"(Inheritance {sym(child)} {sym(parent)})")
+    for name in sorted(k for k in notes if "->" not in k):
+        L.append(f";; {name}: {notes[name]}")
     L.append("")
+    if pc.get("disease_complications"):
+        L.append(";; ── complications: pc_groups.json disease_complications ──")
+        L.append(f";; {pc['disease_complications_note']}")
+        for child, parent in pc["disease_complications"]:
+            L.append(f"(ComplicationOf {sym(child)} {sym(parent)})")
+        L.append("")
     L.append(";; ── sociological and behavioural factors the table lists beside the diseases ──")
     for s in sorted(factors):
         L.append(f"(: {sym(s)} RiskFactor)")
         for text in sorted(factors[s]):
             L.append(f"(FactorText {s} {mstr(text)})")
     L.append("")
-    L.append(";; ── recommended interventions: lifestyle items (contract: Lifestyle_<CamelCase>) ──")
-    for s in sorted(lifestyle):
-        L.append(f"(: {sym(s)} Intervention)")
-        L.append(f"(LifestyleText {s} {mstr(lifestyle[s])})")
-    L.append("")
-    L.append(";; ── recommended interventions: screening items (not lifestyle; kept apart in PCScreening) ──")
-    for s in sorted(screening):
-        L.append(f"(: {sym(s)} ScreeningRecommendation)")
-        L.append(f"(ScreeningText {s} {mstr(screening[s])})")
-    L.append("")
+    for kind, title, typ, text_rel in (
+            ("lifestyle", "lifestyle items (contract: Lifestyle_<CamelCase>)", "Intervention", "LifestyleText"),
+            ("preventive", "preventive medical measures (not lifestyle; kept apart in PCPreventiveCare)",
+             "PreventiveRecommendation", "PreventiveText"),
+            ("screening", "screening items (not lifestyle; kept apart in PCScreening)", "ScreeningRecommendation",
+             "ScreeningText")):
+        L.append(f";; ── recommended interventions: {title} ──")
+        for s in sorted(by_kind[kind]):
+            L.append(f"(: {sym(s)} {typ})")
+            L.append(f"({text_rel} {s} {mstr(by_kind[kind][s])})")
+        L.append("")
 
     L.append(";; ── the rows ──")
     for r in rows:
@@ -390,7 +425,7 @@ def build_pc_metta(pc: dict) -> str:
                 L.append(f"(PCMechanism {g} {w} {mech_symbol(m)})")
         for text in r["interventions"]:
             kind, s = intervention_symbol(pc, text)
-            L.append(f"({'PCRecommends' if kind == 'lifestyle' else 'PCScreening'} {g} {w} {s})")
+            L.append(f"({INTERVENTION_RELATION[kind]} {g} {w} {s})")
     L.append("")
     return "\n".join(L)
 
@@ -419,8 +454,9 @@ def build_pathways_metta(pc: dict, pw: dict, tiers: Optional[dict[str, float]] =
         "this file and in pathways.json (refused_links) with the reason.",
         "  confidence = (evidence-confidence <EvidenceCategory>) of epistemic_calibration.metta, by the kind of source:",
         "    a review -> MechanisticReview, a meta-analysis of cohorts -> Epidemiological, one RCT -> SingleHumanTrial.",
-        "  strength   = evidence_calibration.metta's effect->strength rule on the cited ratio when there is one,",
-        "    else that rule's floor (0.50): a stated direction with no magnitude.",
+        "  strength   = evidence_calibration.metta's effect->strength rule on a cited PER-UNIT ratio (the input the",
+        "    rule is documented for), else that rule's floor (0.50): a stated direction with no magnitude, or a",
+        "    cited size the rule is not defined for (a yes/no exposure, an extreme-category or treatment contrast).",
         "Load after atlas_linage2_pc.metta. Own stack only; never in _INFERENCE_STACK or another existing stack.",
     ])
     L.append(";; ── types ──")
@@ -485,6 +521,8 @@ def build_pathways_metta(pc: dict, pw: dict, tiers: Optional[dict[str, float]] =
     L.append(";; ── refused (no Effect): direction mixed, context-dependent, definitional, or not established ──")
     for r in pw["refused_links"]:
         L.append(f";; {r['from']} -> {r['to']}: {r['reason_short']}")
+        for d in r.get("dead_end", []):
+            L.append(f";;   dead end: {d} reaches no disease")
     L.append("")
     return "\n".join(L)
 

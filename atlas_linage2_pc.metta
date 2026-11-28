@@ -10,8 +10,9 @@
 ;;
 ;; Non-chaining facts: relevance and context for the atlas ranker. Nothing here is a sign. The disease
 ;; hierarchy (Inheritance) is what lets a route ending at a subtype count for CardiovascularDisease.
-;; Risk windows: EarlyWindow / LateWindow per the contract; UnspecifiedWindow for the four rows the table
-;; gives no window (a contract addition, flagged in the workstream report).
+;; Risk windows: EarlyWindow / LateWindow per the contract; UnspecifiedWindow for the four rows whose window
+;; ALIS's transcription leaves unspecified (not verified against the table: it may be blank there, or unread).
+;; Counting them for either window is an assumption (a contract addition, flagged in the workstream report).
 ;; A mechanism the table calls Indeterminate gets no PCMechanism atom (pc_groups.json, unmapped_mechanisms).
 ;; Load after system_types.metta. Own stack only; never in _INFERENCE_STACK or another existing stack.
 
@@ -22,6 +23,7 @@
 (: RiskFactor Type)
 (: LinAge2Mechanism Type)
 (: ScreeningRecommendation Type)
+(: PreventiveRecommendation Type)
 (: PCGroupWindow (-> PCGroup RiskWindow Atom))
 (: PCGroupSex (-> PCGroup Atom Atom))
 (: PCAssociatedDisease (-> PCGroup RiskWindow Disease Atom))
@@ -30,9 +32,12 @@
 (: PCMechanism (-> PCGroup RiskWindow LinAge2Mechanism Atom))
 (: PCRecommends (-> PCGroup RiskWindow Intervention Atom))
 (: PCScreening (-> PCGroup RiskWindow ScreeningRecommendation Atom))
+(: PCPreventiveCare (-> PCGroup RiskWindow PreventiveRecommendation Atom))
+(: ComplicationOf (-> Disease Disease Atom))
 (: MechanismText (-> LinAge2Mechanism String Atom))
 (: LifestyleText (-> Intervention String Atom))
 (: ScreeningText (-> ScreeningRecommendation String Atom))
+(: PreventiveText (-> PreventiveRecommendation String Atom))
 (: FactorText (-> RiskFactor String Atom))
 (: DiseaseText (-> Disease String Atom))
 (: EarlyWindow RiskWindow)
@@ -203,23 +208,36 @@
 (: WristFracture Disease)
 (DiseaseText WristFracture "Wrist fracture")
 
-;; ── disease hierarchy (child, parent): pc_groups.json disease_hierarchy, with the reason for each ──
+;; ── disease hierarchy (child is a kind of parent): pc_groups.json disease_hierarchy and its notes ──
+;; inside the scope (the ALIS risk area 'Cardiovascular disease including congestive cardiac failure', i.e. heart disease): ICD-10 I20-I25, ischaemic heart disease. The circulatory chapter I00-I99 is NOT the rule: it also holds hypertension (I10-I15) and cerebrovascular disease (I60-I69), which are separate ALIS risk areas
 (Inheritance CoronaryHeartDisease CardiovascularDisease)
+;; inside the scope: the ALIS risk-area string names it (ICD-10 I50)
 (Inheritance CongestiveHeartFailure CardiovascularDisease)
+;; a judgment call: ICD-10 I70-I73 is arterial, not cardiac, and the table heads PC42M's PAD 'Vascular disease'; kept because PAD is atherosclerotic disease that ALIS ranks under no other risk area
 (Inheritance PeripheralArterialDisease CardiovascularDisease)
+;; I21 within I20-I25
 (Inheritance AcuteMyocardialInfarction CoronaryHeartDisease)
+;; I20 within I20-I25
 (Inheritance Angina CoronaryHeartDisease)
 (Inheritance Asthma ChronicLungDisease)
 (Inheritance ChronicBronchitis ChronicLungDisease)
 (Inheritance Emphysema ChronicLungDisease)
-(Inheritance DiabeticComplications DiabetesMellitus)
+;; a kind of diabetic complication (ICD-10-CM E1x.621)
 (Inheritance DiabeticFootUlcer DiabeticComplications)
+;; a kind of diabetic complication (ICD-10 E1x.4)
 (Inheritance DiabeticPeripheralNeuropathy DiabeticComplications)
+;; a kind of diabetic complication (ICD-10 E1x.3)
 (Inheritance DiabeticRetinopathy DiabeticComplications)
 (Inheritance Hypercholesterolemia Hyperlipidemia)
 (Inheritance HipFracture Fracture)
 (Inheritance SpineFracture Fracture)
 (Inheritance WristFracture Fracture)
+;; Hypertension: deliberately NOT under CardiovascularDisease: a separate ALIS risk area (see the disease_map note)
+;; Stroke: deliberately NOT under CardiovascularDisease: a separate ALIS risk area (see the disease_map note, which also records where the table heads it under 'Cardiovascular disease')
+
+;; ── complications: pc_groups.json disease_complications ──
+;; (ComplicationOf child parent): a consequence of the disease, not a kind of it, so not Inheritance; the ranker does not count a route ending at a complication for the disease
+(ComplicationOf DiabeticComplications DiabetesMellitus)
 
 ;; ── sociological and behavioural factors the table lists beside the diseases ──
 (: Factor_AlcoholUse RiskFactor)
@@ -252,8 +270,6 @@
 (FactorText Factor_Thin "Thin")
 
 ;; ── recommended interventions: lifestyle items (contract: Lifestyle_<CamelCase>) ──
-(: Lifestyle_ConsiderAgeAppropriateVaccinations Intervention)
-(LifestyleText Lifestyle_ConsiderAgeAppropriateVaccinations "Consider age-appropriate vaccinations")
 (: Lifestyle_IncreaseExercise Intervention)
 (LifestyleText Lifestyle_IncreaseExercise "Increase exercise")
 (: Lifestyle_ManageObesity Intervention)
@@ -262,6 +278,10 @@
 (LifestyleText Lifestyle_QuitSmoking "Quit smoking")
 (: Lifestyle_ReduceAlcoholUse Intervention)
 (LifestyleText Lifestyle_ReduceAlcoholUse "Reduce alcohol use")
+
+;; ── recommended interventions: preventive medical measures (not lifestyle; kept apart in PCPreventiveCare) ──
+(: Preventive_ConsiderAgeAppropriateVaccinations PreventiveRecommendation)
+(PreventiveText Preventive_ConsiderAgeAppropriateVaccinations "Consider age-appropriate vaccinations")
 
 ;; ── recommended interventions: screening items (not lifestyle; kept apart in PCScreening) ──
 (: Screening_Cancer ScreeningRecommendation)
@@ -359,7 +379,7 @@
 (PCRecommends PC1M EarlyWindow Lifestyle_ManageObesity)
 (PCRecommends PC1M EarlyWindow Lifestyle_IncreaseExercise)
 (PCRecommends PC1M EarlyWindow Lifestyle_ReduceAlcoholUse)
-(PCRecommends PC1M EarlyWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC1M EarlyWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC1M late
 (PCGroupWindow PC1M LateWindow)
 (PCAssociatedDisease PC1M LateWindow Obesity)
@@ -401,7 +421,7 @@
 (PCRecommends PC1M LateWindow Lifestyle_ManageObesity)
 (PCRecommends PC1M LateWindow Lifestyle_IncreaseExercise)
 (PCRecommends PC1M LateWindow Lifestyle_ReduceAlcoholUse)
-(PCRecommends PC1M LateWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC1M LateWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC2M early
 (PCGroupWindow PC2M EarlyWindow)
 (PCAssociatedDisease PC2M EarlyWindow CardiovascularDisease)
@@ -414,7 +434,7 @@
 (PCMechanism PC2M EarlyWindow Mech_Neurodegeneration)
 (PCScreening PC2M EarlyWindow Screening_CardiovascularDiseaseOrganImpairmentSAndCancer)
 (PCScreening PC2M EarlyWindow Screening_CognitiveImpairmentIncludingThyroidDisease)
-(PCRecommends PC2M EarlyWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC2M EarlyWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC2M late
 (PCGroupWindow PC2M LateWindow)
 (PCAssociatedDisease PC2M LateWindow CardiovascularDisease)
@@ -439,7 +459,7 @@
 (PCMechanism PC2M LateWindow Mech_Neurodegeneration)
 (PCScreening PC2M LateWindow Screening_CardiovascularDiseaseOrganImpairmentSAndCancer)
 (PCScreening PC2M LateWindow Screening_CognitiveImpairmentIncludingThyroidDisease)
-(PCRecommends PC2M LateWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC2M LateWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC5M early
 (PCGroupWindow PC5M EarlyWindow)
 (PCAssociatedDisease PC5M EarlyWindow Hypertension)
@@ -460,7 +480,7 @@
 (PCRecommends PC5M EarlyWindow Lifestyle_QuitSmoking)
 (PCRecommends PC5M EarlyWindow Lifestyle_ReduceAlcoholUse)
 (PCRecommends PC5M EarlyWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC5M EarlyWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC5M EarlyWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC5M late
 (PCGroupWindow PC5M LateWindow)
 (PCAssociatedDisease PC5M LateWindow Hypertension)
@@ -491,7 +511,7 @@
 (PCRecommends PC5M LateWindow Lifestyle_QuitSmoking)
 (PCRecommends PC5M LateWindow Lifestyle_ReduceAlcoholUse)
 (PCRecommends PC5M LateWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC5M LateWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC5M LateWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC6M early
 (PCGroupWindow PC6M EarlyWindow)
 (PCAssociatedDisease PC6M EarlyWindow Hypertension)
@@ -595,7 +615,7 @@
 (PCRecommends PC16M EarlyWindow Lifestyle_QuitSmoking)
 (PCRecommends PC16M EarlyWindow Lifestyle_ReduceAlcoholUse)
 (PCRecommends PC16M EarlyWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC16M EarlyWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC16M EarlyWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC16M late
 (PCGroupWindow PC16M LateWindow)
 (PCAssociatedFactor PC16M LateWindow Factor_Thin)
@@ -613,7 +633,7 @@
 (PCRecommends PC16M LateWindow Lifestyle_QuitSmoking)
 (PCRecommends PC16M LateWindow Lifestyle_ReduceAlcoholUse)
 (PCRecommends PC16M LateWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC16M LateWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC16M LateWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC17M late
 (PCGroupWindow PC17M LateWindow)
 (PCAssociatedDisease PC17M LateWindow Hypertension)
@@ -693,7 +713,7 @@
 (PCCauseOfDeath PC27M LateWindow Cancer)
 (PCScreening PC27M LateWindow Screening_ChronicLungDiseaseAndCancer)
 (PCRecommends PC27M LateWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC27M LateWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC27M LateWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC31M early
 (PCGroupWindow PC31M EarlyWindow)
 (PCAssociatedDisease PC31M EarlyWindow DiabetesMellitus)
@@ -777,7 +797,7 @@
 (PCRecommends PC1F EarlyWindow Lifestyle_ManageObesity)
 (PCRecommends PC1F EarlyWindow Lifestyle_IncreaseExercise)
 (PCRecommends PC1F EarlyWindow Lifestyle_ReduceAlcoholUse)
-(PCRecommends PC1F EarlyWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC1F EarlyWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC1F late
 (PCGroupWindow PC1F LateWindow)
 (PCAssociatedDisease PC1F LateWindow Obesity)
@@ -820,7 +840,7 @@
 (PCRecommends PC1F LateWindow Lifestyle_ManageObesity)
 (PCRecommends PC1F LateWindow Lifestyle_IncreaseExercise)
 (PCRecommends PC1F LateWindow Lifestyle_ReduceAlcoholUse)
-(PCRecommends PC1F LateWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC1F LateWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC2F early
 (PCGroupWindow PC2F EarlyWindow)
 (PCAssociatedDisease PC2F EarlyWindow Hypertension)
@@ -839,7 +859,7 @@
 (PCScreening PC2F EarlyWindow Screening_CardiovascularDiseaseVascularRiskFactorsOrganImpairmentSAndCancer)
 (PCScreening PC2F EarlyWindow Screening_GeriatricSyndromesCognitiveImpairmentFallsOsteoporosis)
 (PCRecommends PC2F EarlyWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC2F EarlyWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC2F EarlyWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC2F late
 (PCGroupWindow PC2F LateWindow)
 (PCAssociatedDisease PC2F LateWindow Hypertension)
@@ -877,7 +897,7 @@
 (PCScreening PC2F LateWindow Screening_CardiovascularDiseaseVascularRiskFactorsOrganImpairmentSAndCancer)
 (PCScreening PC2F LateWindow Screening_GeriatricSyndromesCognitiveImpairmentFallsOsteoporosis)
 (PCRecommends PC2F LateWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC2F LateWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC2F LateWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC4F early
 (PCGroupWindow PC4F EarlyWindow)
 (PCAssociatedDisease PC4F EarlyWindow Hypertension)
@@ -891,7 +911,7 @@
 (PCScreening PC4F EarlyWindow Screening_GeriatricSyndromesCognitiveImpairmentFallsOsteoporosis)
 (PCRecommends PC4F EarlyWindow Lifestyle_ManageObesity)
 (PCRecommends PC4F EarlyWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC4F EarlyWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC4F EarlyWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC4F late
 (PCGroupWindow PC4F LateWindow)
 (PCAssociatedDisease PC4F LateWindow Hypertension)
@@ -922,7 +942,7 @@
 (PCScreening PC4F LateWindow Screening_GeriatricSyndromesCognitiveImpairmentFallsOsteoporosis)
 (PCRecommends PC4F LateWindow Lifestyle_ManageObesity)
 (PCRecommends PC4F LateWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC4F LateWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC4F LateWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC6F early
 (PCGroupWindow PC6F EarlyWindow)
 (PCAssociatedDisease PC6F EarlyWindow Hypertension)
@@ -951,7 +971,7 @@
 (PCRecommends PC6F EarlyWindow Lifestyle_QuitSmoking)
 (PCRecommends PC6F EarlyWindow Lifestyle_ReduceAlcoholUse)
 (PCRecommends PC6F EarlyWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC6F EarlyWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC6F EarlyWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC6F late
 (PCGroupWindow PC6F LateWindow)
 (PCAssociatedDisease PC6F LateWindow Hypertension)
@@ -979,7 +999,7 @@
 (PCRecommends PC6F LateWindow Lifestyle_QuitSmoking)
 (PCRecommends PC6F LateWindow Lifestyle_ReduceAlcoholUse)
 (PCRecommends PC6F LateWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC6F LateWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC6F LateWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC11F early
 (PCGroupWindow PC11F EarlyWindow)
 (PCAssociatedDisease PC11F EarlyWindow Hypertension)
@@ -1041,7 +1061,7 @@
 (PCRecommends PC13F EarlyWindow Lifestyle_ManageObesity)
 (PCRecommends PC13F EarlyWindow Lifestyle_ReduceAlcoholUse)
 (PCRecommends PC13F EarlyWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC13F EarlyWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC13F EarlyWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC13F late
 (PCGroupWindow PC13F LateWindow)
 (PCAssociatedDisease PC13F LateWindow DiabeticPeripheralNeuropathy)
@@ -1063,7 +1083,7 @@
 (PCRecommends PC13F LateWindow Lifestyle_ManageObesity)
 (PCRecommends PC13F LateWindow Lifestyle_ReduceAlcoholUse)
 (PCRecommends PC13F LateWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC13F LateWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC13F LateWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC20F early
 (PCGroupWindow PC20F EarlyWindow)
 (PCAssociatedDisease PC20F EarlyWindow Hypercholesterolemia)
@@ -1082,7 +1102,7 @@
 (PCMechanism PC20F EarlyWindow Mech_VascularAging)
 (PCScreening PC20F EarlyWindow Screening_CardiovascularDiseaseVascularRiskFactorsAndOrganImpairmentSEspeciallyChronicLungDisease)
 (PCRecommends PC20F EarlyWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC20F EarlyWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC20F EarlyWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC20F late
 (PCGroupWindow PC20F LateWindow)
 (PCAssociatedDisease PC20F LateWindow Hypercholesterolemia)
@@ -1100,7 +1120,7 @@
 (PCMechanism PC20F LateWindow Mech_VascularAging)
 (PCScreening PC20F LateWindow Screening_CardiovascularDiseaseVascularRiskFactorsAndOrganImpairmentSEspeciallyChronicLungDisease)
 (PCRecommends PC20F LateWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC20F LateWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC20F LateWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC22F early
 (PCGroupWindow PC22F EarlyWindow)
 (PCAssociatedDisease PC22F EarlyWindow Hypertension)
@@ -1188,7 +1208,7 @@
 (PCCauseOfDeath PC31F EarlyWindow CardiovascularDisease)
 (PCCauseOfDeath PC31F EarlyWindow ChronicLungDisease)
 (PCScreening PC31F EarlyWindow Screening_VascularRiskFactorsAndOrganImpairmentSEspeciallyChronicLungDisease)
-(PCRecommends PC31F EarlyWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC31F EarlyWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC31F late
 (PCGroupWindow PC31F LateWindow)
 (PCAssociatedDisease PC31F LateWindow Hypercholesterolemia)
@@ -1203,7 +1223,7 @@
 (PCCauseOfDeath PC31F LateWindow ChronicKidneyDisease)
 (PCCauseOfDeath PC31F LateWindow Cancer)
 (PCScreening PC31F LateWindow Screening_VascularRiskFactorsAndOrganImpairmentSEspeciallyChronicLungDisease)
-(PCRecommends PC31F LateWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC31F LateWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC32F early
 (PCGroupWindow PC32F EarlyWindow)
 (PCAssociatedDisease PC32F EarlyWindow Hypertension)
@@ -1247,7 +1267,7 @@
 (PCMechanism PC35F EarlyWindow Mech_VascularAging)
 (PCScreening PC35F EarlyWindow Screening_CardiovascularDiseaseVascularRiskFactorsChronicLungDiseaseAndCancer)
 (PCRecommends PC35F EarlyWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC35F EarlyWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC35F EarlyWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC35F late
 (PCGroupWindow PC35F LateWindow)
 (PCAssociatedDisease PC35F LateWindow Hypercholesterolemia)
@@ -1261,7 +1281,7 @@
 (PCMechanism PC35F LateWindow Mech_VascularAging)
 (PCScreening PC35F LateWindow Screening_CardiovascularDiseaseVascularRiskFactorsChronicLungDiseaseAndCancer)
 (PCRecommends PC35F LateWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC35F LateWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC35F LateWindow Preventive_ConsiderAgeAppropriateVaccinations)
 ;; PC37F early
 (PCGroupWindow PC37F EarlyWindow)
 (PCAssociatedDisease PC37F EarlyWindow VisualImpairment)
@@ -1302,4 +1322,4 @@
 (PCRecommends PC39F LateWindow Lifestyle_ManageObesity)
 (PCRecommends PC39F LateWindow Lifestyle_ReduceAlcoholUse)
 (PCRecommends PC39F LateWindow Lifestyle_IncreaseExercise)
-(PCRecommends PC39F LateWindow Lifestyle_ConsiderAgeAppropriateVaccinations)
+(PCPreventiveCare PC39F LateWindow Preventive_ConsiderAgeAppropriateVaccinations)

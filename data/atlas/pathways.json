@@ -13,11 +13,12 @@
   },
   "naming_rule": "Mech_ / Pathway_ + the term split on non-alphanumerics, each token's first character upper-cased and the rest kept as is, concatenated ('mTOR signaling' -> Pathway_MTORSignaling, 'Vascular aging' -> Mech_VascularAging). One function: scripts/atlas/build_pc_layer.py term_symbol.",
   "literature": {
-   "searched": "2026-11-29 with the PubMed MCP tools (search_articles, get_article_metadata); quotes are from the PubMed abstracts, shortened with [...] or ... where marked"
+   "searched": "2026-11-29 with the PubMed MCP tools (search_articles, get_article_metadata); quotes are from the PubMed abstracts, shortened with [...] or ... where marked",
+   "rechecked": "2026-11-29, after review: abstracts of PMIDs 15306821, 18719233, 20338492, 20863953, 22461615, 28845751, 30046148, 33793325 re-fetched with the PubMed MCP tool get_article_metadata"
   },
   "scope": "signed links only for the mechanisms of the PC rows that list a cardiovascular disease (pc_groups.json metadata.cvd_scope) and for their mapped pathways",
   "tier_policy": "evidence category by the kind of the cited source: a review -> MechanisticReview (added to epistemic_calibration.metta, 0.55); a meta-analysis of cohort studies -> Epidemiological (0.60); one randomised trial -> SingleHumanTrial (0.70). Confidence is the tier table's number; nothing is 1.0.",
-  "strength_policy": "evidence_calibration.metta's effect->strength rule on the cited ratio (RR or HR of the harmful direction; a protective trial's HR inverted): > 1.5 -> 0.70, > 1.1 -> 0.60, else 0.50. A source stating a direction with no magnitude gets the rule's floor, 0.50 (the value the rule gives a null ratio)."
+  "strength_policy": "evidence_calibration.metta's effect->strength rule is documented for a per-unit hazard ratio; it is applied only to a cited ratio recorded with effect_size.scale = per_unit (RR or HR of the harmful direction per unit of the exposure): > 1.5 -> 0.70, > 1.1 -> 0.60, else 0.50. Any other cited size (a yes/no exposure, an extreme-category contrast, a treatment-vs-placebo contrast) is kept for the record and gets the rule's floor, 0.50, as does a source stating a direction with no magnitude."
  },
  "mapping": {
   "Metabolic aging": [
@@ -348,36 +349,22 @@
   },
   {
    "pathway": "Pathway_ArterialStiffness",
-   "warning": "term = a phenotype; mapped Reactome R-HSA-5683057 = MAPK family signaling cascades, no GO id. MAPK membership says nothing about stiffness direction."
+   "warning": "term = a phenotype (a readout of vascular ageing); mapped Reactome R-HSA-5683057 = MAPK family signaling cascades, no GO id. MAPK membership says nothing about stiffness direction. Its only Effect is to Mech_CardiacDiseaseRelated (stiffness raises left ventricular load); the links to the vascular-ageing nodes are refused. Do not sign genes into this node."
   },
   {
    "pathway": "Pathway_GlucoseRegulation",
    "warning": "term = a homeostatic function; no Effect is written for it."
+  },
+  {
+   "pathway": "Pathway_NitricOxideSignaling",
+   "warning": "term = NO-mediated signalling, both arms: eNOS/NOS3-derived NO (protective) and NOS2-derived NO, which S-nitrosylates and activates arginase (harmful). No Effect leaves this node; do not sign NOS2, NOS3, arginase or other NO-axis genes into it."
+  },
+  {
+   "pathway": "Pathway_EndothelialFunction",
+   "warning": "term = endothelial health (endothelium-dependent dilation), signed Neg; the mapped GO ids (GO:0001935, GO:0043542, GO:0043534, GO:0003158, GO:0048010) are angiogenic processes (endothelial proliferation and migration, VEGFR signalling), whose direction this file calls context-dependent (Pathway_Angiogenesis refusal). Do not sign VEGF/VEGFR-axis genes into this node from GO membership."
   }
  ],
  "signed_links": [
-  {
-   "from": "Pathway_MTORSignaling",
-   "to": "Mech_MetabolicAging",
-   "from_term": "mTOR signaling",
-   "to_term": "Metabolic aging",
-   "sign": "Pos",
-   "source_kind": "ReviewArticle",
-   "pmid": "23325216",
-   "doi": "10.1038/nature11861",
-   "citation": "Johnson SC, Rabinovitch PS, Kaeberlein M. mTOR is a key modulator of ageing and age-related disease. Nature 2013;493:338-45",
-   "quote": "Inhibition of this pathway extends lifespan in model organisms and confers protection against a growing list of age-related pathologies.",
-   "evidence_category": "MechanisticReview",
-   "supporting": [
-    {
-     "pmid": "28283069",
-     "doi": "10.1016/j.cell.2017.02.004",
-     "citation": "Saxton RA, Sabatini DM. mTOR Signaling in Growth, Metabolism, and Disease. Cell 2017;168:960-976",
-     "quote": "deregulated mTOR signaling is implicated in the progression of cancer and diabetes, as well as the aging process"
-    }
-   ],
-   "note": "Caveat recorded, sign kept: mTORC2 loss (e.g. chronic rapamycin) causes insulin resistance, so the sign is that of mTORC1 activity, the arm the reviews name; the GO term (TOR signaling) covers both complexes."
-  },
   {
    "from": "Pathway_EndothelialFunction",
    "to": "Mech_VascularAging",
@@ -398,41 +385,6 @@
      "quote": "Two major age-related arterial phenotypes, large elastic artery stiffening and endothelial dysfunction"
     }
    ]
-  },
-  {
-   "from": "Pathway_ArterialStiffness",
-   "to": "Mech_VascularAging",
-   "from_term": "arterial stiffness",
-   "to_term": "Vascular aging",
-   "sign": "Pos",
-   "source_kind": "ReviewArticle",
-   "pmid": "33793325",
-   "doi": "10.1161/CIRCRESAHA.121.318061",
-   "citation": "Boutouyrie P, Chowienczyk P, Humphrey JD, Mitchell GF. Arterial Stiffness and Cardiovascular Risk in Hypertension. Circ Res 2021;128:864-886",
-   "quote": "Stiffness is usually considered as an index of vascular aging",
-   "evidence_category": "MechanisticReview",
-   "supporting": [
-    {
-     "pmid": "30355078",
-     "doi": "10.1161/CIRCRESAHA.118.312563",
-     "citation": "Donato AJ, Machin DR, Lesniewski LA. Mechanisms of Dysfunction in the Aging Vasculature and Role in Age-Related Disease. Circ Res 2018;123:825-848",
-     "quote": "Two major age-related arterial phenotypes, large elastic artery stiffening and endothelial dysfunction"
-    }
-   ],
-   "note": "The term is a phenotype, not a signalling pathway; ALIS maps it to Reactome R-HSA-5683057 (MAPK family signaling cascades). The sign is for the term (term_id_warnings)."
-  },
-  {
-   "from": "Pathway_NitricOxideSignaling",
-   "to": "Mech_VascularAging",
-   "from_term": "nitric oxide signaling",
-   "to_term": "Vascular aging",
-   "sign": "Neg",
-   "source_kind": "ReviewArticle",
-   "pmid": "18719233",
-   "doi": "10.1152/japplphysiol.90627.2008",
-   "citation": "Santhanam L et al. Arginase and vascular aging. J Appl Physiol 2008;105:1632-42",
-   "quote": "a decrease in nitric oxide (NO) bioavailability contribute[s] to the endothelial dysfunction that underlies this vascular stiffness",
-   "evidence_category": "MechanisticReview"
   },
   {
    "from": "Pathway_EndothelialFunction",
@@ -468,19 +420,6 @@
    "quote": "cigarette smoke exposure increases oxidative stress as a potential mechanism for initiating cardiovascular dysfunction",
    "evidence_category": "MechanisticReview",
    "note": "ALIS maps the term to Reactome R-HSA-3299685 (Detoxification of Reactive Oxygen Species), an ANTIOXIDANT pathway: the sign is for the term (term_id_warnings)."
-  },
-  {
-   "from": "Pathway_ArterialStiffness",
-   "to": "Mech_VascularAgingSmokingRelated",
-   "from_term": "arterial stiffness",
-   "to_term": "Vascular aging (smoking-related)",
-   "sign": "Pos",
-   "source_kind": "ReviewArticle",
-   "pmid": "33793325",
-   "doi": "10.1161/CIRCRESAHA.121.318061",
-   "citation": "Boutouyrie P, Chowienczyk P, Humphrey JD, Mitchell GF. Arterial Stiffness and Cardiovascular Risk in Hypertension. Circ Res 2021;128:864-886",
-   "quote": "Stiffness is usually considered as an index of vascular aging",
-   "evidence_category": "MechanisticReview"
   },
   {
    "from": "Pathway_PlateletAggregation",
@@ -540,15 +479,7 @@
    "doi": "10.1016/j.arr.2007.09.002",
    "citation": "Salminen A et al. Activation of innate immunity system during aging: NF-kB signaling is the molecular culprit of inflamm-aging. Ageing Res Rev 2008",
    "quote": "innate immunity seems to be activated which induces a characteristic pro-inflammatory profile. This process is called inflamm-aging.",
-   "evidence_category": "MechanisticReview",
-   "supporting": [
-    {
-     "pmid": "30046148",
-     "doi": "10.1038/s41574-018-0059-4",
-     "citation": "Franceschi C et al. Inflammaging: a new immune-metabolic viewpoint for age-related diseases. Nat Rev Endocrinol 2018;14:576-590",
-     "quote": "receptors ... activate the innate immune responses"
-    }
-   ]
+   "evidence_category": "MechanisticReview"
   },
   {
    "from": "Pathway_AmyloidClearance",
@@ -660,9 +591,11 @@
    ],
    "effect_size": {
     "metric": "relative_risk",
-    "value": 2.26,
+    "value": 1.47,
     "orientation": "direct",
-    "what": "pooled RR of total CV events, high vs low aortic PWV, 14 studies"
+    "scale": "per_unit",
+    "unit": "1 SD of aortic PWV",
+    "what": "age-, sex- and risk-factor-adjusted risk of total CV events per 1 SD increase in aortic PWV (+47%); per 1 m/s it is 1.14, the same strength bucket. The tertile contrast (high vs low PWV, RR 2.26) is not a per-unit ratio and is not used."
    }
   },
   {
@@ -694,7 +627,8 @@
     "metric": "hazard_ratio",
     "value": 0.85,
     "orientation": "inverse",
-    "what": "canakinumab 150 mg vs placebo, primary endpoint; lowering inflammation lowered events, so the harmful-direction ratio is 1/0.85"
+    "what": "canakinumab 150 mg vs placebo, primary endpoint (lowering inflammation lowered events; harmful-direction ratio 1/0.85): a treatment contrast, not a per-unit ratio of the exposure, so the strength rule's floor applies",
+    "scale": "treatment_contrast"
    },
    "note": "One positive trial; CIRT (low-dose methotrexate) was null, colchicine trials (COLCOT, LoDoCo2) positive. Kept at the single-trial tier."
   },
@@ -708,15 +642,16 @@
    "pmid": "20863953",
    "doi": "10.1016/j.jacc.2010.05.034",
    "citation": "Mottillo S et al. The metabolic syndrome and cardiovascular risk: a systematic review and meta-analysis. J Am Coll Cardiol 2010;56:1113-32",
-   "quote": "The metabolic syndrome is associated with a 2-fold increase in cardiovascular outcomes",
+   "quote": "the metabolic syndrome was associated with an increased risk of cardiovascular disease (CVD) (relative risk [RR]: 2.35",
    "evidence_category": "Epidemiological",
    "effect_size": {
     "metric": "relative_risk",
     "value": 2.35,
     "orientation": "direct",
-    "what": "pooled RR of CVD, metabolic syndrome vs none, 87 prospective studies"
+    "what": "pooled RR of CVD, metabolic syndrome vs none, 87 prospective studies: a yes/no exposure, not a per-unit ratio, so the strength rule's floor applies",
+    "scale": "categorical"
    },
-   "note": "'Metabolic aging' is read as the metabolic-syndrome axis the table's PC1M/PC1F rows describe (obesity, hypertension, hypercholesterolemia, diabetes)."
+   "note": "'Metabolic aging' is read as the metabolic-syndrome axis the table's PC1M/PC1F rows describe (obesity, hypertension, hypercholesterolemia, diabetes; the paper's 'cardiometabolic syndrome'). Every link into the node must mean the same axis: the geroscience mTOR link is refused for that reason (refused_links)."
   }
  ],
  "refused_links": [
@@ -730,6 +665,19 @@
     "18769445"
    ],
    "quote": "although a reduction of insulin signalling can result in diabetes, its reduction can also increase longevity"
+  },
+  {
+   "from": "Pathway_MTORSignaling",
+   "to": "Mech_MetabolicAging",
+   "kind": "pathway_mechanism",
+   "reason_short": "mixed on the metabolic-syndrome axis this node means: S6K1/mTORC1 drives insulin resistance, but rapamycin (mTOR inhibition) impairs glucose tolerance via mTORC2",
+   "reason": "Mech_MetabolicAging is the metabolic-syndrome axis of the PC1M/PC1F rows (the paper's 'cardiometabolic syndrome'), and its CVD link is a metabolic-syndrome meta-analysis (Mottillo 2010). The geroscience reviews that say less mTOR extends lifespan (Johnson 2013, PMID 23325216) are about ageing in general, not this axis; on this axis the direction of the pathway term (GO TOR signaling, both complexes) is mixed: S6K1 loss protects mice from diet-induced obesity and insulin resistance (Um 2004), while chronic rapamycin impairs glucose tolerance and insulin action through mTORC2 (Lamming 2012). Signing the link would let an mTOR inhibitor borrow the metabolic-syndrome relative risk as a protective CVD route. Same policy as Pathway_InsulinSignaling. A route for mTOR inhibitors needs a node of its own with a human source tying mTORC1 activity to CVD; none is cited.",
+   "pmids": [
+    "15306821",
+    "22461615",
+    "23325216"
+   ],
+   "quote": "chronic administration of rapamycin substantially impairs glucose tolerance and insulin action"
   },
   {
    "from": "Pathway_GlucoseRegulation",
@@ -767,6 +715,39 @@
    ]
   },
   {
+   "from": "Pathway_NitricOxideSignaling",
+   "to": "Mech_VascularAging",
+   "kind": "pathway_mechanism",
+   "reason_short": "mixed: lower eNOS-derived NO bioavailability drives vascular ageing, but NOS2-derived NO S-nitrosylates and activates arginase, which the same source names as a driver",
+   "reason": "The GO term (nitric oxide mediated signal transduction) covers both arms. Santhanam 2008 states that a decrease in NO bioavailability contributes to age-related endothelial dysfunction (more eNOS/NOS3 NO protects), and in the same abstract that S-nitrosylation of arginase, mediated by NOS2 induction, enhances arginase activity, an important contributor to age-related endothelial dysfunction (more NOS2 NO harms). No cited source states one direction for the activity of the pathway as a whole.",
+   "pmids": [
+    "18719233"
+   ],
+   "quote": "posttranslational modification by S-nitrosylation of the enzyme enhances its activity as well. The S-nitrosylation is mediated by the induction of NOS2"
+  },
+  {
+   "from": "Pathway_ArterialStiffness",
+   "to": "Mech_VascularAging",
+   "kind": "pathway_mechanism",
+   "reason_short": "a readout, not a driver: the cited review calls stiffness an index of vascular ageing; and the Vascular aging -> CVD link already rests on stiffness (aortic PWV)",
+   "reason": "Boutouyrie 2021 says stiffness 'is usually considered as an index of vascular aging', i.e. a measure of the mechanism, the same relation as the SynapticPlasticity refusal. Its causal sentences are about stiffness acting on organs (left ventricular load, small-artery remodelling), not about stiffness raising vascular ageing. Signing it would also be circular along the route: Mech_VascularAging -> CardiovascularDisease is cited to a meta-analysis of aortic PWV (Vlachopoulos 2010), so one stiffness measurement would back both hops.",
+   "pmids": [
+    "33793325",
+    "20338492"
+   ],
+   "quote": "Stiffness is usually considered as an index of vascular aging"
+  },
+  {
+   "from": "Pathway_ArterialStiffness",
+   "to": "Mech_VascularAgingSmokingRelated",
+   "kind": "pathway_mechanism",
+   "reason_short": "a readout (as for Vascular aging), and no cited source is about smoking: the only source was a hypertension review",
+   "reason": "The link reused Boutouyrie 2021, a review of stiffness in hypertension whose only relevant sentence calls stiffness an index of vascular ageing; it says nothing about smoking. No smoking-specific source stating that more arterial stiffness worsens smoking-related vascular ageing was found, and stiffness is a readout of that mechanism for the same reason as above.",
+   "pmids": [
+    "33793325"
+   ]
+  },
+  {
    "from": "Pathway_CytokineRegulation",
    "to": "Mech_Inflammation",
    "kind": "pathway_mechanism",
@@ -796,9 +777,13 @@
    "from": "Mech_CardiacDiseaseRelated",
    "to": "CardiovascularDisease",
    "kind": "mechanism_disease",
-   "reason_short": "definitional: the category is named for the disease, so a link would be a tautology, not evidence",
-   "reason": "'Cardiac disease-related' is the disease itself, not a mechanism upstream of it; a cited direction would only restate the label. Its pathways keep their signed links to the mechanism; the route stops there.",
-   "pmids": []
+   "reason_short": "definitional: the category is named for the disease, so a link would restate the label (circular); kept refused, its two incoming links are a documented dead end",
+   "reason": "'Cardiac disease-related' is the disease itself, not a mechanism upstream of it. A source for this hop would be about heart disease causing heart disease, so the link would be circular, not evidence. Dead end, documented: the two signed links into the node (Pathway_ArterialStiffness and Pathway_ReninAngiotensinSystem -> Mech_CardiacDiseaseRelated) reach no disease, so for PC31M (whose CVD-relevant mechanisms are Mech_VascularAgingSmokingRelated and Mech_CardiacDiseaseRelated) RAAS blockers get no mechanistic route; they count only through direct compound -> disease evidence (an FDA indication or a human trial). Ames/Pitt state that RAAS activation promotes congestive heart failure, but the contract's route shape has no pathway -> disease link. The incoming links stay so that a later non-circular mechanism -> disease source (e.g. a named cardiac mechanism such as left ventricular remodelling) can use them.",
+   "pmids": [],
+   "dead_end": [
+    "Pathway_ArterialStiffness -> Mech_CardiacDiseaseRelated",
+    "Pathway_ReninAngiotensinSystem -> Mech_CardiacDiseaseRelated"
+   ]
   },
   {
    "from": "Mech_LungDiseaseRelated",
@@ -817,6 +802,11 @@
    "citation": "Ambrose JA, Barua RS. The pathophysiology of cigarette smoking and cardiovascular disease: an update. J Am Coll Cardiol 2004;43:1731-7",
    "doi": "10.1016/j.jacc.2003.12.047",
    "type": "Review"
+  },
+  "15306821": {
+   "citation": "Um SH et al. Absence of S6K1 protects against age- and diet-induced obesity while enhancing insulin sensitivity. Nature 2004;431:200-5",
+   "doi": "10.1038/nature02866",
+   "type": "Journal Article"
   },
   "16322783": {
    "citation": "Gawaz M, Langer H, May AE. Platelets in inflammation and atherogenesis. J Clin Invest 2005;115:3378-84",
@@ -858,6 +848,11 @@
    "doi": "10.1126/science.1197623",
    "type": "Journal Article"
   },
+  "22461615": {
+   "citation": "Lamming DW et al. Rapamycin-induced insulin resistance is mediated by mTORC2 loss and uncoupled from longevity. Science 2012;335:1638-43",
+   "doi": "10.1126/science.1215135",
+   "type": "Journal Article"
+  },
   "23325216": {
    "citation": "Johnson SC, Rabinovitch PS, Kaeberlein M. mTOR is a key modulator of ageing and age-related disease. Nature 2013;493:338-45",
    "doi": "10.1038/nature11861",
@@ -888,11 +883,6 @@
    "doi": "10.1016/j.jaci.2016.05.011",
    "type": "Review"
   },
-  "28283069": {
-   "citation": "Saxton RA, Sabatini DM. mTOR Signaling in Growth, Metabolism, and Disease. Cell 2017;168:960-976",
-   "doi": "10.1016/j.cell.2017.02.004",
-   "type": "Review"
-  },
   "28845751": {
    "citation": "Ridker PM et al. Antiinflammatory Therapy with Canakinumab for Atherosclerotic Disease (CANTOS). N Engl J Med 2017;377:1119-1131",
    "doi": "10.1056/NEJMoa1707914",
@@ -901,11 +891,6 @@
   "29795441": {
    "citation": "Ungvari Z et al. Endothelial dysfunction and angiogenesis impairment in the ageing vasculature. Nat Rev Cardiol 2018;15:555-565",
    "doi": "10.1038/s41569-018-0030-z",
-   "type": "Review"
-  },
-  "30046148": {
-   "citation": "Franceschi C et al. Inflammaging: a new immune-metabolic viewpoint for age-related diseases. Nat Rev Endocrinol 2018;14:576-590",
-   "doi": "10.1038/s41574-018-0059-4",
    "type": "Review"
   },
   "30355078": {

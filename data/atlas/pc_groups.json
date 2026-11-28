@@ -42,15 +42,17 @@
     "unspecified": "UnspecifiedWindow (contract addition)"
    },
    "mechanism": "Mech_ + naming rule (scripts/atlas/build_pc_layer.py: term_symbol)",
-   "lifestyle": "Lifestyle_ + naming rule, for the five items in lifestyle_items; LifestyleText keeps the text",
+   "lifestyle": "Lifestyle_ + naming rule, for the items in lifestyle_items; LifestyleText keeps the text",
    "screening": "Screening_ + naming rule applied to the text after screening_prefix; PCScreening, ScreeningText",
-   "factor": "Factor_<CamelCase> per disease_map; PCAssociatedFactor, FactorText"
+   "factor": "Factor_<CamelCase> per disease_map; PCAssociatedFactor, FactorText",
+   "preventive": "Preventive_ + naming rule, for the items in preventive_items (a preventive medical measure, not lifestyle); PCPreventiveCare, PreventiveText"
   },
   "screening_prefix": "Screen for and consider appropriate management of ",
   "cvd_scope": {
    "disease_symbol": "CardiovascularDisease",
    "alis_risk_area_string": "Cardiovascular disease including congestive cardiac failure",
-   "rule": "a PC row is CVD-relevant when an item of its structured `diseases` list maps to CardiovascularDisease or to a symbol that inherits from it (disease_hierarchy). Causes of death are not used for relevance (PC16M late, PC23F early, PC31F early, PC37F early and PC39F late list CVD only as a cause of death)."
+   "rule": "a PC row is CVD-relevant when an item of its structured `diseases` list maps to CardiovascularDisease or to a symbol that inherits from it (disease_hierarchy). Causes of death are not used for relevance (PC16M late, PC23F early, PC31F early, PC37F early and PC39F late list CVD only as a cause of death).",
+   "scope_reason": "CardiovascularDisease means the ALIS risk area 'Cardiovascular disease including congestive cardiac failure' and its subtypes in disease_hierarchy. ALIS ranks Stroke and Hypertension as separate risk areas (each is its own item in the structured diseases list), so they are not subtypes here although the table's headings sometimes put them under 'Cardiovascular disease'. Workstream B must use the same scope: an indication for hypertension or stroke (MeSH C14 includes both) is not an indication for CardiovascularDisease."
   }
  },
  "disease_map": {
@@ -277,7 +279,7 @@
    "diseases": [
     "Hypertension"
    ],
-   "note": "a vascular risk factor in the table's own headings; NOT a CVD subtype here"
+   "note": "NOT under CardiovascularDisease here, by scope, not by nosology: the scope is the ALIS risk area 'Cardiovascular disease including congestive cardiac failure', and Hypertension is a separate item of the structured diseases list (a separate ALIS risk area). The table's own headings are split: ALIS's raw_text heads it 'Cardiovascular disease including Hypertension' in 8 rows (PC25M early/late, PC2F early, PC4F early, PC6F early, PC11F early, PC22F early/late) and 'Vascular risk factors including Hypertension' in 7 (PC6M early, PC8M early/late, PC17M late, PC32F early/late, PC39F late)."
   },
   "Insulin use": {
    "factors": [
@@ -328,7 +330,7 @@
    "diseases": [
     "Stroke"
    ],
-   "note": "NOT a CardiovascularDisease subtype here: the table lists stroke and cardiovascular disease as separate causes of death"
+   "note": "NOT under CardiovascularDisease here, by scope: Stroke is a separate item of the structured diseases list and a separate ALIS risk area, so a Stroke request is its own ranking. The table does put it under a 'Cardiovascular disease including ...' heading in the diseases column of PC25M, PC2F, PC11F, PC13F and PC20F early (ALIS raw_text), and lists it apart from cardiovascular disease among causes of death."
   },
   "Thin": {
    "factors": [
@@ -386,10 +388,6 @@
    "ChronicLungDisease"
   ],
   [
-   "DiabeticComplications",
-   "DiabetesMellitus"
-  ],
-  [
    "DiabeticFootUlcer",
    "DiabeticComplications"
   ],
@@ -419,13 +417,24 @@
   ]
  ],
  "disease_hierarchy_notes": {
-  "CoronaryHeartDisease->CardiovascularDisease": "standard nosology (ICD-10 I20-I25 within I00-I99)",
-  "CongestiveHeartFailure->CardiovascularDisease": "standard nosology (I50); the ALIS risk-area string names it inside CVD",
-  "PeripheralArterialDisease->CardiovascularDisease": "standard nosology (I70-I73); the table heads PC42M's PAD 'Vascular disease', so this is a judgment call",
+  "CoronaryHeartDisease->CardiovascularDisease": "inside the scope (the ALIS risk area 'Cardiovascular disease including congestive cardiac failure', i.e. heart disease): ICD-10 I20-I25, ischaemic heart disease. The circulatory chapter I00-I99 is NOT the rule: it also holds hypertension (I10-I15) and cerebrovascular disease (I60-I69), which are separate ALIS risk areas",
+  "CongestiveHeartFailure->CardiovascularDisease": "inside the scope: the ALIS risk-area string names it (ICD-10 I50)",
+  "PeripheralArterialDisease->CardiovascularDisease": "a judgment call: ICD-10 I70-I73 is arterial, not cardiac, and the table heads PC42M's PAD 'Vascular disease'; kept because PAD is atherosclerotic disease that ALIS ranks under no other risk area",
   "AcuteMyocardialInfarction->CoronaryHeartDisease": "I21 within I20-I25",
   "Angina->CoronaryHeartDisease": "I20 within I20-I25",
-  "Stroke": "deliberately NOT under CardiovascularDisease (the table separates them among causes of death)"
+  "Stroke": "deliberately NOT under CardiovascularDisease: a separate ALIS risk area (see the disease_map note, which also records where the table heads it under 'Cardiovascular disease')",
+  "Hypertension": "deliberately NOT under CardiovascularDisease: a separate ALIS risk area (see the disease_map note)",
+  "DiabeticFootUlcer->DiabeticComplications": "a kind of diabetic complication (ICD-10-CM E1x.621)",
+  "DiabeticPeripheralNeuropathy->DiabeticComplications": "a kind of diabetic complication (ICD-10 E1x.4)",
+  "DiabeticRetinopathy->DiabeticComplications": "a kind of diabetic complication (ICD-10 E1x.3)"
  },
+ "disease_complications": [
+  [
+   "DiabeticComplications",
+   "DiabetesMellitus"
+  ]
+ ],
+ "disease_complications_note": "(ComplicationOf child parent): a consequence of the disease, not a kind of it, so not Inheritance; the ranker does not count a route ending at a complication for the disease",
  "cause_of_death_map": {
   "Alzheimer's disease": "AlzheimersDisease",
   "Cancer": "Cancer",
@@ -439,11 +448,13 @@
   "Stroke": "Stroke"
  },
  "lifestyle_items": [
-  "Consider age-appropriate vaccinations",
   "Increase exercise",
   "Manage obesity",
   "Quit smoking",
   "Reduce alcohol use"
+ ],
+ "preventive_items": [
+  "Consider age-appropriate vaccinations"
  ],
  "unmapped_mechanisms": {
   "Indeterminate": "the table names no mechanism for the row; no PCMechanism atom is written"
