@@ -78,6 +78,11 @@ DRUGAGE_BLOCK = "atlas_drugage_slice"
 #: the request budget share the step plans against (the executor kills the worker at the full budget)
 _DEADLINE_SHARE = 0.9
 _NO_ROW_CAP = 10_000_000
+#: where the atlas data files are read from when a call names none (None: the repository root, pln_runner.ATLAS_STACK) and
+#: which DrugAge file the candidates' rows come from (None: the build, else the committed sample). The tests point both at
+#: tests/fixtures/atlas/; nothing else sets them.
+ATLAS_DATA_DIR: Optional[Path] = None
+ATLAS_DRUGAGE_SOURCE: Optional[Path] = None
 
 SEMANTICS = {
     "sign": "Neg = protective (the intervention lowers the disease), Pos = harmful",
@@ -676,8 +681,8 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
                          "the atlas ranker runs on PeTTa with the pln chainer, and PeTTa is not available on this server "
                          "(SWI-Prolog >= 9.3, janus-swi and the PeTTa checkout; see API.md, 'The PeTTa runtime'). There is "
                          "no fallback to the legacy chainer's numbers.")
-    files = list(kb_files) if kb_files is not None else pln_runner.atlas_stack(data_dir)
-    blocks, info = assemble_kb(files, drugage_source)
+    files = list(kb_files) if kb_files is not None else pln_runner.atlas_stack(data_dir or ATLAS_DATA_DIR)
+    blocks, info = assemble_kb(files, drugage_source or ATLAS_DRUGAGE_SOURCE)
     if not any(name == pln_runner.ATLAS_RANKING_FILE for name, _ in blocks):
         raise AtlasError(503, "atlas_kb_missing", f"the stack does not hold {pln_runner.ATLAS_RANKING_FILE}, the read-out rule")
     blocks = load_order(blocks)

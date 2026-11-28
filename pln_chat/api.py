@@ -1726,6 +1726,135 @@ class DrugAgeRankResponse(BaseModel):
     )
 
 
+# ── POST /atlas/rank (core/atlas_ranker.py; docs/atlas_pln/CONTRACT.md) ─────────
+
+class AtlasRankRequest(BaseModel):
+    """What the ALIS backend sends for ONE risk area (the contract's input), plus the ranker's own switches."""
+    disease: str = Field(
+        ..., min_length=1, max_length=300,
+        description="The risk area: a disease label as ALIS sends it (e.g. 'Cardiovascular disease including congestive "
+                    "cardiac failure') or the knowledge base's symbol ('CardiovascularDisease').",
+    )
+    sex: Literal["M", "F"]
+    pc_groups: list[str] = Field(
+        ..., min_length=1, max_length=20,
+        description="The contributing LinAge2 PC groups, strongest first, of the request's sex (e.g. ['PC1M', 'PC5M']).",
+    )
+    pc_contributions: Optional[dict[str, float]] = Field(
+        default=None,
+        description="Accepted and not used: the contract's read-out rule has no weight per PC group.",
+    )
+    risk_window: Optional[Literal["early", "late"]] = Field(
+        default=None, description="Which LinAge2 window's rows count; both when omitted.")
+    candidates: Optional[list[str]] = Field(
+        default=None, max_length=200,
+        description="Restrict the ranking to these names of the disease's candidate pool (a name outside it is listed in "
+                    "`not_scored`). Omitted: the whole pool.",
+    )
+    trace_level: int = Field(
+        default=0, ge=0, le=3,
+        description="Per item, the PLN reasoning trace of its routes: 0 none, 1 the route, 2 + the rule applications "
+                    "(each recomputed with the library's own formula), 3 + evidence.",
+    )
+    require_complete: bool = Field(
+        default=True,
+        description="true: a candidate whose derivation is refused by the planner or does not complete fails the request "
+                    "(502 `atlas_incomplete`). false: it is listed in `not_scored` and `engine.complete` is false.",
+    )
+
+
+class AtlasTruthOut(BaseModel):
+    strength: float
+    confidence: float
+
+
+class AtlasEvidenceOut(BaseModel):
+    """One link of a route and what stands behind it."""
+    model_config = ConfigDict(populate_by_name=True, extra="allow")
+    from_: str = Field(alias="from")
+    to: str
+    sign: str
+    strength: float
+    confidence: float
+    evidence_id: int = Field(description="The link's evidence id in the PLN derivation (its stamp element).")
+    kind: str = Field(description="curated | drugage (a paper-level pooled DrugAge item).")
+    source: Optional[str] = Field(default=None, description="The EffectSource kind (ChEMBLMechanism, FDALabel, ...), or DrugAge.")
+    reference: Optional[str] = Field(default=None, description="The EffectSource reference, or the DrugAge PMIDs.")
+    tier: Optional[str] = Field(default=None, description="The evidence category the confidence comes from.")
+    file: Optional[str] = Field(default=None, description="file:line of the Effect atom.")
+    rows: Optional[list[str]] = None
+    papers: Optional[list[str]] = None
+
+
+class AtlasRouteOut(BaseModel):
+    nodes: list[str]
+    sign: str = Field(description="Neg = protective, Pos = harmful (parity of the Neg links).")
+    strength: float
+    confidence: float
+    hops: int
+    kind: str = Field(description="direct (compound -> disease) | mechanistic | animal_lifespan.")
+    through: list[str] = Field(description="The relevant mechanisms the route passes through.")
+    stamp: list[int] = Field(description="The route's evidence ids.")
+    combined: bool = Field(description="Whether Truth_Revision took this route into its sign's conclusion; false = it "
+                                       "shares a link with a better route of the same sign.")
+    evidence: list[AtlasEvidenceOut]
+
+
+class AtlasAnimalOut(BaseModel):
+    protective: Optional[AtlasTruthOut] = None
+    harmful: Optional[AtlasTruthOut] = None
+    in_score: bool
+    note: str
+    papers: list[str]
+    rows: int
+    routes: list[AtlasRouteOut]
+
+
+class AtlasItemOut(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    name: str
+    rank: int
+    score: float = Field(description="s_Neg * c_Neg - s_Pos * c_Pos of the revised conclusions (higher is better).")
+    protective: Optional[AtlasTruthOut] = None
+    harmful: Optional[AtlasTruthOut] = None
+    routes: list[AtlasRouteOut]
+    approved: bool
+    animal_lifespan: Optional[AtlasAnimalOut] = None
+    evidence_kinds: list[str] = Field(description="approved | human_trial | drugage | mechanistic (what atlas v2 sorts on; "
+                                                  "descriptive, not used by the score).")
+    complete: bool = Field(description="Whether this candidate's derivation was complete.")
+    trace: Optional[dict] = None
+
+
+class AtlasNotScoredOut(BaseModel):
+    name: str
+    reason: str
+
+
+class AtlasEngineOut(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    runtime: str
+    chainer: str
+    complete: bool = Field(description="true only when every candidate's derivation completed and none was refused.")
+    kb_version: str = Field(description="sha256 of the loaded text: the stack's files, the DrugAge slice, the vendored "
+                                        "library and atlas_ranking.metta, in load order.")
+
+
+class AtlasRankResponse(BaseModel):
+    disease: str
+    disease_symbol: str
+    disease_targets: list[str] = Field(description="The disease and its subtypes (Inheritance) whose routes count.")
+    sex: str
+    pc_groups: list[str]
+    risk_window: Optional[str] = None
+    relevant_mechanisms: list[str]
+    items: list[AtlasItemOut]
+    lifestyle: list[str] = Field(description="PCRecommends of the requested PC groups and window.")
+    engine: AtlasEngineOut
+    not_scored: list[AtlasNotScoredOut]
+    semantics: dict = Field(default_factory=dict)
+
+
 class ExpandRequest(BaseModel):
     paper_text: str = Field(
         ..., max_length=2_000_000,
@@ -3873,6 +4002,33 @@ def drugage_rank(req: DrugAgeRankRequest) -> DrugAgeRankResponse:
         ],
         error=result.error,
     )
+
+
+@app.post("/atlas/rank", response_model=AtlasRankResponse)
+def atlas_rank(req: AtlasRankRequest) -> AtlasRankResponse:
+    """Rank one risk area's candidate interventions by PLN truth values, each with its routes and evidence.
+
+    The contract is docs/atlas_pln/CONTRACT.md. The ranking runs on PeTTa with the pln chainer (patham9's PLN.Derive) for this
+    route only; the global PLN_RUNTIME/PLN_CHAINER defaults of every other route are untouched. Without PeTTa it fails (503
+    `petta_unavailable`), never falls back to the legacy chainer's numbers. See API.md, "The atlas ranker".
+    """
+    from core.atlas_ranker import AtlasError, AtlasRequest, rank_atlas_outcome
+
+    payload = {
+        "disease": req.disease, "sex": req.sex, "pc_groups": list(req.pc_groups), "risk_window": req.risk_window,
+        "candidates": None if req.candidates is None else list(req.candidates), "trace_level": req.trace_level,
+        "require_complete": req.require_complete,
+    }
+    try:
+        AtlasRequest.from_dict(payload).validate()
+    except AtlasError as exc:
+        raise HTTPException(status_code=exc.status, detail={"stage": "atlas_rank", **exc.as_dict()})
+    outcome = run_offloaded("atlas_rank", {"request": payload}, lambda: rank_atlas_outcome(payload))
+    if not outcome.get("ok"):
+        err = dict(outcome.get("error") or {})
+        status = int(err.pop("status", 502))
+        raise HTTPException(status_code=status, detail={"stage": "atlas_rank", **err})
+    return AtlasRankResponse(**outcome["response"])
 
 
 def _entry_out(entry) -> ExtractedEntryOut:
