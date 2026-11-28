@@ -119,7 +119,7 @@ def rank_key(f: BaselineFeatures) -> tuple:
 def order_investigational(features: list[BaselineFeatures], aging_risk: bool = False) -> dict:
     """atlas_v2.py:487-495. Python's sort is stable, so ties keep the input order; ALIS's input order
     is its candidates dict (Evipedia hits, then NCBI, then DrugAge, line 409-414). The harness feeds the
-    pool in the ranker's candidate order (items, then not_scored) and says so in the report.
+    pool in name order (arms.AtlasV2Arm) and says so in the report.
 
     Returns the displayed list (`kept`, after the animal-only cap and the cut at 10), the full sorted
     order before cap and cut (`sorted`), what the cap removed (`capped`), what the cut removed (`cut`)
@@ -172,8 +172,9 @@ def order_treatments(classes: list[dict]) -> dict:
 # this table; each entry names the atlas_v2.py lines it covers.
 FIELD_PROVENANCE = [
     {"field": "sort key, animal-only cap (3), cut (10), tie order", "lines": "478-495, 52-60",
-     "status": "exact", "used": "baseline.rank_key / order_investigational, line for line; ties keep the "
-     "pool order (ranker items, then not_scored), where ALIS keeps Evipedia / NCBI / DrugAge order"},
+     "status": "exact", "used": "baseline.rank_key / order_investigational, line for line; full ties keep "
+     "the input order, which the harness makes alphabetical (never the ranker's order, which would leak into the "
+     "baseline); ALIS keeps its Evipedia / NCBI / DrugAge search order (409-414)"},
     {"field": "admission rules", "lines": "419-446",
      "status": "exact logic, partial inputs", "used": "baseline.admitted; the contraindication, withdrawn and "
      "marketed checks (421-427) have no data here and never drop a candidate"},

@@ -58,7 +58,9 @@ class AtlasV2Arm(Arm):
     id = "atlas_v2"
 
     def rank(self, case_id, output, candidates):
-        res = order_investigational([c.features for c in candidates.values()])
+        # Ties in the key keep input order. Feed the pool by name, not by the ranker's rank, so the
+        # PLN order cannot leak into the baseline through its tie-breaks.
+        res = order_investigational([candidates[n].features for n in sorted(candidates)])
         return ArmResult(self.id, res["sorted"], res["kept"], None, res["dropped"],
                          notes=[f"animal-only cap removed {res['capped']}"] if res["capped"] else [],
                          extra={"keys": res["keys"], "capped": res["capped"], "cut": res["cut"]})

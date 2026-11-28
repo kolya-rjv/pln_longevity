@@ -109,6 +109,13 @@ def stability(case: Case, base_out: dict, kb: KBIndex, fetch, max_tiers: int | N
     return variants
 
 
+def _rel(path: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(EVAL_DOCS.resolve()))
+    except ValueError:
+        return str(path)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--mode", choices=("fixture", "python", "http"), default="fixture")
@@ -122,10 +129,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-stability", action="store_true")
     ap.add_argument("--max-tiers", type=int, default=None, help="perturb at most this many tiers per case")
     ap.add_argument("--report", default=str(EVAL_DOCS / "REPORT.md"))
+    ap.add_argument("--runs-dir", default=str(RUNS_DIR), help="where runs/<label>/ goes")
     args = ap.parse_args(argv)
 
     label = args.label or args.mode
-    run_dir = RUNS_DIR / label
+    run_dir = Path(args.runs_dir) / label
     kb_files = [Path(p) for p in args.kb] if args.kb is not None else (
         [FIXTURES / "fixture_kb.metta"] if args.mode == "fixture" else None)
     kb = KBIndex.load(kb_files)
@@ -157,8 +165,8 @@ def main(argv: list[str] | None = None) -> int:
                "rows_source": rows_source, "kb_files": kb.files, "n_cases": len(records),
                "arms": [a.id for a in arms], "llm_arm_config": arms[-1].config,
                "seconds": round(time.time() - started, 1), "cases": records,
-               "packet_dir": str((run_dir / "packet").relative_to(EVAL_DOCS)),
-               "key_file": str((run_dir / "key" / "blind_key.json").relative_to(EVAL_DOCS)),
+               "packet_dir": _rel(run_dir / "packet"),
+               "key_file": _rel(run_dir / "key" / "blind_key.json"),
                "packet_files": sorted(key["packet_sha256"])}
     dump_json(run_dir / "results.json", results)
     from .report import write_report
