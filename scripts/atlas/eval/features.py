@@ -106,7 +106,10 @@ class Candidate:
 
     @property
     def animal_only(self) -> bool:
-        return not self.human and bool(self.drugage_pmids)
+        """DrugAge evidence and no human evidence of benefit. A human cohort showing benefit is human
+        evidence, so an item with a cohort and DrugAge rows is not animal-only, even though the atlas v2
+        key's human_papers flag (trials only) does not count it."""
+        return not self.human and not self.human_cohorts and bool(self.drugage_pmids)
 
     @property
     def any_human(self) -> bool:

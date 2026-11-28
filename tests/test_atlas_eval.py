@@ -572,6 +572,16 @@ def test_f14_f17_ka4_excuse_reads_the_animal_lifespan_routes(ka):
     assert [(o["name"], o["above_human"]) for o in ka4["offenders"]] == [("Rapamycin", "Colchicine")]
 
 
+def test_human_cohort_evidence_is_not_animal_only():
+    from scripts.atlas.eval.features import BaselineFeatures, Candidate
+    f = BaselineFeatures.__new__(BaselineFeatures)
+    f.approved, f.human_papers = False, []
+    animal = Candidate(name="A", item=None, features=f, drugage_pmids=["1"])
+    cohort = Candidate(name="S", item=None, features=f, drugage_pmids=["1"],
+                       human_cohorts=[{"outcome": "CVD", "pmid": "2", "reference": ""}])
+    assert animal.animal_only and not cohort.animal_only
+
+
 def test_f14_stability_scans_animal_route_tiers():
     from scripts.atlas.eval import run
     item = {"routes": [], "animal_lifespan": {"in_score": True, "routes": [
@@ -665,7 +675,9 @@ def test_f37_readme_commands_parse():
         args = ln.split("-m scripts.atlas.eval.run", 1)[1].split()
         run.build_parser().parse_args(args)                       # raises SystemExit on a bad flag
     assert "atlas_kb_missing" in text and "build/drugage_etl.metta" in text
-    assert "DRY RUN ON FIXTURES" in (REPO / "docs/atlas_pln/eval/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/atlas_pln/eval/REPORT.md").read_text(encoding="utf-8")
+    # the committed report says what it came from: a fixture dry run, or a named run of the real ranker
+    assert "DRY RUN ON FIXTURES" in report or ("from run `" in report and "mode `python`" in report)
 
 
 def test_sections_compare_investigational_with_investigational(ka):
