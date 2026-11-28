@@ -1,0 +1,1015 @@
+{
+ "_provenance": "Output of the real PeTTa ranker (pln_chat.core.atlas_ranker.rank_atlas at atlas-pln 597e55e) on the workstream C fixture KB tests/fixtures/atlas/ (PC1M+PC5M, early, male), drugage_source = tests/fixtures/atlas/atlas_drugage_rows.metta; captured 2026-11-29 for the harness tests. Fixture data, not evidence. It predates sections, sign-aware evidence kinds and a path-valued engine.drugage_source; the tests add those where they need them.",
+ "disease": "Cardiovascular disease including congestive cardiac failure",
+ "disease_symbol": "CardiovascularDisease",
+ "disease_targets": [
+  "CardiovascularDisease",
+  "CoronaryHeartDisease",
+  "CongestiveHeartFailure"
+ ],
+ "sex": "M",
+ "pc_groups": [
+  "PC1M",
+  "PC5M"
+ ],
+ "risk_window": "early",
+ "windows": [
+  "EarlyWindow",
+  "UnspecifiedWindow"
+ ],
+ "relevant_mechanisms": [
+  "Mech_VascularAging",
+  "Mech_Inflammation",
+  "Mech_MetabolicAging"
+ ],
+ "items": [
+  {
+   "name": "Atorvastatin",
+   "rank": 1,
+   "score": 0.5088682184541407,
+   "protective": {
+    "strength": 0.5965559422161575,
+    "confidence": 0.8530100573028172
+   },
+   "harmful": null,
+   "routes": [
+    {
+     "nodes": [
+      "Atorvastatin",
+      "CardiovascularDisease"
+     ],
+     "sign": "Neg",
+     "strength": 0.6,
+     "confidence": 0.85,
+     "hops": 1,
+     "kind": "direct",
+     "through": [],
+     "stamp": [
+      1
+     ],
+     "combined": true,
+     "evidence": [
+      {
+       "from": "Atorvastatin",
+       "to": "CardiovascularDisease",
+       "sign": "Neg",
+       "strength": 0.6,
+       "confidence": 0.85,
+       "evidence_id": 1,
+       "kind": "curated",
+       "source": "FDALabel",
+       "reference": "fixture:label-atorvastatin-cv-risk",
+       "tier": "MultipleHumanTrials",
+       "file": "atlas_compounds_cvd.metta:48"
+      }
+     ]
+    },
+    {
+     "nodes": [
+      "Atorvastatin",
+      "Gene_HMGCR",
+      "Pathway_CholesterolSynthesis",
+      "Mech_VascularAging",
+      "CardiovascularDisease"
+     ],
+     "sign": "Neg",
+     "strength": 0.4535999999999999,
+     "confidence": 0.12012097500000003,
+     "hops": 4,
+     "kind": "mechanistic",
+     "through": [
+      "Mech_VascularAging"
+     ],
+     "stamp": [
+      2,
+      7,
+      17,
+      22
+     ],
+     "combined": true,
+     "evidence": [
+      {
+       "from": "Atorvastatin",
+       "to": "Gene_HMGCR",
+       "sign": "Neg",
+       "strength": 0.9,
+       "confidence": 0.65,
+       "evidence_id": 2,
+       "kind": "curated",
+       "source": "ChEMBLMechanism",
+       "reference": "fixture:CHEMBL1487:INHIBITOR",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_compounds_cvd.metta:30"
+      },
+      {
+       "from": "Gene_HMGCR",
+       "to": "Pathway_CholesterolSynthesis",
+       "sign": "Pos",
+       "strength": 0.9,
+       "confidence": 0.65,
+       "evidence_id": 7,
+       "kind": "curated",
+       "source": "ReviewRole",
+       "reference": "fixture:hmgcr-rate-limiting",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_pathways.metta:26"
+      },
+      {
+       "from": "Pathway_CholesterolSynthesis",
+       "to": "Mech_VascularAging",
+       "sign": "Pos",
+       "strength": 0.7,
+       "confidence": 0.65,
+       "evidence_id": 22,
+       "kind": "curated",
+       "source": "ReviewDirection",
+       "reference": "fixture:ldl-atherosclerosis",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_pathways.metta:42"
+      },
+      {
+       "from": "Mech_VascularAging",
+       "to": "CardiovascularDisease",
+       "sign": "Pos",
+       "strength": 0.8,
+       "confidence": 0.6,
+       "evidence_id": 17,
+       "kind": "curated",
+       "source": "ReviewDirection",
+       "reference": "fixture:vascular-aging-cvd",
+       "tier": "Epidemiological",
+       "file": "atlas_pathways.metta:58"
+      }
+     ]
+    }
+   ],
+   "approved": true,
+   "animal_lifespan": null,
+   "evidence_kinds": [
+    "approved",
+    "mechanistic"
+   ],
+   "complete": true
+  },
+  {
+   "name": "Rapamycin",
+   "rank": 2,
+   "score": 0.30589985533583747,
+   "protective": {
+    "strength": 0.35730572796322996,
+    "confidence": 0.8561291672528613
+   },
+   "harmful": null,
+   "routes": [
+    {
+     "nodes": [
+      "Rapamycin",
+      "Gene_MTOR",
+      "Pathway_MTORSignaling",
+      "Mech_MetabolicAging",
+      "CoronaryHeartDisease"
+     ],
+     "sign": "Neg",
+     "strength": 0.2916,
+     "confidence": 0.12012097500000003,
+     "hops": 4,
+     "kind": "mechanistic",
+     "through": [
+      "Mech_MetabolicAging"
+     ],
+     "stamp": [
+      8,
+      16,
+      25,
+      27
+     ],
+     "combined": true,
+     "evidence": [
+      {
+       "from": "Rapamycin",
+       "to": "Gene_MTOR",
+       "sign": "Neg",
+       "strength": 0.9,
+       "confidence": 0.65,
+       "evidence_id": 27,
+       "kind": "curated",
+       "source": "ChEMBLMechanism",
+       "reference": "fixture:CHEMBL413:INHIBITOR",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_compounds_cvd.metta:32"
+      },
+      {
+       "from": "Gene_MTOR",
+       "to": "Pathway_MTORSignaling",
+       "sign": "Pos",
+       "strength": 0.9,
+       "confidence": 0.65,
+       "evidence_id": 8,
+       "kind": "curated",
+       "source": "ReviewRole",
+       "reference": "fixture:mtor-core-kinase",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_pathways.metta:34"
+      },
+      {
+       "from": "Pathway_MTORSignaling",
+       "to": "Mech_MetabolicAging",
+       "sign": "Pos",
+       "strength": 0.6,
+       "confidence": 0.65,
+       "evidence_id": 25,
+       "kind": "curated",
+       "source": "ReviewDirection",
+       "reference": "fixture:mtor-metabolic-aging",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_pathways.metta:50"
+      },
+      {
+       "from": "Mech_MetabolicAging",
+       "to": "CoronaryHeartDisease",
+       "sign": "Pos",
+       "strength": 0.6,
+       "confidence": 0.6,
+       "evidence_id": 16,
+       "kind": "curated",
+       "source": "ReviewDirection",
+       "reference": "fixture:metabolic-aging-chd",
+       "tier": "Epidemiological",
+       "file": "atlas_pathways.metta:62"
+      }
+     ]
+    }
+   ],
+   "approved": false,
+   "animal_lifespan": {
+    "protective": {
+     "strength": 0.3588485370529884,
+     "confidence": 0.8532467532467534
+    },
+    "harmful": null,
+    "in_score": true,
+    "note": "in the score through Mortality: the disease is a cause of death in a requested PC row",
+    "papers": [
+     "PMID_FIXTURE_1",
+     "PMID_FIXTURE_2",
+     "PMID_FIXTURE_3"
+    ],
+    "rows": 3,
+    "routes": [
+     {
+      "nodes": [
+       "Rapamycin",
+       "Lifespan",
+       "Mortality"
+      ],
+      "sign": "Neg",
+      "strength": 0.3588485370529884,
+      "confidence": 0.8532467532467534,
+      "hops": 2,
+      "kind": "animal_lifespan",
+      "through": [],
+      "stamp": [
+       13,
+       28
+      ],
+      "combined": true,
+      "evidence": [
+       {
+        "from": "Rapamycin",
+        "to": "Lifespan",
+        "sign": "Pos",
+        "strength": 0.35884853705298836,
+        "confidence": 0.9480519480519481,
+        "evidence_id": 28,
+        "kind": "drugage",
+        "source": "DrugAge",
+        "reference": "PMID_FIXTURE_1, PMID_FIXTURE_2, PMID_FIXTURE_3",
+        "tier": null,
+        "file": null,
+        "rows": [
+         "AtlasFixtureRow_1",
+         "AtlasFixtureRow_2",
+         "AtlasFixtureRow_3"
+        ],
+        "papers": [
+         "PMID_FIXTURE_1",
+         "PMID_FIXTURE_2",
+         "PMID_FIXTURE_3"
+        ]
+       },
+       {
+        "from": "Lifespan",
+        "to": "Mortality",
+        "sign": "Neg",
+        "strength": 1.0,
+        "confidence": 1.0,
+        "evidence_id": 13,
+        "kind": "curated",
+        "source": null,
+        "reference": null,
+        "tier": null,
+        "file": "drugage_calibration.metta:226"
+       }
+      ]
+     }
+    ]
+   },
+   "evidence_kinds": [
+    "drugage",
+    "mechanistic"
+   ],
+   "complete": true
+  },
+  {
+   "name": "Colchicine",
+   "rank": 3,
+   "score": 0.20954696777763177,
+   "protective": {
+    "strength": 0.29547718157660924,
+    "confidence": 0.7091815573017503
+   },
+   "harmful": null,
+   "routes": [
+    {
+     "nodes": [
+      "Colchicine",
+      "CardiovascularDisease"
+     ],
+     "sign": "Neg",
+     "strength": 0.30000000000000004,
+     "confidence": 0.7,
+     "hops": 1,
+     "kind": "direct",
+     "through": [],
+     "stamp": [
+      3
+     ],
+     "combined": true,
+     "evidence": [
+      {
+       "from": "Colchicine",
+       "to": "CardiovascularDisease",
+       "sign": "Neg",
+       "strength": 0.3,
+       "confidence": 0.7,
+       "evidence_id": 3,
+       "kind": "curated",
+       "source": "PubMedRCT",
+       "reference": "fixture:colchicine-rct",
+       "tier": "SingleHumanTrial",
+       "file": "atlas_compounds_cvd.metta:50"
+      }
+     ]
+    },
+    {
+     "nodes": [
+      "Colchicine",
+      "Gene_TUBB",
+      "Pathway_NFKBSignaling",
+      "Mech_Inflammation",
+      "CardiovascularDisease"
+     ],
+     "sign": "Neg",
+     "strength": 0.224,
+     "confidence": 0.064680525,
+     "hops": 4,
+     "kind": "mechanistic",
+     "through": [
+      "Mech_Inflammation"
+     ],
+     "stamp": [
+      5,
+      12,
+      15,
+      26
+     ],
+     "combined": true,
+     "evidence": [
+      {
+       "from": "Colchicine",
+       "to": "Gene_TUBB",
+       "sign": "Neg",
+       "strength": 0.8,
+       "confidence": 0.65,
+       "evidence_id": 5,
+       "kind": "curated",
+       "source": "ChEMBLMechanism",
+       "reference": "fixture:CHEMBL107:INHIBITOR",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_compounds_cvd.metta:34"
+      },
+      {
+       "from": "Gene_TUBB",
+       "to": "Pathway_NFKBSignaling",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.35,
+       "evidence_id": 12,
+       "kind": "curated",
+       "source": "ReviewRole",
+       "reference": "fixture:microtubule-inflammasome",
+       "tier": "InVitro",
+       "file": "atlas_pathways.metta:28"
+      },
+      {
+       "from": "Pathway_NFKBSignaling",
+       "to": "Mech_Inflammation",
+       "sign": "Pos",
+       "strength": 0.8,
+       "confidence": 0.65,
+       "evidence_id": 26,
+       "kind": "curated",
+       "source": "ReviewDirection",
+       "reference": "fixture:nfkb-inflammaging",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_pathways.metta:44"
+      },
+      {
+       "from": "Mech_Inflammation",
+       "to": "CardiovascularDisease",
+       "sign": "Pos",
+       "strength": 0.7,
+       "confidence": 0.6,
+       "evidence_id": 15,
+       "kind": "curated",
+       "source": "ReviewDirection",
+       "reference": "fixture:inflammation-cvd",
+       "tier": "Epidemiological",
+       "file": "atlas_pathways.metta:60"
+      }
+     ]
+    },
+    {
+     "nodes": [
+      "Colchicine",
+      "Gene_NLRP3",
+      "Pathway_IL6Signaling",
+      "Mech_Inflammation",
+      "CardiovascularDisease"
+     ],
+     "sign": "Neg",
+     "strength": 0.17150000000000004,
+     "confidence": 0.064680525,
+     "hops": 4,
+     "kind": "mechanistic",
+     "through": [
+      "Mech_Inflammation"
+     ],
+     "stamp": [
+      4,
+      9,
+      15,
+      23
+     ],
+     "combined": false,
+     "evidence": [
+      {
+       "from": "Colchicine",
+       "to": "Gene_NLRP3",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.35,
+       "evidence_id": 4,
+       "kind": "curated",
+       "source": "ChEMBLMechanism",
+       "reference": "fixture:CHEMBL107:NEGATIVE MODULATOR",
+       "tier": "InVitro",
+       "file": "atlas_compounds_cvd.metta:36"
+      },
+      {
+       "from": "Gene_NLRP3",
+       "to": "Pathway_IL6Signaling",
+       "sign": "Pos",
+       "strength": 0.7,
+       "confidence": 0.65,
+       "evidence_id": 9,
+       "kind": "curated",
+       "source": "ReviewRole",
+       "reference": "fixture:nlrp3-il1b-il6",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_pathways.metta:32"
+      },
+      {
+       "from": "Pathway_IL6Signaling",
+       "to": "Mech_Inflammation",
+       "sign": "Pos",
+       "strength": 0.7,
+       "confidence": 0.65,
+       "evidence_id": 23,
+       "kind": "curated",
+       "source": "ReviewDirection",
+       "reference": "fixture:il6-inflammaging",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_pathways.metta:46"
+      },
+      {
+       "from": "Mech_Inflammation",
+       "to": "CardiovascularDisease",
+       "sign": "Pos",
+       "strength": 0.7,
+       "confidence": 0.6,
+       "evidence_id": 15,
+       "kind": "curated",
+       "source": "ReviewDirection",
+       "reference": "fixture:inflammation-cvd",
+       "tier": "Epidemiological",
+       "file": "atlas_pathways.metta:60"
+      }
+     ]
+    },
+    {
+     "nodes": [
+      "Colchicine",
+      "Gene_NLRP3",
+      "Pathway_IL6Signaling",
+      "Mech_VascularAging",
+      "CardiovascularDisease"
+     ],
+     "sign": "Neg",
+     "strength": 0.14,
+     "confidence": 0.034827975,
+     "hops": 4,
+     "kind": "mechanistic",
+     "through": [
+      "Mech_VascularAging"
+     ],
+     "stamp": [
+      4,
+      9,
+      17,
+      24
+     ],
+     "combined": true,
+     "evidence": [
+      {
+       "from": "Colchicine",
+       "to": "Gene_NLRP3",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.35,
+       "evidence_id": 4,
+       "kind": "curated",
+       "source": "ChEMBLMechanism",
+       "reference": "fixture:CHEMBL107:NEGATIVE MODULATOR",
+       "tier": "InVitro",
+       "file": "atlas_compounds_cvd.metta:36"
+      },
+      {
+       "from": "Gene_NLRP3",
+       "to": "Pathway_IL6Signaling",
+       "sign": "Pos",
+       "strength": 0.7,
+       "confidence": 0.65,
+       "evidence_id": 9,
+       "kind": "curated",
+       "source": "ReviewRole",
+       "reference": "fixture:nlrp3-il1b-il6",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_pathways.metta:32"
+      },
+      {
+       "from": "Pathway_IL6Signaling",
+       "to": "Mech_VascularAging",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.35,
+       "evidence_id": 24,
+       "kind": "curated",
+       "source": "ReviewDirection",
+       "reference": "fixture:il6-endothelium",
+       "tier": "InVitro",
+       "file": "atlas_pathways.metta:48"
+      },
+      {
+       "from": "Mech_VascularAging",
+       "to": "CardiovascularDisease",
+       "sign": "Pos",
+       "strength": 0.8,
+       "confidence": 0.6,
+       "evidence_id": 17,
+       "kind": "curated",
+       "source": "ReviewDirection",
+       "reference": "fixture:vascular-aging-cvd",
+       "tier": "Epidemiological",
+       "file": "atlas_pathways.metta:58"
+      }
+     ]
+    }
+   ],
+   "approved": false,
+   "animal_lifespan": null,
+   "evidence_kinds": [
+    "human_trial",
+    "mechanistic"
+   ],
+   "complete": true
+  },
+  {
+   "name": "Metformin",
+   "rank": 4,
+   "score": 0.014669543070000002,
+   "protective": {
+    "strength": 0.22680000000000003,
+    "confidence": 0.064680525
+   },
+   "harmful": null,
+   "routes": [
+    {
+     "nodes": [
+      "Metformin",
+      "Gene_PRKAA1",
+      "Pathway_AMPKSignaling",
+      "Mech_MetabolicAging",
+      "CoronaryHeartDisease"
+     ],
+     "sign": "Neg",
+     "strength": 0.22680000000000003,
+     "confidence": 0.064680525,
+     "hops": 4,
+     "kind": "mechanistic",
+     "through": [
+      "Mech_MetabolicAging"
+     ],
+     "stamp": [
+      11,
+      16,
+      18,
+      20
+     ],
+     "combined": true,
+     "evidence": [
+      {
+       "from": "Metformin",
+       "to": "Gene_PRKAA1",
+       "sign": "Pos",
+       "strength": 0.7,
+       "confidence": 0.35,
+       "evidence_id": 18,
+       "kind": "curated",
+       "source": "ChEMBLMechanism",
+       "reference": "fixture:CHEMBL1431:ACTIVATOR",
+       "tier": "InVitro",
+       "file": "atlas_compounds_cvd.metta:42"
+      },
+      {
+       "from": "Gene_PRKAA1",
+       "to": "Pathway_AMPKSignaling",
+       "sign": "Pos",
+       "strength": 0.9,
+       "confidence": 0.65,
+       "evidence_id": 11,
+       "kind": "curated",
+       "source": "ReviewRole",
+       "reference": "fixture:ampk-catalytic-subunit",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_pathways.metta:36"
+      },
+      {
+       "from": "Pathway_AMPKSignaling",
+       "to": "Mech_MetabolicAging",
+       "sign": "Neg",
+       "strength": 0.6,
+       "confidence": 0.65,
+       "evidence_id": 20,
+       "kind": "curated",
+       "source": "ReviewDirection",
+       "reference": "fixture:ampk-metabolic-aging",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_pathways.metta:52"
+      },
+      {
+       "from": "Mech_MetabolicAging",
+       "to": "CoronaryHeartDisease",
+       "sign": "Pos",
+       "strength": 0.6,
+       "confidence": 0.6,
+       "evidence_id": 16,
+       "kind": "curated",
+       "source": "ReviewDirection",
+       "reference": "fixture:metabolic-aging-chd",
+       "tier": "Epidemiological",
+       "file": "atlas_pathways.metta:62"
+      }
+     ]
+    }
+   ],
+   "approved": false,
+   "animal_lifespan": null,
+   "evidence_kinds": [
+    "mechanistic"
+   ],
+   "complete": true
+  },
+  {
+   "name": "Rosiglitazone",
+   "rank": 5,
+   "score": -0.32044060924,
+   "protective": {
+    "strength": 0.30239999999999995,
+    "confidence": 0.064680525
+   },
+   "harmful": {
+    "strength": 0.4,
+    "confidence": 0.85
+   },
+   "routes": [
+    {
+     "nodes": [
+      "Rosiglitazone",
+      "CongestiveHeartFailure"
+     ],
+     "sign": "Pos",
+     "strength": 0.4,
+     "confidence": 0.85,
+     "hops": 1,
+     "kind": "direct",
+     "through": [],
+     "stamp": [
+      29
+     ],
+     "combined": true,
+     "evidence": [
+      {
+       "from": "Rosiglitazone",
+       "to": "CongestiveHeartFailure",
+       "sign": "Pos",
+       "strength": 0.4,
+       "confidence": 0.85,
+       "evidence_id": 29,
+       "kind": "curated",
+       "source": "PubMedMetaAnalysis",
+       "reference": "fixture:rosiglitazone-heart-failure",
+       "tier": "MultipleHumanTrials",
+       "file": "atlas_compounds_cvd.metta:52"
+      }
+     ]
+    },
+    {
+     "nodes": [
+      "Rosiglitazone",
+      "Gene_PPARG",
+      "Pathway_NFKBSignaling",
+      "Mech_Inflammation",
+      "CardiovascularDisease"
+     ],
+     "sign": "Neg",
+     "strength": 0.30239999999999995,
+     "confidence": 0.064680525,
+     "hops": 4,
+     "kind": "mechanistic",
+     "through": [
+      "Mech_Inflammation"
+     ],
+     "stamp": [
+      10,
+      15,
+      26,
+      30
+     ],
+     "combined": true,
+     "evidence": [
+      {
+       "from": "Rosiglitazone",
+       "to": "Gene_PPARG",
+       "sign": "Pos",
+       "strength": 0.9,
+       "confidence": 0.65,
+       "evidence_id": 30,
+       "kind": "curated",
+       "source": "ChEMBLMechanism",
+       "reference": "fixture:CHEMBL121:AGONIST",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_compounds_cvd.metta:38"
+      },
+      {
+       "from": "Gene_PPARG",
+       "to": "Pathway_NFKBSignaling",
+       "sign": "Neg",
+       "strength": 0.6,
+       "confidence": 0.35,
+       "evidence_id": 10,
+       "kind": "curated",
+       "source": "ReviewRole",
+       "reference": "fixture:pparg-transrepression",
+       "tier": "InVitro",
+       "file": "atlas_pathways.metta:30"
+      },
+      {
+       "from": "Pathway_NFKBSignaling",
+       "to": "Mech_Inflammation",
+       "sign": "Pos",
+       "strength": 0.8,
+       "confidence": 0.65,
+       "evidence_id": 26,
+       "kind": "curated",
+       "source": "ReviewDirection",
+       "reference": "fixture:nfkb-inflammaging",
+       "tier": "AnimalStudies_Replicated",
+       "file": "atlas_pathways.metta:44"
+      },
+      {
+       "from": "Mech_Inflammation",
+       "to": "CardiovascularDisease",
+       "sign": "Pos",
+       "strength": 0.7,
+       "confidence": 0.6,
+       "evidence_id": 15,
+       "kind": "curated",
+       "source": "ReviewDirection",
+       "reference": "fixture:inflammation-cvd",
+       "tier": "Epidemiological",
+       "file": "atlas_pathways.metta:60"
+      }
+     ]
+    }
+   ],
+   "approved": false,
+   "animal_lifespan": null,
+   "evidence_kinds": [
+    "human_trial",
+    "mechanistic"
+   ],
+   "complete": true
+  }
+ ],
+ "lifestyle": [
+  "Lifestyle_IncreaseExercise",
+  "Lifestyle_ReduceCaloricIntake"
+ ],
+ "screening": [
+  "Screening_CardiovascularDisease"
+ ],
+ "not_scored": [
+  {
+   "name": "Navitoclax",
+   "reason": "its routes to CardiovascularDisease pass only through mechanisms not relevant to PC1M, PC5M in EarlyWindow and UnspecifiedWindow (Mech_CellularSenescence)"
+  },
+  {
+   "name": "Tocopherol",
+   "reason": "no route from it reaches CardiovascularDisease or a subtype"
+  },
+  {
+   "name": "IcosapentEthyl",
+   "reason": "no Effect link and no DrugAge row for it in the knowledge base"
+  }
+ ],
+ "semantics": {
+  "sign": "Neg = protective (the intervention lowers the disease), Pos = harmful",
+  "score": "s_Neg * c_Neg - s_Pos * c_Pos, evaluated by atlas-score (atlas_ranking.metta)",
+  "combination": "stamp-disjoint routes of one sign are revised with lib_pln's Truth_Revision, best (s * c) first; a route that shares an evidence id with one already taken is left out (`combined: false`)",
+  "relevance": "a route counts when it ends at the disease or a subtype and passes through a relevant mechanism (PCMechanism of the requested PC groups in the requested window and UnspecifiedWindow), or is a direct compound -> disease link",
+  "animal_lifespan": "DrugAge rows folded per paper and chained to Mortality; in the score only when the disease is a cause of death (PCCauseOfDeath) in a requested PC row, else reported only",
+  "pc_contributions": "accepted and not used: the contract's read-out rule has no weight per PC group",
+  "strength_confidence": "the pln chainer's: strength = product of the link strengths, confidence = the library's c1*c2*... times 0.9 per extra hop (PLN_CHAIN_CONFIDENCE=legacy)"
+ },
+ "engine": {
+  "runtime": "petta",
+  "chainer": "pln",
+  "complete": true,
+  "ranker": "atlas-ranker/1",
+  "ruleset": "restricted",
+  "mapping": "affine",
+  "chain_confidence": "legacy",
+  "queue_size": 256,
+  "rungs": 3,
+  "on_incomplete": "retry",
+  "leak": 0.02,
+  "discount": 0.9,
+  "links": 31,
+  "mortality_in_score": true,
+  "candidates": {
+   "Atorvastatin": {
+    "status": "complete",
+    "links": 5,
+    "walks": 5,
+    "modelled_s": 0.0047,
+    "queue": 256,
+    "task_queue": 256,
+    "attempts": 1,
+    "beliefs": [
+     13,
+     13
+    ],
+    "tasks_left": [
+     0,
+     0
+    ],
+    "routes": 5
+   },
+   "Rapamycin": {
+    "status": "complete",
+    "links": 6,
+    "walks": 6,
+    "modelled_s": 0.005,
+    "queue": 256,
+    "task_queue": 256,
+    "attempts": 1,
+    "beliefs": [
+     15,
+     15
+    ],
+    "tasks_left": [
+     0,
+     0
+    ],
+    "routes": 5
+   },
+   "Colchicine": {
+    "status": "complete",
+    "links": 10,
+    "walks": 11,
+    "modelled_s": 0.0072,
+    "queue": 256,
+    "task_queue": 256,
+    "attempts": 1,
+    "beliefs": [
+     25,
+     25
+    ],
+    "tasks_left": [
+     0,
+     0
+    ],
+    "routes": 11
+   },
+   "Rosiglitazone": {
+    "status": "complete",
+    "links": 5,
+    "walks": 5,
+    "modelled_s": 0.0046,
+    "queue": 256,
+    "task_queue": 256,
+    "attempts": 1,
+    "beliefs": [
+     12,
+     12
+    ],
+    "tasks_left": [
+     0,
+     0
+    ],
+    "routes": 5
+   },
+   "Navitoclax": {
+    "status": "no_route",
+    "links": 0
+   },
+   "Metformin": {
+    "status": "complete",
+    "links": 4,
+    "walks": 4,
+    "modelled_s": 0.0045,
+    "queue": 256,
+    "task_queue": 256,
+    "attempts": 1,
+    "beliefs": [
+     10,
+     10
+    ],
+    "tasks_left": [
+     0,
+     0
+    ],
+    "routes": 4
+   },
+   "Tocopherol": {
+    "status": "no_route",
+    "links": 0
+   },
+   "IcosapentEthyl": {
+    "status": "no_route",
+    "links": 0
+   }
+  },
+  "skipped": [],
+  "warnings": [],
+  "modelled_s": 0.026,
+  "timing_s": {
+   "facts_and_links": 0.0145,
+   "plan": 0.0002,
+   "library": 0.0006,
+   "derive": 0.0186,
+   "readout": 0.0024,
+   "total": 0.0362,
+   "request": 0.3283
+  },
+  "kb_version": "5e2711580d6d9ab367071e0b673c1bbd3e11354f9c2829e318ed0f933da6038d",
+  "kb_files": [
+   "system_types.metta",
+   "logical_predicates.metta",
+   "epistemic_calibration.metta",
+   "species_taxonomy.metta",
+   "pln_deduction.metta",
+   "drugage_calibration.metta",
+   "atlas_linage2_pc.metta",
+   "atlas_pathways.metta",
+   "atlas_compounds_cvd.metta",
+   "atlas_drugage_slice",
+   "lib_pln_restricted.metta",
+   "atlas_ranking.metta"
+  ],
+  "drugage_source": "atlas_drugage_rows.metta",
+  "drugage_rows": 3,
+  "tier_overrides": {}
+ }
+}

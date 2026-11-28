@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from itertools import combinations
 from pathlib import Path
 
-from .common import CVD_REQUEST_DISEASE, CVD_SYMBOLS, EVAL_DOCS, REPO
+from .common import CVD_REQUEST_DISEASE, EVAL_DOCS, REPO
 
 PC_GROUPS_JSON = REPO / "data" / "atlas" / "pc_groups.json"
 SNAPSHOT = EVAL_DOCS / "pc_chunks_snapshot.json"
@@ -33,6 +33,9 @@ CVD_NAMES = (
     "Ischemic heart disease",
     "Congestive cardiac failure",
 )
+# The same, as KB symbols, for PC rows written with symbols (data/atlas/pc_groups.json). This only picks
+# which PC rows become cases; which evidence counts for the disease is the ranker's disease_targets.
+CVD_ROW_SYMBOLS = frozenset({"CardiovascularDisease", "CoronaryHeartDisease", "CongestiveHeartFailure"})
 WINDOWS = ("early", "late")
 COMBOS_PER_WINDOW = 2
 
@@ -55,7 +58,7 @@ class PCRow:
     order: int
 
     def cvd_listed(self) -> list[str]:
-        return [d for d in self.diseases if norm(d) in _CVD_NORMS or d in CVD_SYMBOLS]
+        return [d for d in self.diseases if norm(d) in _CVD_NORMS or d in CVD_ROW_SYMBOLS]
 
 
 @dataclass

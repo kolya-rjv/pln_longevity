@@ -36,6 +36,9 @@ def _approved(c: Candidate | None, name: str, cfg: dict) -> bool:
 def check_ka1(arm: ArmResult, cands: dict[str, Candidate], cfg: dict) -> dict:
     k = cfg.get("k", 5)
     top = arm.top[:k]
+    if arm.extra.get("section") == "investigational":
+        return {"id": cfg["id"], "status": "n/a", "offenders": [],
+                "detail": "investigational section: approved drugs are listed in the treatment section"}
     if not top:
         return {"id": cfg["id"], "status": "n/a", "offenders": [], "detail": "empty list"}
     hits = [n for n in top if _approved(cands.get(n), n, cfg)]
@@ -75,13 +78,24 @@ def check_ka3(arm: ArmResult, cands: dict[str, Candidate], cfg: dict) -> dict:
             "detail": f"artefacts in pool: {sorted(n for n, c in cands.items() if _artefact(c, cfg))}"}
 
 
+def _scored_routes(item: dict) -> list[dict]:
+    """Routes that carry an item's score: its disease routes, plus the animal lifespan routes to
+    Mortality when the ranker says they are in the score. The ranker keeps those under
+    item["animal_lifespan"]["routes"] (pln_chat/api.py AtlasAnimalOut), not in item["routes"]."""
+    routes = list(item.get("routes") or [])
+    animal = item.get("animal_lifespan")
+    if isinstance(animal, dict) and (animal.get("in_score") or animal.get("enters_score")):
+        routes += [r for r in animal.get("routes") or [] if isinstance(r, dict)]
+    return routes
+
+
 def _score_explains(arm: ArmResult, animal: str, human: str, item: dict | None) -> str | None:
     if not arm.scores or item is None:
         return None
     sa, sh = arm.scores.get(animal), arm.scores.get(human)
     if sa is None or sh is None or not sa > sh:
         return None
-    for r in item.get("routes", []) or []:
+    for r in _scored_routes(item):
         lifespan = r.get("nodes", [])[-1:] == ["Mortality"] or any(
             "drugage" in str(e.get("source", "")).lower() or "lifespan" in str(e.get("source", "")).lower()
             for e in r.get("evidence", []) or [])

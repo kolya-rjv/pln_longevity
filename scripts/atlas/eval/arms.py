@@ -1,8 +1,16 @@
 """The arms compared on each case.
 
-(a) pln       the PLN ranker's own order (items by rank); scores kept for the known-answer checks
+(a) pln       the PLN ranker's own order (items by rank); scores kept for the known-answer checks.
+              Its displayed list leaves out items scored <= 0 (net harmful or no net benefit): they
+              are not candidates to recommend; how many were left out is in extra.
 (b) atlas_v2  the ALIS atlas v2 investigational key over the same pool and evidence (baseline.py)
 (c) random    a floor: the pool in a seeded random order (seed = run seed + case id)
+
+Sections: when the ranker splits its items into `section` "treatment" / "investigational", the arms
+compare the investigational section only (PLN: that section by section_rank; atlas v2 and random: the
+pool of that section). ALIS's treatments ordering needs per-class openFDA label counts and active-trial
+counts that are not in the KB, so the treatment section is recorded, not compared. A mixed list is
+never compared with a sectioned one: without sections every arm ranks the whole pool.
 (d) llm       a slot for an LLM-only arm. NOT RUN: no paid calls in this work. Its interface and a
               cost-capped config placeholder exist so it can be wired later; it is off by default
               and refuses to run unless enabled with a positive budget and an implemented client.
@@ -16,7 +24,27 @@ from pathlib import Path
 
 from .baseline import order_investigational
 from .common import EVAL_DOCS, stable_int
-from .features import Candidate
+from .features import Candidate, sections
+
+INVESTIGATIONAL = "investigational"
+TREATMENTS_NOT_COMPARED = ("not compared: ALIS orders treatment classes by active-trial and openFDA label counts per "
+                           "RxClass class (atlas_v2.py:132-207, baseline.order_treatments); none of those inputs is "
+                           "in the KB")
+
+
+def comparison_pool(output: dict, candidates: dict[str, Candidate]) -> tuple[list[str], str | None]:
+    """The names every arm ranks, in name order, and the section they come from (None = mixed list)."""
+    sec = sections(output, candidates)
+    if sec is None:
+        return sorted(candidates), None
+    return sorted(n for n in candidates if sec.get(n) == INVESTIGATIONAL), INVESTIGATIONAL
+
+
+def _positive(score) -> bool:
+    try:
+        return float(score) > 0
+    except (TypeError, ValueError):
+        return False
 
 LLM_CONFIG = EVAL_DOCS / "llm_arm.config.json"
 
@@ -49,9 +77,26 @@ class PLNArm(Arm):
 
     def rank(self, case_id, output, candidates):
         items = sorted(output.get("items", []), key=lambda i: i.get("rank", 10**9))
-        order = [i["name"] for i in items]
-        return ArmResult(self.id, order, order[:10], {i["name"]: i.get("score") for i in items},
-                         dropped=[{"name": n["name"], "reason": n.get("reason")} for n in output.get("not_scored", [])])
+        scores = {i["name"]: i.get("score") for i in items}
+        extra: dict = {"section": None}
+        if any(i.get("section") for i in items):
+            def by_section(sec):
+                its = [i for i in items if i.get("section") == sec]
+                return [i["name"] for i in sorted(its, key=lambda i: (i.get("section_rank", 10**9), i.get("rank", 10**9)))]
+            order = by_section(INVESTIGATIONAL)
+            extra.update(section=INVESTIGATIONAL, treatment_section=by_section("treatment"),
+                         treatment_comparison=TREATMENTS_NOT_COMPARED)
+        else:
+            order = [i["name"] for i in items]
+        shown = [n for n in order if _positive(scores.get(n))]
+        nonpositive = [n for n in order if not _positive(scores.get(n))]
+        extra.update(nonpositive_left_out=nonpositive, n_nonpositive_left_out=len(nonpositive),
+                     n_nonpositive_in_top10=sum(1 for n in order[:10] if n in nonpositive))
+        notes = [f"{len(nonpositive)} item(s) scored <= 0 left out of the displayed list: {', '.join(nonpositive)}"] \
+            if nonpositive else []
+        return ArmResult(self.id, order, shown[:10], scores,
+                         dropped=[{"name": n["name"], "reason": n.get("reason")} for n in output.get("not_scored", [])],
+                         notes=notes, extra=extra)
 
 
 class AtlasV2Arm(Arm):
@@ -60,10 +105,12 @@ class AtlasV2Arm(Arm):
     def rank(self, case_id, output, candidates):
         # Ties in the key keep input order. Feed the pool by name, not by the ranker's rank, so the
         # PLN order cannot leak into the baseline through its tie-breaks.
-        res = order_investigational([candidates[n].features for n in sorted(candidates)])
+        names, section = comparison_pool(output, candidates)
+        res = order_investigational([candidates[n].features for n in names])
         return ArmResult(self.id, res["sorted"], res["kept"], None, res["dropped"],
                          notes=[f"animal-only cap removed {res['capped']}"] if res["capped"] else [],
-                         extra={"keys": res["keys"], "capped": res["capped"], "cut": res["cut"]})
+                         extra={"keys": res["keys"], "capped": res["capped"], "cut": res["cut"], "section": section,
+                                "treatment_comparison": TREATMENTS_NOT_COMPARED if section else None})
 
 
 class RandomArm(Arm):
@@ -73,9 +120,9 @@ class RandomArm(Arm):
         self.seed = seed
 
     def rank(self, case_id, output, candidates):
-        names = sorted(candidates)
+        names, section = comparison_pool(output, candidates)
         random.Random(stable_int(self.seed, "random-arm", case_id)).shuffle(names)
-        return ArmResult(self.id, names, names[:10])
+        return ArmResult(self.id, names, names[:10], extra={"section": section})
 
 
 class ArmDisabled(RuntimeError):
@@ -123,5 +170,7 @@ class LLMArm(Arm):
             raise ArmDisabled("LLM arm is off (llm_arm.config.json: enabled=false)")
         if not (c["max_usd_total"] > 0 and c["max_usd_per_case"] > 0 and c["max_calls"] > 0):
             raise ArmDisabled("LLM arm has no budget (max_usd_total / max_usd_per_case / max_calls)")
-        order = [n for n in self.client(self.prompt_payload({"case_id": case_id}, candidates)) if n in candidates]
+        names, _section = comparison_pool(output, candidates)
+        subset = {n: candidates[n] for n in names}
+        order = [n for n in self.client(self.prompt_payload({"case_id": case_id}, subset)) if n in subset]
         return ArmResult(self.id, order, order[:10])

@@ -186,14 +186,18 @@ FIELD_PROVENANCE = [
      "status": "approximated", "used": "human studies already in the KB for this compound on the disease: "
      "compound->disease Effect links with a human-trial tier (RCT_Human, MultipleHumanTrials, "
      "SingleHumanTrial) and sign Neg, plus human_evidence.metta records with (result ReportedBenefit) on a "
-     "CVD outcome; a null or harmful result does not count (paper_check requires benefit == yes). Year from "
+     "CVD outcome (CVD = the ranker's disease_targets); a null or harmful result does not count (paper_check "
+     "requires benefit == yes), but harm is shown in the packet. Observational (Epidemiological) studies are "
+     "shown and not counted; ALIS's paper check may count some. Year from "
      "the evidence entry, a (PublicationYear) fact or a data/atlas snapshot; 0 when unknown. ALIS searches "
      "PubMed live and has an LLM check each abstract"},
     {"field": "DrugAge findings (species tier, ITP, studies, median gain, both sexes)", "lines": "320-346, 441",
      "status": "exact computation, approximated inputs", "used": "baseline.lifespan_findings over the DrugAge "
-     "release rows (data/drugage/dataset.zip) for the compound; ITP flag = any ITP=Yes row, standing in for the "
-     "chunk-level itp_validated; ALIS only considers compounds its vector search returned (374-387), here every "
-     "pool compound with DrugAge rows counts"},
+     "rows of the file the ranker read (engine.drugage_source), matched to names as the ranker matches them; "
+     "ITP flag = an ITP row reporting a significant lifespan gain (kb.itp_validated), an approximation of the "
+     "chunk-level itp_validated ('mouse, replicated in three labs', line 323); an ITP row with a null result "
+     "does not set it. ALIS only considers compounds its vector search returned (374-387), here every pool "
+     "compound with DrugAge rows counts"},
     {"field": "trial (active ClinicalTrials.gov trial naming the item)", "lines": "466-467, 478",
      "status": "approximated", "used": "evidence_kinds 'active_trial' or an evidence entry from "
      "ClinicalTrials.gov when the ranker supplies one; otherwise False for every candidate (no live search)"},
@@ -211,7 +215,10 @@ FIELD_PROVENANCE = [
      "can only lower an item from 'human' to 'animal' or drop an Evipedia-only item"},
     {"field": "candidate pool", "lines": "390-414",
      "status": "replaced by design", "used": "the PLN ranker's pool (items + not_scored) so the comparison "
-     "isolates the ordering; ALIS builds its pool from Evipedia, PubMed and DrugAge searches"},
+     "isolates the ordering; ALIS builds its pool from Evipedia, PubMed and DrugAge searches. When the ranker "
+     "splits its items into sections, the key runs over the investigational section's pool only: ALIS's own "
+     "investigational list does not drop approved drugs (419-485), so this keeps both lists to the same kind "
+     "of item"},
     {"field": "treatments ordering (classes)", "lines": "132-207",
      "status": "exact logic, not run", "used": "baseline.order_treatments is exact given label counts and "
      "active-trial counts per RxClass class; none of these three inputs is in the KB, so the treatments "

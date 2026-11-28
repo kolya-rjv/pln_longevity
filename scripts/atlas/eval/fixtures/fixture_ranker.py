@@ -5,6 +5,12 @@ fixture_kb.metta and emits the contract's output schema (CONTRACT.md, Output). R
 are a crude product of link strengths and tier confidences, and the best route per sign stands in
 for Truth_Revision; the read-out rule (score = s_Neg*c_Neg - s_Pos*c_Pos) is the contract's. It
 accepts `tier_overrides` ({EvidenceCategory: confidence}) so the stability checks can be exercised.
+
+Its output has the real ranker's shape (pln_chat/api.py AtlasRankResponse and the coming changes):
+`disease_targets`; disease routes in item["routes"] and the Compound -> Lifespan -> Mortality routes
+only under item["animal_lifespan"]["routes"] with `in_score`; sign-aware evidence_kinds; `section` /
+`section_rank`; engine.drugage_source (the DrugAge file it read) and engine.drugage_rows; each side
+gives its best single route beside the conclusion.
 """
 from __future__ import annotations
 
@@ -16,7 +22,7 @@ from pathlib import Path
 
 from ..cases import SNAPSHOT
 from ..common import FIXTURES
-from ..kb import KBIndex
+from ..kb import DRUGAGE_ZIP, KBIndex, load_drugage_rows, name_key
 
 FIXTURE_KB = FIXTURES / "fixture_kb.metta"
 DISEASE = "CardiovascularDisease"
@@ -31,6 +37,14 @@ def mech_symbol(text: str) -> str:
 @lru_cache(maxsize=1)
 def _kb() -> KBIndex:
     return KBIndex.load([FIXTURE_KB], genes=False, scan_json=False)
+
+
+@lru_cache(maxsize=1)
+def _drugage() -> dict:
+    out: dict = {}
+    for r in load_drugage_rows(DRUGAGE_ZIP):
+        out.setdefault(name_key(r["compound_name"]), []).append(r)
+    return out
 
 
 @lru_cache(maxsize=1)
@@ -56,7 +70,10 @@ def _context(request: dict) -> tuple[list[str], bool, list[str]]:
 
 
 def _is_disease(kb: KBIndex, node: str) -> bool:
-    return node == DISEASE or DISEASE in kb.inheritance.get(node, set())
+    return node in kb.disease_targets(DISEASE)
+
+
+HUMAN_TRIAL = {"RCT_Human", "MultipleHumanTrials", "SingleHumanTrial"}
 
 
 def rank(request: dict, tier_overrides: dict | None = None) -> dict:
@@ -74,7 +91,10 @@ def rank(request: dict, tier_overrides: dict | None = None) -> dict:
                                "tier": s["tier"], "file": s["file"]} for s in srcs]
 
     items, not_scored = [], []
-    for compound in kb.candidates.get(DISEASE, []):
+    drugage = _drugage()
+    pool = kb.candidates.get(DISEASE, [])
+    n_rows = sum(len(drugage.get(name_key(c), [])) for c in pool)
+    for compound in pool:
         routes = []
 
         def walk(node, path, edges):
@@ -86,55 +106,86 @@ def rank(request: dict, tier_overrides: dict | None = None) -> dict:
                 via = any(n in mechs for n in new_path)
                 if ends and (len(new_path) == 2 or via):
                     routes.append((new_path, new_edges))
-                elif e.dst == "Mortality" and cvd_cause and len(new_path) == 2:
-                    routes.append((new_path, new_edges))
-                elif not ends and len(new_path) < 5:
+                elif not ends and e.dst != "Mortality" and len(new_path) < 5:
                     walk(e.dst, new_path, new_edges)
         walk(compound, [compound], [])
 
-        built = []
-        for nodes, edges in routes:
-            s, c, sign, evidence = 1.0, 1.0, 1, []
+        def build(nodes, edges, kind):
+            s_, c_, sign, evidence = 1.0, 1.0, 1, []
             for e in edges:
                 lc, ev = link_conf(e)
-                s, c, sign = s * e.strength, c * lc, sign * SIGN[e.sign]
-                evidence += ev
-            built.append({"nodes": nodes, "sign": "Neg" if sign < 0 else "Pos",
-                          "strength": round(s, 4), "confidence": round(c, 4), "evidence": evidence})
-        if not built:
+                s_, c_, sign = s_ * e.strength, c_ * lc, sign * SIGN[e.sign]
+                evidence += [dict(x, sign=e.sign) for x in ev]
+            return {"nodes": nodes, "sign": "Neg" if sign < 0 else "Pos", "strength": round(s_, 4),
+                    "confidence": round(c_, 4), "hops": len(nodes) - 1, "kind": kind, "evidence": evidence}
+
+        built = [build(n, e, "direct" if len(n) == 2 else "mechanistic") for n, e in routes]
+        rows = drugage.get(name_key(compound), [])
+        animal_routes = []
+        for e in out_edges.get(compound, []):
+            if e.dst == "Mortality" and rows:
+                r = build([compound, "Lifespan", "Mortality"], [e], "animal_lifespan")
+                r["evidence"] = [{"from": compound, "to": "Lifespan", "sign": "Pos", "source": "DrugAge",
+                                  "reference": ", ".join(sorted({x["pubmed_id"] for x in rows if x["pubmed_id"]})),
+                                  "tier": r["evidence"][0]["tier"] if r["evidence"] else None, "file": None,
+                                  "rows": [x["row_id"] for x in rows]}]
+                animal_routes.append(r)
+        scored = built + (animal_routes if cvd_cause else [])
+        if not scored:
             not_scored.append({"name": compound, "reason": "no route to the disease through a relevant "
                                "mechanism, and no direct link (fixture)"})
             continue
         best = {}
-        for r in built:
+        for r in scored:
             if r["sign"] not in best or r["strength"] * r["confidence"] > best[r["sign"]]["strength"] * best[r["sign"]]["confidence"]:
                 best[r["sign"]] = r
         prot, harm = best.get("Neg"), best.get("Pos")
+
+        def side(r):
+            if r is None:
+                return None
+            tv = {"strength": r["strength"], "confidence": r["confidence"]}
+            return {**tv, "best_route": dict(tv, nodes=r["nodes"]), "revised": dict(tv, routes=1)}
         score = (prot["strength"] * prot["confidence"] if prot else 0.0) - (harm["strength"] * harm["confidence"] if harm else 0.0)
-        approved = kb.is_approved_cvd(compound)
+        approved = kb.is_approved_for(compound, kb.disease_targets(DISEASE))
         kinds = (["approved"] if approved else [])
-        if any(len(r["nodes"]) == 2 and _is_disease(kb, r["nodes"][1]) and any(
-                ev["source"] == "PubMedRCT" for ev in r["evidence"]) for r in built):
-            kinds.append("human_trial")
-        rows = kb.drugage_rows(compound)
+        for r in built:
+            if len(r["nodes"]) == 2 and any(ev["tier"] in HUMAN_TRIAL and ev["source"] != "FDALabel"
+                                            for ev in r["evidence"]):
+                k = "human_trial" if r["sign"] == "Neg" else "human_harm"
+                if k not in kinds:
+                    kinds.append(k)
         if rows:
             kinds.append("drugage")
-        if any(len(r["nodes"]) > 2 for r in built):
-            kinds.append("mechanistic")
-        items.append({"name": compound, "score": round(score, 4),
-                      "protective": {"strength": prot["strength"], "confidence": prot["confidence"]} if prot else None,
-                      "harmful": {"strength": harm["strength"], "confidence": harm["confidence"]} if harm else None,
+        for r in built:
+            if len(r["nodes"]) > 2:
+                k = "mechanistic" if r["sign"] == "Neg" else "mechanistic_harm"
+                if k not in kinds:
+                    kinds.append(k)
+        animal = None
+        if rows:
+            by_sign = {r["sign"]: r for r in animal_routes}
+            animal = {"protective": ({"strength": by_sign["Neg"]["strength"], "confidence": by_sign["Neg"]["confidence"]}
+                                     if "Neg" in by_sign else None),
+                      "harmful": ({"strength": by_sign["Pos"]["strength"], "confidence": by_sign["Pos"]["confidence"]}
+                                  if "Pos" in by_sign else None),
+                      "in_score": bool(cvd_cause and animal_routes),
+                      "note": "fixture stand-in", "papers": sorted({x["pubmed_id"] for x in rows if x["pubmed_id"]}),
+                      "rows": len(rows), "routes": animal_routes}
+        items.append({"name": compound, "score": round(score, 4), "protective": side(prot), "harmful": side(harm),
                       "routes": sorted(built, key=lambda r: -r["strength"] * r["confidence"]),
-                      "approved": approved,
-                      "animal_lifespan": ({"source": "DrugAge", "rows": len(rows),
-                                           "enters_score": any(r["nodes"][-1] == "Mortality" for r in built)}
-                                          if rows else None),
-                      "evidence_kinds": kinds})
+                      "approved": approved, "animal_lifespan": animal, "evidence_kinds": kinds,
+                      "section": "treatment" if approved else "investigational"})
     items.sort(key=lambda i: (-i["score"], i["name"]))
+    per_section: dict = {}
     for n, it in enumerate(items, 1):
         it["rank"] = n
-    return {"disease": request.get("disease"), "sex": request.get("sex"), "pc_groups": request.get("pc_groups"),
+        per_section[it["section"]] = per_section.get(it["section"], 0) + 1
+        it["section_rank"] = per_section[it["section"]]
+    return {"disease": request.get("disease"), "disease_symbol": DISEASE, "disease_targets": kb.disease_targets(DISEASE),
+            "sex": request.get("sex"), "pc_groups": request.get("pc_groups"),
             "relevant_mechanisms": mechs, "items": items, "lifestyle": lifestyle,
             "engine": {"runtime": "fixture", "chainer": "fixture-standin", "complete": True,
-                       "kb_version": hashlib.sha256(FIXTURE_KB.read_bytes()).hexdigest()},
+                       "kb_version": hashlib.sha256(FIXTURE_KB.read_bytes()).hexdigest(),
+                       "drugage_source": str(DRUGAGE_ZIP), "drugage_rows": n_rows},
             "not_scored": not_scored}
