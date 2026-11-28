@@ -52,6 +52,12 @@ ACTION_SIGN = {
     "AGONIST": "Pos", "ACTIVATOR": "Pos", "POSITIVE MODULATOR": "Pos", "OPENER": "Pos",
 }
 
+#: ChEMBL target types whose components are each a target of the mechanism: a single protein, or a family whose
+#: members the drug acts on alike (aspirin on PTGS1 and PTGS2). A complex, a complex group or a chimeric protein is
+#: linked only through the snapshot's curated principal subunits (`complex_principal_subunits`, each with its
+#: UniProt quote), because one link per subunit would count one mechanism once per subunit.
+LINKABLE_TARGET_TYPES = frozenset({"SINGLE PROTEIN", "PROTEIN FAMILY"})
+
 #: One strength rule per link kind (the magnitude of a link that has no reported effect size is not curated per link).
 #: The numbers are the ones the KB already uses: 0.9 is the contract's own example for a ChEMBL mechanism link;
 #: 0.80 sits inside the curated-prior range of mechanistic_bridges.metta (0.70-0.85) for a stated core role;
@@ -149,14 +155,20 @@ def stv(s: float, c: float) -> str:
 
 # ── assembly: snapshot -> records ──────────────────────────────────────────────────────────────────────────────
 
+#: MeSH Cerebrovascular Disorders. Stroke is under C14 too, but workstream A files Stroke outside CardiovascularDisease,
+#: so a cerebrovascular descriptor does not make a compound Approved for CardiovascularDisease.
+CEREBROVASCULAR = "C10.228.140.300"
+
+
 def _cv_indications(snap: dict, rec: dict) -> list[dict]:
-    """Phase-4 ChEMBL indications whose MeSH descriptor lies under C14 (Cardiovascular Diseases)."""
+    """Phase-4 ChEMBL indications whose MeSH descriptor lies under C14 (Cardiovascular Diseases), cerebrovascular
+    descriptors excluded."""
     out = []
     for ind in rec.get("indications", []):
         if float(ind.get("max_phase_for_ind") or 0) < 4 or not ind.get("mesh_id"):
             continue
         trees = snap["mesh"].get(ind["mesh_id"], {}).get("tree_numbers", [])
-        if any(t.startswith("C14") for t in trees):
+        if any(t.startswith("C14") for t in trees) and not any(t.startswith(CEREBROVASCULAR) for t in trees):
             out.append(ind)
     return sorted(out, key=lambda i: i["mesh_id"])
 
@@ -182,32 +194,42 @@ def assemble(snap: dict, conf: dict[str, float]) -> dict:
 
     # 1. Compound -> Gene, and the approved indication
     target_genes: dict[str, set[str]] = {}
+    seen_pairs: set[tuple[str, str]] = set()
     for c in cands:
         rec = snap["chembl"].get(c["name"])
         if rec is None:
             continue
-        for m in rec.get("mechanisms", []):
+        for m in sorted(rec.get("mechanisms", []), key=lambda m: m["mec_id"]):
             t = snap["targets"].get(m["target_chembl_id"] or "", {})
             act = (m.get("action_type") or "").upper()
             ref_base = f"{rec['molecule_chembl_id']}:{act}:{m.get('target_chembl_id')}"
             human = t.get("organism") == "Homo sapiens"
             genes = sorted({comp["hgnc_symbol"] for comp in t.get("components", []) if comp.get("hgnc_symbol")}) if human else []
+            principal = snap["complex_principal_subunits"].get(m.get("target_chembl_id") or "")
             if act not in ACTION_SIGN:
                 not_linked_mech.append({"compound": c["name"], "ref": ref_base, "why": f"action type {act or 'none'} is not in the contract's sign table"})
                 continue
             if not genes:
-                not_linked_mech.append({"compound": c["name"], "ref": ref_base, "why": f"target {t.get('pref_name')} ({t.get('organism')}) has no human gene symbol"})
+                not_linked_mech.append({"compound": c["name"], "ref": ref_base, "why": f"target {t.get('pref_name')} ({t.get('organism')}, {t.get('target_type')}) has no human protein gene symbol"})
                 continue
+            if t.get("target_type") not in LINKABLE_TARGET_TYPES:
+                if principal is None:
+                    not_linked_mech.append({"compound": c["name"], "ref": ref_base, "why": f"target {t.get('pref_name')} is a {t.get('target_type')} of {len(genes)} subunits with no curated principal subunit; one link per subunit would count one mechanism {len(genes)} times"})
+                    continue
+                genes = sorted(principal["genes"])
             cat = mechanism_category(rec.get("max_phase"))
             s = STRENGTH["compound_gene_direct" if m.get("direct_interaction") else "compound_gene_indirect"]
             for g in genes:
+                if (c["name"], gene_symbol(g)) in seen_pairs:
+                    continue                      # one mechanism filed under several salt forms, or twice
+                seen_pairs.add((c["name"], gene_symbol(g)))
                 effects.append({"from": c["name"], "to": gene_symbol(g), "sign": ACTION_SIGN[act], "s": s, "c": conf[cat],
                                 "kind": "ChEMBLMechanism", "ref": f"{ref_base}:{g}", "cat": cat, "layer": "compound_gene"})
                 target_genes.setdefault(g, set()).add(c["name"])
         cv = _cv_indications(snap, rec)
         if cv:
-            ref = f"{rec['molecule_chembl_id']}:phase4:" + ",".join(i["mesh_id"] for i in cv)
-            approved.append({"compound": c["name"], "ref": ref, "headings": [i["mesh_heading"] for i in cv]})
+            ref = f"{rec['molecule_chembl_id']}:phase4:" + ",".join(sorted({i["mesh_id"] for i in cv}))
+            approved.append({"compound": c["name"], "ref": ref, "headings": sorted({i["mesh_heading"] for i in cv})})
             effects.append({"from": c["name"], "to": DISEASE, "sign": "Neg", "s": hr_strength(None), "c": conf[INDICATION_CATEGORY],
                             "kind": "ChEMBLIndication", "ref": ref, "cat": INDICATION_CATEGORY, "layer": "compound_disease"})
 
@@ -311,7 +333,8 @@ def _header(snap: dict, conf: dict[str, float]) -> list[str]:
         ";;     category by the molecule's ChEMBL max phase: 4 MultipleHumanTrials, 1-3 SingleHumanTrial, else InVitro.",
         ";;   Gene -> Pathway: sign only where the gene's role is stated (UniProt function / Reactome, quoted in the",
         ";;     snapshot); s 0.8; AnimalStudies_Replicated (mechanistic consensus, as mechanistic_bridges.metta maps it).",
-        ";;   Compound -> Disease: phase-4 indication under MeSH C14 -> Neg, MultipleHumanTrials, s 0.5 (no HR stated);",
+        ";;   Compound -> Disease: phase-4 indication under MeSH C14 (cerebrovascular C10.228.140.300 excluded) -> Neg,",
+        ";;     MultipleHumanTrials, s 0.5 (no HR stated);",
         ";;     human studies: RCT SingleHumanTrial, meta-analysis of RCTs MultipleHumanTrials, cohort Epidemiological;",
         ";;     s = evidence_calibration.metta effect->strength bucket on max(HR, 1/HR), 0.5 when no HR is stated.",
         ";;     RCT_Human (c = 1.0) is never used: lib_pln's Truth_Revision has no result at c = 1.",
