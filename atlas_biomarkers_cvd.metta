@@ -15,47 +15,36 @@
 ;; Truth values. Confidence = (evidence-confidence <EvidenceCategory>) of epistemic_calibration.metta, read by the builder
 ;; (MendelianRandomization 0.75, MultipleHumanTrials 0.85, SingleHumanTrial 0.7).
 ;;   Biomarker -> disease: Pos, human genetic causal evidence (Mendelian randomization), independent of every drug
-;;     trial; s = evidence_calibration.metta effect->strength "hazard_ratio" on the per-unit ratio read by its
-;;     magnitude max(r, 1/r) (> 1.5: 0.7, > 1.1: 0.6, else 0.5); tier MendelianRandomization.
+;;     trial; s = the hazard-ratio rule's floor 0.5 (MR gives the direction, not a drug-scale size: it estimates a
+;;     lifelong exposure, per each source's own unit; the estimate is in the reference); tier MendelianRandomization.
 ;;   Drug -> biomarker: Neg, stated by a trial or a meta-analysis of trials; s = the rule's floor 0.5 (a biomarker
 ;;     change is not a ratio of risks; its size is in the reference); tier by design (RCT SingleHumanTrial,
 ;;     meta-analysis of RCTs or two RCTs MultipleHumanTrials).
 ;; (EvidenceId <from> <to> "<study id>"): the study a link rests on (the PMID of its primary publication). Links that
 ;;   share a study id are one piece of evidence: the ranker never revises two routes that share one as independent.
 ;;   A drug -> biomarker link taken from the drug's own outcome trial gives the compound -> disease link of
-;;   atlas_compounds_cvd.metta the same id (the line after it below).
+;;   atlas_compounds_cvd.metta the same id (the line after it below). A link from a trial that a null outcome
+;;   meta-analysis pools also carries the null's study id (HumanNull of atlas_compounds_cvd.metta, same PMID).
 
 ;; ================================================================
 ;; 1. Biomarker nodes and their causal effect on the disease
 ;; ================================================================
 (BiomarkerName Biomarker_BodyMassIndex "body-mass index")
-(Effect Biomarker_BodyMassIndex CoronaryHeartDisease Pos (stv 0.6 0.75))
+(Effect Biomarker_BodyMassIndex CoronaryHeartDisease Pos (stv 0.5 0.75))
 (EffectSource Biomarker_BodyMassIndex CoronaryHeartDisease PubMedMendelianRandomization "PMID:28500271; MendelianRandomization; odds ratio 1.36 (1.22-1.52) per 1 SD (about 4.6 kg/m2) higher BMI; coronary heart disease" MendelianRandomization)
 (EvidenceId Biomarker_BodyMassIndex CoronaryHeartDisease "PMID:28500271")
 (BiomarkerName Biomarker_HbA1c "HbA1c (glycaemia)")
-(Effect Biomarker_HbA1c CoronaryHeartDisease Pos (stv 0.6 0.75))
+(Effect Biomarker_HbA1c CoronaryHeartDisease Pos (stv 0.5 0.75))
 (EffectSource Biomarker_HbA1c CoronaryHeartDisease PubMedMendelianRandomization "PMID:29950300; MendelianRandomization; odds ratio 1.5 (1.08-2.11) per 1 percentage point higher HbA1c; coronary artery disease (the composite CVD outcome was not significant: OR 1.11, 0.83-1.48, so the link ends at CoronaryHeartDisease, not CardiovascularDisease)" MendelianRandomization)
 (EvidenceId Biomarker_HbA1c CoronaryHeartDisease "PMID:29950300")
-(BiomarkerName Biomarker_IL6Signalling "IL-6 signalling (read out as hsCRP)")
-(Effect Biomarker_IL6Signalling CoronaryHeartDisease Pos (stv 0.5 0.75))
-(EffectSource Biomarker_IL6Signalling CoronaryHeartDisease PubMedMendelianRandomization "PMID:22421340; MendelianRandomization; odds ratio 0.95 (0.93-0.97) per allele of IL6R Asp358Ala (rs7529229), which lowers C-reactive protein by 8.35% per allele (dampened IL-6 signalling); coronary heart disease events" MendelianRandomization)
-(EvidenceId Biomarker_IL6Signalling CoronaryHeartDisease "PMID:22421340")
 (BiomarkerName Biomarker_LDLCholesterol "LDL cholesterol")
-(Effect Biomarker_LDLCholesterol CoronaryHeartDisease Pos (stv 0.7 0.75))
+(Effect Biomarker_LDLCholesterol CoronaryHeartDisease Pos (stv 0.5 0.75))
 (EffectSource Biomarker_LDLCholesterol CoronaryHeartDisease PubMedMendelianRandomization "PMID:23083789; MendelianRandomizationMetaAnalysis; odds ratio (1 - relative risk reduction) 0.455 (0.405-0.512) per 1 mmol/L (38.7 mg/dL) lower LDL cholesterol; coronary heart disease" MendelianRandomization)
 (EvidenceId Biomarker_LDLCholesterol CoronaryHeartDisease "PMID:23083789")
-(BiomarkerName Biomarker_LipoproteinA "lipoprotein(a)")
-(Effect Biomarker_LipoproteinA CoronaryHeartDisease Pos (stv 0.5 0.75))
-(EffectSource Biomarker_LipoproteinA CoronaryHeartDisease PubMedMendelianRandomization "PMID:29926099; MendelianRandomization; odds ratio 0.942 (0.933-0.951) per 10 mg/dL lower lipoprotein(a); coronary heart disease" MendelianRandomization)
-(EvidenceId Biomarker_LipoproteinA CoronaryHeartDisease "PMID:29926099")
 (BiomarkerName Biomarker_SystolicBloodPressure "systolic blood pressure")
-(Effect Biomarker_SystolicBloodPressure CoronaryHeartDisease Pos (stv 0.6 0.75))
+(Effect Biomarker_SystolicBloodPressure CoronaryHeartDisease Pos (stv 0.5 0.75))
 (EffectSource Biomarker_SystolicBloodPressure CoronaryHeartDisease PubMedMendelianRandomization "PMID:31475726; MendelianRandomization; odds ratio 0.82 (0.79-0.85) per 2.9 mm Hg lower systolic blood pressure (SBP genetic score above the median, UK Biobank); major coronary events (coronary death, nonfatal MI, coronary revascularization)" MendelianRandomization)
 (EvidenceId Biomarker_SystolicBloodPressure CoronaryHeartDisease "PMID:31475726")
-(BiomarkerName Biomarker_TriglycerideRichLipoproteins "triglyceride-rich lipoproteins (measured as triglycerides)")
-(Effect Biomarker_TriglycerideRichLipoproteins CoronaryHeartDisease Pos (stv 0.6 0.75))
-(EffectSource Biomarker_TriglycerideRichLipoproteins CoronaryHeartDisease PubMedMendelianRandomization "PMID:30694319; MendelianRandomization; odds ratio 0.771 (0.741-0.802) per 10 mg/dL lower ApoB-containing lipoproteins through triglyceride-lowering LPL variants (69.9 mg/dL lower triglycerides); coronary heart disease" MendelianRandomization)
-(EvidenceId Biomarker_TriglycerideRichLipoproteins CoronaryHeartDisease "PMID:30694319")
 
 ;; ================================================================
 ;; 2. Drug -> biomarker (the candidate lowers the biomarker)
@@ -97,11 +86,6 @@
 (Effect Carvedilol Biomarker_SystolicBloodPressure Neg (stv 0.5 0.85))
 (EffectSource Carvedilol Biomarker_SystolicBloodPressure PubMedMetaAnalysis "PMID:12829555; Law 2003 meta-analysis of 354 placebo-controlled RCTs; MetaAnalysisOfRCTs; 9.1 mm Hg lower systolic blood pressure at standard dose (average over the five classes, placebo-adjusted); class estimate (beta blockers)" MultipleHumanTrials)
 (EvidenceId Carvedilol Biomarker_SystolicBloodPressure "PMID:12829555")
-(Effect Colchine Biomarker_IL6Signalling Neg (stv 0.5 0.85))
-(EffectSource Colchine Biomarker_IL6Signalling PubMedMetaAnalysis "PMID:36762630; Alam 2023 meta-analysis of 13 studies; MetaAnalysisOfRCTs; hsCRP mean difference -1.59 mg/L (95% CI -2.40 to -0.79) vs placebo; study PMID:32865380" MultipleHumanTrials)
-(EvidenceId Colchine Biomarker_IL6Signalling "PMID:32865380")
-;; the same study as Colchine's outcome-trial link (atlas_compounds_cvd.metta):
-(EvidenceId Colchine CardiovascularDisease "PMID:32865380")
 (Effect Dapagliflozin Biomarker_HbA1c Neg (stv 0.5 0.7))
 (EffectSource Dapagliflozin Biomarker_HbA1c PubMedRandomizedControlledTrial "PMID:20566676; Ferrannini 2010 phase 3 monotherapy trial; RandomizedControlledTrial; A1C -0.77% (5 mg) and -0.89% (10 mg) vs -0.23% with placebo at week 24" SingleHumanTrial)
 (EvidenceId Dapagliflozin Biomarker_HbA1c "PMID:20566676")
@@ -116,17 +100,11 @@
 (EvidenceId Evolocumab Biomarker_LDLCholesterol "PMID:28304224")
 ;; the same study as Evolocumab's outcome-trial link (atlas_compounds_cvd.metta):
 (EvidenceId Evolocumab CardiovascularDisease "PMID:28304224")
-(Effect Evolocumab Biomarker_LipoproteinA Neg (stv 0.5 0.7))
-(EffectSource Evolocumab Biomarker_LipoproteinA PubMedRandomizedControlledTrial "PMID:30586750; FOURIER (Lp(a) analysis); RandomizedControlledTrial; median 26.9% lower Lp(a) at 48 weeks; study PMID:28304224" SingleHumanTrial)
-(EvidenceId Evolocumab Biomarker_LipoproteinA "PMID:28304224")
 (Effect Ezetimibe Biomarker_LDLCholesterol Neg (stv 0.5 0.7))
 (EffectSource Ezetimibe Biomarker_LDLCholesterol PubMedRandomizedControlledTrial "PMID:26039521; IMPROVE-IT; RandomizedControlledTrial; time-weighted LDL cholesterol 53.7 vs 69.5 mg/dL (simvastatin-ezetimibe vs simvastatin)" SingleHumanTrial)
 (EvidenceId Ezetimibe Biomarker_LDLCholesterol "PMID:26039521")
 ;; the same study as Ezetimibe's outcome-trial link (atlas_compounds_cvd.metta):
 (EvidenceId Ezetimibe CardiovascularDisease "PMID:26039521")
-(Effect Fenofibrate Biomarker_TriglycerideRichLipoproteins Neg (stv 0.5 0.85))
-(EffectSource Fenofibrate Biomarker_TriglycerideRichLipoproteins PubMedMetaAnalysis "PMID:23324122; Geng 2013 meta-analysis of 13 RCTs (statin-fenofibrate vs statin); MetaAnalysisOfRCTs; significantly lower triglycerides with fenofibrate added to a statin than with the statin alone (no pooled figure in the abstract)" MultipleHumanTrials)
-(EvidenceId Fenofibrate Biomarker_TriglycerideRichLipoproteins "PMID:23324122")
 (Effect Hydrochlorothiazide Biomarker_SystolicBloodPressure Neg (stv 0.5 0.85))
 (EffectSource Hydrochlorothiazide Biomarker_SystolicBloodPressure PubMedMetaAnalysis "PMID:12829555; Law 2003 meta-analysis of 354 placebo-controlled RCTs; MetaAnalysisOfRCTs; 9.1 mm Hg lower systolic blood pressure at standard dose (average over the five classes, placebo-adjusted); class estimate (thiazides)" MultipleHumanTrials)
 (EvidenceId Hydrochlorothiazide Biomarker_SystolicBloodPressure "PMID:12829555")
@@ -137,7 +115,8 @@
 (EffectSource Losartan Biomarker_SystolicBloodPressure PubMedMetaAnalysis "PMID:12829555; Law 2003 meta-analysis of 354 placebo-controlled RCTs; MetaAnalysisOfRCTs; 9.1 mm Hg lower systolic blood pressure at standard dose (average over the five classes, placebo-adjusted); class estimate (angiotensin II receptor antagonists)" MultipleHumanTrials)
 (EvidenceId Losartan Biomarker_SystolicBloodPressure "PMID:12829555")
 (Effect Metformin Biomarker_HbA1c Neg (stv 0.5 0.7))
-(EffectSource Metformin Biomarker_HbA1c PubMedRandomizedControlledTrial "PMID:9742977; UKPDS 34; RandomizedControlledTrial; median HbA1c 7.4% vs 8.0% (conventional)" SingleHumanTrial)
+(EffectSource Metformin Biomarker_HbA1c PubMedRandomizedControlledTrial "PMID:9742977; UKPDS 34; RandomizedControlledTrial; median HbA1c 7.4% vs 8.0% (conventional); overlaps the null outcome study PMID:28770324" SingleHumanTrial)
+(EvidenceId Metformin Biomarker_HbA1c "PMID:28770324")
 (EvidenceId Metformin Biomarker_HbA1c "PMID:9742977")
 (Effect Metoprolol Biomarker_SystolicBloodPressure Neg (stv 0.5 0.85))
 (EffectSource Metoprolol Biomarker_SystolicBloodPressure PubMedMetaAnalysis "PMID:12829555; Law 2003 meta-analysis of 354 placebo-controlled RCTs; MetaAnalysisOfRCTs; 9.1 mm Hg lower systolic blood pressure at standard dose (average over the five classes, placebo-adjusted); class estimate (beta blockers)" MultipleHumanTrials)
@@ -148,14 +127,11 @@
 (Effect Ramipril Biomarker_SystolicBloodPressure Neg (stv 0.5 0.85))
 (EffectSource Ramipril Biomarker_SystolicBloodPressure PubMedMetaAnalysis "PMID:12829555; Law 2003 meta-analysis of 354 placebo-controlled RCTs; MetaAnalysisOfRCTs; 9.1 mm Hg lower systolic blood pressure at standard dose (average over the five classes, placebo-adjusted); class estimate (ACE inhibitors)" MultipleHumanTrials)
 (EvidenceId Ramipril Biomarker_SystolicBloodPressure "PMID:12829555")
-(Effect Rosuvastatin Biomarker_IL6Signalling Neg (stv 0.5 0.7))
-(EffectSource Rosuvastatin Biomarker_IL6Signalling PubMedRandomizedControlledTrial "PMID:18997196; JUPITER; RandomizedControlledTrial; 37% lower hsCRP vs placebo" SingleHumanTrial)
-(EvidenceId Rosuvastatin Biomarker_IL6Signalling "PMID:18997196")
-;; the same study as Rosuvastatin's outcome-trial link (atlas_compounds_cvd.metta):
-(EvidenceId Rosuvastatin CardiovascularDisease "PMID:18997196")
 (Effect Rosuvastatin Biomarker_LDLCholesterol Neg (stv 0.5 0.7))
 (EffectSource Rosuvastatin Biomarker_LDLCholesterol PubMedRandomizedControlledTrial "PMID:18997196; JUPITER; RandomizedControlledTrial; 50% lower LDL cholesterol vs placebo" SingleHumanTrial)
 (EvidenceId Rosuvastatin Biomarker_LDLCholesterol "PMID:18997196")
+;; the same study as Rosuvastatin's outcome-trial link (atlas_compounds_cvd.metta):
+(EvidenceId Rosuvastatin CardiovascularDisease "PMID:18997196")
 (Effect Semaglutide Biomarker_BodyMassIndex Neg (stv 0.5 0.7))
 (EffectSource Semaglutide Biomarker_BodyMassIndex PubMedRandomizedControlledTrial "PMID:33567185; STEP 1; RandomizedControlledTrial; body weight -14.9% vs -2.4% with placebo at week 68 (treatment difference -12.4 points); at fixed height a lower weight is a lower BMI" SingleHumanTrial)
 (EvidenceId Semaglutide Biomarker_BodyMassIndex "PMID:33567185")
@@ -175,15 +151,9 @@
 (BiomarkerRelevanceSource Biomarker_BodyMassIndex Obesity "MeSH:D009765" "A status with BODY WEIGHT that is grossly above the recommended standards, usually due to accumulation of excess FATS in the body. The standards may vary with age, sex, genetic or cultural background. In the BODY MASS INDEX, a BMI greater than 30.0 kg/m2 is considered obese, and a BMI greater than 40.0 kg/m2 is considered morbidly obese (MORBID OBESITY).")
 (BiomarkerRelevance Biomarker_HbA1c DiabetesMellitus)
 (BiomarkerRelevanceSource Biomarker_HbA1c DiabetesMellitus "MeSH:D003920" "A heterogeneous group of disorders characterized by HYPERGLYCEMIA and GLUCOSE INTOLERANCE.")
-(BiomarkerRelevance Biomarker_IL6Signalling Mech_Inflammation)
-(BiomarkerRelevanceSource Biomarker_IL6Signalling Mech_Inflammation "MeSH:D002097" "A plasma protein that circulates in increased amounts during inflammation and after tissue damage. C-Reactive Protein measured by more sensitive methods often for coronary heart disease risk assessment is referred to as High Sensitivity C-Reactive Protein (hs-CRP).")
 (BiomarkerRelevance Biomarker_LDLCholesterol Hypercholesterolemia)
 (BiomarkerRelevanceSource Biomarker_LDLCholesterol Hypercholesterolemia "MeSH:D006937" "A condition with abnormally high levels of CHOLESTEROL in the blood. It is defined as a cholesterol value exceeding the 95th percentile for the population.")
 (BiomarkerRelevance Biomarker_LDLCholesterol Hyperlipidemia)
 (BiomarkerRelevanceSource Biomarker_LDLCholesterol Hyperlipidemia "MeSH:D006949" "Conditions with excess LIPIDS in the blood.")
-(BiomarkerRelevance Biomarker_LipoproteinA Hyperlipidemia)
-(BiomarkerRelevanceSource Biomarker_LipoproteinA Hyperlipidemia "MeSH:D006949" "Conditions with excess LIPIDS in the blood.")
 (BiomarkerRelevance Biomarker_SystolicBloodPressure Hypertension)
 (BiomarkerRelevanceSource Biomarker_SystolicBloodPressure Hypertension "MeSH:D006973" "Persistently high systemic arterial BLOOD PRESSURE. Based on multiple readings (BLOOD PRESSURE DETERMINATION), hypertension is currently defined as when SYSTOLIC PRESSURE is consistently greater than 140 mm Hg or when DIASTOLIC PRESSURE is consistently 90 mm Hg or more.")
-(BiomarkerRelevance Biomarker_TriglycerideRichLipoproteins Hyperlipidemia)
-(BiomarkerRelevanceSource Biomarker_TriglycerideRichLipoproteins Hyperlipidemia "MeSH:D006949" "Conditions with excess LIPIDS in the blood.")

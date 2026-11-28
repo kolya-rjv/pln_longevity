@@ -32,13 +32,20 @@
 (= (evidence-confidence ITP_Negative) 0.90)        ; High confidence in negative results too
 (= (evidence-confidence MultipleHumanTrials) 0.85)
 ;; MendelianRandomization: a human genetic causal estimate (variants that shift a biomarker from conception, so
-;; allocation is random with respect to confounders, as in a trial), reported per unit of the biomarker, usually pooled
-;; over many cohorts (atlas biomarker layer, atlas_biomarkers_cvd.metta, data/atlas/biomarkers_cvd.json). 0.75 sits
-;; between SingleHumanTrial (0.70) and MultipleHumanTrials (0.85): it is randomised, human and typically replicated over
-;; consortia of tens of studies, so it is stronger than one trial; but it rests on untestable instrument assumptions (no
-;; horizontal pleiotropy, no canalisation) and estimates a lifelong genetic exposure rather than the effect of lowering
-;; the biomarker with an intervention, so it is weaker than replicated trials of the intervention itself. ONLY for an
-;; MR estimate of a biomarker's effect on an outcome; never for a compound, and never for an observational association.
+;; allocation is random with respect to confounders, as in a trial), used ONLY for the DIRECTION of a biomarker's effect
+;; on an outcome (atlas_biomarkers_cvd.metta, data/atlas/biomarkers_cvd.json; the links carry the strength floor, since a
+;; lifelong genetic exposure per each source's own unit says nothing about the size of a drug's effect). Replication is
+;; uneven across the layer's sources: LDL (Ference 2012) pools 9 variants in 6 genes over non-overlapping cohorts and BMI
+;; (Dale 2017) 14 prospective studies plus a consortium, but systolic blood pressure (Ference 2019) is one UK Biobank
+;; median split, and HbA1c (Au Yeung 2018) is UK Biobank with one external replication. 0.75 sits between
+;; SingleHumanTrial (0.70) and MultipleHumanTrials (0.85) for the direction claim only: randomised and human like a trial,
+;; and the same direction is corroborated for LDL, systolic blood pressure and HbA1c by RCT meta-analyses of lowering
+;; them (CTT 2010, Ettehad 2016, Ray 2009) and for BMI by a meta-analysis of five MR studies (Riaz 2018), all recorded as
+;; `supporting` in the snapshot, so a direction is less likely to be wrong than one trial's result; below replicated
+;; trials because it rests on untestable instrument assumptions (no horizontal pleiotropy, no canalisation) and, for two
+;; of the four sources, on essentially one cohort. A single-cohort, uncorroborated MR would not justify more than 0.70.
+;; ONLY for an MR estimate of a biomarker's effect on an outcome; never for a compound, and never for an observational
+;; association.
 (= (evidence-confidence MendelianRandomization) 0.75)
 
 ;; Moderate Confidence

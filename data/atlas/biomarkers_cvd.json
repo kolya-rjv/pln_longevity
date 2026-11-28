@@ -8,16 +8,17 @@
  ],
  "notes": [
   "All facts retrieved 2026-11-29 through the session's PubMed MCP tools (get_article_metadata, search_articles; abstracts only) and the NLM MeSH RDF JSON (scope notes of the descriptors).",
-  "Workstream F of docs/atlas_pln/CONTRACT.md: a causal biomarker layer between compounds and cardiovascular disease, so that a route can pass a node whose relevance to a request is read off the PC rows."
+  "Workstream F of docs/atlas_pln/CONTRACT.md: a causal biomarker layer between compounds and cardiovascular disease, so that a route can pass a node whose relevance to a request is read off the PC rows.",
+  "2026-11-29: the triglyceride-rich-lipoprotein, IL-6 and Lp(a) nodes and four drug links were removed after an independent check, and every biomarker -> disease link now carries the strength floor (see `removed`, `rules`)."
  ],
  "rules": {
-  "biomarker_strength": "evidence_calibration.metta effect->strength \"hazard_ratio\" on the per-unit ratio read by its magnitude max(r, 1/r) (the same reading as scripts/atlas/build_compounds.py hr_strength); the sign is Pos (a higher biomarker raises the disease), stated by each source",
+  "biomarker_strength": "the hazard-ratio rule's floor, 0.5, for every biomarker -> disease link: a Mendelian randomization estimate gives the DIRECTION of a biomarker's causal effect, not a drug-scale size (it estimates a lifelong genetic exposure, and its 'per unit' is each source's own unit), so the per-unit estimates are kept in `effect` as data and do not grade the link; the sign is Pos (a higher biomarker raises the disease), stated by each source",
   "biomarker_tier": "the design: Mendelian randomization -> MendelianRandomization (epistemic_calibration.metta, 0.75)",
   "biomarker_independence": "the biomarker -> disease link comes from human genetic evidence (MR), never from a pool of drug outcome trials, so it restates no candidate's trial (the RCT meta-analyses are recorded as `supporting` with the reason they do not carry the link)",
   "drug_strength": "the hazard-ratio rule's floor, 0.5: a biomarker change is not a ratio of risks and no documented calibration maps it to a strength; the size of the change is recorded in `effect`",
   "drug_tier": "the design: one RCT -> SingleHumanTrial; a meta-analysis of RCTs or a report of two or more independent RCTs -> MultipleHumanTrials; a non-randomised study is not used",
   "drug_source_choice": "the candidate's own outcome trial when its abstract states the biomarker change (then the two links share the trial's evidence id); otherwise the highest-tier source found",
-  "evidence_id": "every link of this file carries (EvidenceId <from> <to> \"<study id>\"), the study id being the PMID of the study's primary publication (a secondary analysis carries its parent trial's id). When a drug -> biomarker link comes from the same study as the drug's compound -> disease link in atlas_compounds_cvd.metta, the file also gives that link the same id, and the ranker never revises two routes that share an id as independent evidence",
+  "evidence_id": "every link of this file carries (EvidenceId <from> <to> \"<study id>\"), the study id being the PMID of the study's primary publication (a secondary analysis carries its parent trial's id). When a drug -> biomarker link comes from the same study as the drug's compound -> disease link in atlas_compounds_cvd.metta, the file also gives that link the same id, and the ranker never revises two routes that share an id as independent evidence; a link may carry further ids (`also_study_ids`) for a study it overlaps, e.g. a null outcome meta-analysis that pools the trial the link comes from",
   "relevance": "(BiomarkerRelevance <biomarker> <condition>): the condition is defined by the biomarker (MeSH scope note quoted); a route through the biomarker counts for a request whose PC rows list the condition (PCAssociatedDisease) or name it as a mechanism (PCMechanism)"
  },
  "biomarkers": [
@@ -158,93 +159,6 @@
      "used": "corroboration only"
     }
    ]
-  },
-  {
-   "symbol": "Biomarker_TriglycerideRichLipoproteins",
-   "name": "triglyceride-rich lipoproteins (measured as triglycerides)",
-   "outcome": "CoronaryHeartDisease",
-   "pmid": "30694319",
-   "doi": "10.1001/jama.2018.20045",
-   "title": "Association of Triglyceride-Lowering LPL Variants and LDL-C-Lowering LDLR Variants With Risk of Coronary Heart Disease.",
-   "journal": "JAMA",
-   "year": 2019,
-   "tool": "PubMed MCP get_article_metadata",
-   "date": "2026-11-29",
-   "design": "MendelianRandomization",
-   "tier": "MendelianRandomization",
-   "effect": {
-    "metric": "odds ratio",
-    "value": 0.771,
-    "ci95": [
-     0.741,
-     0.802
-    ],
-    "per": "10 mg/dL lower ApoB-containing lipoproteins through triglyceride-lowering LPL variants (69.9 mg/dL lower triglycerides)",
-    "outcome_detail": "coronary heart disease"
-   },
-   "quote": "the LPL and LDLR scores were associated with similar lower risk of CHD per 10-mg/dL lower level of ApoB-containing lipoproteins (OR, 0.771 [95% CI, 0.741-0.802]",
-   "caveat": "the same paper finds the benefit proportional to the change in ApoB, not in triglycerides; a drug that lowers triglycerides with little change in ApoB may gain less than this link implies",
-   "supporting": []
-  },
-  {
-   "symbol": "Biomarker_IL6Signalling",
-   "name": "IL-6 signalling (read out as hsCRP)",
-   "outcome": "CoronaryHeartDisease",
-   "pmid": "22421340",
-   "doi": "10.1016/S0140-6736(12)60110-X",
-   "title": "The interleukin-6 receptor as a target for prevention of coronary heart disease: a mendelian randomisation analysis.",
-   "journal": "Lancet",
-   "year": 2012,
-   "tool": "PubMed MCP get_article_metadata",
-   "date": "2026-11-29",
-   "design": "MendelianRandomization",
-   "tier": "MendelianRandomization",
-   "effect": {
-    "metric": "odds ratio",
-    "value": 0.95,
-    "ci95": [
-     0.93,
-     0.97
-    ],
-    "per": "allele of IL6R Asp358Ala (rs7529229), which lowers C-reactive protein by 8.35% per allele (dampened IL-6 signalling)",
-    "outcome_detail": "coronary heart disease events"
-   },
-   "quote": "the IL6R rs7529229 SNP was associated with a decreased odds of coronary heart disease events (per allele odds ratio 0.95, 95% CI 0.93-0.97",
-   "caveat": "hsCRP itself is a readout, not the causal factor: CRP-gene MR finds no causal effect on coronary disease after heterogeneity adjustment (Prins 2016, PMID 27327646); a drug's hsCRP reduction is read as evidence that it dampens IL-6 signalling",
-   "supporting": [
-    {
-     "pmid": "27327646",
-     "doi": "10.1371/journal.pmed.1001976",
-     "what": "Prins 2016 cross-consortium CRP MR: no causal effect of CRP level on coronary artery disease after heterogeneity adjustment",
-     "used": "why the node is IL-6 signalling, not CRP"
-    }
-   ]
-  },
-  {
-   "symbol": "Biomarker_LipoproteinA",
-   "name": "lipoprotein(a)",
-   "outcome": "CoronaryHeartDisease",
-   "pmid": "29926099",
-   "doi": "10.1001/jamacardio.2018.1470",
-   "title": "Association of LPA Variants With Risk of Coronary Disease and the Implications for Lipoprotein(a)-Lowering Therapies: A Mendelian Randomization Analysis.",
-   "journal": "JAMA Cardiol",
-   "year": 2018,
-   "tool": "PubMed MCP get_article_metadata",
-   "date": "2026-11-29",
-   "design": "MendelianRandomization",
-   "tier": "MendelianRandomization",
-   "effect": {
-    "metric": "odds ratio",
-    "value": 0.942,
-    "ci95": [
-     0.933,
-     0.951
-    ],
-    "per": "10 mg/dL lower lipoprotein(a)",
-    "outcome_detail": "coronary heart disease"
-   },
-   "quote": "A 10-mg/dL lower genetically predicted Lp(a) concentration was associated with a 5.8% lower CHD risk (odds ratio [OR], 0.942; 95% CI, 0.933-0.951",
-   "supporting": []
   }
  ],
  "drug_effects": [
@@ -274,22 +188,6 @@
    "design": "RandomizedControlledTrial",
    "tier": "SingleHumanTrial",
    "effect": "50% lower LDL cholesterol vs placebo",
-   "quote": "Rosuvastatin reduced LDL cholesterol levels by 50% and high-sensitivity C-reactive protein levels by 37%.",
-   "study_id": "PMID:18997196",
-   "shares_outcome_trial": true,
-   "tool": "PubMed MCP get_article_metadata",
-   "date": "2026-11-29"
-  },
-  {
-   "compound": "Rosuvastatin",
-   "biomarker": "Biomarker_IL6Signalling",
-   "pmid": "18997196",
-   "doi": "10.1056/NEJMoa0807646",
-   "title": "Rosuvastatin to prevent vascular events in men and women with elevated C-reactive protein.",
-   "trial": "JUPITER",
-   "design": "RandomizedControlledTrial",
-   "tier": "SingleHumanTrial",
-   "effect": "37% lower hsCRP vs placebo",
    "quote": "Rosuvastatin reduced LDL cholesterol levels by 50% and high-sensitivity C-reactive protein levels by 37%.",
    "study_id": "PMID:18997196",
    "shares_outcome_trial": true,
@@ -327,23 +225,6 @@
    "shares_outcome_trial": true,
    "tool": "PubMed MCP get_article_metadata",
    "date": "2026-11-29"
-  },
-  {
-   "compound": "Evolocumab",
-   "biomarker": "Biomarker_LipoproteinA",
-   "pmid": "30586750",
-   "doi": "10.1161/CIRCULATIONAHA.118.037184",
-   "title": "Lipoprotein(a), PCSK9 Inhibition, and Cardiovascular Risk.",
-   "trial": "FOURIER (Lp(a) analysis)",
-   "design": "RandomizedControlledTrial",
-   "tier": "SingleHumanTrial",
-   "effect": "median 26.9% lower Lp(a) at 48 weeks",
-   "quote": "At 48 weeks, evolocumab significantly reduced Lp(a) by a median (interquartile range) of 26.9% (6.2%-46.7%).",
-   "study_id": "PMID:28304224",
-   "shares_outcome_trial": true,
-   "tool": "PubMed MCP get_article_metadata",
-   "date": "2026-11-29",
-   "why": "a secondary analysis of the FOURIER trial: the study is FOURIER, so its evidence id is FOURIER's primary publication"
   },
   {
    "compound": "Alirocumab",
@@ -674,7 +555,11 @@
    "shares_outcome_trial": false,
    "tool": "PubMed MCP get_article_metadata",
    "date": "2026-11-29",
-   "why": "Metformin has no compound -> disease link in atlas_compounds_cvd.metta (its CVD meta-analysis is a HumanNull), so nothing is restated; the null stays a HumanNull and this route is surrogate evidence, reported as such"
+   "why": "Metformin has no compound -> disease link in atlas_compounds_cvd.metta (its CVD meta-analysis is a HumanNull), so nothing is restated; the null stays a HumanNull and this route is surrogate evidence, reported as such",
+   "also_study_ids": [
+    "PMID:28770324"
+   ],
+   "also_why": "UKPDS 34 is 52-70% of the weight of metformin's null cardiovascular meta-analysis (Griffin 2017, PMID 28770324; atlas_compounds_cvd.metta HumanNull Metformin CardiovascularDisease \"28770324\"), so this surrogate link also carries that study's id: a route through it shares a study with a null outcome result"
   },
   {
    "compound": "Acarbose",
@@ -741,40 +626,6 @@
    "tool": "PubMed MCP get_article_metadata",
    "date": "2026-11-29",
    "why": "STEP 1, not SELECT (the outcome trial's abstract states no weight change): a different study"
-  },
-  {
-   "compound": "Fenofibrate",
-   "biomarker": "Biomarker_TriglycerideRichLipoproteins",
-   "pmid": "23324122",
-   "doi": "10.1111/1440-1681.12053",
-   "title": "Adverse events following statin-fenofibrate therapy versus statin alone: a meta-analysis of randomized controlled trials.",
-   "trial": "Geng 2013 meta-analysis of 13 RCTs (statin-fenofibrate vs statin)",
-   "design": "MetaAnalysisOfRCTs",
-   "tier": "MultipleHumanTrials",
-   "effect": "significantly lower triglycerides with fenofibrate added to a statin than with the statin alone (no pooled figure in the abstract)",
-   "quote": "There were significant decreases in low-density lipoprotein-cholesterol, triglycerides and total cholesterol and increases in high-density lipoprotein-cholesterol in patients receiving combination therapy compared with statin therapy alone.",
-   "study_id": "PMID:23324122",
-   "shares_outcome_trial": false,
-   "tool": "PubMed MCP get_article_metadata",
-   "date": "2026-11-29",
-   "why": "fenofibrate's compound -> disease link is the label floor (FIELD's primary endpoint was null, so FIELD does not grade it); this meta-analysis is a different body of evidence"
-  },
-  {
-   "compound": "Colchine",
-   "biomarker": "Biomarker_IL6Signalling",
-   "pmid": "36762630",
-   "doi": "10.1097/MCA.0000000000001220",
-   "title": "Meta-analysis of the effect of colchicine on C-reactive protein in patients with acute and chronic coronary syndromes.",
-   "trial": "Alam 2023 meta-analysis of 13 studies",
-   "design": "MetaAnalysisOfRCTs",
-   "tier": "MultipleHumanTrials",
-   "effect": "hsCRP mean difference -1.59 mg/L (95% CI -2.40 to -0.79) vs placebo",
-   "quote": "colchicine treatment resulted in a greater reduction in hs-CRP levels compared with placebo (Mean Difference: -1.59; 95% Confidence Interval, -2.40 to -0.79, P = 0.0001)",
-   "study_id": "PMID:32865380",
-   "shares_outcome_trial": true,
-   "tool": "PubMed MCP get_article_metadata",
-   "date": "2026-11-29",
-   "why": "the meta-analysis pools colchicine trials in chronic coronary syndromes and may include LoDoCo2, the colchicine outcome-trial link (PMID 32865380); the overlap is not verifiable from the abstract, so the link conservatively carries LoDoCo2's evidence id and is never revised with that link as independent evidence"
   }
  ],
  "relevance": [
@@ -799,28 +650,6 @@
    "tool": "NLM MeSH RDF JSON",
    "date": "2026-11-29",
    "why": "excess blood lipids"
-  },
-  {
-   "biomarker": "Biomarker_TriglycerideRichLipoproteins",
-   "condition": "Hyperlipidemia",
-   "source": "MeSH:D006949",
-   "label": "Hyperlipidemias",
-   "scope_note": "Conditions with excess LIPIDS in the blood.",
-   "query": "http://id.nlm.nih.gov/mesh/M0010830.json",
-   "tool": "NLM MeSH RDF JSON",
-   "date": "2026-11-29",
-   "why": "excess blood lipids (triglycerides)"
-  },
-  {
-   "biomarker": "Biomarker_LipoproteinA",
-   "condition": "Hyperlipidemia",
-   "source": "MeSH:D006949",
-   "label": "Hyperlipidemias",
-   "scope_note": "Conditions with excess LIPIDS in the blood.",
-   "query": "http://id.nlm.nih.gov/mesh/M0010830.json",
-   "tool": "NLM MeSH RDF JSON",
-   "date": "2026-11-29",
-   "why": "excess blood lipids (a lipoprotein)"
   },
   {
    "biomarker": "Biomarker_SystolicBloodPressure",
@@ -860,17 +689,6 @@
     "scope_note": "Products of non-enzymatic reactions between GLUCOSE and HEMOGLOBIN (occurring as a minor fraction of the hemoglobin of ERYTHROCYTES.) It generally refers to glycated HEMOGLOBIN A. Hemoglobin A1c (Hb A1c) is hemoglobin A with GLYCATION on a terminal VALINE of the beta chain. Glycated hemoglobin A is used as an index of the average blood sugar level over a lifetime of erythrocytes.",
     "query": "http://id.nlm.nih.gov/mesh/M0010112.json"
    }
-  },
-  {
-   "biomarker": "Biomarker_IL6Signalling",
-   "condition": "Mech_Inflammation",
-   "source": "MeSH:D002097",
-   "label": "C-Reactive Protein",
-   "scope_note": "A plasma protein that circulates in increased amounts during inflammation and after tissue damage. C-Reactive Protein measured by more sensitive methods often for coronary heart disease risk assessment is referred to as High Sensitivity C-Reactive Protein (hs-CRP).",
-   "query": "http://id.nlm.nih.gov/mesh/M0003122.json",
-   "tool": "NLM MeSH RDF JSON",
-   "date": "2026-11-29",
-   "why": "C-reactive protein, the IL-6-induced readout, circulates in increased amounts during inflammation"
   }
  ],
  "searches": [
@@ -952,5 +770,212 @@
    "date": "2026-11-29",
    "finding": "the abstract states the biomarker change for JUPITER (LDL, hsCRP), 4S (LDL), FOURIER (LDL), IMPROVE-IT (LDL), CLEAR Outcomes (LDL), CAMELOT (SBP): those trials are the source and share the outcome link's evidence id; ASCOT-LLA states total, not LDL, cholesterol; ODYSSEY OUTCOMES, CANVAS, SELECT, FIELD and HOPE state no achieved change, so another study is the source"
   }
- ]
+ ],
+ "removed": {
+  "date": "2026-11-29",
+  "decided_by": "coordinator, after an independent check of the layer (2026-11-29)",
+  "nodes": [
+   {
+    "symbol": "Biomarker_TriglycerideRichLipoproteins",
+    "name": "triglyceride-rich lipoproteins (measured as triglycerides)",
+    "outcome": "CoronaryHeartDisease",
+    "pmid": "30694319",
+    "doi": "10.1001/jama.2018.20045",
+    "title": "Association of Triglyceride-Lowering LPL Variants and LDL-C-Lowering LDLR Variants With Risk of Coronary Heart Disease.",
+    "journal": "JAMA",
+    "year": 2019,
+    "tool": "PubMed MCP get_article_metadata",
+    "date": "2026-11-29",
+    "design": "MendelianRandomization",
+    "tier": "MendelianRandomization",
+    "effect": {
+     "metric": "odds ratio",
+     "value": 0.771,
+     "ci95": [
+      0.741,
+      0.802
+     ],
+     "per": "10 mg/dL lower ApoB-containing lipoproteins through triglyceride-lowering LPL variants (69.9 mg/dL lower triglycerides)",
+     "outcome_detail": "coronary heart disease"
+    },
+    "quote": "the LPL and LDLR scores were associated with similar lower risk of CHD per 10-mg/dL lower level of ApoB-containing lipoproteins (OR, 0.771 [95% CI, 0.741-0.802]",
+    "caveat": "the same paper finds the benefit proportional to the change in ApoB, not in triglycerides; a drug that lowers triglycerides with little change in ApoB may gain less than this link implies",
+    "supporting": [],
+    "removal_reason": "Ference 2019's estimate is per 10 mg/dL ApoB-containing lipoproteins, and in its multivariable MR the triglyceride association is null once ApoB is adjusted for (OR 1.014, 0.965-1.065); crediting a triglyceride-lowering drug (fenofibrate, whose FIELD outcome trial was null) through it is a surrogate error. Not re-added as an ApoB node: that would be a second route on the same causal axis as LDL."
+   },
+   {
+    "symbol": "Biomarker_IL6Signalling",
+    "name": "IL-6 signalling (read out as hsCRP)",
+    "outcome": "CoronaryHeartDisease",
+    "pmid": "22421340",
+    "doi": "10.1016/S0140-6736(12)60110-X",
+    "title": "The interleukin-6 receptor as a target for prevention of coronary heart disease: a mendelian randomisation analysis.",
+    "journal": "Lancet",
+    "year": 2012,
+    "tool": "PubMed MCP get_article_metadata",
+    "date": "2026-11-29",
+    "design": "MendelianRandomization",
+    "tier": "MendelianRandomization",
+    "effect": {
+     "metric": "odds ratio",
+     "value": 0.95,
+     "ci95": [
+      0.93,
+      0.97
+     ],
+     "per": "allele of IL6R Asp358Ala (rs7529229), which lowers C-reactive protein by 8.35% per allele (dampened IL-6 signalling)",
+     "outcome_detail": "coronary heart disease events"
+    },
+    "quote": "the IL6R rs7529229 SNP was associated with a decreased odds of coronary heart disease events (per allele odds ratio 0.95, 95% CI 0.93-0.97",
+    "caveat": "hsCRP itself is a readout, not the causal factor: CRP-gene MR finds no causal effect on coronary disease after heterogeneity adjustment (Prins 2016, PMID 27327646); a drug's hsCRP reduction is read as evidence that it dampens IL-6 signalling",
+    "supporting": [
+     {
+      "pmid": "27327646",
+      "doi": "10.1371/journal.pmed.1001976",
+      "what": "Prins 2016 cross-consortium CRP MR: no causal effect of CRP level on coronary artery disease after heterogeneity adjustment",
+      "used": "why the node is IL-6 signalling, not CRP"
+     }
+    ],
+    "removal_reason": "its only drug links (rosuvastatin, colchicine) rested on hsCRP falls, and CRP is a readout, not the causal factor (Prins 2016 CRP MR is null); its relevance fact quoted the C-reactive protein scope note, not a definition of inflammation by IL-6. With the drug links and the relevance fact gone nothing uses the node, so it is removed with its MR link."
+   },
+   {
+    "symbol": "Biomarker_LipoproteinA",
+    "name": "lipoprotein(a)",
+    "outcome": "CoronaryHeartDisease",
+    "pmid": "29926099",
+    "doi": "10.1001/jamacardio.2018.1470",
+    "title": "Association of LPA Variants With Risk of Coronary Disease and the Implications for Lipoprotein(a)-Lowering Therapies: A Mendelian Randomization Analysis.",
+    "journal": "JAMA Cardiol",
+    "year": 2018,
+    "tool": "PubMed MCP get_article_metadata",
+    "date": "2026-11-29",
+    "design": "MendelianRandomization",
+    "tier": "MendelianRandomization",
+    "effect": {
+     "metric": "odds ratio",
+     "value": 0.942,
+     "ci95": [
+      0.933,
+      0.951
+     ],
+     "per": "10 mg/dL lower lipoprotein(a)",
+     "outcome_detail": "coronary heart disease"
+    },
+    "quote": "A 10-mg/dL lower genetically predicted Lp(a) concentration was associated with a 5.8% lower CHD risk (odds ratio [OR], 0.942; 95% CI, 0.933-0.951",
+    "supporting": [],
+    "removal_reason": "its only drug link (evolocumab, a median 26.9% Lp(a) cut in FOURIER) is below what Burgess 2018 itself says is needed (about 100 mg/dL; 25-35% cuts showed no benefit in trials); with that link gone nothing uses the node, so it is removed with its MR link."
+   }
+  ],
+  "drug_effects": [
+   {
+    "compound": "Rosuvastatin",
+    "biomarker": "Biomarker_IL6Signalling",
+    "pmid": "18997196",
+    "doi": "10.1056/NEJMoa0807646",
+    "title": "Rosuvastatin to prevent vascular events in men and women with elevated C-reactive protein.",
+    "trial": "JUPITER",
+    "design": "RandomizedControlledTrial",
+    "tier": "SingleHumanTrial",
+    "effect": "37% lower hsCRP vs placebo",
+    "quote": "Rosuvastatin reduced LDL cholesterol levels by 50% and high-sensitivity C-reactive protein levels by 37%.",
+    "study_id": "PMID:18997196",
+    "shares_outcome_trial": true,
+    "tool": "PubMed MCP get_article_metadata",
+    "date": "2026-11-29",
+    "removal_reason": "rests only on an hsCRP fall; CRP is a readout, not shown to be causal"
+   },
+   {
+    "compound": "Evolocumab",
+    "biomarker": "Biomarker_LipoproteinA",
+    "pmid": "30586750",
+    "doi": "10.1161/CIRCULATIONAHA.118.037184",
+    "title": "Lipoprotein(a), PCSK9 Inhibition, and Cardiovascular Risk.",
+    "trial": "FOURIER (Lp(a) analysis)",
+    "design": "RandomizedControlledTrial",
+    "tier": "SingleHumanTrial",
+    "effect": "median 26.9% lower Lp(a) at 48 weeks",
+    "quote": "At 48 weeks, evolocumab significantly reduced Lp(a) by a median (interquartile range) of 26.9% (6.2%-46.7%).",
+    "study_id": "PMID:28304224",
+    "shares_outcome_trial": true,
+    "tool": "PubMed MCP get_article_metadata",
+    "date": "2026-11-29",
+    "why": "a secondary analysis of the FOURIER trial: the study is FOURIER, so its evidence id is FOURIER's primary publication",
+    "removal_reason": "a 26.9% median cut is below the ~100 mg/dL Burgess 2018 says is needed; 25-35% cuts showed no benefit"
+   },
+   {
+    "compound": "Fenofibrate",
+    "biomarker": "Biomarker_TriglycerideRichLipoproteins",
+    "pmid": "23324122",
+    "doi": "10.1111/1440-1681.12053",
+    "title": "Adverse events following statin-fenofibrate therapy versus statin alone: a meta-analysis of randomized controlled trials.",
+    "trial": "Geng 2013 meta-analysis of 13 RCTs (statin-fenofibrate vs statin)",
+    "design": "MetaAnalysisOfRCTs",
+    "tier": "MultipleHumanTrials",
+    "effect": "significantly lower triglycerides with fenofibrate added to a statin than with the statin alone (no pooled figure in the abstract)",
+    "quote": "There were significant decreases in low-density lipoprotein-cholesterol, triglycerides and total cholesterol and increases in high-density lipoprotein-cholesterol in patients receiving combination therapy compared with statin therapy alone.",
+    "study_id": "PMID:23324122",
+    "shares_outcome_trial": false,
+    "tool": "PubMed MCP get_article_metadata",
+    "date": "2026-11-29",
+    "why": "fenofibrate's compound -> disease link is the label floor (FIELD's primary endpoint was null, so FIELD does not grade it); this meta-analysis is a different body of evidence",
+    "removal_reason": "the node is removed (see removed_nodes): a triglyceride fall is not a causal ApoB fall, and FIELD was null"
+   },
+   {
+    "compound": "Colchine",
+    "biomarker": "Biomarker_IL6Signalling",
+    "pmid": "36762630",
+    "doi": "10.1097/MCA.0000000000001220",
+    "title": "Meta-analysis of the effect of colchicine on C-reactive protein in patients with acute and chronic coronary syndromes.",
+    "trial": "Alam 2023 meta-analysis of 13 studies",
+    "design": "MetaAnalysisOfRCTs",
+    "tier": "MultipleHumanTrials",
+    "effect": "hsCRP mean difference -1.59 mg/L (95% CI -2.40 to -0.79) vs placebo",
+    "quote": "colchicine treatment resulted in a greater reduction in hs-CRP levels compared with placebo (Mean Difference: -1.59; 95% Confidence Interval, -2.40 to -0.79, P = 0.0001)",
+    "study_id": "PMID:32865380",
+    "shares_outcome_trial": true,
+    "tool": "PubMed MCP get_article_metadata",
+    "date": "2026-11-29",
+    "why": "the meta-analysis pools colchicine trials in chronic coronary syndromes and may include LoDoCo2, the colchicine outcome-trial link (PMID 32865380); the overlap is not verifiable from the abstract, so the link conservatively carries LoDoCo2's evidence id and is never revised with that link as independent evidence",
+    "removal_reason": "rests only on an hsCRP fall; CRP is a readout, not shown to be causal"
+   }
+  ],
+  "relevance": [
+   {
+    "biomarker": "Biomarker_TriglycerideRichLipoproteins",
+    "condition": "Hyperlipidemia",
+    "source": "MeSH:D006949",
+    "label": "Hyperlipidemias",
+    "scope_note": "Conditions with excess LIPIDS in the blood.",
+    "query": "http://id.nlm.nih.gov/mesh/M0010830.json",
+    "tool": "NLM MeSH RDF JSON",
+    "date": "2026-11-29",
+    "why": "excess blood lipids (triglycerides)",
+    "removal_reason": "the biomarker node is removed"
+   },
+   {
+    "biomarker": "Biomarker_LipoproteinA",
+    "condition": "Hyperlipidemia",
+    "source": "MeSH:D006949",
+    "label": "Hyperlipidemias",
+    "scope_note": "Conditions with excess LIPIDS in the blood.",
+    "query": "http://id.nlm.nih.gov/mesh/M0010830.json",
+    "tool": "NLM MeSH RDF JSON",
+    "date": "2026-11-29",
+    "why": "excess blood lipids (a lipoprotein)",
+    "removal_reason": "the biomarker node is removed"
+   },
+   {
+    "biomarker": "Biomarker_IL6Signalling",
+    "condition": "Mech_Inflammation",
+    "source": "MeSH:D002097",
+    "label": "C-Reactive Protein",
+    "scope_note": "A plasma protein that circulates in increased amounts during inflammation and after tissue damage. C-Reactive Protein measured by more sensitive methods often for coronary heart disease risk assessment is referred to as High Sensitivity C-Reactive Protein (hs-CRP).",
+    "query": "http://id.nlm.nih.gov/mesh/M0003122.json",
+    "tool": "NLM MeSH RDF JSON",
+    "date": "2026-11-29",
+    "why": "C-reactive protein, the IL-6-induced readout, circulates in increased amounts during inflammation",
+    "removal_reason": "the biomarker node is removed; and its quote was the C-reactive protein scope note, not a definition"
+   }
+  ]
+ }
 }
