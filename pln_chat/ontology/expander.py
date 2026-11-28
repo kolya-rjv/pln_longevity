@@ -294,12 +294,18 @@ Extraction guidelines:
 
 #: Tiers whose use is narrower than their name; the scope is stated in the prompt when the tier is offered.
 #: MechanisticReview: epistemic_calibration.metta's justification of its 0.55 limits it to this scope.
+#: MendelianRandomization: likewise its 0.75 (atlas biomarker layer).
 TIER_SCOPES: dict[str, str] = {
     "MechanisticReview": (
         "ONLY for a review-level mechanistic direction claim: a peer-reviewed review that states a direction "
         "(more X worsens / protects against Y) between two mechanism-level categories (a pathway and an ageing "
         "mechanism, or an ageing mechanism and a disease), with no effect size. Never for a claim about a compound, "
         "a gene or an intervention, and never for a primary study."
+    ),
+    "MendelianRandomization": (
+        "ONLY for a Mendelian randomization estimate of a biomarker's (or other exposure's) causal effect on an "
+        "outcome in humans. Never for a claim about a compound or an intervention, never for an observational "
+        "association, and never for a trial."
     ),
 }
 

@@ -1809,6 +1809,8 @@ class AtlasEvidenceOut(BaseModel):
     reference: Optional[str] = Field(default=None, description="The EffectSource reference, or the DrugAge PMIDs.")
     tier: Optional[str] = Field(default=None, description="The evidence category the confidence comes from.")
     file: Optional[str] = Field(default=None, description="file:line of the Effect atom.")
+    study: Optional[list[str]] = Field(default=None, description="The studies the link rests on (EvidenceId), when named: "
+                                       "links that rest on one study are one evidence unit.")
     rows: Optional[list[str]] = None
     papers: Optional[list[str]] = None
 
@@ -1819,11 +1821,13 @@ class AtlasRouteOut(BaseModel):
     strength: float
     confidence: float
     hops: int
-    kind: str = Field(description="direct (compound -> disease) | mechanistic | animal_lifespan.")
-    through: list[str] = Field(description="The relevant mechanisms the route passes through.")
+    kind: str = Field(description="direct (compound -> disease) | mechanistic | biomarker | animal_lifespan.")
+    through: list[str] = Field(description="The relevant mechanisms and biomarkers the route passes through.")
     stamp: list[int] = Field(description="The route's evidence ids.")
+    units: list[int] = Field(default_factory=list, description="The route's evidence units: its evidence ids, the links "
+                             "that rest on one study (EvidenceId) counting as one; revision needs disjoint units.")
     combined: bool = Field(description="Whether Truth_Revision took this route into its sign's conclusion; false = it "
-                                       "shares a link with a better route of the same sign.")
+                                       "shares a link or a study with a better route of the same sign.")
     evidence: list[AtlasEvidenceOut]
 
 
@@ -1852,7 +1856,8 @@ class AtlasItemOut(BaseModel):
     animal_lifespan: Optional[AtlasAnimalOut] = None
     evidence_kinds: list[str] = Field(description="approved | human_trial | human_trial_harm | human_cohort | "
                                                   "human_cohort_harm | drugage | drugage_harm | mechanistic | "
-                                                  "mechanistic_harm (what atlas v2 sorts on; a _harm kind is harmful "
+                                                  "mechanistic_harm | biomarker | biomarker_harm (what atlas v2 sorts "
+                                                  "on; a _harm kind is harmful "
                                                   "evidence; descriptive, not used by the score).")
     complete: bool = Field(description="Whether this candidate's derivation was complete.")
     trace: Optional[dict] = None
@@ -1884,6 +1889,9 @@ class AtlasRankResponse(BaseModel):
     pc_groups: list[str]
     risk_window: Optional[str] = None
     relevant_mechanisms: list[str]
+    relevant_biomarkers: list[str] = Field(default_factory=list, description="The biomarkers whose defining condition "
+                                           "(BiomarkerRelevance) the requested PC rows list as a PCAssociatedDisease or "
+                                           "a PCMechanism; a route through one counts.")
     items: list[AtlasItemOut]
     lifestyle: list[str] = Field(description="PCRecommends of the requested PC groups and window.")
     screening: list[str] = Field(default_factory=list, description="PCScreening of the requested PC groups and window.")
