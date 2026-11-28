@@ -102,7 +102,17 @@ Allowed link kinds (route shape: compound -> target -> pathway -> mechanism -> d
 | Pathway -> Mechanism | a cited review stating that more pathway activity worsens (Pos) or protects against (Neg) the ageing mechanism | |
 | Mechanism -> Disease | `(PCAssociatedDisease ...)` alone is NOT a sign; a cited source for direction | most are Pos |
 | Compound -> Disease | human evidence: FDA-labelled indication (Neg on the disease), human trials in `human_evidence.metta`, or snapshot PubMed RCT/meta-analysis findings with PMID | |
-| Compound -> Lifespan / Mortality | the existing DrugAge lift and paper-level fold (`drugage_calibration.metta`, `pln_chat/ontology/drugage_fold.py`) | animal evidence; reaches Mortality, not the disease |
+| Compound -> Lifespan / Mortality | the existing DrugAge lift and paper-level fold (`drugage_calibration.metta`, `pln_chat/ontology/drugage_fold.py`) | animal evidence; reaches Mortality, not the disease, through the translation hop below |
+
+**The animal -> human translation hop** (changed 2026-11-29, workstream C). Pooling many animal papers raises the
+confidence in the ANIMAL fact; carrying it to human mortality is a separate, uncertain step. The ranker chains a
+candidate's pooled DrugAge conclusion as `<candidate> -> AnimalLifespan`, then `AnimalLifespan -> Lifespan` (Pos, strength
+1.0, confidence `(evidence-confidence AnimalStudies_Replicated)` = 0.65 when any of the candidate's DrugAge rows is in a
+vertebrate by `species_taxonomy.metta`, else `(evidence-confidence AnimalStudies_Single)` = 0.50; `atlas-translation` in
+`atlas_ranking.metta`), then the knowledge base's `Lifespan -> Mortality`. The chainer composes the hop with lib_pln's Modus
+Ponens like any other link (so it also takes the per-hop discount). Each route's evidence names it (source
+`AnimalToHumanTranslation`, file `atlas_ranking.metta:<line>`), as does the trace; `engine.translation` gives each
+candidate's tier.
 
 ## Ranking (the one read-out rule)
 
@@ -111,16 +121,39 @@ when none is given). A route counts for the request when it ends at the disease 
 either passes through a relevant mechanism or is a direct compound -> disease link. For each candidate, PLN derives the
 routes; stamp-disjoint routes of the same sign are combined by lib_pln's `Truth_Revision` (routes sharing a link are
 not independent and are not revised together; keep the best of them). That gives at most one Neg (protective) and one
-Pos (harmful) conclusion per candidate. Rank score = `s_Neg * c_Neg - s_Pos * c_Pos` (the existing `rank-score`
-convention: strength times confidence). Animal-only lifespan evidence is reported as its own block per candidate and
-enters the score only through Mortality when the disease is a cause of death in the PC row; say so in the output.
+Pos (harmful) revised conclusion per candidate.
+
+The value of a side (changed 2026-11-29, workstream C) is `max(s * c of its best single route, s * c of its revised
+conclusion)` (`atlas-side-value`), and rank score = protective value - harmful value (`atlas-score`; a side with no route
+is 0; strength times confidence is the existing `rank-score` convention). Why the max: `Truth_Revision` gives a
+confidence-weighted mean of the strengths, so revising a strong route with a weaker independent one lowers `s * c`; with
+the revised value alone, an extra weak harmful finding RAISED a candidate's score and an extra relevant protective route
+lowered it. With the max, a side never falls below what its strongest route alone gives, so adding a weaker independent
+route to a side never lowers it below that route. The guarantee is that bound, not full monotonicity: when two or more
+routes have revised a side above its best route, a further route whose strength is below that revised `s * c` still
+lowers the revision part, down to at most the best route. The output reports both numbers per side.
+
+Animal-only lifespan evidence is reported as its own block per candidate and enters the score only through Mortality when
+the disease is a cause of death in the PC row; say so in the output.
+
+The pool is `CandidateFor` of the disease and its subtypes, never a parent's. A disease the atlas knows (a PC row names it,
+or a label maps to it) with no pool is refused with 422 `no_candidate_pool`, naming the diseases that have one; an empty
+ranking marked complete would read as "nothing helps".
+
+Rule 5 at read time: a link with confidence 1.0 (other than the knowledge base's definitional `Lifespan -> Mortality`
+bridge) is left out of the ranking, named with its file:line and atom in `engine.warnings` and in `engine.skipped`
+(reason `ConfidenceOne`); the rest is ranked. A link whose confidence differs from its EffectSource's tier is ranked and
+warned (`engine.warnings`), since a documented calibration (c = k x tier) is allowed.
 
 ## Output (`POST /atlas/rank`)
 
 ```json
 {"disease": "...", "sex": "M", "pc_groups": [...], "relevant_mechanisms": [...],
- "items": [{"name": "Atorvastatin", "rank": 1, "score": 0.41,
-            "protective": {"strength": 0.6, "confidence": 0.7}, "harmful": null,
+ "items": [{"name": "Atorvastatin", "rank": 1, "section": "treatment", "section_rank": 1, "score": 0.42,
+            "protective": {"strength": 0.6, "confidence": 0.7, "value": 0.42, "read_out": "best_route",
+                           "best_route": {"strength": 0.6, "confidence": 0.7, "value": 0.42, "nodes": ["..."]},
+                           "revision": {"strength": 0.55, "confidence": 0.75, "value": 0.4125, "routes": 2}},
+            "harmful": null,
             "routes": [{"nodes": ["Atorvastatin", "Gene_HMGCR", "..."], "sign": "Neg",
                         "strength": 0.5, "confidence": 0.6,
                         "evidence": [{"from": "...", "to": "...", "source": "ChEMBLMechanism",
@@ -128,12 +161,37 @@ enters the score only through Mortality when the disease is a cause of death in 
             "approved": true, "animal_lifespan": {...} | null,
             "evidence_kinds": ["approved", "human_trial", "drugage", "mechanistic"]}],
  "lifestyle": ["Lifestyle_IncreaseExercise", "..."],
- "engine": {"runtime": "petta", "chainer": "pln", "complete": true, "kb_version": "<sha256 of the stack>"},
+ "engine": {"runtime": "petta", "chainer": "pln", "complete": true, "kb_version": "<sha256 of the stack>",
+            "drugage_source": "drugage_etl.metta", "drugage_path": "build/drugage_etl.metta", "drugage_rows": 477,
+            "translation": {"Rapamycin": "AnimalStudies_Replicated"}},
  "not_scored": [{"name": "...", "reason": "..."}]}
 ```
 
-`evidence_kinds` is what the atlas v2 baseline sorts on; the harness needs it. `not_scored` lists candidates in the
-pool with no route, with the reason.
+Each side (`protective`, `harmful`) carries `value` (what the score reads), `read_out` (`best_route` or `revision`, the
+one the value comes from), and both numbers: `best_route` and `revision`; `strength` and `confidence` are those of the
+one read out, so `value = strength * confidence`.
+
+`section` (added 2026-11-29) is `treatment` when `(Approved <candidate> <the disease or a subtype>)` holds, else
+`investigational`, like ALIS's two lists; `section_rank` is the rank within the section by the same score; `rank` stays
+the global one.
+
+`evidence_kinds` is what the atlas v2 baseline sorts on; the harness needs it. It is descriptive (the score never reads
+it) and sign-aware (2026-11-29): `approved`; `human_trial` / `human_trial_harm` (a direct compound -> disease link at a
+human-trial tier, RCT_Human, MultipleHumanTrials or SingleHumanTrial, that is not an FDA label); `human_cohort` /
+`human_cohort_harm` (a direct link at an observational tier, Epidemiological); `drugage` / `drugage_harm` (the animal
+lifespan conclusion); `mechanistic` / `mechanistic_harm` (a counted route through a relevant mechanism). A `_harm` kind
+is Pos (harmful) evidence; the plain kind is Neg (protective). Order: approved, human_trial, human_trial_harm,
+human_cohort, human_cohort_harm, drugage, drugage_harm, mechanistic, mechanistic_harm.
+
+`engine.drugage_source` (file name), `engine.drugage_path` (path, repository-relative when inside it) and
+`engine.drugage_rows` (rows of the pool's compounds in the slice) say which DrugAge rows were read; the harness uses them
+to read the same rows. The service reads `build/drugage_etl.metta` (git-ignored, written by `bash scripts/run_etl.sh`);
+when it is missing the request fails with 503 `atlas_kb_missing` naming that command. The committed 41-compound sample
+is used only when a caller passes it explicitly.
+
+`not_scored` lists candidates in the pool with no counted route (or whose derivation was refused or failed), with the
+reason. With `require_complete: false`, a candidate whose derivation was `partial` stays in `items`, scored from the
+routes it derived, with `complete: false`.
 
 ## Files and owners
 

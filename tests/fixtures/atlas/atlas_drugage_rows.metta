@@ -2,7 +2,8 @@
 ;;
 ;; Source: synthetic rows in the shape of the DrugAge ETL (build/drugage_etl.metta). The service selects the real rows
 ;; of the candidates with ontology.drugage_selector.build_drugage_slice; the tests pass this file as that source.
-;; Two ITP rows from two papers (one significant, one not) and one mouse row: the paper-level fold pools them.
+;; Three mouse rows from three papers: two significant ITP rows and one non-ITP row that is not significant. The
+;; paper-level fold pools them; the rows being in a vertebrate gives the translation hop AnimalStudies_Replicated.
 
 (InstanceOf AtlasFixtureRow_1 Experiment)
 (UsesIntervention AtlasFixtureRow_1 Rapamycin)

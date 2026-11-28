@@ -1760,13 +1760,39 @@ class AtlasRankRequest(BaseModel):
     require_complete: bool = Field(
         default=True,
         description="true: a candidate whose derivation is refused by the planner or does not complete fails the request "
-                    "(502 `atlas_incomplete`). false: it is listed in `not_scored` and `engine.complete` is false.",
+                    "(502 `atlas_incomplete`). false: a refused or failed candidate is listed in `not_scored`, a partial one "
+                    "stays in `items` with `complete: false` (scored from the routes it derived), and `engine.complete` is "
+                    "false.",
     )
 
 
 class AtlasTruthOut(BaseModel):
     strength: float
     confidence: float
+
+
+class AtlasBestRouteOut(BaseModel):
+    strength: float
+    confidence: float
+    value: float = Field(description="strength * confidence.")
+    nodes: list[str]
+
+
+class AtlasRevisionOut(BaseModel):
+    strength: float
+    confidence: float
+    value: float = Field(description="strength * confidence.")
+    routes: int = Field(description="How many stamp-disjoint routes Truth_Revision took in.")
+
+
+class AtlasSideOut(BaseModel):
+    """One sign's conclusion: value = max(best single route's s * c, the revision's s * c)."""
+    strength: float = Field(description="The strength of the one the value comes from (`read_out`).")
+    confidence: float = Field(description="The confidence of the one the value comes from (`read_out`).")
+    value: float = Field(description="max(best_route.value, revision.value) = strength * confidence.")
+    read_out: Literal["best_route", "revision"]
+    best_route: AtlasBestRouteOut
+    revision: AtlasRevisionOut
 
 
 class AtlasEvidenceOut(BaseModel):
@@ -1814,15 +1840,20 @@ class AtlasAnimalOut(BaseModel):
 class AtlasItemOut(BaseModel):
     model_config = ConfigDict(extra="allow")
     name: str
-    rank: int
-    score: float = Field(description="s_Neg * c_Neg - s_Pos * c_Pos of the revised conclusions (higher is better).")
-    protective: Optional[AtlasTruthOut] = None
-    harmful: Optional[AtlasTruthOut] = None
+    rank: int = Field(description="The global rank, by score (ties by name).")
+    section: Literal["treatment", "investigational"] = Field(
+        description="treatment when (Approved <candidate> <the disease or a subtype>) holds, else investigational.")
+    section_rank: int = Field(description="The rank within the section, by the same score.")
+    score: float = Field(description="protective.value - harmful.value (a missing side is 0; higher is better).")
+    protective: Optional[AtlasSideOut] = None
+    harmful: Optional[AtlasSideOut] = None
     routes: list[AtlasRouteOut]
     approved: bool
     animal_lifespan: Optional[AtlasAnimalOut] = None
-    evidence_kinds: list[str] = Field(description="approved | human_trial | drugage | mechanistic (what atlas v2 sorts on; "
-                                                  "descriptive, not used by the score).")
+    evidence_kinds: list[str] = Field(description="approved | human_trial | human_trial_harm | human_cohort | "
+                                                  "human_cohort_harm | drugage | drugage_harm | mechanistic | "
+                                                  "mechanistic_harm (what atlas v2 sorts on; a _harm kind is harmful "
+                                                  "evidence; descriptive, not used by the score).")
     complete: bool = Field(description="Whether this candidate's derivation was complete.")
     trace: Optional[dict] = None
 
@@ -1839,6 +1870,10 @@ class AtlasEngineOut(BaseModel):
     complete: bool = Field(description="true only when every candidate's derivation completed and none was refused.")
     kb_version: str = Field(description="sha256 of the loaded text: the stack's files, the DrugAge slice, the vendored "
                                         "library and atlas_ranking.metta, in load order.")
+    drugage_source: Optional[str] = Field(default=None, description="The DrugAge file the candidates' rows were read from "
+                                                                     "(build/drugage_etl.metta in service).")
+    drugage_path: Optional[str] = Field(default=None, description="Its path, relative to the repository when inside it.")
+    drugage_rows: int = Field(default=0, description="How many DrugAge rows of the pool's compounds the slice holds.")
 
 
 class AtlasRankResponse(BaseModel):

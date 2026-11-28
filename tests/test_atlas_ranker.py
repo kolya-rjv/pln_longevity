@@ -2,13 +2,18 @@
 
 What is pinned (docs/atlas_pln/CONTRACT.md, "Ranking"):
 
-* the ordering of the fixture's candidates and that each score is s_Neg * c_Neg - s_Pos * c_Pos of the revised conclusions;
+* the ordering of the fixture's candidates and that each score is protective value - harmful value, a side's value being
+  max(its best single route's s * c, its revised conclusion's s * c), so a weaker independent route never lowers a side
+  below its best route;
 * the revision of stamp-disjoint routes equals lib_pln's own Truth_Revision, evaluated by the library on PeTTa (and the Python
   port in ontology/drugage_fold.py as a cross-check);
 * routes sharing a link are not revised together: the best stands, the other is `combined: false`;
 * a harmful route lowers the score; a candidate with no route is in `not_scored` with the reason;
 * relevance by PC group and window: a route through a mechanism the request does not make relevant does not count;
-* the animal lifespan block enters the score only when the disease is a cause of death in a requested PC row;
+* the animal lifespan block reaches Mortality only through the animal -> human translation hop (its tier by the rows'
+  species), and enters the score only when the disease is a cause of death in a requested PC row;
+* sections (treatment / investigational) and sign-aware evidence_kinds;
+* refusals: a disease with no candidate pool (422), a missing DrugAge build (503), a link with c = 1 (left out, named);
 * the control: the planner's refusal and a `partial` derivation are reported in `engine.complete` and never returned as a
   complete ranking unless the caller asks for it flagged;
 * rows with no window (UnspecifiedWindow) count for any window; screening items are listed apart from lifestyle;
@@ -82,6 +87,35 @@ def _item(result: dict, name: str) -> dict:
     return next(it for it in result["items"] if it["name"] == name)
 
 
+def _value(side) -> float:
+    return side["value"] if side else 0.0
+
+
+def _fixture_copy(tmp_path: Path, edits: dict) -> Path:
+    """A copy of the fixture with {file name: function(text) -> text} applied."""
+    copy = tmp_path / "atlas"
+    shutil.copytree(FIXTURE, copy)
+    for name, edit in edits.items():
+        path = copy / name
+        path.write_text(edit(path.read_text(encoding="utf-8")), encoding="utf-8")
+    return copy
+
+
+def _append(extra: str):
+    return lambda text: text + "\n" + extra + "\n"
+
+
+def _ranking_ev():
+    """An evaluator over the vendored library and atlas_ranking.metta, as the step loads them (one PeTTa run per call)."""
+    text = pc.library_text("restricted") + "\n" + (REPO / pln_runner.ATLAS_RANKING_FILE).read_text(encoding="utf-8")
+    return lambda expr: [str(x) for x in PettaRuntime().run_program(text, ["!" + expr])[0]]
+
+
+def _route(s: float, c: float, stamp, hops: int = 2) -> dict:
+    return {"strength": s, "confidence": c, "stamp": list(stamp), "hops": hops, "nodes": ["X"] + ["N"] * hops,
+            "combined": False}
+
+
 def _library_revision(pairs: list[tuple[float, float]]) -> tuple[float, float]:
     """A left fold of lib_pln's Truth_Revision, evaluated by the library itself on PeTTa."""
     expr = f"(stv {pc.fnum(pairs[0][0])} {pc.fnum(pairs[0][1])})"
@@ -125,13 +159,29 @@ def test_the_fixture_follows_the_contract():
 def test_request_validation_refuses_before_anything_runs():
     for kwargs, code in [({"sex": "X"}, "invalid_sex"), ({"groups": ("PC1F",)}, "invalid_pc_groups"),
                          ({"groups": ("PC1",)}, "invalid_pc_groups"), ({"groups": ()}, "invalid_pc_groups"),
-                         ({"window": "middle"}, "invalid_risk_window"), ({"candidates": ("Bad Name",)}, "invalid_candidates")]:
+                         ({"window": "middle"}, "invalid_risk_window"), ({"candidates": ("Bad Name",)}, "invalid_candidates"),
+                         # `$` matches before a trailing newline; the patterns end with \Z
+                         ({"groups": ("PC1M\n",)}, "invalid_pc_groups"), ({"candidates": ("Atorvastatin\n",)}, "invalid_candidates")]:
         groups = kwargs.pop("groups", ("PC1M",))
         window = kwargs.pop("window", "early")
         req = ar.AtlasRequest(LABEL, kwargs.pop("sex", "M"), tuple(groups), window, **kwargs)
         with pytest.raises(ar.AtlasError) as err:
             req.validate()
         assert err.value.status == 422 and err.value.code == code
+
+
+def test_an_effect_source_naming_other_endpoints_is_a_problem_not_a_source():
+    blocks = [("x.metta", "(Effect A B Neg (stv 0.5 0.6))\n(EffectSource A C PubMedRCT \"ref\" Epidemiological)\n"
+                          "(Effect A D Pos (stv 0.5 0.6))\n;; a comment between\n(EffectSource A D PubMedRCT \"r2\" Epidemiological)\n")]
+    sources, problems = ar.effect_sources(blocks)
+    assert list(sources) == ["x.metta:3"] and sources["x.metta:3"] == ar.EffectSourceRow("PubMedRCT", "r2", "Epidemiological")
+    assert len(problems) == 1 and problems[0].startswith("x.metta:2:") and "A -> C" in problems[0]
+
+
+def test_the_semantics_follow_the_confidence_mode():
+    assert "0.9 per extra hop" in ar.semantics("legacy")["strength_confidence"]
+    native = ar.semantics("native")["strength_confidence"]
+    assert "no per-hop discount" in native and "native" in native and "legacy" not in native
 
 
 def test_the_prefilter_keeps_only_links_that_can_lie_on_a_counted_route():
@@ -164,7 +214,8 @@ def test_the_prefilter_keeps_only_links_that_can_lie_on_a_counted_route():
 @real_petta
 def test_the_fixture_ranking_and_its_scores():
     r = _canonical()
-    assert [it["name"] for it in r["items"]] == ["Atorvastatin", "Rapamycin", "Colchicine", "Metformin", "Rosiglitazone"]
+    # Rapamycin below Colchicine since its animal evidence passes the translation hop (0.65) on its way to Mortality
+    assert [it["name"] for it in r["items"]] == ["Atorvastatin", "Colchicine", "Rapamycin", "Metformin", "Rosiglitazone"]
     assert [it["rank"] for it in r["items"]] == [1, 2, 3, 4, 5]
     assert r["engine"]["complete"] is True and r["engine"]["runtime"] == "petta" and r["engine"]["chainer"] == "pln"
     assert r["disease_symbol"] == "CardiovascularDisease"
@@ -174,13 +225,42 @@ def test_the_fixture_ranking_and_its_scores():
     assert r["screening"] == ["Screening_CardiovascularDisease"]
     assert r["windows"] == ["EarlyWindow", "UnspecifiedWindow"]
     for it in r["items"]:
-        p, h = it["protective"] or {"strength": 0, "confidence": 0}, it["harmful"] or {"strength": 0, "confidence": 0}
-        assert abs(it["score"] - (p["strength"] * p["confidence"] - h["strength"] * h["confidence"])) < TOL
+        assert abs(it["score"] - (_value(it["protective"]) - _value(it["harmful"]))) < TOL
+        for side in (it["protective"], it["harmful"]):
+            if side:
+                assert abs(side["value"] - max(side["best_route"]["value"], side["revision"]["value"])) < TOL
+                assert abs(side["value"] - side["strength"] * side["confidence"]) < TOL
+                assert side[side["read_out"]]["value"] == side["value"]
     scores = [it["score"] for it in r["items"]]
     assert scores == sorted(scores, reverse=True)
     assert _item(r, "Atorvastatin")["approved"] is True and _item(r, "Atorvastatin")["evidence_kinds"] == ["approved", "mechanistic"]
     assert _item(r, "Colchicine")["evidence_kinds"] == ["human_trial", "mechanistic"]
     assert _item(r, "Rapamycin")["evidence_kinds"] == ["drugage", "mechanistic"]
+    # sign-aware: Rosiglitazone's human trial evidence is harmful
+    assert _item(r, "Rosiglitazone")["evidence_kinds"] == ["human_trial_harm", "mechanistic"]
+    assert r["engine"]["drugage_source"] == "atlas_drugage_rows.metta" and r["engine"]["drugage_rows"] == 3
+    assert r["engine"]["drugage_path"] == "tests/fixtures/atlas/atlas_drugage_rows.metta"
+    assert r["semantics"]["strength_confidence"].endswith("(PLN_CHAIN_CONFIDENCE=legacy)")
+
+
+@real_petta
+def test_sections_split_treatment_from_investigational():
+    """treatment = (Approved <candidate> <the disease or a subtype>); section_rank counts within the section, rank stays global."""
+    r = _canonical()
+    assert [(it["name"], it["section"], it["section_rank"]) for it in r["items"]] == [
+        ("Atorvastatin", "treatment", 1), ("Colchicine", "investigational", 1), ("Rapamycin", "investigational", 2),
+        ("Metformin", "investigational", 3), ("Rosiglitazone", "investigational", 4)]
+
+
+@real_petta
+def test_approved_counts_only_for_the_disease_or_a_subtype(tmp_path):
+    """An Approved fact for another disease does not make a candidate approved, nor a treatment, for this one."""
+    copy = _fixture_copy(tmp_path, {"atlas_compounds_cvd.metta": _append(
+        "(Approved Colchicine Gout)\n(Approved Rosiglitazone CongestiveHeartFailure)")})
+    r = ar.rank_atlas(ar.AtlasRequest(LABEL, "M", ("PC1M", "PC5M"), "early"), data_dir=copy, drugage_source=ROWS)
+    colc, rosi = _item(r, "Colchicine"), _item(r, "Rosiglitazone")
+    assert colc["approved"] is False and colc["section"] == "investigational" and "approved" not in colc["evidence_kinds"]
+    assert rosi["approved"] is True and rosi["section"] == "treatment" and rosi["evidence_kinds"][0] == "approved"
 
 
 @real_petta
@@ -209,11 +289,15 @@ def test_stamp_disjoint_routes_are_revised_by_the_library_s_truth_revision():
     assert not set(ator["routes"][0]["stamp"]) & set(ator["routes"][1]["stamp"])
     pairs = [(r["strength"], r["confidence"]) for r in ator["routes"]]
     s, c = _library_revision(pairs)
-    assert abs(ator["protective"]["strength"] - s) < TOL and abs(ator["protective"]["confidence"] - c) < TOL
+    revised = ator["protective"]["revision"]
+    assert abs(revised["strength"] - s) < TOL and abs(revised["confidence"] - c) < TOL and revised["routes"] == 2
     ps, pcf = revision(pairs[0], pairs[1])                       # the Python port, a cross-check only
     assert abs(ps - s) < 1e-12 and abs(pcf - c) < 1e-12
     # the revised conclusion is stronger in confidence than either route, as revision of independent evidence is
-    assert ator["protective"]["confidence"] > max(c for _, c in pairs)
+    assert revised["confidence"] > max(c for _, c in pairs)
+    # ... and its s * c is just below the label route's: the side keeps the best route (the max of the two)
+    best = max(pairs, key=lambda p: p[0] * p[1])
+    assert ator["protective"]["read_out"] == "best_route" and ator["protective"]["value"] == best[0] * best[1]
 
 
 @real_petta
@@ -233,21 +317,79 @@ def test_routes_sharing_a_link_are_not_revised_together():
             if a is not b:
                 assert not set(a["stamp"]) & set(b["stamp"])
     s, c = _library_revision([(r["strength"], r["confidence"]) for r in taken])
-    assert abs(colc["protective"]["strength"] - s) < TOL and abs(colc["protective"]["confidence"] - c) < TOL
+    revised = colc["protective"]["revision"]
+    assert abs(revised["strength"] - s) < TOL and abs(revised["confidence"] - c) < TOL
     every = _library_revision([(r["strength"], r["confidence"]) for r in colc["routes"]])
-    assert abs(every[1] - colc["protective"]["confidence"]) > 1e-6      # double counting would have raised the confidence
+    assert abs(every[1] - revised["confidence"]) > 1e-6      # double counting would have raised the confidence
+
+
+@real_petta
+def test_the_strongest_of_overlapping_routes_is_the_one_revised_in():
+    """Best (s * c) first: X and Y share evidence id 2, Z is disjoint from both. X is taken, Y left out, Z revised in. A
+    worst-first walk would take Z and Y and leave X out."""
+    step = ar.AtlasStep(ar.AtlasRequest(LABEL, "M", ("PC1M",)), (), pc.ChainSettings())
+    x, y, z = _route(0.8, 0.7, (1, 2)), _route(0.3, 0.5, (2, 3)), _route(0.2, 0.4, (4,))
+    out = step._combine(_ranking_ev(), [y, z, x])
+    assert (x["combined"], y["combined"], z["combined"]) == (True, False, True)
+    s, c = _library_revision([(0.8, 0.7), (0.2, 0.4)])
+    assert abs(out["strength"] - s) < TOL and abs(out["confidence"] - c) < TOL and out["routes"] == 2
+    assert sorted(out["stamp"]) == [1, 2, 4]
 
 
 @real_petta
 def test_a_harmful_route_lowers_the_score():
     rosi = _item(_canonical(), "Rosiglitazone")
-    assert rosi["harmful"] == {"strength": 0.4, "confidence": 0.85}
-    protective_only = rosi["protective"]["strength"] * rosi["protective"]["confidence"]
+    assert (rosi["harmful"]["strength"], rosi["harmful"]["confidence"]) == (0.4, 0.85)
+    protective_only = rosi["protective"]["value"]
     assert rosi["score"] < 0 < protective_only
     assert abs(rosi["score"] - (protective_only - 0.4 * 0.85)) < TOL
     assert rosi["rank"] == len(_canonical()["items"])
     harmful = [r for r in rosi["routes"] if r["sign"] == "Pos"]
     assert [r["nodes"] for r in harmful] == [["Rosiglitazone", "CongestiveHeartFailure"]]     # a subtype of the disease
+
+
+@real_petta
+def test_a_weaker_independent_route_never_lowers_a_side(tmp_path):
+    """The read-out's max with the best route: one more independent, weaker route of a side's sign (Truth_Revision alone
+    would average its strength in and lower s * c) leaves the side's value where it was, so neither a harmful finding raises
+    the score nor a protective one lowers it."""
+    copy = _fixture_copy(tmp_path, {"atlas_compounds_cvd.metta": _append(
+        "(Effect Rosiglitazone CoronaryHeartDisease Pos (stv 0.1 0.6))\n"
+        "(EffectSource Rosiglitazone CoronaryHeartDisease PubMedObservationalCohort \"fixture:weak-harm\" Epidemiological)\n"
+        "(Effect Atorvastatin CoronaryHeartDisease Neg (stv 0.1 0.6))\n"
+        "(EffectSource Atorvastatin CoronaryHeartDisease PubMedObservationalCohort \"fixture:weak-benefit\" Epidemiological)")})
+    more = ar.rank_atlas(ar.AtlasRequest(LABEL, "M", ("PC1M", "PC5M"), "early"), data_dir=copy, drugage_source=ROWS)
+    base = _canonical()
+    for name, side in (("Rosiglitazone", "harmful"), ("Atorvastatin", "protective")):
+        before, after = _item(base, name)[side], _item(more, name)[side]
+        assert after["revision"]["routes"] == before["revision"]["routes"] + 1
+        assert after["revision"]["value"] < before["revision"]["value"]          # what revision alone would have reported
+        assert after["value"] >= before["value"] - TOL
+    assert _item(more, "Rosiglitazone")["score"] <= _item(base, "Rosiglitazone")["score"] + TOL
+    assert _item(more, "Atorvastatin")["score"] >= _item(base, "Atorvastatin")["score"] - TOL
+    assert "human_cohort" in _item(more, "Atorvastatin")["evidence_kinds"]
+    assert "human_cohort_harm" in _item(more, "Rosiglitazone")["evidence_kinds"]
+
+
+@real_petta
+def test_the_side_value_is_never_below_its_best_route():
+    """Over random routes, through the engine's own atlas-combine and atlas-side-value: a side's value is at least its best
+    single route's s * c, and adding a weaker disjoint route to a one-route side never lowers it."""
+    import random
+    rnd = random.Random(7)
+    step = ar.AtlasStep(ar.AtlasRequest(LABEL, "M", ("PC1M",)), (), pc.ChainSettings())
+    ev = _ranking_ev()
+    for _ in range(6):
+        a = _route(rnd.uniform(0.05, 1.0), rnd.uniform(0.05, 0.95), (1,))
+        sa = step._side(ev, [a])
+        b = _route(rnd.uniform(0.0, 1.0), rnd.uniform(0.05, 0.95), (2,))
+        if b["strength"] * b["confidence"] > a["strength"] * a["confidence"]:
+            a, b = b, a
+            sa = step._side(ev, [a])
+        both = step._side(ev, [dict(a), dict(b)])
+        assert abs(sa["value"] - a["strength"] * a["confidence"]) < TOL
+        assert both["value"] >= sa["value"] - TOL
+        assert both["value"] >= both["best_route"]["value"] - TOL and both["value"] >= both["revision"]["value"] - TOL
 
 
 @real_petta
@@ -284,7 +426,10 @@ def test_the_window_selects_the_rows():
     assert late["lifestyle"] == ["Lifestyle_QuitSmoking"]
     assert "Navitoclax" in [it["name"] for it in late["items"]]
     assert _item(late, "Atorvastatin")["routes"][0]["kind"] == "direct"
-    assert "cause of death" in {n["name"]: n["reason"] for n in late["not_scored"]}["Rapamycin"]
+    # Rapamycin: its mechanistic route passes only Mech_MetabolicAging (not relevant here), and its animal evidence is not in
+    # the score; the reason says both
+    reason = {n["name"]: n["reason"] for n in late["not_scored"]}["Rapamycin"]
+    assert "cause of death" in reason and "not relevant" in reason and "Mech_MetabolicAging" in reason
     both = _rank(("PC1M",), None)
     assert both["relevant_mechanisms"] == ["Mech_VascularAging", "Mech_Inflammation", "Mech_CellularSenescence"]
 
@@ -325,12 +470,56 @@ def test_tier_overrides_replace_a_tier_for_one_python_run_only():
     assert r["engine"]["tier_overrides"] == {"MultipleHumanTrials": 0.5, "ITP_Positive": 0.6}
     assert r["engine"]["kb_version"] != _canonical()["engine"]["kb_version"]
     assert r["engine"]["warnings"] == []
+    assert _item(r, "Rapamycin")["animal_lifespan"]["routes"][0]["evidence"][1]["confidence"] == 0.65    # not overridden
     again = ar.rank(body, data_dir=FIXTURE, drugage_source=ROWS)            # nothing carries over to the next run
     assert again["engine"]["kb_version"] == _canonical()["engine"]["kb_version"]
     assert [it["score"] for it in again["items"]] == [it["score"] for it in _canonical()["items"]]
     with pytest.raises(ar.AtlasError) as err:
         ar.rank(body, data_dir=FIXTURE, drugage_source=ROWS, tier_overrides={"InVitro": 1.0})
     assert err.value.code == "invalid_tier_overrides"
+
+
+@real_petta
+def test_a_tier_override_applies_once_to_a_stored_tier_call(tmp_path):
+    """A confidence written `(evidence-confidence <Tier>)` is reduced after the load from the rewritten table: it already holds
+    the override and is not scaled a second time (which gave new^2 / old)."""
+    copy = _fixture_copy(tmp_path, {"atlas_compounds_cvd.metta": lambda text: text.replace(
+        "(Effect Atorvastatin Gene_HMGCR Neg (stv 0.9 0.65))",
+        "(Effect Atorvastatin Gene_HMGCR Neg (stv 0.9 (evidence-confidence AnimalStudies_Replicated)))")})
+    body = {"disease": LABEL, "sex": "M", "pc_groups": ["PC1M"], "risk_window": "early", "candidates": ["Atorvastatin", "Rapamycin"]}
+    r = ar.rank(body, data_dir=copy, drugage_source=ROWS, tier_overrides={"AnimalStudies_Replicated": 0.3})
+    links = [e for x in _item(r, "Atorvastatin")["routes"] for e in x["evidence"] if e["to"] == "Gene_HMGCR"]
+    assert links and all(e["confidence"] == 0.3 for e in links)
+    hop = _item(r, "Rapamycin")["animal_lifespan"]["routes"][0]["evidence"][1]
+    assert hop["tier"] == "AnimalStudies_Replicated" and hop["confidence"] == 0.3     # the translation hop reads the table
+    assert r["engine"]["warnings"] == []
+
+
+@real_petta
+def test_a_confidence_that_is_not_its_tier_is_warned(tmp_path):
+    copy = _fixture_copy(tmp_path, {"atlas_compounds_cvd.metta": lambda text: text.replace(
+        "(Effect Atorvastatin Gene_HMGCR Neg (stv 0.9 0.65))", "(Effect Atorvastatin Gene_HMGCR Neg (stv 0.9 0.6))")})
+    r = ar.rank_atlas(ar.AtlasRequest(LABEL, "M", ("PC1M",), "early", candidates=("Atorvastatin",)), data_dir=copy,
+                      drugage_source=ROWS)
+    (warning,) = r["engine"]["warnings"]
+    assert warning.startswith("atlas_compounds_cvd.metta:") and "is not (evidence-confidence AnimalStudies_Replicated) = 0.65" in warning
+
+
+@real_petta
+def test_a_link_with_confidence_one_is_left_out_by_name_and_the_rest_is_ranked(tmp_path):
+    """Contract rule 5 forbids c = 1.0 (lib_pln's Truth_Revision gives no result there). Such a link is left out, named in
+    engine.warnings and engine.skipped; the candidate keeps its other routes and the request answers."""
+    copy = _fixture_copy(tmp_path, {"atlas_compounds_cvd.metta": _append(
+        "(Effect Colchicine CoronaryHeartDisease Neg (stv 0.3 1.0))\n"
+        "(EffectSource Colchicine CoronaryHeartDisease PubMedRandomizedControlledTrial \"fixture:rct\" RCT_Human)")})
+    r = ar.rank_atlas(ar.AtlasRequest(LABEL, "M", ("PC1M", "PC5M"), "early"), data_dir=copy, drugage_source=ROWS)
+    assert [it["name"] for it in r["items"]] == [it["name"] for it in _canonical()["items"]]
+    colc = _item(r, "Colchicine")
+    assert colc["score"] == _item(_canonical(), "Colchicine")["score"]
+    assert all(x["nodes"] != ["Colchicine", "CoronaryHeartDisease"] for x in colc["routes"])
+    (warning,) = r["engine"]["warnings"]
+    assert "(Effect Colchicine CoronaryHeartDisease Neg (stv 0.3 1.0))" in warning and "atlas_compounds_cvd.metta:" in warning
+    assert any(s["reason"] == "ConfidenceOne" and s["to"] == "CoronaryHeartDisease" for s in r["engine"]["skipped"])
 
 
 def test_tier_overrides_are_not_reachable_over_http():
@@ -356,8 +545,39 @@ def test_animal_lifespan_is_its_own_block_and_scores_only_through_a_cause_of_dea
                                      (canonical["animal_lifespan"]["protective"]["strength"],
                                       canonical["animal_lifespan"]["protective"]["confidence"])],
                                     key=lambda t: (-t[0] * t[1], -t[1])))
-    assert abs(canonical["protective"]["strength"] - s) < TOL and abs(canonical["protective"]["confidence"] - c) < TOL
+    revised = canonical["protective"]["revision"]
+    assert abs(revised["strength"] - s) < TOL and abs(revised["confidence"] - c) < TOL
     assert pc5["engine"]["mortality_in_score"] is False and _canonical()["engine"]["mortality_in_score"] is True
+
+
+@real_petta
+def test_animal_evidence_reaches_mortality_through_the_translation_hop(tmp_path):
+    """<candidate> -> AnimalLifespan (the pooled DrugAge rows) -> Lifespan (the translation hop: strength 1.0, the confidence
+    of AnimalStudies_Replicated for vertebrate rows, else AnimalStudies_Single, both read from the tier table) -> Mortality.
+    The hop is a hop like any other: the route's confidence carries it, and the trace names it."""
+    from core.metta_runtime import read_tier_table
+    tiers = read_tier_table((REPO / "epistemic_calibration.metta").read_text(encoding="utf-8"))
+    rapa = _item(_canonical(), "Rapamycin")
+    (route,) = rapa["animal_lifespan"]["routes"]
+    assert route["nodes"] == ["Rapamycin", "AnimalLifespan", "Lifespan", "Mortality"] and route["hops"] == 3
+    drug, hop, bridge = route["evidence"]
+    assert (hop["from"], hop["to"], hop["sign"], hop["strength"]) == ("AnimalLifespan", "Lifespan", "Pos", 1.0)
+    assert hop["tier"] == "AnimalStudies_Replicated" and hop["confidence"] == float(tiers["AnimalStudies_Replicated"])
+    assert abs(route["confidence"] - drug["confidence"] * hop["confidence"] * bridge["confidence"] * 0.9 ** 2) < 1e-9
+    assert _canonical()["engine"]["translation"] == {"Rapamycin": "AnimalStudies_Replicated"}
+    assert "translation" in _canonical()["semantics"]["animal_lifespan"]
+    # rows only in a worm: the hop takes AnimalStudies_Single
+    worm = tmp_path / "worm_rows.metta"
+    worm.write_text(ROWS.read_text(encoding="utf-8").replace("Mus_musculus", "Caenorhabditis_elegans"), encoding="utf-8")
+    r = ar.rank_atlas(ar.AtlasRequest(LABEL, "M", ("PC1M", "PC5M"), "early", candidates=("Rapamycin",)), data_dir=FIXTURE,
+                      drugage_source=worm)
+    assert r["engine"]["translation"] == {"Rapamycin": "AnimalStudies_Single"}
+    hop = _item(r, "Rapamycin")["animal_lifespan"]["routes"][0]["evidence"][1]
+    assert hop["tier"] == "AnimalStudies_Single" and hop["confidence"] == float(tiers["AnimalStudies_Single"])
+    # the trace names the hop
+    traced = _rank(trace_level=3, candidates=("Rapamycin",))
+    text = repr(traced["items"][0]["trace"])
+    assert "AnimalLifespan" in text and "atlas_ranking.metta" in text
 
 
 @real_petta
@@ -375,7 +595,8 @@ def test_the_evidence_of_each_route_names_file_line_source_reference_and_tier():
                 assert tiers[e["tier"]] == e["confidence"]
     animal = _item(_canonical(), "Rapamycin")["animal_lifespan"]["routes"][0]["evidence"]
     assert animal[0]["source"] == "DrugAge" and animal[0]["papers"] and animal[0]["file"] is None
-    assert animal[1]["file"].startswith("drugage_calibration.metta:")
+    assert animal[1]["source"] == "AnimalToHumanTranslation" and animal[1]["file"].startswith("atlas_ranking.metta:")
+    assert animal[2]["file"].startswith("drugage_calibration.metta:")
     assert _canonical()["engine"]["warnings"] == []
 
 
@@ -405,6 +626,33 @@ def test_an_unknown_disease_or_pc_group_is_refused():
         _rank(("PC9M",))
     assert err.value.code == "unknown_pc_group"
     assert _rank(disease="CardiovascularDisease")["items"][0]["name"] == "Atorvastatin"     # the symbol works as well
+
+
+@real_petta
+def test_a_disease_with_no_candidate_pool_is_refused():
+    """CoronaryHeartDisease is a disease of the PC layer, but no pool covers it (the pool is the disease's and its subtypes',
+    never a parent's): an empty ranking marked complete would read as 'nothing helps'."""
+    with pytest.raises(ar.AtlasError) as err:
+        _rank(disease="CoronaryHeartDisease")
+    assert err.value.status == 422 and err.value.code == "no_candidate_pool"
+    assert err.value.extra["diseases_with_pool"] == ["CardiovascularDisease"]
+
+
+@real_petta
+def test_a_route_that_passes_no_relevant_mechanism_is_dropped_after_derivation(tmp_path):
+    """The pre-filter over-approximates: with a CardiovascularDisease -> CongestiveHeartFailure link, the walk
+    Atorvastatin -> CVD -> CHF keeps all its links (a direct link, then a link out of a relevant mechanism's reach), and the
+    chainer derives it; it ends at a target but passes no relevant mechanism and is no direct link, so it does not count."""
+    copy = _fixture_copy(tmp_path, {"atlas_pathways.metta": _append(
+        "(Effect CardiovascularDisease CongestiveHeartFailure Pos (stv 0.5 0.6))\n"
+        "(EffectSource CardiovascularDisease CongestiveHeartFailure ReviewDirection \"fixture:cvd-chf\" Epidemiological)")})
+    r = ar.rank_atlas(ar.AtlasRequest(LABEL, "M", ("PC1M",), "early", candidates=("Atorvastatin",)), data_dir=copy,
+                      drugage_source=ROWS)
+    paths = [x["nodes"] for x in _item(r, "Atorvastatin")["routes"]]
+    assert ["Atorvastatin", "CardiovascularDisease"] in paths
+    assert ["Atorvastatin", "CardiovascularDisease", "CongestiveHeartFailure"] not in paths
+    assert all(x["hops"] == 1 or x["through"] for x in _item(r, "Atorvastatin")["routes"])
+    assert r["engine"]["candidates"]["Atorvastatin"]["routes"] > len(paths)       # it was derived, and dropped
 
 
 # ══════════════════════════════ the control ═════════════════════════════════════
@@ -472,6 +720,23 @@ def test_without_petta_the_ranker_fails_and_never_falls_back(monkeypatch):
     assert err.value.status == 503 and err.value.code == "petta_unavailable"
 
 
+def test_a_missing_drugage_build_is_a_503_naming_the_build_command(monkeypatch, tmp_path):
+    """The service reads the candidates' DrugAge rows from build/drugage_etl.metta; without it the answer is 503
+    `atlas_kb_missing`, never a silent switch to the 41-compound sample. The sample is used only when passed explicitly."""
+    import ontology.drugage_selector as sel
+    monkeypatch.setattr(sel, "BUILD_DRUGAGE", tmp_path / "build" / "drugage_etl.metta")
+    with pytest.raises(ar.AtlasError) as err:
+        ar.assemble_kb(pln_runner.atlas_stack(FIXTURE))
+    assert err.value.status == 503 and err.value.code == "atlas_kb_missing"
+    assert "bash scripts/run_etl.sh" in err.value.message and err.value.extra["build_command"] == "bash scripts/run_etl.sh"
+    _, info = ar.assemble_kb(pln_runner.atlas_stack(FIXTURE), sel.SAMPLE_DRUGAGE)
+    assert info["drugage_source"] == "drugage_etl_short.metta" and info["drugage_path"] == "drugage_etl_short.metta"
+    assert info["drugage_rows"] == 0                     # the sample has no rows of the fixture's candidates
+    _, info = ar.assemble_kb(pln_runner.atlas_stack(FIXTURE), ROWS)
+    assert info == {"drugage_source": "atlas_drugage_rows.metta",
+                    "drugage_path": "tests/fixtures/atlas/atlas_drugage_rows.metta", "drugage_rows": 3}
+
+
 def test_a_missing_stack_file_is_a_503(tmp_path):
     with pytest.raises(ar.AtlasError) as err:
         ar.rank_atlas(ar.AtlasRequest(LABEL, "M", ("PC1M",), "early"), data_dir=tmp_path) if REAL_PETTA else \
@@ -515,12 +780,16 @@ def test_http_answers_the_contract_s_output(monkeypatch):
         assert key in body
     assert [it["name"] for it in body["items"]] == [it["name"] for it in _canonical()["items"]]
     first = body["items"][0]
-    for key in ("name", "rank", "score", "protective", "harmful", "routes", "approved", "animal_lifespan", "evidence_kinds"):
+    for key in ("name", "rank", "section", "section_rank", "score", "protective", "harmful", "routes", "approved",
+                "animal_lifespan", "evidence_kinds"):
         assert key in first
+    assert first["protective"] == _canonical()["items"][0]["protective"]          # value, read_out, best_route, revision
+    rosi = next(it for it in body["items"] if it["name"] == "Rosiglitazone")
+    assert rosi["evidence_kinds"] == ["human_trial_harm", "mechanistic"]
     evidence = first["routes"][0]["evidence"][0]
     for key in ("from", "to", "source", "reference", "tier", "file"):
         assert key in evidence
-    for key in ("runtime", "chainer", "complete", "kb_version"):
+    for key in ("runtime", "chainer", "complete", "kb_version", "drugage_source", "drugage_path", "drugage_rows", "translation"):
         assert key in body["engine"]
     assert body["engine"]["kb_version"] == _canonical()["engine"]["kb_version"]
     assert {n["name"] for n in body["not_scored"]} == {"Navitoclax", "Tocopherol", "IcosapentEthyl"}
@@ -540,6 +809,8 @@ def test_http_refuses_a_malformed_request_with_422(monkeypatch):
 def test_http_failures_are_http_failures(monkeypatch):
     response = _post(monkeypatch, {**_BODY, "disease": "Heartburn"})
     assert response.status_code == 422 and response.json()["detail"]["code"] == "unknown_disease"
+    response = _post(monkeypatch, {**_BODY, "disease": "CoronaryHeartDisease"})
+    assert response.status_code == 422 and response.json()["detail"]["code"] == "no_candidate_pool"
     monkeypatch.setattr(ar, "default_settings", lambda trace=False: pc.ChainSettings(queue_size=16, rungs=1))
     response = _post(monkeypatch, _BODY)
     assert response.status_code == 502 and response.json()["detail"]["code"] == "atlas_incomplete"
