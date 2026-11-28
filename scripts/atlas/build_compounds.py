@@ -21,7 +21,10 @@ What the script DECIDES (so a reader can audit it in one place), and nothing els
   for a mapped pathway with no Reactome id, when the gene carries the mapped GO biological-process id (Open Targets).
 * Gene -> Pathway sign: only the curated `gene_pathway_roles` entries of the snapshot, each with its source and quote.
 * Compound -> Disease: the approved indication (Neg) and the snapshot's human studies; a reported null gives a
-  `HumanNull` fact and no link, a reported harm gives Pos.
+  `HumanNull` fact and no link, a reported harm gives Pos. An approved compound's landmark cardiovascular outcome trial
+  (`outcome_effects`, use "indication") grades that same indication link, never a second one: its strength is the
+  hazard-ratio rule on 1/HR and its tier is the trial's design (`indication_outcome`).
+* Display names: `(DisplayName <Symbol> "<INN>")` for every candidate whose KB symbol is not its INN (`display_names`).
 * Truth values: strength by the rules in `STRENGTH` (one rule per link kind, the same for every link of the kind),
   confidence = `(evidence-confidence <Category>)` read from epistemic_calibration.metta. No c = 1.0 is ever emitted.
 
@@ -72,11 +75,26 @@ STRENGTH = {
 
 
 def hr_strength(hr: float | None) -> float:
-    """evidence_calibration.metta `effect->strength "hazard_ratio"`, on the magnitude max(HR, 1/HR)."""
+    """evidence_calibration.metta `effect->strength "hazard_ratio"`, on the magnitude max(HR, 1/HR).
+
+    The rule's buckets are written for a ratio above 1 (`(if (> $hr 1.5) 0.70 (if (> $hr 1.1) 0.60 0.50))`), and its own
+    comment leaves "HR < 1 (protective)" to the direction. So a protective HR < 1 is read by its reciprocal 1/HR and the
+    link's sign stays Neg (lowers the disease): HR 0.64 -> 1/HR 1.5625 -> 0.70; HR 0.80 -> 1.25 -> 0.60; HR 0.936 ->
+    1.068 -> 0.50. With no ratio stated, the rule's floor 0.50."""
     if hr is None:
         return 0.50
     m = max(hr, 1.0 / hr)
     return 0.70 if m > 1.5 else (0.60 if m > 1.1 else 0.50)
+
+
+def hr_strength_smooth(hr: float) -> float:
+    """ALTERNATIVE, NOT WIRED IN: nothing in this builder calls it, and no emitted strength comes from it.
+
+    A smooth reading of a ratio, for the owner to weigh against the coarse buckets of `hr_strength` (which leave most
+    outcome trials, HR 0.67-0.91, at one strength): s = 1 - HR for a protective ratio, 1 - 1/HR for a harmful one --
+    evidence_calibration.metta's own v1 suggestion `(- 1 (/ 1.0 $hr))`, mirrored by direction. It is not on the scale of
+    the buckets: a null ratio gives 0, not the buckets' floor 0.5, so wiring it in means revisiting the floor too."""
+    return round(1.0 - hr, 6) if hr < 1 else round(1.0 - 1.0 / hr, 6)
 
 
 #: Confidence category per link kind (the number itself is always read from epistemic_calibration.metta).
@@ -95,6 +113,11 @@ def mechanism_category(max_phase: float | None) -> str:
 #: Pathway_AirwayInflammation -> R-HSA-9818026 NFE2L2 regulating inflammation genes, Pathway_ArterialStiffness ->
 #: R-HSA-5683057 MAPK family cascades. Reactome membership there is kept as membership only, never signed.
 NO_SIGN_PATHWAYS = frozenset({"Pathway_OxidativeStress", "Pathway_AirwayInflammation", "Pathway_ArterialStiffness"})
+
+#: `outcome_effects` record uses: "indication" grades the approved indication link; "indication_floor" is recorded but
+#: leaves the floor (a null primary endpoint, or an endpoint outside CardiovascularDisease); "human_evidence" belongs to a
+#: compound that is not Approved, whose human_evidence record of the same PMID is already its link.
+OUTCOME_USES = frozenset({"indication", "indication_floor", "human_evidence"})
 
 GENE_PATHWAY_CATEGORY = "AnimalStudies_Replicated"   # mechanistic consensus, as mechanistic_bridges.metta maps it
 INDICATION_CATEGORY = "MultipleHumanTrials"          # a phase-4 indication rests on more than one adequate trial
@@ -173,6 +196,28 @@ def _cv_indications(snap: dict, rec: dict) -> list[dict]:
     return sorted(out, key=lambda i: i["mesh_id"])
 
 
+def indication_outcome(snap: dict, compound: str) -> dict | None:
+    """The `outcome_effects` record that grades `compound`'s approved-indication link, or None (the link keeps the
+    floor). Refuses a record that could not grade a protective link: more than one per compound, a ratio not below 1,
+    a CI that reaches 1 (a null) or does not hold the ratio, or a design outside the RCT / meta-analysis tiers."""
+    recs = [r for r in snap.get("outcome_effects", {}).get("records", []) if r["compound"] == compound]
+    for r in recs:
+        if r["use"] not in OUTCOME_USES:
+            raise ValueError(f"unknown outcome_effects use {r['use']!r} for {compound}")
+    used = [r for r in recs if r["use"] == "indication"]
+    if not used:
+        return None
+    if len(used) > 1:
+        raise ValueError(f"{compound}: more than one outcome record grades the indication link (it would be counted twice)")
+    r = used[0]
+    lo, hi = r["ci95"]
+    if not (r["hr"] < 1.0 and lo <= r["hr"] <= hi < 1.0):
+        raise ValueError(f"{compound}: ratio {r['hr']} ({lo}-{hi}) is not a significant protective effect")
+    if r["design"] not in ("RandomizedControlledTrial", "MetaAnalysisOfRCTs"):
+        raise ValueError(f"{compound}: design {r['design']} cannot grade the indication link")
+    return r
+
+
 def _mapped_pathways(snap: dict) -> list[dict]:
     """The ALIS-mapped pathways, one per distinct term, with their symbol."""
     seen: dict[str, dict] = {}
@@ -230,8 +275,18 @@ def assemble(snap: dict, conf: dict[str, float]) -> dict:
         if cv:
             ref = f"{rec['molecule_chembl_id']}:phase4:" + ",".join(sorted({i["mesh_id"] for i in cv}))
             approved.append({"compound": c["name"], "ref": ref, "headings": sorted({i["mesh_heading"] for i in cv})})
-            effects.append({"from": c["name"], "to": DISEASE, "sign": "Neg", "s": hr_strength(None), "c": conf[INDICATION_CATEGORY],
-                            "kind": "ChEMBLIndication", "ref": ref, "cat": INDICATION_CATEGORY, "layer": "compound_disease"})
+            # One link per approved compound. Its landmark outcome trial, when one grades it, sets the strength
+            # (effect->strength on 1/HR, the sign staying Neg) and the tier (the trial's design); otherwise the floor.
+            oe = indication_outcome(snap, c["name"])
+            if oe is None:
+                s, cat = hr_strength(None), INDICATION_CATEGORY
+            else:
+                s, cat = hr_strength(oe["hr"]), DESIGN_CATEGORY[oe["design"]]
+                ref += (f"; outcome PMID:{oe['pmid']} {oe['trial']} {oe['measure']} {num(oe['hr'])} "
+                        f"({num(oe['ci95'][0])}-{num(oe['ci95'][1])}) vs {oe['comparator_kind']}")
+            effects.append({"from": c["name"], "to": DISEASE, "sign": "Neg", "s": s, "c": conf[cat],
+                            "kind": "ChEMBLIndication", "ref": ref, "cat": cat, "layer": "compound_disease",
+                            "outcome_pmid": oe["pmid"] if oe else None})
 
     # 2. Gene -> Pathway: membership by Reactome id / ancestor (or GO id where the mapping has no Reactome id)
     mapped = _mapped_pathways(snap)
@@ -288,8 +343,12 @@ def assemble(snap: dict, conf: dict[str, float]) -> dict:
     for c in cands:
         if c["name"] not in linked:
             unlinked.append({"compound": c["name"], "why": c.get("unlinked_reason") or _unlinked_reason(snap, c, not_linked_mech)})
+    display = sorted(snap.get("display_names", {}).get("rows", []), key=lambda d: d["symbol"])
+    for d in display:
+        if d["symbol"] not in names or d["display"] == d["symbol"]:
+            raise ValueError(f"display name for a non-candidate or identical to its symbol: {d}")
     return {"candidates": cands, "approved": approved, "effects": effects, "not_linked_mech": not_linked_mech,
-            "memberships": memberships, "nulls": nulls, "unlinked": unlinked}
+            "memberships": memberships, "nulls": nulls, "unlinked": unlinked, "display": display}
 
 
 def _unlinked_reason(snap: dict, c: dict, not_linked: list[dict]) -> str:
@@ -322,8 +381,10 @@ def _header(snap: dict, conf: dict[str, float]) -> list[str]:
         f";; Snapshot retrieved: {snap['retrieved']}.",
         ";;",
         ";; Own stack only: this file is in no existing stack (not _INFERENCE_STACK, not any pln_runner stack).",
-        ";; Non-chaining facts: CandidateFor, CandidateReason, Approved, ApprovedSource, GeneInPathway,",
+        ";; Non-chaining facts: CandidateFor, CandidateReason, DisplayName, Approved, ApprovedSource, GeneInPathway,",
         ";;   GeneInPathwaySource, MechanismNotLinked, HumanNull, CandidateUnlinked.",
+        ";; (DisplayName <Symbol> \"<INN>\"): the human name of a candidate whose KB symbol is not its INN (Colchine is",
+        ";;   DrugAge's own spelling, kept so the DrugAge rows attach); the symbols are unchanged.",
         ";; Chaining links: (Effect <from> <to> <Pos|Neg> (stv s c)), each followed on the next line by",
         ";;   (EffectSource <from> <to> <SourceKind> \"<reference>\" <EvidenceCategory>).",
         ";;",
@@ -333,14 +394,19 @@ def _header(snap: dict, conf: dict[str, float]) -> list[str]:
         ";;     category by the molecule's ChEMBL max phase: 4 MultipleHumanTrials, 1-3 SingleHumanTrial, else InVitro.",
         ";;   Gene -> Pathway: sign only where the gene's role is stated (UniProt function / Reactome, quoted in the",
         ";;     snapshot); s 0.8; AnimalStudies_Replicated (mechanistic consensus, as mechanistic_bridges.metta maps it).",
-        ";;   Compound -> Disease: phase-4 indication under MeSH C14 (cerebrovascular C10.228.140.300 excluded) -> Neg,",
-        ";;     MultipleHumanTrials, s 0.5 (no HR stated);",
+        ";;   Compound -> Disease: phase-4 indication under MeSH C14 (cerebrovascular C10.228.140.300 excluded) -> Neg.",
+        ";;     Graded by the compound's landmark cardiovascular outcome trial when one has a significant protective ratio",
+        ";;     (snapshot outcome_effects, use 'indication'; PMID and ratio in the EffectSource reference): s =",
+        ";;     effect->strength on 1/HR -- the rule's buckets are written for ratios > 1, so a protective HR < 1 is read",
+        ";;     by its reciprocal and the sign stays Neg -- and the tier is the trial's design (one RCT SingleHumanTrial,",
+        ";;     a meta-analysis MultipleHumanTrials). No such trial (none, a null primary endpoint, or an endpoint outside",
+        ";;     CardiovascularDisease): the floor, s 0.5, MultipleHumanTrials; the snapshot says why per compound.",
         ";;     human studies: RCT SingleHumanTrial, meta-analysis of RCTs MultipleHumanTrials, cohort Epidemiological;",
         ";;     s = evidence_calibration.metta effect->strength bucket on max(HR, 1/HR), 0.5 when no HR is stated.",
         ";;     RCT_Human (c = 1.0) is never used: lib_pln's Truth_Revision has no result at c = 1.",
         ";;   A reported null gives a HumanNull fact and no link; a reported harm gives Pos.",
-        ";;   For an approved compound the indication is the one human link: the outcome trials it rests on are not",
-        ";;     added again (they would be counted twice).",
+        ";;   For an approved compound the indication is the one human link: its outcome trial grades that link and is",
+        ";;     not added as a second one (it would be counted twice).",
         "",
     ]
     return lines
@@ -360,6 +426,9 @@ def render(snap: dict, conf: dict[str, float]) -> str:
     for c in a["candidates"]:
         out.append(f"(CandidateFor {DISEASE} {c['name']})")
         out.append(f"(CandidateReason {DISEASE} {c['name']} {c['part']} {mstr(c['why'])})")
+    out.append("")
+    for d in a["display"]:
+        out.append(f"(DisplayName {d['symbol']} {mstr(d['display'])})")
     out.append("")
     for ap in sorted(a["approved"], key=lambda x: x["compound"]):
         out.append(f"(Approved {ap['compound']} {DISEASE})")

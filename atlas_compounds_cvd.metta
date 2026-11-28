@@ -15,8 +15,10 @@
 ;; Snapshot retrieved: 2026-11-29.
 ;;
 ;; Own stack only: this file is in no existing stack (not _INFERENCE_STACK, not any pln_runner stack).
-;; Non-chaining facts: CandidateFor, CandidateReason, Approved, ApprovedSource, GeneInPathway,
+;; Non-chaining facts: CandidateFor, CandidateReason, DisplayName, Approved, ApprovedSource, GeneInPathway,
 ;;   GeneInPathwaySource, MechanismNotLinked, HumanNull, CandidateUnlinked.
+;; (DisplayName <Symbol> "<INN>"): the human name of a candidate whose KB symbol is not its INN (Colchine is
+;;   DrugAge's own spelling, kept so the DrugAge rows attach); the symbols are unchanged.
 ;; Chaining links: (Effect <from> <to> <Pos|Neg> (stv s c)), each followed on the next line by
 ;;   (EffectSource <from> <to> <SourceKind> "<reference>" <EvidenceCategory>).
 ;;
@@ -26,14 +28,19 @@
 ;;     category by the molecule's ChEMBL max phase: 4 MultipleHumanTrials, 1-3 SingleHumanTrial, else InVitro.
 ;;   Gene -> Pathway: sign only where the gene's role is stated (UniProt function / Reactome, quoted in the
 ;;     snapshot); s 0.8; AnimalStudies_Replicated (mechanistic consensus, as mechanistic_bridges.metta maps it).
-;;   Compound -> Disease: phase-4 indication under MeSH C14 (cerebrovascular C10.228.140.300 excluded) -> Neg,
-;;     MultipleHumanTrials, s 0.5 (no HR stated);
+;;   Compound -> Disease: phase-4 indication under MeSH C14 (cerebrovascular C10.228.140.300 excluded) -> Neg.
+;;     Graded by the compound's landmark cardiovascular outcome trial when one has a significant protective ratio
+;;     (snapshot outcome_effects, use 'indication'; PMID and ratio in the EffectSource reference): s =
+;;     effect->strength on 1/HR -- the rule's buckets are written for ratios > 1, so a protective HR < 1 is read
+;;     by its reciprocal and the sign stays Neg -- and the tier is the trial's design (one RCT SingleHumanTrial,
+;;     a meta-analysis MultipleHumanTrials). No such trial (none, a null primary endpoint, or an endpoint outside
+;;     CardiovascularDisease): the floor, s 0.5, MultipleHumanTrials; the snapshot says why per compound.
 ;;     human studies: RCT SingleHumanTrial, meta-analysis of RCTs MultipleHumanTrials, cohort Epidemiological;
 ;;     s = evidence_calibration.metta effect->strength bucket on max(HR, 1/HR), 0.5 when no HR is stated.
 ;;     RCT_Human (c = 1.0) is never used: lib_pln's Truth_Revision has no result at c = 1.
 ;;   A reported null gives a HumanNull fact and no link; a reported harm gives Pos.
-;;   For an approved compound the indication is the one human link: the outcome trials it rests on are not
-;;     added again (they would be counted twice).
+;;   For an approved compound the indication is the one human link: its outcome trial grades that link and is
+;;     not added as a second one (it would be counted twice).
 
 ;; ================================================================
 ;; 1. Candidate pool
@@ -154,6 +161,19 @@
 (CandidateReason CardiovascularDisease Valsartan ApprovedCVDDrug "angiotensin II receptor blocker; ChEMBL phase-4 cardiovascular indications")
 (CandidateFor CardiovascularDisease Warfarin)
 (CandidateReason CardiovascularDisease Warfarin ApprovedCVDDrug "vitamin K antagonist; ChEMBL phase-4 cardiovascular indications")
+
+(DisplayName Alpha_ketoglutarate "Alpha-ketoglutarate")
+(DisplayName BempedoicAcid "Bempedoic acid")
+(DisplayName Candesartan_cilexetil "Candesartan cilexetil")
+(DisplayName Colchine "Colchicine")
+(DisplayName DasatinibPlusQuercetin "Dasatinib + quercetin")
+(DisplayName Dimethyl_fumarate "Dimethyl fumarate")
+(DisplayName Mycophenolic_acid "Mycophenolic acid")
+(DisplayName N_17alphaestradiol "Alfatradiol")
+(DisplayName Nicotinamide_mononucleotide "Nicotinamide mononucleotide")
+(DisplayName Nicotinamide_riboside "Nicotinamide riboside")
+(DisplayName Nordihydroguaiaretic_acid "Nordihydroguaiaretic acid")
+(DisplayName Rapamycin "Sirolimus")
 
 (Approved Alirocumab CardiovascularDisease)
 (ApprovedSource Alirocumab CardiovascularDisease ChEMBLIndication "CHEMBL2109540:phase4:D002318,D003324,D050197 Atherosclerosis; Cardiovascular Diseases; Coronary Artery Disease")
@@ -498,86 +518,86 @@
 ;; ================================================================
 (Effect Acarbose CardiovascularDisease Neg (stv 0.7 0.7))
 (EffectSource Acarbose CardiovascularDisease PubMedRandomizedControlledTrial "PMID:12876091" SingleHumanTrial)
-(Effect Alirocumab CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Alirocumab CardiovascularDisease ChEMBLIndication "CHEMBL2109540:phase4:D002318,D003324,D050197" MultipleHumanTrials)
-(Effect Amlodipine CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Amlodipine CardiovascularDisease ChEMBLIndication "CHEMBL1491:phase4:D000787,D000788,D002318,D003324,D006333,D006973,D009203,D060050" MultipleHumanTrials)
+(Effect Alirocumab CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Alirocumab CardiovascularDisease ChEMBLIndication "CHEMBL2109540:phase4:D002318,D003324,D050197; outcome PMID:30403574 ODYSSEY OUTCOMES hazard ratio 0.85 (0.78-0.93) vs placebo" SingleHumanTrial)
+(Effect Amlodipine CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Amlodipine CardiovascularDisease ChEMBLIndication "CHEMBL1491:phase4:D000787,D000788,D002318,D003324,D006333,D006973,D009203,D060050; outcome PMID:15536108 CAMELOT hazard ratio 0.69 (0.54-0.88) vs placebo" SingleHumanTrial)
 (Effect Apixaban CardiovascularDisease Neg (stv 0.5 0.85))
 (EffectSource Apixaban CardiovascularDisease ChEMBLIndication "CHEMBL231779:phase4:D001281,D004617,D011655,D013927,D020246,D054556" MultipleHumanTrials)
-(Effect Aspirin CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Aspirin CardiovascularDisease ChEMBLIndication "CHEMBL25:phase4:D003324,D009203,D013927" MultipleHumanTrials)
-(Effect Atorvastatin CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Atorvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1487:phase4:D000787,D002318,D003324,D006333,D006973,D009203" MultipleHumanTrials)
-(Effect BempedoicAcid CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource BempedoicAcid CardiovascularDisease ChEMBLIndication "CHEMBL3545313:phase4:D002318,D003324,D050197" MultipleHumanTrials)
+(Effect Aspirin CardiovascularDisease Neg (stv 0.6 0.85))
+(EffectSource Aspirin CardiovascularDisease ChEMBLIndication "CHEMBL25:phase4:D003324,D009203,D013927; outcome PMID:19482214 Antithrombotic Trialists' (ATT) Collaboration 2009, secondary prevention rate ratio 0.81 (0.75-0.87) vs placebo" MultipleHumanTrials)
+(Effect Atorvastatin CardiovascularDisease Neg (stv 0.7 0.7))
+(EffectSource Atorvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1487:phase4:D000787,D002318,D003324,D006333,D006973,D009203; outcome PMID:12686036 ASCOT-LLA hazard ratio 0.64 (0.5-0.83) vs placebo" SingleHumanTrial)
+(Effect BempedoicAcid CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource BempedoicAcid CardiovascularDisease ChEMBLIndication "CHEMBL3545313:phase4:D002318,D003324,D050197; outcome PMID:36876740 CLEAR Outcomes hazard ratio 0.87 (0.79-0.96) vs placebo" SingleHumanTrial)
 (Effect Canagliflozin CardiovascularDisease Neg (stv 0.6 0.7))
 (EffectSource Canagliflozin CardiovascularDisease PubMedRandomizedControlledTrial "PMID:28605608" SingleHumanTrial)
-(Effect Candesartan_cilexetil CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Candesartan_cilexetil CardiovascularDisease ChEMBLIndication "CHEMBL1014:phase4:D000787,D006333,D006973,D009203" MultipleHumanTrials)
-(Effect Captopril CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Captopril CardiovascularDisease ChEMBLIndication "CHEMBL1560:phase4:D002318,D003930,D006333,D006973,D009203,D018487" MultipleHumanTrials)
-(Effect Carvedilol CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Carvedilol CardiovascularDisease ChEMBLIndication "CHEMBL723:phase4:D002318,D006333,D006973,D009203,D018487" MultipleHumanTrials)
-(Effect Clopidogrel CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Clopidogrel CardiovascularDisease ChEMBLIndication "CHEMBL1771:phase4:D000789,D001281,D009203,D013927,D016491,D054058,D058729" MultipleHumanTrials)
+(Effect Candesartan_cilexetil CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Candesartan_cilexetil CardiovascularDisease ChEMBLIndication "CHEMBL1014:phase4:D000787,D006333,D006973,D009203; outcome PMID:13678870 CHARM-Alternative hazard ratio 0.77 (0.67-0.89) vs placebo" SingleHumanTrial)
+(Effect Captopril CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Captopril CardiovascularDisease ChEMBLIndication "CHEMBL1560:phase4:D002318,D003930,D006333,D006973,D009203,D018487; outcome PMID:1386652 SAVE relative risk reduction 0.81 (0.68-0.97) vs placebo" SingleHumanTrial)
+(Effect Carvedilol CardiovascularDisease Neg (stv 0.7 0.7))
+(EffectSource Carvedilol CardiovascularDisease ChEMBLIndication "CHEMBL723:phase4:D002318,D006333,D006973,D009203,D018487; outcome PMID:11386263 COPERNICUS relative risk reduction 0.65 (0.52-0.81) vs placebo" SingleHumanTrial)
+(Effect Clopidogrel CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Clopidogrel CardiovascularDisease ChEMBLIndication "CHEMBL1771:phase4:D000789,D001281,D009203,D013927,D016491,D054058,D058729; outcome PMID:11519503 CURE relative risk 0.8 (0.72-0.9) vs placebo" SingleHumanTrial)
 (Effect Colchine CardiovascularDisease Neg (stv 0.6 0.7))
 (EffectSource Colchine CardiovascularDisease PubMedRandomizedControlledTrial "PMID:32865380" SingleHumanTrial)
-(Effect Dapagliflozin CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Dapagliflozin CardiovascularDisease ChEMBLIndication "CHEMBL429910:phase4:D006333,D054143" MultipleHumanTrials)
+(Effect Dapagliflozin CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Dapagliflozin CardiovascularDisease ChEMBLIndication "CHEMBL429910:phase4:D006333,D054143; outcome PMID:31535829 DAPA-HF hazard ratio 0.74 (0.65-0.85) vs placebo" SingleHumanTrial)
 (Effect Digoxin CardiovascularDisease Neg (stv 0.5 0.85))
 (EffectSource Digoxin CardiovascularDisease ChEMBLIndication "CHEMBL1751:phase4:D001281,D002318,D006333" MultipleHumanTrials)
-(Effect Empagliflozin CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Empagliflozin CardiovascularDisease ChEMBLIndication "CHEMBL2107830:phase4:D006333" MultipleHumanTrials)
-(Effect Enalapril CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Enalapril CardiovascularDisease ChEMBLIndication "CHEMBL578:phase4:D002318,D006333,D006973,D018487" MultipleHumanTrials)
-(Effect Eplerenone CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Eplerenone CardiovascularDisease ChEMBLIndication "CHEMBL1095097:phase4:D002318,D006333,D006973,D009203" MultipleHumanTrials)
-(Effect Evolocumab CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Evolocumab CardiovascularDisease ChEMBLIndication "CHEMBL2364655:phase4:D002318,D003324,D009203" MultipleHumanTrials)
-(Effect Ezetimibe CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Ezetimibe CardiovascularDisease ChEMBLIndication "CHEMBL1138:phase4:D002318" MultipleHumanTrials)
+(Effect Empagliflozin CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Empagliflozin CardiovascularDisease ChEMBLIndication "CHEMBL2107830:phase4:D006333; outcome PMID:32865377 EMPEROR-Reduced hazard ratio 0.75 (0.65-0.86) vs placebo" SingleHumanTrial)
+(Effect Enalapril CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Enalapril CardiovascularDisease ChEMBLIndication "CHEMBL578:phase4:D002318,D006333,D006973,D018487; outcome PMID:2057034 SOLVD-Treatment relative risk reduction 0.84 (0.74-0.95) vs placebo" SingleHumanTrial)
+(Effect Eplerenone CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Eplerenone CardiovascularDisease ChEMBLIndication "CHEMBL1095097:phase4:D002318,D006333,D006973,D009203; outcome PMID:12668699 EPHESUS relative risk 0.87 (0.79-0.95) vs placebo" SingleHumanTrial)
+(Effect Evolocumab CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Evolocumab CardiovascularDisease ChEMBLIndication "CHEMBL2364655:phase4:D002318,D003324,D009203; outcome PMID:28304224 FOURIER hazard ratio 0.85 (0.79-0.92) vs placebo" SingleHumanTrial)
+(Effect Ezetimibe CardiovascularDisease Neg (stv 0.5 0.7))
+(EffectSource Ezetimibe CardiovascularDisease ChEMBLIndication "CHEMBL1138:phase4:D002318; outcome PMID:26039521 IMPROVE-IT hazard ratio 0.936 (0.89-0.99) vs placebo" SingleHumanTrial)
 (Effect Fenofibrate CardiovascularDisease Neg (stv 0.5 0.85))
 (EffectSource Fenofibrate CardiovascularDisease ChEMBLIndication "CHEMBL672:phase4:D002318" MultipleHumanTrials)
-(Effect Finerenone CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Finerenone CardiovascularDisease ChEMBLIndication "CHEMBL2181927:phase4:D002318" MultipleHumanTrials)
+(Effect Finerenone CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Finerenone CardiovascularDisease ChEMBLIndication "CHEMBL2181927:phase4:D002318; outcome PMID:34449181 FIGARO-DKD hazard ratio 0.87 (0.76-0.98) vs placebo" SingleHumanTrial)
 (Effect Furosemide CardiovascularDisease Neg (stv 0.5 0.85))
 (EffectSource Furosemide CardiovascularDisease ChEMBLIndication "CHEMBL35:phase4:D002318,D006333,D006973" MultipleHumanTrials)
 (Effect Hydralazine CardiovascularDisease Neg (stv 0.5 0.85))
 (EffectSource Hydralazine CardiovascularDisease ChEMBLIndication "CHEMBL276832:phase4:D006973" MultipleHumanTrials)
 (Effect Hydrochlorothiazide CardiovascularDisease Neg (stv 0.5 0.85))
 (EffectSource Hydrochlorothiazide CardiovascularDisease ChEMBLIndication "CHEMBL435:phase4:D000787,D002318,D006333,D006973,D009203" MultipleHumanTrials)
-(Effect Ivabradine CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Ivabradine CardiovascularDisease ChEMBLIndication "CHEMBL471737:phase4:D000787,D002318,D006333" MultipleHumanTrials)
-(Effect Losartan CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Losartan CardiovascularDisease ChEMBLIndication "CHEMBL191:phase4:D002318,D006973" MultipleHumanTrials)
-(Effect Metoprolol CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Metoprolol CardiovascularDisease ChEMBLIndication "CHEMBL13:phase4:D000787,D002318,D006333,D006973,D009203" MultipleHumanTrials)
-(Effect Nebivolol CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Nebivolol CardiovascularDisease ChEMBLIndication "CHEMBL434394:phase4:D002318,D006973" MultipleHumanTrials)
-(Effect Ramipril CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Ramipril CardiovascularDisease ChEMBLIndication "CHEMBL1168:phase4:D002318,D003324,D006333,D006973,D009203" MultipleHumanTrials)
-(Effect Rivaroxaban CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Rivaroxaban CardiovascularDisease ChEMBLIndication "CHEMBL198362:phase4:D001281,D003324,D011655,D013927,D020246,D054058,D054556,D058729" MultipleHumanTrials)
-(Effect Rosuvastatin CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Rosuvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1496:phase4:D002318,D003324,D050197" MultipleHumanTrials)
-(Effect Sacubitril CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Sacubitril CardiovascularDisease ChEMBLIndication "CHEMBL3137301:phase4:D006333" MultipleHumanTrials)
+(Effect Ivabradine CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Ivabradine CardiovascularDisease ChEMBLIndication "CHEMBL471737:phase4:D000787,D002318,D006333; outcome PMID:20801500 SHIFT hazard ratio 0.82 (0.75-0.9) vs placebo" SingleHumanTrial)
+(Effect Losartan CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Losartan CardiovascularDisease ChEMBLIndication "CHEMBL191:phase4:D002318,D006973; outcome PMID:11937178 LIFE relative risk 0.87 (0.77-0.98) vs active" SingleHumanTrial)
+(Effect Metoprolol CardiovascularDisease Neg (stv 0.7 0.7))
+(EffectSource Metoprolol CardiovascularDisease ChEMBLIndication "CHEMBL13:phase4:D000787,D002318,D006333,D006973,D009203; outcome PMID:10376614 MERIT-HF relative risk 0.66 (0.53-0.81) vs placebo" SingleHumanTrial)
+(Effect Nebivolol CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Nebivolol CardiovascularDisease ChEMBLIndication "CHEMBL434394:phase4:D002318,D006973; outcome PMID:15642700 SENIORS hazard ratio 0.86 (0.74-0.99) vs placebo" SingleHumanTrial)
+(Effect Ramipril CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Ramipril CardiovascularDisease ChEMBLIndication "CHEMBL1168:phase4:D002318,D003324,D006333,D006973,D009203; outcome PMID:10639539 HOPE relative risk 0.78 (0.7-0.86) vs placebo" SingleHumanTrial)
+(Effect Rivaroxaban CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Rivaroxaban CardiovascularDisease ChEMBLIndication "CHEMBL198362:phase4:D001281,D003324,D011655,D013927,D020246,D054058,D054556,D058729; outcome PMID:28844192 COMPASS hazard ratio 0.76 (0.66-0.86) vs placebo" SingleHumanTrial)
+(Effect Rosuvastatin CardiovascularDisease Neg (stv 0.7 0.7))
+(EffectSource Rosuvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1496:phase4:D002318,D003324,D050197; outcome PMID:18997196 JUPITER hazard ratio 0.56 (0.46-0.69) vs placebo" SingleHumanTrial)
+(Effect Sacubitril CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Sacubitril CardiovascularDisease ChEMBLIndication "CHEMBL3137301:phase4:D006333; outcome PMID:25176015 PARADIGM-HF hazard ratio 0.8 (0.73-0.87) vs active" SingleHumanTrial)
 (Effect Semaglutide CardiovascularDisease Neg (stv 0.6 0.7))
 (EffectSource Semaglutide CardiovascularDisease PubMedRandomizedControlledTrial "PMID:37952131" SingleHumanTrial)
-(Effect Simvastatin CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Simvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1064:phase4:D002318,D003324,D003327,D009203" MultipleHumanTrials)
+(Effect Simvastatin CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Simvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1064:phase4:D002318,D003324,D003327,D009203; outcome PMID:7968073 4S relative risk 0.7 (0.58-0.85) vs placebo" SingleHumanTrial)
 (Effect Spermidine CardiovascularDisease Neg (stv 0.5 0.6))
 (EffectSource Spermidine CardiovascularDisease PubMedObservationalCohort "PMID:27841876" Epidemiological)
 (Effect Spermidine CardiovascularDisease Neg (stv 0.6 0.6))
 (EffectSource Spermidine CardiovascularDisease PubMedObservationalCohort "PMID:36249217" Epidemiological)
-(Effect Spironolactone CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Spironolactone CardiovascularDisease ChEMBLIndication "CHEMBL1393:phase4:D000075222,D002318,D006333,D006973,D009203" MultipleHumanTrials)
-(Effect Ticagrelor CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Ticagrelor CardiovascularDisease ChEMBLIndication "CHEMBL398435:phase4:D003324,D009203,D013927,D016491,D054058" MultipleHumanTrials)
-(Effect Valsartan CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Valsartan CardiovascularDisease ChEMBLIndication "CHEMBL1069:phase4:D002318,D006333,D006973,D009203,D018487" MultipleHumanTrials)
-(Effect Warfarin CardiovascularDisease Neg (stv 0.5 0.85))
-(EffectSource Warfarin CardiovascularDisease ChEMBLIndication "CHEMBL1464:phase4:D001281,D009203,D011655,D013923,D013927,D020246" MultipleHumanTrials)
+(Effect Spironolactone CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Spironolactone CardiovascularDisease ChEMBLIndication "CHEMBL1393:phase4:D000075222,D002318,D006333,D006973,D009203; outcome PMID:10471456 RALES relative risk 0.7 (0.6-0.82) vs placebo" SingleHumanTrial)
+(Effect Ticagrelor CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Ticagrelor CardiovascularDisease ChEMBLIndication "CHEMBL398435:phase4:D003324,D009203,D013927,D016491,D054058; outcome PMID:19717846 PLATO hazard ratio 0.84 (0.77-0.92) vs active" SingleHumanTrial)
+(Effect Valsartan CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Valsartan CardiovascularDisease ChEMBLIndication "CHEMBL1069:phase4:D002318,D006333,D006973,D009203,D018487; outcome PMID:11759645 Val-HeFT relative risk 0.87 (0.77-0.97) vs placebo" SingleHumanTrial)
+(Effect Warfarin CardiovascularDisease Neg (stv 0.6 0.7))
+(EffectSource Warfarin CardiovascularDisease ChEMBLIndication "CHEMBL1464:phase4:D001281,D009203,D011655,D013923,D013927,D020246; outcome PMID:2194126 WARIS relative risk reduction 0.76 (0.56-0.96) vs placebo" SingleHumanTrial)
 ;; Reported nulls: no link, recorded because a null and an absence are different answers.
 (HumanNull Acarbose CardiovascularDisease "28917545" SingleHumanTrial)
 (HumanNull Aspirin CardiovascularDisease "30221597" SingleHumanTrial)

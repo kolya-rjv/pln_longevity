@@ -7,6 +7,10 @@ What is checked, cheapest first:
   confidence is exactly `(evidence-confidence <Category>)` of epistemic_calibration.metta; no confidence is 1.0;
 * every sign has a stated source: a ChEMBL action type in the contract's table, a curated Gene -> Pathway role with a
   quote, a phase-4 C14 indication, or a human study in the snapshot with its PMID and quote;
+* every outcome effect (`outcome_effects`) has a PMID and a quote containing its ratio; an approved compound's outcome
+  trial grades its one indication link (strength = the hazard-ratio rule on 1/HR, tier = the design, never c = 1.0)
+  or the snapshot says why the link keeps the floor; the smooth alternative is not wired in;
+* every candidate whose KB symbol is not its INN has a `DisplayName`;
 * every candidate is linked or listed as unlinked with a reason; every reported null is a `HumanNull` atom and a
   JSON record D's harness reads;
 * pathway symbols follow workstream A's naming rule over the ALIS mapping, and the three pathways whose Reactome id
@@ -139,6 +143,9 @@ def test_strengths_follow_the_one_rule_per_link_kind():
             assert e["s"] in (0.5, 0.6, 0.7)
     assert B.hr_strength(None) == 0.5 and B.hr_strength(0.51) == 0.7 and B.hr_strength(0.86) == 0.6
     assert B.hr_strength(0.98) == 0.5 and B.hr_strength(1.6) == 0.7
+    # a protective HR < 1 is read by 1/HR: 0.64 -> 1.5625 (0.7), 0.66 -> 1.515 (0.7), 0.69 -> 1.449 (0.6), 0.936 -> 1.068 (0.5)
+    assert B.hr_strength(0.64) == 0.7 and B.hr_strength(0.66) == 0.7 and B.hr_strength(0.69) == 0.6
+    assert B.hr_strength(0.936) == 0.5
 
 
 def test_compound_gene_signs_come_from_the_contract_table():
@@ -204,12 +211,120 @@ def test_compound_disease_links_have_a_human_source():
         assert e["to"] == "CardiovascularDisease"
         if e["kind"] == "ChEMBLIndication":
             assert e["from"] in approved and e["sign"] == "Neg"
+            oe = B.indication_outcome(SNAP, e["from"])
+            if oe is None:
+                assert (e["s"], e["cat"]) == (0.5, B.INDICATION_CATEGORY), e
+            else:
+                assert (e["s"], e["cat"]) == (B.hr_strength(oe["hr"]), B.DESIGN_CATEGORY[oe["design"]]), e
+                assert f"PMID:{oe['pmid']}" in e["ref"]
         else:
             h = he[(e["from"], e["ref"])]
             assert h["use"] == "link" and h["direction"] in ("benefit", "harm")
             assert e["cat"] == h["tier"] == B.DESIGN_CATEGORY[h["design"]]
             # an approved compound's human link is its indication only (its trials would be counted twice)
             assert e["from"] not in approved, e
+
+
+# ══════════════════════════════ outcome trials grade the indication link ═══════
+
+OUTCOMES = SNAP["outcome_effects"]["records"]
+RATIO_MEASURES = {"hazard ratio", "relative risk", "risk ratio", "rate ratio"}
+
+
+def _dot(s: str) -> str:
+    return s.replace("·", ".")
+
+
+def test_every_outcome_effect_has_a_pmid_and_a_quote_containing_its_ratio():
+    assert SNAP["outcome_effects"]["retrieved"] == "2026-11-29"
+    for r in OUTCOMES:
+        assert re.fullmatch(r"[0-9]{6,9}", r["pmid"]), r
+        assert r["trial"] and r["endpoint"] and r["population"] and r["comparator"] and r["query"], r
+        assert r["comparator_kind"] in ("placebo", "active") and r["design"] in B.DESIGN_CATEGORY, r
+        assert r["retrieved"] == "2026-11-29" and r["use"] in B.OUTCOME_USES, r
+        lo, hi = r["ci95"]
+        assert lo <= r["hr"] <= hi, r
+        assert r["stated"] in r["quote"], (r["compound"], r["stated"])
+        if r["measure"] in RATIO_MEASURES:
+            # the ratio as the source prints it is in the quote, and is the ratio used
+            assert float(_dot(r["stated"])) == r["hr"] and r["ratio_derivation"] is None, r
+            assert _dot(r["stated"]) in _dot(r["quote"])
+        else:
+            # a source that states only a relative risk reduction: ratio = 1 - RRR, labelled as such
+            assert r["measure"] == "relative risk reduction" and r["ratio_derivation"], r
+            pct = float(r["stated"].split()[0])
+            assert r["hr"] == pytest.approx(1 - pct / 100, abs=1e-9), r
+    # an outcome record that does not grade a link says why
+    for r in OUTCOMES:
+        if r["use"] != "indication":
+            assert len(r["why"]) > 40, r
+
+
+def test_every_approved_compound_is_graded_by_an_outcome_trial_or_says_why_not():
+    approved = {a["compound"] for a in ASSEMBLED["approved"]}
+    graded = {r["compound"] for r in OUTCOMES if r["use"] == "indication"}
+    floored = ({r["compound"] for r in OUTCOMES if r["use"] == "indication_floor"}
+               | {f["compound"] for f in SNAP["outcome_effects"]["floor"]})
+    assert graded <= approved and floored <= approved and not graded & floored
+    assert graded | floored == approved
+    for f in SNAP["outcome_effects"]["floor"]:
+        assert len(f["reason"]) > 40 and f["query"] and f["date"] == "2026-11-29", f
+    # a null primary endpoint never grades the link
+    for r in OUTCOMES:
+        if r["ci95"][1] >= 1.0:
+            assert r["use"] != "indication", r
+    assert {"Digoxin", "Fenofibrate"} <= floored and {"Atorvastatin", "Rosuvastatin", "Sacubitril"} <= graded
+
+
+def test_outcome_strengths_follow_the_hazard_ratio_rule_on_the_one_link():
+    """One compound -> disease link per approved compound (the outcome trial is not a second link), strength from
+    effect->strength on 1/HR, tier from the design, no confidence of 1.0."""
+    by = {}
+    for e in ASSEMBLED["effects"]:
+        if e["layer"] == "compound_disease":
+            by.setdefault(e["from"], []).append(e)
+    approved = {a["compound"] for a in ASSEMBLED["approved"]}
+    for r in OUTCOMES:
+        if r["use"] == "indication":
+            (e,) = by[r["compound"]]
+            assert e["kind"] == "ChEMBLIndication" and e["sign"] == "Neg"
+            assert e["s"] == B.hr_strength(1.0 / r["hr"]) == B.hr_strength(r["hr"])
+            assert e["c"] == CONF[B.DESIGN_CATEGORY[r["design"]]] < 1.0
+            assert e["outcome_pmid"] == r["pmid"]
+        elif r["use"] == "human_evidence":
+            # not Approved: its human_evidence record of the same PMID is its one link, never doubled
+            assert r["compound"] not in approved
+            links = [e for e in by[r["compound"]] if e["ref"] == f"PMID:{r['pmid']}"]
+            assert len(links) == 1 and links[0]["s"] == B.hr_strength(r["hr"])
+            h = next(h for h in SNAP["human_evidence"] if h["pmid"] == r["pmid"])
+            assert h["hr"] == r["hr"] and _dot(r["stated"]) in _dot(h["quote"])
+    # no outcome PMID of an approved compound is an Effect reference of its own
+    pmids = {f"PMID:{r['pmid']}" for r in OUTCOMES if r["use"] != "human_evidence"}
+    assert not [e for e in ASSEMBLED["effects"] if e["ref"] in pmids]
+    tv = {e["from"]: (e["s"], e["cat"]) for e in ASSEMBLED["effects"] if e["kind"] == "ChEMBLIndication"}
+    assert tv["Rosuvastatin"] == (0.7, "SingleHumanTrial") and tv["Aspirin"] == (0.6, "MultipleHumanTrials")
+    assert tv["Ezetimibe"] == (0.5, "SingleHumanTrial") and tv["Furosemide"] == (0.5, "MultipleHumanTrials")
+
+
+def test_the_smooth_alternative_is_not_wired_in():
+    assert B.hr_strength_smooth(0.8) == pytest.approx(0.2) and B.hr_strength_smooth(1.25) == pytest.approx(0.2)
+    src = (REPO / "scripts" / "atlas" / "build_compounds.py").read_text(encoding="utf-8")
+    assert src.count("hr_strength_smooth(") == 1                      # its definition only
+    assert {e["s"] for e in ASSEMBLED["effects"] if e["layer"] == "compound_disease"} <= {0.5, 0.6, 0.7}
+
+
+def test_display_names_are_present_and_the_symbols_unchanged():
+    disp = {l.split()[1]: l.split(" ", 2)[2][1:-2] for l in _facts("DisplayName")}
+    assert disp["Colchine"] == "Colchicine" and disp["Candesartan_cilexetil"] == "Candesartan cilexetil"
+    assert disp["N_17alphaestradiol"] == "Alfatradiol" and disp["Rapamycin"] == "Sirolimus"
+    names = {c["name"] for c in SNAP["candidates"]}
+    assert set(disp) <= names and {"Colchine", "Candesartan_cilexetil", "N_17alphaestradiol"} <= names
+    norm = lambda x: re.sub(r"[^a-z0-9]", "", x.lower())
+    for c in SNAP["candidates"]:
+        pref = SNAP["chembl"].get(c["name"], {}).get("chembl_pref_name")
+        if "_" in c["name"] or (pref and norm(pref) != norm(c["name"])):
+            assert c["name"] in disp, c["name"]
+    assert all(disp[s] != s for s in disp)
 
 
 def test_approved_means_a_phase4_cardiovascular_indication_in_chembl():
@@ -335,8 +450,12 @@ def test_the_file_loads_on_petta_and_reads_back():
         "!(match &self (CandidateFor CardiovascularDisease $c) $c)",
         "!(match &self (Effect Atorvastatin Gene_HMGCR $s $tv) ($s $tv))",
         "!(match &self (HumanNull $c CardiovascularDisease $p $t) $c)",
+        "!(match &self (DisplayName Colchine $n) $n)",
+        "!(match &self (Effect Rosuvastatin CardiovascularDisease $s $tv) ($s $tv))",
     ], deadline_s=120)
     assert len(out[0]) == len(_effects())
     assert sorted(out[1]) == sorted(c["name"] for c in SNAP["candidates"])
     assert len(out[2]) == 1 and out[2][0].startswith("(Neg (stv 0.9 0.85")
     assert len(out[3]) == len(_facts("HumanNull"))
+    assert out[4] == ['"Colchicine"']
+    assert len(out[5]) == 1 and out[5][0].startswith("(Neg (stv 0.7 0.7")
