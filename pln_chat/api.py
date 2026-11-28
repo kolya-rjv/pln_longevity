@@ -1785,14 +1785,52 @@ class AtlasRevisionOut(BaseModel):
     routes: int = Field(description="How many stamp-disjoint routes Truth_Revision took in.")
 
 
+class AtlasNullRevisionOut(BaseModel):
+    strength: float
+    confidence: float
+    value: float = Field(description="strength * confidence.")
+    nulls: list[str] = Field(description="The PMIDs of the human nulls Truth_Revision took in (stamp-disjoint ones).")
+
+
 class AtlasSideOut(BaseModel):
-    """One sign's conclusion: value = max(best single route's s * c, the revision's s * c)."""
+    """One sign's conclusion: value = max(best single route's s * c, the revision's s * c), on the protective side after the
+    candidate's human nulls are revised into both."""
     strength: float = Field(description="The strength of the one the value comes from (`read_out`).")
     confidence: float = Field(description="The confidence of the one the value comes from (`read_out`).")
-    value: float = Field(description="max(best_route.value, revision.value) = strength * confidence.")
+    value: float = Field(description="max(best_route.value, revision.value) = strength * confidence; on the protective side "
+                                     "with nulls, max of null_revision's two values.")
     read_out: Literal["best_route", "revision"]
     best_route: AtlasBestRouteOut
     revision: AtlasRevisionOut
+    supportive_value: Optional[float] = Field(default=None, description="The value before human nulls (= value when none "
+                                                                        "was revised in).")
+    supportive_read_out: Optional[Literal["best_route", "revision"]] = None
+    null_revision: Optional[dict[str, AtlasNullRevisionOut]] = Field(
+        default=None, description="{best_route, revision}, each revised with the human nulls it is stamp-disjoint from "
+                                  "(lib_pln's Truth_Revision); null when no null was revised in.")
+
+
+class AtlasHumanNullOut(BaseModel):
+    """A human outcome study that found no effect (HumanNull): a protective-side truth value (stv 0.0 <tier confidence>)."""
+    pmid: str
+    disease: str
+    tier: str
+    strength: float
+    confidence: float
+    units: list[int] = Field(description="Its evidence units: those of links resting on the same study, else its own.")
+    same_study: list[str] = Field(default_factory=list, description="Links that rest on the same study.")
+    atom: str
+    applied: bool = Field(description="Whether it was revised into the protective conclusion read out.")
+    reason: Optional[str] = None
+
+
+class AtlasDroppedRouteOut(BaseModel):
+    """A protective surrogate route (through a Biomarker_ node) resting on the study of a human null on the disease."""
+    model_config = ConfigDict(extra="allow")
+    nodes: list[str]
+    sign: str
+    null: str = Field(description="The PMID of the null whose study supersedes it.")
+    reason: str
 
 
 class AtlasEvidenceOut(BaseModel):
@@ -1854,7 +1892,11 @@ class AtlasItemOut(BaseModel):
     routes: list[AtlasRouteOut]
     approved: bool
     animal_lifespan: Optional[AtlasAnimalOut] = None
-    evidence_kinds: list[str] = Field(description="approved | human_trial | human_trial_harm | human_cohort | "
+    human_nulls: list[AtlasHumanNullOut] = Field(default_factory=list, description="The candidate's human null outcome "
+                                                 "evidence on the disease or a subtype (HumanNull).")
+    dropped_routes: list[AtlasDroppedRouteOut] = Field(default_factory=list, description="Surrogate routes dropped because "
+                                                       "a human null's study measured the outcome directly.")
+    evidence_kinds: list[str] = Field(description="approved | human_trial | human_trial_harm | human_null | human_cohort | "
                                                   "human_cohort_harm | drugage | drugage_harm | mechanistic | "
                                                   "mechanistic_harm | biomarker | biomarker_harm (what atlas v2 sorts "
                                                   "on; a _harm kind is harmful "
@@ -1866,6 +1908,7 @@ class AtlasItemOut(BaseModel):
 class AtlasNotScoredOut(BaseModel):
     name: str
     reason: str
+    dropped_routes: Optional[list[AtlasDroppedRouteOut]] = None
 
 
 class AtlasEngineOut(BaseModel):

@@ -9,6 +9,9 @@ What is pinned (docs/atlas_pln/CONTRACT.md, "Ranking"):
   port in ontology/drugage_fold.py as a cross-check);
 * routes sharing a link are not revised together: the best stands, the other is `combined: false`;
 * a harmful route lowers the score; a candidate with no route is in `not_scored` with the reason;
+* a human null (HumanNull) is revised into the protective conclusions by the library's Truth_Revision: it lowers the protective
+  value, never touches the harmful side, is not revised against a direct route on the same trial, drops a surrogate route
+  resting on its study, is refused at confidence 1.0; more supportive evidence never lowers the side;
 * relevance by PC group and window: a route through a mechanism the request does not make relevant does not count;
 * the animal lifespan block reaches Mortality only through the animal -> human translation hop (its tier by the rows'
   species), and enters the score only when the disease is a cause of death in a requested PC row;
@@ -390,6 +393,169 @@ def test_the_side_value_is_never_below_its_best_route():
         assert abs(sa["value"] - a["strength"] * a["confidence"]) < TOL
         assert both["value"] >= sa["value"] - TOL
         assert both["value"] >= both["best_route"]["value"] - TOL and both["value"] >= both["revision"]["value"] - TOL
+
+
+# ── human null outcome evidence (HumanNull, workstream G) ──
+
+def _null_ev():
+    """_ranking_ev plus the tier table, which atlas-null-truth reads."""
+    text = (pc.library_text("restricted") + "\n" + (REPO / "epistemic_calibration.metta").read_text(encoding="utf-8") + "\n"
+            + (REPO / pln_runner.ATLAS_RANKING_FILE).read_text(encoding="utf-8"))
+    return lambda expr: [str(x) for x in PettaRuntime().run_program(text, ["!" + expr])[0]]
+
+
+def _null(pmid: str, tier: str, c: float, units) -> dict:
+    return {"pmid": pmid, "disease": "CardiovascularDisease", "tier": tier, "strength": 0.0, "confidence": c,
+            "units": list(units), "same_study": []}
+
+
+def _rank_copy(copy: Path, groups=("PC1M", "PC5M")) -> dict:
+    return ar.rank_atlas(ar.AtlasRequest(LABEL, "M", tuple(groups), "early"), data_dir=copy, drugage_source=ROWS)
+
+
+@real_petta
+def test_a_human_null_lowers_the_protective_value(tmp_path):
+    """(HumanNull Colchicine CardiovascularDisease ...) at SingleHumanTrial: the protective conclusion read out is revised with
+    (stv 0.0 0.7) by the library's Truth_Revision, so the protective value falls; the value before nulls is reported."""
+    from ontology.drugage_fold import revision
+    copy = _fixture_copy(tmp_path, {"atlas_compounds_cvd.metta": _append(
+        '(HumanNull Colchicine CardiovascularDisease "11111111" SingleHumanTrial)')})
+    r = _rank_copy(copy)
+    base, colc = _item(_canonical(), "Colchicine"), _item(r, "Colchicine")
+    prot = colc["protective"]
+    assert prot["supportive_value"] == base["protective"]["value"]
+    assert prot["value"] < prot["supportive_value"]
+    assert abs(colc["score"] - (prot["value"] - _value(colc["harmful"]))) < TOL
+    assert abs(prot["value"] - prot["strength"] * prot["confidence"]) < TOL
+    [null] = colc["human_nulls"]
+    assert (null["pmid"], null["tier"], null["strength"], null["confidence"]) == ("11111111", "SingleHumanTrial", 0.0, 0.7)
+    assert null["applied"] is True and "human_null" in colc["evidence_kinds"]
+    assert colc["evidence_kinds"].index("human_null") == colc["evidence_kinds"].index("human_trial") + 1
+    # each conclusion revised with the null equals lib_pln's own Truth_Revision (and the Python port, a cross-check)
+    for which in ("best_route", "revision"):
+        sup = prot[which]
+        s, c = _library_revision([(sup["strength"], sup["confidence"]), (0.0, 0.7)])
+        got = prot["null_revision"][which]
+        assert abs(got["strength"] - s) < TOL and abs(got["confidence"] - c) < TOL and got["nulls"] == ["11111111"]
+        ps, pcf = revision((sup["strength"], sup["confidence"]), (0.0, 0.7))
+        assert abs(ps - s) < 1e-12 and abs(pcf - c) < 1e-12
+    assert prot["value"] == max(prot["null_revision"]["best_route"]["value"], prot["null_revision"]["revision"]["value"])
+    assert prot["null_revision"][prot["read_out"]]["value"] == prot["value"]
+    # the ranking moves: Colchicine falls below Rapamycin
+    names = [it["name"] for it in r["items"]]
+    assert names.index("Colchicine") > names.index("Rapamycin")
+
+
+@real_petta
+def test_a_null_never_touches_the_harmful_side(tmp_path):
+    copy = _fixture_copy(tmp_path, {"atlas_compounds_cvd.metta": _append(
+        '(HumanNull Rosiglitazone CongestiveHeartFailure "44444444" MultipleHumanTrials)')})
+    base, rosi = _item(_canonical(), "Rosiglitazone"), _item(_rank_copy(copy), "Rosiglitazone")
+    assert rosi["harmful"] == base["harmful"]
+    assert rosi["protective"]["value"] < base["protective"]["value"]
+    assert rosi["human_nulls"][0]["disease"] == "CongestiveHeartFailure"          # a subtype of the disease counts
+
+
+@real_petta
+def test_a_null_on_the_trial_of_a_direct_route_is_not_revised_against_it(tmp_path):
+    """The same trial reported as a direct link and as a null: the null shares the link's evidence unit, so the conclusions
+    built on that link are not revised with it, and the side keeps its value."""
+    copy = _fixture_copy(tmp_path, {"atlas_compounds_cvd.metta": _append(
+        '(EvidenceId Colchicine CardiovascularDisease "PMID:22222222")\n'
+        '(HumanNull Colchicine CardiovascularDisease "22222222" SingleHumanTrial)')})
+    base, colc = _item(_canonical(), "Colchicine"), _item(_rank_copy(copy), "Colchicine")
+    direct = next(r for r in colc["routes"] if r["kind"] == "direct")
+    [null] = colc["human_nulls"]
+    assert null["units"] == direct["units"] and null["same_study"] == ["Colchicine -> CardiovascularDisease"]
+    assert null["applied"] is False and "same study" in null["reason"]
+    assert colc["protective"]["value"] == base["protective"]["value"] and colc["score"] == base["score"]
+    assert colc["dropped_routes"] == []
+
+
+_SURROGATE = ("(BiomarkerRelevance Biomarker_HbA1c Mech_Inflammation)\n"
+              "(Effect Biomarker_HbA1c CoronaryHeartDisease Pos (stv 0.6 0.75))\n"
+              "(EffectSource Biomarker_HbA1c CoronaryHeartDisease PubMedMendelianRandomization \"fixture:hba1c-mr\" "
+              "MendelianRandomization)\n"
+              "(Effect Metformin Biomarker_HbA1c Neg (stv 0.5 0.85))\n"
+              "(EffectSource Metformin Biomarker_HbA1c PubMedRCT \"fixture:ukpds-34\" MultipleHumanTrials)\n"
+              "(EvidenceId Metformin Biomarker_HbA1c \"PMID:33333333\")\n"
+              "(EvidenceId Metformin Biomarker_HbA1c \"PMID:9742977\")\n")
+
+
+@real_petta
+def test_a_surrogate_route_on_the_study_of_a_null_is_dropped(tmp_path):
+    """Metformin -> Biomarker_HbA1c -> CoronaryHeartDisease rests on a trial (PMID 33333333) that also measured the outcome
+    and found no effect (a HumanNull of the same PMID): the direct outcome result supersedes the surrogate inference, so the
+    route is dropped and named with the reason. A null of another study leaves the route counted and revises it."""
+    surrogate = ["Metformin", "Biomarker_HbA1c", "CoronaryHeartDisease"]
+    plain = _rank_copy(_fixture_copy(tmp_path / "a", {"atlas_biomarkers_cvd.metta": _append(_SURROGATE)}))
+    met0 = _item(plain, "Metformin")
+    assert surrogate in [r["nodes"] for r in met0["routes"]] and "biomarker" in met0["evidence_kinds"]
+    same = _rank_copy(_fixture_copy(tmp_path / "b", {
+        "atlas_biomarkers_cvd.metta": _append(_SURROGATE),
+        "atlas_compounds_cvd.metta": _append('(HumanNull Metformin CardiovascularDisease "33333333" MultipleHumanTrials)')}))
+    met = _item(same, "Metformin")
+    assert surrogate not in [r["nodes"] for r in met["routes"]] and "biomarker" not in met["evidence_kinds"]
+    [gone] = met["dropped_routes"]
+    assert gone["nodes"] == surrogate and gone["null"] == "33333333" and "superseded" in gone["reason"]
+    assert met == _item(same, "Metformin") and "human_null" in met["evidence_kinds"]
+    # the ids are compared with a leading "PMID:" and whitespace stripped on both sides
+    assert ar.study_id(" PMID: 33333333 ") == ar.study_id("pmid:33333333") == ar.study_id("33333333") == "33333333"
+    prefixed = _rank_copy(_fixture_copy(tmp_path / "d", {
+        "atlas_biomarkers_cvd.metta": _append(_SURROGATE),
+        "atlas_compounds_cvd.metta": _append('(HumanNull Metformin CardiovascularDisease "PMID: 33333333" MultipleHumanTrials)')}))
+    assert [g["nodes"] for g in _item(prefixed, "Metformin")["dropped_routes"]] == [surrogate]
+    other = _rank_copy(_fixture_copy(tmp_path / "c", {
+        "atlas_biomarkers_cvd.metta": _append(_SURROGATE),
+        "atlas_compounds_cvd.metta": _append('(HumanNull Metformin CardiovascularDisease "55555555" MultipleHumanTrials)')}))
+    met2 = _item(other, "Metformin")
+    assert surrogate in [r["nodes"] for r in met2["routes"]] and met2["dropped_routes"] == []
+    assert met2["human_nulls"][0]["applied"] is True
+    assert met2["protective"]["value"] < met0["protective"]["value"] == met2["protective"]["supportive_value"]
+
+
+@real_petta
+def test_a_null_at_confidence_one_is_left_out_by_name(tmp_path):
+    copy = _fixture_copy(tmp_path, {"atlas_compounds_cvd.metta": _append(
+        '(HumanNull Colchicine CardiovascularDisease "66666666" RCT_Human)')})
+    r = _rank_copy(copy)
+    assert _item(r, "Colchicine")["human_nulls"] == [] and _item(r, "Colchicine")["score"] == _item(_canonical(), "Colchicine")["score"]
+    assert any(s["reason"] == "ConfidenceOne" and s["kind"] == "human_null" for s in r["engine"]["skipped"])
+    assert any("66666666" in w for w in r["engine"]["warnings"])
+
+
+@real_petta
+def test_nulls_only_lower_and_more_supportive_evidence_never_lowers():
+    """Through the engine's atlas-revise-nulls and atlas-side-value: a null never raises a side, the side never falls below its
+    best route revised with the nulls, and adding a supportive route never lowers it, including a new best route of high
+    strength and low confidence (revising only the supportive read-out would have fallen from 0.407 to 0.184 here)."""
+    import random
+    step = ar.AtlasStep(ar.AtlasRequest(LABEL, "M", ("PC1M",)), (), pc.ChainSettings())
+    ev = _null_ev()
+    nulls = [_null("1", "MultipleHumanTrials", 0.85, (99,))]
+    x, b = _route(0.55, 0.95, (1,)), _route(1.0, 0.6, (2,))
+    one = step._side(ev, [x], nulls)
+    two = step._side(ev, [dict(x), dict(b)], nulls)
+    assert two["supportive_read_out"] == "best_route" and two["best_route"]["value"] == 0.6
+    assert two["null_revision"]["best_route"]["value"] < one["value"]                   # B alone, after the null
+    assert two["value"] >= one["value"] - TOL and two["read_out"] == "revision"
+    assert abs(one["value"] - 0.407142857142857) < 1e-9 and abs(two["null_revision"]["best_route"]["value"] - 0.183673469387755) < 1e-9
+    assert abs(two["value"] - 0.439877300613497) < 1e-9
+    rnd = random.Random(11)
+    for _ in range(6):
+        a = _route(rnd.uniform(0.05, 1.0), rnd.uniform(0.05, 0.95), (1,))
+        n = [_null("2", rnd.choice(["SingleHumanTrial", "MultipleHumanTrials"]), 0.0, (98,))]
+        n[0]["confidence"] = 0.7 if n[0]["tier"] == "SingleHumanTrial" else 0.85
+        sa = step._side(ev, [dict(a)], n)
+        assert sa["value"] <= sa["supportive_value"] + TOL
+        assert sa["value"] >= sa["null_revision"]["best_route"]["value"] - TOL
+        s, c = _library_revision([(a["strength"], a["confidence"]), (0.0, n[0]["confidence"])])
+        assert abs(sa["value"] - s * c) < TOL
+        # a disjoint route at least as strong as the side's value never lowers it
+        c2 = _route(rnd.uniform(sa["value"], 1.0), rnd.uniform(0.05, 0.95), (2,))
+        both = step._side(ev, [dict(a), c2], n)
+        assert both["value"] >= sa["value"] - TOL
+        assert both["value"] <= both["supportive_value"] + TOL
 
 
 @real_petta

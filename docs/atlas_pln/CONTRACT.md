@@ -169,6 +169,32 @@ route to a side never lowers it below that route. The guarantee is that bound, n
 routes have revised a side above its best route, a further route whose strength is below that revised `s * c` still
 lowers the revision part, down to at most the best route. The output reports both numbers per side.
 
+Human null outcome evidence (2026-11-29, workstream G). `(HumanNull <candidate> <the disease or a subtype> "<pmid>" <tier>)`
+is a human outcome study that found no effect: evidence that the effect is near zero. It is a truth value on the protective
+side, `(stv 0.0 (evidence-confidence <tier>))` (`atlas-null-truth`; a tier at confidence 1.0 is left out by name, like a
+link under rule 5), and its evidence unit is its own PMID: shared only with the links that rest on the same study (an
+`EvidenceId` naming it, or an EffectSource reference citing `PMID:<pmid>`; both ids compared with a leading `PMID:` and
+whitespace stripped), so it is stamp-disjoint from every route not built on that trial. The protective side is read in two
+steps: (a) the supportive value, `atlas-side-value` of the best route and the revision as above (`supportive_value`,
+`supportive_read_out`); (b) each of those two conclusions is revised with every null it is stamp-disjoint from by lib_pln's
+own `Truth_Revision` (`atlas-revise-nulls`, evaluated by the library), and the protective value is `atlas-side-value` of the
+two results (`null_revision`). Strength 0.0 gives `s * c = s * w / (w + w_null + 1)` (w = c / (1 - c)) against the
+conclusion's `s * w / (w + 1)`, so a null only lowers the protective side. Why both conclusions and not only the one the
+supportive value read out: a new best route of high strength and low confidence (s 1.0, c 0.6) over a route of s 0.55,
+c 0.95 raises the supportive value from 0.5225 to 0.6, but revised with a MultipleHumanTrials null it alone gives 0.184
+against the old route's 0.407, so revising only the read-out would let more supportive evidence lower the side; the max over
+both gives 0.440 (the revision of the two). The guarantee is the same kind of bound as the side's: the protective value is
+never below its best route revised with the nulls and never above the supportive value, and a route stamp-disjoint from
+those taken whose strength is at least the protective value never lowers it.
+
+The rules for a null that shares a study with a route: a DIRECT outcome link on the same trial (the trial reported both) is
+not revised against it, as for any shared unit; a protective SURROGATE route (one passing through a `Biomarker_` node)
+resting on the null's study is DROPPED before the read-out, because that study measured the outcome directly and found no
+effect, which supersedes the surrogate inference (e.g. Metformin -> HbA1c -> CHD on UKPDS 34, the bulk of the null
+meta-analysis PMID 28770324). Dropped routes are listed per item (`dropped_routes`, with the reason); a candidate whose only
+counted routes were dropped is in `not_scored` with them. Nulls never touch the harmful side: harm (Pos on the disease) stays
+its own side, unchanged.
+
 Animal-only lifespan evidence is reported as its own block per candidate and enters the score only through Mortality when
 the disease is a cause of death in the PC row; say so in the output.
 
@@ -195,6 +221,9 @@ warned (`engine.warnings`), since a documented calibration (c = k x tier) is all
                         "evidence": [{"from": "...", "to": "...", "source": "ChEMBLMechanism",
                                       "reference": "...", "tier": "...", "file": "atlas_compounds_cvd.metta:123"}]}],
             "approved": true, "animal_lifespan": {...} | null,
+            "human_nulls": [{"pmid": "28917545", "disease": "CardiovascularDisease", "tier": "SingleHumanTrial",
+                             "strength": 0.0, "confidence": 0.7, "units": [255], "same_study": [], "applied": true}],
+            "dropped_routes": [{"nodes": ["..."], "null": "28770324", "reason": "surrogate route superseded by ..."}],
             "evidence_kinds": ["approved", "human_trial", "drugage", "mechanistic"]}],
  "lifestyle": ["Lifestyle_IncreaseExercise", "..."],
  "engine": {"runtime": "petta", "chainer": "pln", "complete": true, "kb_version": "<sha256 of the stack>",
@@ -206,7 +235,10 @@ warned (`engine.warnings`), since a documented calibration (c = k x tier) is all
 
 Each side (`protective`, `harmful`) carries `value` (what the score reads), `read_out` (`best_route` or `revision`, the
 one the value comes from), and both numbers: `best_route` and `revision`; `strength` and `confidence` are those of the
-one read out, so `value = strength * confidence`.
+one read out, so `value = strength * confidence`. The protective side also carries `supportive_value` /
+`supportive_read_out` (before nulls; `best_route` and `revision` are before nulls too) and `null_revision` (null when no null
+was revised in, else `{"best_route": {...}, "revision": {...}}`, each with the PMIDs revised in); `value` and `read_out` are
+then those after the nulls.
 
 `section` (added 2026-11-29) is `treatment` when `(Approved <candidate> <the disease or a subtype>)` holds, else
 `investigational`, like ALIS's two lists; `section_rank` is the rank within the section by the same score; `rank` stays
@@ -214,10 +246,11 @@ the global one.
 
 `evidence_kinds` is what the atlas v2 baseline sorts on; the harness needs it. It is descriptive (the score never reads
 it) and sign-aware (2026-11-29): `approved`; `human_trial` / `human_trial_harm` (a direct compound -> disease link at a
-human-trial tier, RCT_Human, MultipleHumanTrials or SingleHumanTrial, that is not an FDA label); `human_cohort` /
+human-trial tier, RCT_Human, MultipleHumanTrials or SingleHumanTrial, that is not an FDA label); `human_null` (a
+`HumanNull` on the disease or a subtype); `human_cohort` /
 `human_cohort_harm` (a direct link at an observational tier, Epidemiological); `drugage` / `drugage_harm` (the animal
 lifespan conclusion); `mechanistic` / `mechanistic_harm` (a counted route through a relevant mechanism). A `_harm` kind
-is Pos (harmful) evidence; the plain kind is Neg (protective). Order: approved, human_trial, human_trial_harm,
+is Pos (harmful) evidence; the plain kind is Neg (protective). Order: approved, human_trial, human_trial_harm, human_null,
 human_cohort, human_cohort_harm, drugage, drugage_harm, mechanistic, mechanistic_harm, biomarker, biomarker_harm (2026-11-29: a counted
 route through a relevant biomarker; a route's `kind` is `direct`, `mechanistic`, `biomarker` or `animal_lifespan`, and an
 evidence entry carries `study` when an `EvidenceId` names its link).

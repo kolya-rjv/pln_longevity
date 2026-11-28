@@ -1512,7 +1512,16 @@ How a score is made (the one read-out rule):
    evidence entry `study` when one is named; `engine.shared_evidence` lists the studies two or more links rest on.
 5. A side's value is `max(s * c of its best single route, s * c of its revision)` (`atlas-side-value`): revision
    averages strengths, so a weaker route revised in could otherwise lower a side below its strongest route.
-6. `score = protective value - harmful value` (Neg = protective; a side with no route is 0), evaluated by the engine;
+6. Human null outcome evidence (2026-11-29): `(HumanNull <candidate> <the disease or a subtype> "<pmid>" <tier>)`, a human
+   outcome study that found no effect, is a protective-side truth value `(stv 0.0 (evidence-confidence <tier>))` whose
+   evidence unit is its PMID (shared only with links resting on the same study; ids compared with a leading `PMID:`
+   stripped). Each protective conclusion (best route, revision) is revised with every null it is stamp-disjoint from by
+   lib_pln's `Truth_Revision` (`atlas-revise-nulls`), and the protective value is the larger s * c of the two results, so
+   a null only lowers it; a null on the same trial as a direct route is not revised against it. A protective surrogate
+   route (through a `Biomarker_` node) resting on a null's study is dropped (the study measured the outcome directly and
+   found none) and listed in the item's `dropped_routes` with the reason. Nulls never touch the harmful side; a null whose
+   tier has confidence 1.0 is left out by name (`engine.skipped`, `ConfidenceOne`).
+7. `score = protective value - harmful value` (Neg = protective; a side with no route is 0), evaluated by the engine;
    items are sorted by it.
 
 Animal lifespan evidence (DrugAge rows of the candidate, folded per paper) is a block of its own per item,
@@ -1525,11 +1534,14 @@ not used.
 
 The response carries, per item, `rank` (global), `section` (`treatment` when `(Approved <candidate> <the disease or a
 subtype>)` holds, else `investigational`) and `section_rank` (within the section), `score`, `protective`/`harmful` (each
-`value`, `read_out`, and both `best_route` and `revision`; `strength`/`confidence` are those of the one read out),
+`value`, `read_out`, and both `best_route` and `revision`; `strength`/`confidence` are those of the one read out; the
+protective side also `supportive_value`/`supportive_read_out`, its value before nulls, and `null_revision`, the two
+conclusions revised with the nulls, or null), `human_nulls` (PMID, tier, truth value, units, whether `applied` and why
+not), `dropped_routes`,
 `routes` (nodes, sign, strength, confidence, the relevant mechanisms passed, whether the route was revised in, and per link
 `from`, `to`, `source`, `reference`, `tier`, `file` as `file:line`), `approved`, `animal_lifespan` and `evidence_kinds`
 (descriptive, what atlas v2 sorts on, not used by the score, sign-aware: `approved`, `human_trial`/`human_trial_harm`,
-`human_cohort`/`human_cohort_harm`, `drugage`/`drugage_harm`, `mechanistic`/`mechanistic_harm`,
+`human_null`, `human_cohort`/`human_cohort_harm`, `drugage`/`drugage_harm`, `mechanistic`/`mechanistic_harm`,
 `biomarker`/`biomarker_harm`; a `_harm` kind is harmful evidence). `not_scored` lists the pool's candidates with no counted route, or whose derivation was refused or
 failed, and why. The pool is `CandidateFor` of the disease and its subtypes; a disease with none is refused (422
 `no_candidate_pool`).
