@@ -382,7 +382,6 @@
 ;; Mechanisms that give no link (action type outside the contract table, or no human gene):
 (MechanismNotLinked Colchine "CHEMBL107:INHIBITOR:CHEMBL2095182" "target Tubulin is a PROTEIN COMPLEX GROUP of 15 subunits with no curated principal subunit; one link per subunit would count one mechanism 15 times")
 (MechanismNotLinked DasatinibPlusQuercetin "CHEMBL1421:INHIBITOR:CHEMBL2096618" "target Bcr/Abl fusion protein is a CHIMERIC PROTEIN of 2 subunits with no curated principal subunit; one link per subunit would count one mechanism 2 times")
-(MechanismNotLinked DasatinibPlusQuercetin "CHEMBL1421:INHIBITOR:CHEMBL2096618" "target Bcr/Abl fusion protein is a CHIMERIC PROTEIN of 2 subunits with no curated principal subunit; one link per subunit would count one mechanism 2 times")
 (MechanismNotLinked Hydralazine "CHEMBL276832::None" "action type none is not in the contract's sign table")
 (MechanismNotLinked Inclisiran "CHEMBL3990033:RNAI INHIBITOR:CHEMBL4630662" "action type RNAI INHIBITOR is not in the contract's sign table")
 (MechanismNotLinked Metformin "CHEMBL1431:INHIBITOR:CHEMBL2363065" "target Mitochondrial complex I (NADH dehydrogenase) is a PROTEIN COMPLEX of 50 subunits with no curated principal subunit; one link per subunit would count one mechanism 50 times")

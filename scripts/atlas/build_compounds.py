@@ -372,7 +372,7 @@ def render(snap: dict, conf: dict[str, float]) -> str:
     for e in sorted((e for e in a["effects"] if e["layer"] == "compound_gene"), key=lambda e: (e["from"], e["to"], e["ref"])):
         out += effect_lines(e)
     out.append(";; Mechanisms that give no link (action type outside the contract table, or no human gene):")
-    for n in sorted(a["not_linked_mech"], key=lambda n: (n["compound"], n["ref"])):
+    for n in sorted({(n["compound"], n["ref"]): n for n in a["not_linked_mech"]}.values(), key=lambda n: (n["compound"], n["ref"])):
         out.append(f"(MechanismNotLinked {n['compound']} {mstr(n['ref'])} {mstr(n['why'])})")
     out.append("")
 
