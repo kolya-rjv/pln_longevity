@@ -669,6 +669,7 @@ class AtlasStep:
             targets.insert(0, disease)
         mortality_in_score = any(ev(f"(atlas-cause-of-death &self {g} {w} {t})")
                                  for g in req.pc_groups for w in windows for t in targets)
+        relevance = self._relevance(ev, req.pc_groups, windows, targets)
         lifestyle: list[str] = []
         screening: list[str] = []
         preventive_care: list[str] = []
@@ -853,10 +854,14 @@ class AtlasStep:
 
         complete = all(v["status"] in ("complete", "no_route") for v in status.values())
         translation = {link.detail["candidate"]: link.tier for link in links if link.kind == "translation"}
+        names = self._display_names(ev)
+        for entry in items + not_scored:
+            entry["display_name"] = names.get(entry["name"], entry["name"])
         return {
             "disease": req.disease, "disease_symbol": disease, "disease_targets": targets, "sex": req.sex,
             "pc_groups": list(req.pc_groups), "risk_window": req.risk_window, "windows": list(windows),
-            "relevant_mechanisms": relevant, "relevant_biomarkers": relevant_biomarkers, "items": items, "lifestyle": lifestyle, "screening": screening,
+            "relevant_mechanisms": relevant, "relevant_biomarkers": relevant_biomarkers, "relevance": relevance,
+            "items": items, "lifestyle": lifestyle, "screening": screening,
             "preventive_care": preventive_care,
             "not_scored": not_scored,
             "semantics": semantics(st.chain_confidence),
@@ -873,6 +878,45 @@ class AtlasStep:
                              "derive": round(t4 - t3, 4), "readout": round(t5 - t4, 4), "total": round(t5 - t0, 4)},
             },
         }
+
+    @staticmethod
+    def _relevance(ev: Evaluate, pc_groups: Sequence[str], windows: Sequence[str], targets: Sequence[str]) -> dict:
+        """Which requested PC row made each relevant mechanism and biomarker relevant, and which rows name the disease (or a
+        subtype) a cause of death: the facts the read-out rule's relevance used, so an explanation can name them. Read with
+        the same patterns as atlas-relevant-mechanism / atlas-relevant-biomarker / atlas-cause-of-death; descriptive only."""
+        mechanisms: list[dict] = []
+        biomarkers: list[dict] = []
+        death: list[dict] = []
+        for g in pc_groups:
+            for w in windows:
+                for m in ev(f"(atlas-relevant-mechanism &self {g} {w})"):
+                    row = {"mechanism": m, "pc_group": g, "window": w}
+                    if row not in mechanisms:
+                        mechanisms.append(row)
+                for head in ("PCAssociatedDisease", "PCMechanism"):
+                    for raw in ev(f"(match &self (, (BiomarkerRelevance $b $c) ({head} {g} {w} $c)) (B $b $c))"):
+                        tree = pc.parse_sexpr(raw)
+                        if isinstance(tree, tuple) and len(tree) == 3:
+                            row = {"biomarker": str(tree[1]), "condition": str(tree[2]), "pc_group": g, "window": w,
+                                   "via": head}
+                            if row not in biomarkers:
+                                biomarkers.append(row)
+                for d in ev(f"(match &self (PCCauseOfDeath {g} {w} $d) $d)"):
+                    if d in targets:
+                        row = {"disease": d, "pc_group": g, "window": w}
+                        if row not in death:
+                            death.append(row)
+        return {"mechanisms": mechanisms, "biomarkers": biomarkers, "cause_of_death": death}
+
+    @staticmethod
+    def _display_names(ev: Evaluate) -> dict[str, str]:
+        """{symbol: human name} from the knowledge base's (DisplayName <Symbol> "<INN>") atoms."""
+        out: dict[str, str] = {}
+        for raw in ev('(match &self (DisplayName $s $n) (D $s $n))'):
+            tree = pc.parse_sexpr(raw)
+            if isinstance(tree, tuple) and len(tree) == 3:
+                out.setdefault(str(tree[1]), str(tree[2]).strip('"'))
+        return out
 
     # -- one candidate
     def _route_out(self, r: Any, link_by_id: dict, sources: dict, kind: str, relevant: set) -> dict:
@@ -1192,7 +1236,8 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
                          f"the derivation of {len(bad)} candidate(s) did not complete ({', '.join(sorted(bad))}); an incomplete "
                          f"ranking is not returned as complete. Send require_complete=false to get it flagged, or fewer "
                          f"candidates", candidates=bad, kb_version=version)
-    return result
+    from core.atlas_explain import explain_ranking
+    return explain_ranking(result)       # additive plain-language `explanation` per item, from the item's own fields
 
 
 def rank(request: dict, *, tier_overrides: Optional[dict] = None, **kwargs: Any) -> dict:
