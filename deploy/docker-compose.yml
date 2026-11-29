@@ -1,0 +1,89 @@
+# The PLN HTTP API on one Linux host. From the repository root:
+#
+#   install -m 0700 -d deploy/secrets
+#   openssl rand -base64 32 > deploy/secrets/api_keys          # one key per line; see deploy/README.md "Keys"
+#   sudo chown 10001:10001 deploy/secrets/api_keys && sudo chmod 0400 deploy/secrets/api_keys
+#   docker compose -f deploy/docker-compose.yml up -d --build
+#   docker compose -f deploy/docker-compose.yml exec pln /app/deploy/linux_memory_test.sh
+#
+# Values written ${NAME:-default} can be overridden from deploy/.env (git-ignored) or the shell. Change
+# PLN_WORKER_POOL_SIZE or PETTA_MEMORY_LIMIT_MB only together with PLN_MEM_LIMIT: the arithmetic is below.
+#
+# Memory arithmetic (deploy/README.md, "Memory"), defaults:
+#   parent (uvicorn + api.py; measured idle 180 MB for the heavier combined app)  budget   768 MB
+#   per concurrent query slot: PeTTa child growth PETTA_MEMORY_LIMIT_MB            512 MB
+#                              watchdog overshoot (5 ms sampling)                   64 MB
+#                              the worker fork's own private pages                 256 MB
+#                              ------------------------------------------------   832 MB x PLN_WORKER_POOL_SIZE 2 = 1664 MB
+#   tmpfs (/tmp 256 MB + logs 64 MB; tmpfs pages are charged to the container)     320 MB
+#   total                                                                         2752 MB  <=  mem_limit 3072 MB
+# mem_limit is the pool-level cap the per-child limit cannot be: past it the kernel OOM-kills inside this container,
+# never on the rest of the host. memswap_limit = mem_limit: no swap, so the cap is a cap.
+
+name: pln-longevity
+
+services:
+  pln:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        SWIPL_VERSION: "10.0.2"
+        SWIPL_SHA256: "${SWIPL_SHA256:-}"
+    image: pln-longevity:local
+    init: true                       # tini as PID 1: reaps any orphan a SIGKILLed worker leaves
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777,noexec,nosuid,nodev
+      - /app/pln_chat/logs:size=64m,uid=10001,gid=10001,mode=0700,noexec,nosuid,nodev
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${PLN_MEM_LIMIT:-3072m}
+    memswap_limit: ${PLN_MEM_LIMIT:-3072m}
+    pids_limit: 256                  # threads count: ~60 in the API process, ~4 per PeTTa child, 2 slots
+    cpus: ${PLN_CPUS:-2.0}
+    ulimits:
+      nofile: {soft: 4096, hard: 4096}
+      core: {soft: 0, hard: 0}
+    ports:
+      # Loopback only: put a TLS-terminating reverse proxy in front. See PLN_FORWARDED_ALLOW_IPS before trusting it.
+      - "127.0.0.1:${PLN_PUBLISH_PORT:-8000}:8000"
+    secrets:
+      - pln_api_keys
+      # - openai_api_key           # only for the LLM routes (/query, /patients/from-text reader=model, /ontology/expand)
+    environment:
+      # Keys: required. The entrypoint refuses to start without one (PLN_ALLOW_NO_API_KEY=1 to run open, knowingly).
+      PLN_API_KEYS_FILE: /run/secrets/pln_api_keys
+      # OPENAI_API_KEY_FILE: /run/secrets/openai_api_key
+      # Browser origins allowed cross-origin: none.
+      PLN_CORS_ORIGINS: ""
+      # Peers trusted for X-Forwarded-For: none (uvicorn sees the real socket peer).
+      PLN_FORWARDED_ALLOW_IPS: ""
+      PLN_RATE_LIMIT_PER_MINUTE: "${PLN_RATE_LIMIT_PER_MINUTE:-60}"
+      PLN_ALLOW_CURATED_WRITES: "0"
+      PLN_API_HOST: "0.0.0.0"
+      PLN_API_PORT: "8000"
+      # Execution: 2 concurrent queries, each PeTTa child bounded at 512 MB (see the arithmetic above).
+      PLN_RUNTIME: "${PLN_RUNTIME:-hyperon}"
+      PLN_WORKER_POOL_SIZE: "${PLN_WORKER_POOL_SIZE:-2}"
+      PETTA_MEMORY_LIMIT_MB: "${PETTA_MEMORY_LIMIT_MB:-512}"
+      PETTA_STACK_LIMIT_MB: "${PETTA_STACK_LIMIT_MB:-2048}"
+      PLN_QUERY_TIMEOUT_SECONDS: "${PLN_QUERY_TIMEOUT_SECONDS:-60}"
+      PLN_MAX_INFLIGHT_QUERIES: "${PLN_MAX_INFLIGHT_QUERIES:-8}"
+      PLN_MAX_REQUEST_BYTES: "2097152"
+      PLN_LOG_BODY_MAX_BYTES: "16384"
+      # Read by deploy/memory_probe.py's pool-cap check; keep it equal to the parent budget above.
+      PLN_DEPLOY_PARENT_BUDGET_MB: "768"
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+secrets:
+  pln_api_keys:
+    file: ./secrets/api_keys
+  # openai_api_key:
+  #   file: ./secrets/openai_api_key

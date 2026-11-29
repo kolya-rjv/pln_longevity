@@ -1,0 +1,26 @@
+# BuildKit reads this for deploy/Dockerfile (context: the repository root). The Dockerfile copies explicit paths
+# only and scrubs pln_chat/.env and logs in a stage that never ships, so this file is about context size and
+# keeping secrets off the build daemon, not the last line of defence.
+**/.env
+**/.env.*
+!pln_chat/.env.example
+**/.git
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.DS_Store
+.petta
+build
+pln_chat/logs
+pln_chat/ontology/metta_files
+deploy/secrets
+call_transcripts
+docs
+tests
+*.bundle
+*.patch
+*.zip
+!data/**/*.zip
+*.jsonl
+*.xlsx
+*.pdf
