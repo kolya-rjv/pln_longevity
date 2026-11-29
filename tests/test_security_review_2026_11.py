@@ -14,7 +14,11 @@ executed. The findings, in the review's numbering:
    outside the tree (`rstrip(".metta")` strips characters; no target check).
 4. MEDIUM: bodies were buffered and logged whole, with no size cap.
 6. LOW: uvicorn trusted X-Forwarded-For from 127.0.0.1 by default.
+5. MEDIUM: the Gradio UI's API (queue/join, run, upload, ...) was not
+   rate-limited, so the pipeline and its LLM calls stayed reachable unmetered
+   after the API limiter answered 429.
 7. LOW: NaN / Infinity in a /patients/preview marker gave a 500.
+8. LOW: API keys were read once at import, so revoking one needed a restart.
 
 Plus what fixing them found: `/metta/run` `extra_atoms` could launder the
 symbols `py-atom os makedirs` past the validator and run a `!` line, and CORS `*`
@@ -439,3 +443,227 @@ def test_with_keys_on_writes_need_an_operator_key(client, custom_dir, monkeypatc
 
     response = client.post("/ontology/apply", json=body, headers={**headers, "X-Operator-Key": "op1"})
     assert response.status_code != 403, response.text
+
+
+# ── Finding 5: the Gradio UI's work routes are metered, its assets are not ──
+
+@pytest.fixture
+def combined(monkeypatch):
+    """The real deployment shape: Gradio mounted at `/` on the API app.
+
+    Mounting mutates the shared FastAPI app, so its route list is restored
+    afterwards and the rest of this file keeps seeing the API alone.
+    """
+    pytest.importorskip("gradio")
+    import app as app_module
+    from core.rate_limit import TokenBucketLimiter
+
+    saved = list(api_module.app.router.routes)
+    combined_app = app_module.create_combined_app()
+    monkeypatch.setattr(api_module, "_GRADIO_RATE_LIMITER", TokenBucketLimiter(per_minute=2))
+    try:
+        yield TestClient(combined_app, raise_server_exceptions=False)
+    finally:
+        api_module.app.router.routes[:] = saved
+
+
+def _gradio_work_calls():
+    """Each of these starts work in gradio 6.29; the bodies are invalid on
+    purpose, so an allowed call is refused by Gradio itself and runs nothing."""
+    return [
+        ("post", "/gradio_api/queue/join", {"json": {}}),
+        ("post", "/gradio_api/run/predict", {"json": {}}),
+        ("post", "/gradio_api/call/predict", {"json": {}}),
+        ("post", "/gradio_api/api/predict", {"json": {}}),
+        ("post", "/gradio_api/upload", {"files": {"not_files": ("x.txt", b"x", "text/plain")}}),
+    ]
+
+
+@pytest.mark.parametrize("method,path,kwargs", _gradio_work_calls())
+def test_gradio_work_routes_get_429_past_the_allowance(combined, method, path, kwargs):
+    statuses = [getattr(combined, method)(path, **kwargs).status_code for _ in range(2)]
+    assert 429 not in statuses
+    over = getattr(combined, method)(path, **kwargs)
+    assert over.status_code == 429, over.text
+    assert int(over.headers["Retry-After"]) >= 1
+    detail = over.json()["detail"]
+    assert detail["code"] == "rate_limited" and detail["surface"] == "UI"
+
+
+def test_gradio_page_assets_and_cancel_stay_unmetered(combined):
+    for _ in range(3):      # exhaust the UI allowance of 2
+        combined.post("/gradio_api/queue/join", json={})
+    assert combined.post("/gradio_api/queue/join", json={}).status_code == 429
+    for _ in range(5):
+        for path in ("/", "/config", "/gradio_api/info", "/theme.css", "/assets/nothing-here.js"):
+            assert combined.get(path).status_code != 429, path
+        # Stopping work is never metered: a caller over the limit can still cancel.
+        assert combined.post("/gradio_api/cancel", json={}).status_code != 429
+    assert "PLN Natural Language Query Interface" in combined.get("/").text
+
+
+def test_the_gradio_and_api_buckets_are_separate(combined, monkeypatch):
+    from core.rate_limit import TokenBucketLimiter
+
+    monkeypatch.setattr(api_module, "_RATE_LIMITER", TokenBucketLimiter(per_minute=2))
+    for _ in range(3):
+        combined.post("/gradio_api/queue/join", json={})
+    assert combined.get("/patients").status_code == 200     # UI spending left the API allowance alone
+    assert combined.get("/health").status_code == 200
+
+
+def test_gradio_limit_follows_the_api_limit_unless_set(monkeypatch):
+    import importlib
+
+    import config as config_module
+
+    try:
+        monkeypatch.setenv("PLN_RATE_LIMIT_PER_MINUTE", "30")
+        monkeypatch.delenv("PLN_GRADIO_RATE_LIMIT_PER_MINUTE", raising=False)
+        assert importlib.reload(config_module).PLN_GRADIO_RATE_LIMIT_PER_MINUTE == 30
+        monkeypatch.setenv("PLN_GRADIO_RATE_LIMIT_PER_MINUTE", "0")
+        assert importlib.reload(config_module).PLN_GRADIO_RATE_LIMIT_PER_MINUTE == 0
+        monkeypatch.setenv("PLN_GRADIO_RATE_LIMIT_PER_MINUTE", "5")
+        assert importlib.reload(config_module).PLN_GRADIO_RATE_LIMIT_PER_MINUTE == 5
+    finally:
+        monkeypatch.undo()
+        importlib.reload(config_module)
+
+
+# ── Finding 8: keys in PLN_API_KEYS_FILE are revocable without a restart ────
+
+class _Clock:
+    def __init__(self):
+        self.now = 1000.0
+
+    def monotonic(self):
+        return self.now
+
+
+@pytest.fixture
+def key_files(tmp_path, monkeypatch):
+    """Point the API at fresh key files on a fake clock; return (dir, clock)."""
+    import core.key_file as key_file_module
+
+    clock = _Clock()
+    monkeypatch.setattr(key_file_module, "time", clock)
+    monkeypatch.setattr(api_module, "PLN_API_KEYS", [])
+    monkeypatch.setattr(api_module, "PLN_OPERATOR_KEYS", [])
+
+    def configure(*, api=None, operator=None, reload_seconds=5.0):
+        monkeypatch.setattr(api_module, "_API_KEY_FILE", key_file_module.ReloadingKeyFile(
+            api, reload_seconds=reload_seconds, label="PLN_API_KEYS_FILE"))
+        monkeypatch.setattr(api_module, "_OPERATOR_KEY_FILE", key_file_module.ReloadingKeyFile(
+            operator, reload_seconds=reload_seconds, label="PLN_OPERATOR_KEYS_FILE"))
+
+    return tmp_path, clock, configure
+
+
+def _status(client, key):
+    headers = {"X-API-Key": key} if key is not None else {}
+    return client.get("/patients", headers=headers).status_code
+
+
+def test_a_key_removed_from_the_file_is_refused_within_the_interval(client, key_files):
+    tmp, clock, configure = key_files
+    path = tmp / "api_keys"
+    path.write_text("# one per line\nalpha-key\nbeta-key\n")
+    configure(api=path, reload_seconds=5.0)
+
+    assert _status(client, "alpha-key") == 200 and _status(client, "beta-key") == 200
+    assert _status(client, None) == 401 and _status(client, "nope") == 401
+
+    path.write_text("# beta revoked\nalpha-key\ngamma-key\n")     # same length as before
+    clock.now += 5.0                                                  # one re-read interval
+    assert _status(client, "beta-key") == 401
+    assert _status(client, "alpha-key") == 200 and _status(client, "gamma-key") == 200
+
+
+def test_file_keys_are_added_to_the_env_keys(client, key_files, monkeypatch):
+    tmp, clock, configure = key_files
+    path = tmp / "api_keys"
+    path.write_text("file-key\n")
+    configure(api=path)
+    monkeypatch.setattr(api_module, "PLN_API_KEYS", ["env-key"])
+    assert _status(client, "env-key") == 200 and _status(client, "file-key") == 200
+
+
+@pytest.mark.parametrize("content", [
+    None,                                    # missing
+    b"",                                     # empty
+    b"# only comments\n",
+    b"good-key\nkey with spaces\n",         # malformed: rejected whole
+    b"good-key,other-key\n",                 # the env format pasted into the file
+    b"good-key\n\xff\xfe\n",                # not UTF-8
+])
+def test_a_missing_or_malformed_file_fails_closed(client, key_files, monkeypatch, content, caplog):
+    tmp, clock, configure = key_files
+    path = tmp / "api_keys"
+    if content is not None:
+        path.write_bytes(content)
+    configure(api=path)
+
+    with caplog.at_level(logging.INFO, logger="core.key_file"):
+        for key in (None, "good-key", "other-key", ""):
+            assert _status(client, key) == 401
+    assert client.get("/health").status_code == 200
+    assert client.get("/health").json()["api_key_required"] is True
+    assert "good-key" not in caplog.text and "other-key" not in caplog.text
+    # The env keys keep working beside a broken file (documented in API.md).
+    monkeypatch.setattr(api_module, "PLN_API_KEYS", ["env-key"])
+    assert _status(client, "env-key") == 200 and _status(client, "good-key") == 401
+
+
+def test_breaking_the_file_cannot_undo_a_revocation(client, key_files):
+    tmp, clock, configure = key_files
+    path = tmp / "api_keys"
+    path.write_text("alpha-key\n")
+    configure(api=path)
+    assert _status(client, "alpha-key") == 200
+    path.write_bytes(b"alpha-key\n\xff\n")
+    clock.now += 5.0
+    assert _status(client, "alpha-key") == 401
+    path.unlink()
+    clock.now += 5.0
+    assert _status(client, "alpha-key") == 401
+
+
+def test_an_empty_key_file_never_opens_ontology_writes(client, custom_dir, key_files):
+    tmp, clock, configure = key_files
+    api_path, op_path = tmp / "api_keys", tmp / "operator_keys"
+    api_path.write_text("k1\n")
+    op_path.write_text("")
+    body = {"target_file": "agent_notes", "metta_block": BENIGN}
+    headers = {"X-API-Key": "k1"}
+
+    configure(api=api_path, operator=op_path)      # operator file configured but empty
+    response = client.post("/ontology/apply", json=body, headers={**headers, "X-Operator-Key": ""})
+    assert response.status_code == 403 and response.json()["detail"]["code"] == "operator_key_required"
+
+    op_path.write_text("op1\n")
+    clock.now += 5.0
+    assert client.post("/ontology/apply", json=body, headers={**headers, "X-Operator-Key": "op1"}).status_code != 403
+    op_path.write_text("op2\n")                    # op1 revoked
+    clock.now += 5.0
+    response = client.post("/ontology/apply", json=body, headers={**headers, "X-Operator-Key": "op1"})
+    assert response.status_code == 403
+
+    api_path.write_text("")                         # API file emptied, no operator file
+    configure(api=api_path, operator=None)
+    response = client.post("/ontology/apply", json=body)
+    assert response.status_code == 401              # still locked, not open
+
+
+def test_the_gradio_apply_button_reads_the_same_key_files(ui, key_files):
+    from ontology.write_gate import OntologyWriteRefused
+
+    tmp, clock, configure = key_files
+    op_path = tmp / "operator_keys"
+    op_path.write_text("op1\n")
+    configure(api=None, operator=op_path)
+    app_module, _ = ui
+    allowed = Mock(headers={"x-operator-key": "op1"})
+    assert app_module._operator_refusal(allowed) is None
+    op_path.write_text("")
+    clock.now += 5.0
+    assert isinstance(app_module._operator_refusal(allowed), OntologyWriteRefused)

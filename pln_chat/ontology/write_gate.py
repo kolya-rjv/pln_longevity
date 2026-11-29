@@ -252,19 +252,27 @@ def operator_write_refusal(
     *,
     api_keys: Iterable[str],
     operator_keys: Iterable[str],
+    api_keys_configured: bool = False,
+    operator_keys_configured: bool = False,
 ) -> Optional[OntologyWriteRefused]:
     """None when this caller may write to the ontology, else the refusal to raise.
 
     Open when the deployment configures no keys at all (the default, unchanged);
     otherwise a write needs a key from `operator_keys`, and with API keys on but
     no operator key configured, writes are switched off.
+
+    The two `*_configured` flags say a key FILE is configured (PLN_API_KEYS_FILE /
+    PLN_OPERATOR_KEYS_FILE). A configured file counts as "keys set" even while it
+    is empty, missing or malformed, so emptying or breaking it never opens writes.
     """
     import secrets
 
     api_keys, operator_keys = list(api_keys), list(operator_keys)
-    if not api_keys and not operator_keys:
+    api_on = bool(api_keys) or api_keys_configured
+    operator_on = bool(operator_keys) or operator_keys_configured
+    if not api_on and not operator_on:
         return None
-    if not operator_keys:
+    if not operator_on:
         return OntologyWriteRefused(
             code="ontology_writes_disabled",
             message=(
