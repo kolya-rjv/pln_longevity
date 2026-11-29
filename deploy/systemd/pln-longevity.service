@@ -1,0 +1,83 @@
+# The PLN HTTP API under systemd, the alternative to deploy/docker-compose.yml. Install (deploy/README.md, "systemd"):
+#
+#   /opt/pln-longevity            the repository tree, owned by root, not writable by `pln`
+#     .venv/                      python -m venv; pip install -c deploy/constraints.txt -r pln_chat/requirements*.txt
+#     .petta/PeTTa                sh scripts/setup_petta.sh  (needs SWI-Prolog >= 9.3 on PATH)
+#     build/drugage_etl.metta     python drugage_etl.py --input <drugage.csv> --output build/drugage_etl.metta
+#   /etc/pln-longevity/pln.env    from deploy/systemd/pln.env.example, root:root 0644 (no secrets in it)
+#   /etc/pln-longevity/api_keys   one key per line, root:root 0600 (systemd hands it over; `pln` never reads /etc)
+#   useradd --system --home-dir /nonexistent --shell /usr/sbin/nologin pln
+#
+# Needs systemd >= 248 (LoadCredential= with the %d specifier) and cgroup v2 for MemoryMax=/MemorySwapMax=.
+# The same memory arithmetic as the compose file: parent 768 + 2 x (512 + 320) + tmpfs 320 = 2752 MB <= MemoryMax 3G.
+
+[Unit]
+Description=PLN longevity HTTP API (PeTTa runtime, POST /atlas/rank)
+Documentation=file:///opt/pln-longevity/deploy/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=pln
+Group=pln
+WorkingDirectory=/opt/pln-longevity/pln_chat
+EnvironmentFile=/etc/pln-longevity/pln.env
+# Keys reach the process as a credential file, never as a unit setting `systemctl show` would print.
+LoadCredential=pln_api_keys:/etc/pln-longevity/api_keys
+# LoadCredential=openai_api_key:/etc/pln-longevity/openai_api_key
+Environment=PLN_API_KEYS_FILE=%d/pln_api_keys
+# Environment=OPENAI_API_KEY_FILE=%d/openai_api_key
+Environment=HOME=/tmp/home XDG_CACHE_HOME=/tmp/cache HF_HOME=/tmp/cache/hf GRADIO_TEMP_DIR=/tmp/gradio
+Environment=GRADIO_ANALYTICS_ENABLED=False PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+Environment=PETTA_HOME=/opt/pln-longevity/.petta/PeTTa
+ExecStart=/opt/pln-longevity/deploy/entrypoint.sh /opt/pln-longevity/.venv/bin/python api.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+# Stop kills the whole cgroup: the API, its query workers and their PeTTa children.
+KillMode=control-group
+
+# ── the pool-level cap ──────────────────────────────────────────────────────────────────────────────────────────
+MemoryMax=3G
+MemorySwapMax=0
+TasksMax=256
+LimitNOFILE=4096
+LimitCORE=0
+CPUQuota=200%
+
+# ── filesystem ──────────────────────────────────────────────────────────────────────────────────────────────────
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# pln_chat/logs is fixed in config.py (LOGS_DIR); the session logs land in /var/log/pln-longevity through this bind.
+LogsDirectory=pln-longevity
+LogsDirectoryMode=0700
+BindPaths=/var/log/pln-longevity:/opt/pln-longevity/pln_chat/logs
+UMask=0077
+
+# ── privileges and kernel surface ───────────────────────────────────────────────────────────────────────────────
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+# NOT set, deliberately, until deploy/linux_memory_test.sh has passed under them on the target host:
+#   MemoryDenyWriteExecute=yes   ctypes (PR_SET_PDEATHSIG) and the native wheels have not been checked under it
+#   SystemCallFilter=@system-service   fork/prctl/prlimit64 are expected to be in it; unverified here
+
+[Install]
+WantedBy=multi-user.target
