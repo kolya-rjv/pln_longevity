@@ -90,6 +90,39 @@ out what it is missing, either. None of those routes touch the LLM, the
 knowledge base or the disk, so exempting them costs nothing a limit would have
 protected.
 
+#### Revoking a key without a restart (`PLN_API_KEYS_FILE`)
+
+The env keys above are read once, at start-up, so revoking one needs a restart.
+Keys in a file named by `PLN_API_KEYS_FILE` do not:
+
+```bash
+PLN_API_KEYS_FILE=/etc/pln/api_keys      # one key per line, '#' comments allowed
+PLN_KEYS_FILE_RELOAD_SECONDS=5           # re-read at most this often (the default)
+```
+
+* The file's keys are **added to** `PLN_API_KEY(S)`; they do not replace them.
+  The env keys still need a restart to revoke, so a deployment that wants every
+  key revocable keeps them all in the file and leaves the env variables unset.
+* Delete a line and that key is refused (401 `api_key_invalid`) within
+  `PLN_KEYS_FILE_RELOAD_SECONDS`. The file is re-read whole at each check (it is
+  a few lines; an mtime with one-second granularity would miss a same-length
+  edit), never more than once per interval.
+* **It fails closed.** A configured file turns the key check on even when it is
+  empty, missing, unreadable or malformed; such a file contributes **no** keys
+  (the env keys keep working) and never opens access. Malformed means larger
+  than 64 KiB, not UTF-8, or a key containing whitespace, a comma or a control
+  character, and a malformed file is rejected whole, so a half-edited file
+  cannot keep a key valid that was meant to go. Breaking the file after a
+  revocation does not bring the revoked key back.
+* Keys are compared in constant time and never logged; a warning names the
+  path, the line number and the reason, once per change.
+
+`PLN_OPERATOR_KEYS_FILE` does the same for the operator keys of the ontology
+write routes (below), with the same reload interval. A configured operator file
+counts as "operator keys set" even while it is empty, so emptying it refuses
+every write rather than opening them; a configured but empty API key file
+likewise counts as "API keys set" for the write rule.
+
 **Setting a key also locks the browser UI.** Gradio is mounted at `/` on the
 same application and cannot send the header, so a combined deployment is either
 open or API-only. That is deliberate: exempting the UI's own routes would leave
@@ -113,9 +146,37 @@ Retry-After: 30
             "retry_after_seconds": 30, "message": "…"}}
 ```
 
-Only this API's own routes are metered, and not the always-open ones above;
-Gradio's static assets and queue polls are not metered either (its mount is not
-a FastAPI route). `slowapi` is deliberately not a dependency.
+Only this API's own routes are metered by this limit, and not the always-open
+ones above. `slowapi` is deliberately not a dependency.
+
+#### The Gradio UI's work routes (`PLN_GRADIO_RATE_LIMIT_PER_MINUTE`)
+
+Gradio's own API reaches the same pipeline, LLM calls included, so it has the
+same limiter with its own allowance and its own buckets (2026-11 security
+review, finding 5: Gradio answered while the API limiter was returning 429):
+
+```bash
+PLN_GRADIO_RATE_LIMIT_PER_MINUTE=20   # unset: follows PLN_RATE_LIMIT_PER_MINUTE; 0 = off
+```
+
+* **Metered:** every non-`GET`/`HEAD`/`OPTIONS` request to the Gradio mount
+  except `/gradio_api/cancel`, `/gradio_api/reset` and
+  `/gradio_api/stream/{id}/close`. In gradio 6.29 that is `queue/join` (what
+  the browser UI sends for every click), `run/{api_name}`, `api/{api_name}`,
+  `call/{api_name}` (and `call/v2`), `upload`, `component_server`,
+  `stream/{event_id}`, `process_recording`, the `vibe-*` routes and `/login`.
+  The rule is deny-by-default, so a POST route a later Gradio adds is metered.
+* **Never metered:** the page itself, `/assets`, `/static`, `/theme.css`,
+  `/config`, `/gradio_api/info`, the queue's result stream (`GET queue/data`),
+  heartbeats and cancelling — the UI always loads, and a caller over the limit
+  can still stop what it started. None of these starts work.
+* Over the limit: the same 429, `Retry-After` and `{"detail": {"code":
+  "rate_limited", "surface": "UI", ...}}` as above (API refusals carry
+  `"surface": "API"`). Spending the UI allowance does not spend the API
+  allowance, and vice versa.
+* Unset, it follows `PLN_RATE_LIMIT_PER_MINUTE`, so a deployment that turned
+  the API limit on has the UI metered too without a new setting. With keys on,
+  the key check runs first, so an unkeyed caller gets 401 and spends nothing.
 
 **This is a courtesy limit, not a security control** — the honesty contract is
 in [`core/rate_limit.py`](core/rate_limit.py). It is per process, so two
@@ -255,6 +316,10 @@ under `pln_execution`.
 | `PLN_ALLOW_CURATED_WRITES`       | 0       | let `/ontology/apply` append to a CURATED `.metta`     |
 | `PLN_MAX_APPLY_BYTES`            | 32000   | largest block one ontology write may append            |
 | `PLN_OPERATOR_KEYS`              | unset   | keys for the ontology write routes (`X-Operator-Key`)  |
+| `PLN_API_KEYS_FILE`              | unset   | re-read file of extra API keys, revocable live (above) |
+| `PLN_OPERATOR_KEYS_FILE`         | unset   | the same for operator keys                             |
+| `PLN_KEYS_FILE_RELOAD_SECONDS`   | 5       | how often a key file is re-read, at most               |
+| `PLN_GRADIO_RATE_LIMIT_PER_MINUTE` | = `PLN_RATE_LIMIT_PER_MINUTE` | per-address limit on Gradio work routes; 0 = off |
 | `PLN_MAX_REQUEST_BYTES`          | 2097152 | larger API request bodies get 413, unread              |
 | `PLN_LOG_BODY_MAX_BYTES`         | 16384   | how much of a request body reaches the session log     |
 | `PLN_FORWARDED_ALLOW_IPS`        | unset   | proxies uvicorn trusts for `X-Forwarded-For`; unset = none |
@@ -1907,7 +1972,9 @@ depth, and every one of these is now refused before anything is written:
   also need a key from `PLN_OPERATOR_KEYS` in an `X-Operator-Key` header: **403
   `operator_key_required`**, or **403 `ontology_writes_disabled`** when no
   operator key is configured. With no keys configured at all, writes stay open
-  as before; setting `PLN_OPERATOR_KEYS` alone also gates them.
+  as before; setting `PLN_OPERATOR_KEYS` alone also gates them. The key files
+  (`PLN_API_KEYS_FILE`, `PLN_OPERATOR_KEYS_FILE`, see "Revoking a key without a
+  restart") count as set whenever they are configured, even when empty.
 
 ### Extracted knowledge now lands in a schema the rules read
 

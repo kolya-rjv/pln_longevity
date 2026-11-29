@@ -21,9 +21,7 @@ from config import (
     DEFAULT_MODEL,
     DEFAULT_TEMPERATURE,
     ONTOLOGY_DIR,
-    PLN_API_KEYS,
     PLN_MAX_KB_FILE_BYTES,
-    PLN_OPERATOR_KEYS,
     PLN_PROMPT_FILE_MAX_BYTES,
     SHOW_DEBUG_DEFAULT,
     SHOW_EXPLANATION_DEFAULT,
@@ -38,7 +36,6 @@ from ontology.write_gate import (
     OntologyWriteRefused,
     guard_ontology_write,
     OPERATOR_KEY_HEADER_NAME,
-    operator_write_refusal,
     resolve_ontology_target,
 )
 from ontology.inventory import inventory_for, summarise_oversized
@@ -644,9 +641,11 @@ def _operator_refusal(request: Optional[gr.Request]) -> Optional[OntologyWriteRe
     """The HTTP routes' operator-key rule, for the button mounted beside them."""
     headers = getattr(request, "headers", None) or {}
     presented = headers.get(OPERATOR_KEY_HEADER_NAME.lower()) or headers.get(OPERATOR_KEY_HEADER_NAME)
-    return operator_write_refusal(
-        presented, api_keys=PLN_API_KEYS, operator_keys=PLN_OPERATOR_KEYS,
-    )
+    # The API module owns the key state (env keys plus the re-read key files of
+    # core/key_file.py), so the button and POST /ontology/apply cannot disagree.
+    from api import operator_refusal
+
+    return operator_refusal(presented)
 
 
 def apply_to_ontology(state: dict, request: Optional[gr.Request] = None) -> tuple[str, gr.Button]:

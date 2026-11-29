@@ -401,3 +401,23 @@ PLN_OPERATOR_KEYS: list[str] = _collect_operator_keys()
 # per-process courtesy limit keyed on `request.client.host`; see the HONESTY
 # CONTRACT in core/rate_limit.py for what it does and does not defend against.
 PLN_RATE_LIMIT_PER_MINUTE: int = max(0, int(os.getenv("PLN_RATE_LIMIT_PER_MINUTE", "0")))
+# The same limit for the Gradio UI's WORK routes (queue/join, run, call, api,
+# upload, ... — every non-GET request to the Gradio mount except cancel/reset/
+# heartbeat-style ones; see api._is_gradio_work_request). Separate bucket, so
+# using the UI does not spend a caller's API allowance and vice versa. Unset, it
+# follows PLN_RATE_LIMIT_PER_MINUTE, so a deployment that turned the API limit
+# on gets the UI metered too; 0 turns it off. The page, its static assets and
+# the queue's result stream are never metered, so the UI always loads.
+PLN_GRADIO_RATE_LIMIT_PER_MINUTE: int = max(0, int(
+    os.getenv("PLN_GRADIO_RATE_LIMIT_PER_MINUTE", "").strip() or PLN_RATE_LIMIT_PER_MINUTE))
+
+# Revocable keys (2026-11 security review, finding 8). A file named here holds
+# one key per line ('#' comments allowed); its keys are ADDED to the env keys
+# above and the file is re-read at most every PLN_KEYS_FILE_RELOAD_SECONDS, so
+# removing a line revokes that key without a restart. Env keys still need a
+# restart to revoke. A configured file always turns its key check on: a missing,
+# empty or malformed file contributes no keys and never opens access. See
+# core/key_file.py.
+PLN_API_KEYS_FILE: str = os.getenv("PLN_API_KEYS_FILE", "").strip()
+PLN_OPERATOR_KEYS_FILE: str = os.getenv("PLN_OPERATOR_KEYS_FILE", "").strip()
+PLN_KEYS_FILE_RELOAD_SECONDS: float = max(0.0, float(os.getenv("PLN_KEYS_FILE_RELOAD_SECONDS", "5")))
