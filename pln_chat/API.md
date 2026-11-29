@@ -1591,6 +1591,23 @@ not), `dropped_routes`,
 failed, and why. The pool is `CandidateFor` of the disease and its subtypes; a disease with none is refused (422
 `no_candidate_pool`).
 
+**Plain-language explanations (2026-11-29).** Each item also carries `display_name` (the KB's `DisplayName` atom, e.g.
+`Colchine` -> "Colchicine", else the symbol) and `explanation`: `{"summary": "<one sentence>", "bullets": [2-5 strings],
+"sources": [{"pmid", "trial"}]}`, built by `core/atlas_explain.py` deterministically from the item's own fields and the
+response's `pc_groups`/`relevance` (no model, no lookup, no fact the item does not hold). The summary gives the section
+rank, the score as protective minus harmful, what the score rests on and what lowered it. Each bullet names its evidence:
+trial name and PMID, design, and the effect where the reference holds it ("JUPITER (PMID 18997196), a randomized trial,
+showed hazard ratio 0.56 (0.46-0.69) vs placebo"). A randomized design "showed"; a genetic (Mendelian randomization),
+observational, animal or mechanistic source "suggests"; the text never says "proven" or "recommended". A human null, a
+harmful finding and a dropped surrogate route are always named in the affected item; the animal bullet says whether the
+DrugAge evidence counted (only through mortality, when a requested PC row lists the disease as a cause of death) and at which
+translation tier; a biomarker or mechanism route names the PC row and condition that made it relevant ("PC1M lists
+hypercholesterolemia"). `sources` lists every study the text cites; each is in the item's evidence, `human_nulls` or
+`dropped_routes`. Each `not_scored` entry carries `display_name` and `explanation`, its reason in plain words. The response's
+`relevance` (`mechanisms`, `biomarkers`, `cause_of_death`, each row with its `pc_group` and `window`) records which requested
+row made each relevance decision. The Gradio UI's **Atlas** tab (`pln_chat/atlas_tab.py`) shows the same ranking, run through
+the same `run_offloaded("atlas_rank", ...)` call, as two tables with an expandable explanation per item.
+
 **DrugAge rows.** The service reads the candidates' DrugAge rows from `build/drugage_etl.metta`, which is git-ignored:
 generate it with `bash scripts/run_etl.sh`. Without it the request fails with 503 `atlas_kb_missing` naming that command;
 there is no silent fallback to the committed sample. `engine.drugage_source`, `engine.drugage_path` and

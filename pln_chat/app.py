@@ -86,6 +86,7 @@ from core.pln_runner import (
     run_query_parts,
 )
 from core.pln_trace import LEVEL_LABELS
+from atlas_tab import build_tab as build_atlas_tab
 from patient_tab import build_tab as build_patient_tab, render_banner as render_patient_banner
 from utils.formatting import format_bot_response
 from utils.logging import log_query, log_turn
@@ -888,6 +889,12 @@ with gr.Blocks(
         # ════════════════════════════════════════════════════════════════════
         with gr.Tab("My Patient", id="patient"):
             build_patient_tab(patient_state, patient_banner, user_input, tabs, "query")
+
+        # ════════════════════════════════════════════════════════════════════
+        # Tab — Atlas: the /atlas/rank ranking with plain-language explanations
+        # ════════════════════════════════════════════════════════════════════
+        with gr.Tab("Atlas", id="atlas"):
+            build_atlas_tab()
 
         # ════════════════════════════════════════════════════════════════════
         # Tab 3 — Browse Ontology Files

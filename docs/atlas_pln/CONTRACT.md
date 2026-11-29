@@ -238,13 +238,18 @@ warned (`engine.warnings`), since a documented calibration (c = k x tier) is all
             "human_nulls": [{"pmid": "28917545", "disease": "CardiovascularDisease", "tier": "SingleHumanTrial",
                              "strength": 0.0, "confidence": 0.7, "units": [255], "same_study": [], "applied": true}],
             "dropped_routes": [{"nodes": ["..."], "null": "28770324", "reason": "surrogate route superseded by ..."}],
-            "evidence_kinds": ["approved", "human_trial", "drugage", "mechanistic"]}],
+            "evidence_kinds": ["approved", "human_trial", "drugage", "mechanistic"],
+            "display_name": "Atorvastatin",
+            "explanation": {"summary": "Atorvastatin ranks 1st among treatments (score 0.42 = ...); ...",
+                            "bullets": ["Approved for cardiovascular disease (ChEMBL phase-4 indication). ...", "..."],
+                            "sources": [{"pmid": "12686036", "trial": "ASCOT-LLA"}]}}],
+ "relevance": {"mechanisms": [...], "biomarkers": [...], "cause_of_death": [...]},
  "lifestyle": ["Lifestyle_IncreaseExercise", "..."],
  "engine": {"runtime": "petta", "chainer": "pln", "complete": true, "kb_version": "<sha256 of the stack>",
             "drugage_source": "drugage_etl.metta", "drugage_path": "build/drugage_etl.metta", "drugage_rows": 477,
             "translation": {"Rapamycin": "AnimalStudies_Replicated"},
             "shared_evidence": [{"study": "PMID:18997196", "links": ["Rosuvastatin -> Biomarker_LDLCholesterol", "..."]}]},
- "not_scored": [{"name": "...", "reason": "..."}]}
+ "not_scored": [{"name": "...", "reason": "...", "display_name": "...", "explanation": "<the reason in plain words>"}]}
 ```
 
 Each side (`protective`, `harmful`) carries `value` (what the score reads), `read_out` (`best_route` or `revision`, the
@@ -253,6 +258,22 @@ one read out, so `value = strength * confidence`. The protective side also carri
 `supportive_read_out` (before nulls; `best_route` and `revision` are before nulls too) and `null_revision` (null when no null
 was revised in, else `{"best_route": {...}, "revision": {...}}`, each with the PMIDs revised in); `value` and `read_out` are
 then those after the nulls.
+
+`display_name` and `explanation` (added 2026-11-29, per item; additive). `display_name` is the KB's `DisplayName` atom
+(`Colchine` -> "Colchicine"), else the symbol. `explanation` is `{"summary": str, "bullets": [2-5 str], "sources":
+[{"pmid", "trial"}]}`, built by `pln_chat/core/atlas_explain.py` deterministically from the item's own output fields and the
+response's `pc_groups` and `relevance`: no LLM, no lookup, no claim beyond the evidence. Each bullet names its evidence
+(trial name and PMID, design, the effect where the EffectSource reference holds it, e.g. "JUPITER (PMID 18997196), a
+randomized trial, showed hazard ratio 0.56 (0.46-0.69) vs placebo"); it states what lowered the score (an applied human
+null with the protective value before and after, a harmful finding, a dropped surrogate route), why the animal lifespan
+evidence counted or not (the cause-of-death row, the translation tier), and which PC row's condition made a biomarker or
+mechanism route relevant. A randomized design "showed"; a Mendelian randomization, observational, animal or mechanistic
+source "suggests"; never "proven" or "recommended". Every PMID or trial the text names is in that item's evidence,
+`human_nulls` or `dropped_routes` (`tests/test_atlas_explain.py` checks it over the real KB). The explanation is descriptive:
+the score never reads it. Each `not_scored` entry also carries `display_name` and `explanation` (its reason in plain
+words). The response carries `relevance` (added 2026-11-29): `mechanisms` [{mechanism, pc_group, window}], `biomarkers`
+[{biomarker, condition, pc_group, window, via}] (via = PCAssociatedDisease or PCMechanism) and `cause_of_death` [{disease,
+pc_group, window}], the rows the relevance and the animal read-out used.
 
 `section` (added 2026-11-29) is `treatment` when `(Approved <candidate> <the disease or a subtype>)` holds, else
 `investigational`, like ALIS's two lists; `section_rank` is the rank within the section by the same score; `rank` stays
@@ -285,7 +306,7 @@ routes it derived, with `complete: false`.
 |---|---|---|
 | A. LinAge2 PC layer and pathways | `atlas-pln-a` | `atlas_linage2_pc.metta`, `atlas_pathways.metta`, `data/atlas/pc_groups*.json`, `data/atlas/pathways*.json`, `scripts/atlas/build_pc_layer.py`, `tests/test_atlas_pc_layer.py` |
 | B. CVD compound evidence | `atlas-pln-b` | `atlas_compounds_cvd.metta`, `data/atlas/compounds_cvd*.json`, `scripts/atlas/build_compounds.py`, `tests/test_atlas_compounds.py`; may add categories to `epistemic_calibration.metta` (flag it) |
-| C. Ranker, stack and endpoint | `atlas-pln-c` | `pln_chat/core/atlas_ranker.py`, `atlas_ranking.metta`, the `ATLAS_STACK` entry in `pln_chat/core/pln_runner.py`, the `/atlas/rank` route in `pln_chat/api.py`, `tests/test_atlas_ranker.py`, `tests/fixtures/atlas/` |
+| C. Ranker, stack and endpoint | `atlas-pln-c` | `pln_chat/core/atlas_ranker.py`, `atlas_ranking.metta`, the `ATLAS_STACK` entry in `pln_chat/core/pln_runner.py`, the `/atlas/rank` route in `pln_chat/api.py`, `tests/test_atlas_ranker.py`, `tests/fixtures/atlas/`; the explanations and the UI tab (2026-11-29): `pln_chat/core/atlas_explain.py`, `pln_chat/atlas_tab.py`, `tests/test_atlas_explain.py` |
 | F. Causal biomarker layer (2026-11-29) | `atlas-pln-c` | `atlas_biomarkers_cvd.metta`, `data/atlas/biomarkers_cvd.json`, `scripts/atlas/build_biomarkers.py`, `tests/test_atlas_biomarkers.py`, the `MendelianRandomization` tier |
 | D. Blind comparison harness | `atlas-pln-d` | `scripts/atlas/eval/`, `docs/atlas_pln/eval/`, `tests/test_atlas_eval.py` |
 

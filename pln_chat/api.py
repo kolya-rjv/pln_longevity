@@ -2035,9 +2035,28 @@ class AtlasAnimalOut(BaseModel):
     routes: list[AtlasRouteOut]
 
 
+class AtlasExplanationSourceOut(BaseModel):
+    pmid: Optional[str] = None
+    trial: Optional[str] = None
+
+
+class AtlasExplanationOut(BaseModel):
+    """A deterministic plain-language reading of the item's own fields (core/atlas_explain.py): no model, no new facts."""
+    summary: str = Field(description="One sentence: the item's section rank, score and what it rests on, and what lowered it.")
+    bullets: list[str] = Field(description="2-5 bullets, each naming its evidence (trial/PMID, design, the effect where the "
+                                           "reference holds it); null trials, harmful findings, dropped surrogate routes, "
+                                           "why animal evidence counted or not, and the PC-group condition that made a "
+                                           "biomarker or mechanism route relevant.")
+    sources: list[AtlasExplanationSourceOut] = Field(default_factory=list, description="Every study the text cites; each "
+                                                     "is in the item's evidence, human_nulls or dropped_routes.")
+
+
 class AtlasItemOut(BaseModel):
     model_config = ConfigDict(extra="allow")
     name: str
+    display_name: Optional[str] = Field(default=None, description="The human name (the KB's DisplayName atom, e.g. Colchine "
+                                        "-> Colchicine), else the symbol.")
+    explanation: Optional[AtlasExplanationOut] = None
     rank: int = Field(description="The global rank, by score (ties by name).")
     section: Literal["treatment", "investigational"] = Field(
         description="treatment when (Approved <candidate> <the disease or a subtype>) holds, else investigational.")
@@ -2064,6 +2083,8 @@ class AtlasItemOut(BaseModel):
 class AtlasNotScoredOut(BaseModel):
     name: str
     reason: str
+    display_name: Optional[str] = None
+    explanation: Optional[str] = Field(default=None, description="The reason in plain words.")
     dropped_routes: Optional[list[AtlasDroppedRouteOut]] = None
 
 
@@ -2091,6 +2112,10 @@ class AtlasRankResponse(BaseModel):
     relevant_biomarkers: list[str] = Field(default_factory=list, description="The biomarkers whose defining condition "
                                            "(BiomarkerRelevance) the requested PC rows list as a PCAssociatedDisease or "
                                            "a PCMechanism; a route through one counts.")
+    relevance: Optional[dict[str, list[dict[str, str]]]] = Field(
+        default=None, description="Which requested PC row made each relevance decision: `mechanisms` [{mechanism, "
+                                  "pc_group, window}], `biomarkers` [{biomarker, condition, pc_group, window, via}], "
+                                  "`cause_of_death` [{disease, pc_group, window}]. Descriptive; the explanations name them.")
     items: list[AtlasItemOut]
     lifestyle: list[str] = Field(description="PCRecommends of the requested PC groups and window.")
     screening: list[str] = Field(default_factory=list, description="PCScreening of the requested PC groups and window.")
