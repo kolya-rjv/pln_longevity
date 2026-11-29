@@ -24,6 +24,9 @@ Group=pln
 WorkingDirectory=/opt/pln-longevity/pln_chat
 EnvironmentFile=/etc/pln-longevity/pln.env
 # Keys reach the process as a credential file, never as a unit setting `systemctl show` would print.
+# LoadCredential= copies the file at service start: an edited key file takes effect after a restart. For revocation
+# without a restart, comment out the two lines below and use instead (file owner root, group pln, mode 0640):
+#   Environment=PLN_API_KEYS_FILE=/etc/pln-longevity/api_keys
 LoadCredential=pln_api_keys:/etc/pln-longevity/api_keys
 # LoadCredential=openai_api_key:/etc/pln-longevity/openai_api_key
 Environment=PLN_API_KEYS_FILE=%d/pln_api_keys

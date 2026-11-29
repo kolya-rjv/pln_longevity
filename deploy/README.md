@@ -175,16 +175,26 @@ The tree stays owned by root. The service writes only its session logs (`/var/lo
 
 ## Rotating keys
 
-`PLN_API_KEYS` takes several keys (one per line in the file), so you can rotate without downtime:
+The service reads `PLN_API_KEYS_FILE` and `PLN_OPERATOR_KEYS_FILE` itself and re-reads them at most every
+`PLN_KEYS_FILE_RELOAD_SECONDS` (default 5; `pln_chat/core/key_file.py`). The entrypoint only checks them at start and
+never copies them into an environment variable, so editing the file is enough, with no restart:
 
-1. Append the new key to the file (`deploy/secrets/api_keys` or `/etc/pln-longevity/api_keys`) and restart:
-   `docker compose -f deploy/docker-compose.yml up -d --force-recreate` or `systemctl restart pln-longevity`. Keys
-   are read once, at start.
-2. Give the new key to the caller. Once it is in use, delete the old line and restart again.
+1. Append the new key to the file and give it to the caller.
+2. Once it is in use, delete the old line. The old key is refused within the reload interval.
 
-To revoke a key, delete its line and restart. Give each consumer its own key, so one can be revoked without the others.
-Operator keys (`PLN_OPERATOR_KEYS_FILE`) work the same way. A restart drops in-flight requests, so do it at a quiet
-moment or behind a proxy that retries.
+Where that works without a restart:
+
+- **Docker compose:** the secret is a bind mount of `deploy/secrets/api_keys`, so an edit on the host is seen inside the
+  container. Edit the file in place (an editor that replaces the file with a new inode may break a single-file bind
+  mount; if so, recreate the container).
+- **systemd:** `LoadCredential=` copies the file into the credential directory when the service starts, so an edit of
+  `/etc/pln-longevity/api_keys` reaches the service only after `systemctl restart pln-longevity`. For revocation without a
+  restart, drop `LoadCredential=` and point `PLN_API_KEYS_FILE` at the file directly (owner root, group `pln`, mode
+  0640), as the comment in the unit shows.
+
+A missing, empty or unreadable key file at start stops the entrypoint. If it later becomes unreadable, the service fails
+closed for file keys (environment keys keep working). Give each consumer its own key, so one can be revoked without the
+others.
 
 ## What this does NOT cover
 
