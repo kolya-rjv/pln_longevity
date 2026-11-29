@@ -65,11 +65,15 @@ from config import (
     ONTOLOGY_DIR,
     OPENAI_API_KEY,
     PLN_API_KEYS,
+    PLN_API_KEYS_FILE,
     PLN_API_VERSION,
     PLN_CORS_ORIGINS,
     PLN_LOG_BODY_MAX_BYTES,
     PLN_MAX_REQUEST_BYTES,
+    PLN_GRADIO_RATE_LIMIT_PER_MINUTE,
+    PLN_KEYS_FILE_RELOAD_SECONDS,
     PLN_OPERATOR_KEYS,
+    PLN_OPERATOR_KEYS_FILE,
     PLN_RATE_LIMIT_PER_MINUTE,
     PLN_CHARS_PER_TOKEN,
     PLN_MAX_KB_FILE_BYTES,
@@ -116,6 +120,7 @@ from core.patient_builder import (
     marker_catalog,
 )
 from core.rate_limit import TokenBucketLimiter
+from core.key_file import shared_key_file
 from core.executor import (
     PLNExecutionTimeout,
     PLNOverloaded,
@@ -449,12 +454,39 @@ def _resolve_target_path(
 def _require_operator(request: Request) -> None:
     """Ontology writes need an operator key whenever the deployment uses keys
     (config.PLN_OPERATOR_KEYS; the Gradio button applies the same rule)."""
-    refusal = operator_write_refusal(
-        request.headers.get(OPERATOR_KEY_HEADER_NAME),
-        api_keys=PLN_API_KEYS, operator_keys=PLN_OPERATOR_KEYS,
-    )
+    refusal = operator_refusal(request.headers.get(OPERATOR_KEY_HEADER_NAME))
     if refusal is not None:
         raise _write_refusal(refusal)
+
+
+#: Revocable keys (core/key_file.py): added to the env keys, re-read at most
+#: every PLN_KEYS_FILE_RELOAD_SECONDS. Tests replace these objects directly.
+_API_KEY_FILE = shared_key_file(
+    PLN_API_KEYS_FILE, reload_seconds=PLN_KEYS_FILE_RELOAD_SECONDS, label="PLN_API_KEYS_FILE")
+_OPERATOR_KEY_FILE = shared_key_file(
+    PLN_OPERATOR_KEYS_FILE, reload_seconds=PLN_KEYS_FILE_RELOAD_SECONDS,
+    label="PLN_OPERATOR_KEYS_FILE")
+
+
+def _api_keys_required() -> bool:
+    """Keys are required when the env sets any OR a key file is configured —
+    an empty, missing or malformed file never turns authentication off."""
+    return bool(PLN_API_KEYS) or _API_KEY_FILE.configured
+
+
+def _current_api_keys() -> list[str]:
+    return [*PLN_API_KEYS, *_API_KEY_FILE.keys()]
+
+
+def operator_refusal(presented: Optional[str]) -> Optional[OntologyWriteRefused]:
+    """The operator-key rule with the CURRENT keys; the Gradio button calls this too."""
+    return operator_write_refusal(
+        presented,
+        api_keys=_current_api_keys(),
+        operator_keys=[*PLN_OPERATOR_KEYS, *_OPERATOR_KEY_FILE.keys()],
+        api_keys_configured=_api_keys_required(),
+        operator_keys_configured=_OPERATOR_KEY_FILE.configured,
+    )
 
 
 def _guard_ontology_write(target_path: Path, block: str, *, schema_checked: bool) -> None:
@@ -740,6 +772,26 @@ _HTTP_OPERATIONS = frozenset({
 #: restart (tests replace this object directly).
 _RATE_LIMITER = TokenBucketLimiter(per_minute=PLN_RATE_LIMIT_PER_MINUTE)
 
+#: The same limiter for the Gradio UI's work routes, with its own allowance and
+#: its own buckets (2026-11 security review, finding 5: with the API limiter
+#: returning 429, the whole pipeline — LLM calls included — was still reachable
+#: unmetered through Gradio's API). Same per-process, per-address caveats.
+_GRADIO_RATE_LIMITER = TokenBucketLimiter(per_minute=PLN_GRADIO_RATE_LIMIT_PER_MINUTE)
+
+#: Methods that, on the Gradio mount, never start work: the page, the static
+#: assets, /gradio_api/info and /config, the queue's result stream
+#: (GET queue/data) and the heartbeat. Metering them would break the UI's
+#: loading and polling without protecting anything the LLM bill depends on.
+_GRADIO_READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+#: Gradio POSTs that stop or tidy up work rather than start it. Everything else
+#: POSTed to the mount is metered — deny-by-default, so a route a later Gradio
+#: version adds is metered until someone decides otherwise. In gradio 6.29 the
+#: metered set is queue/join, run/{api_name}, api/{api_name}, call/{api_name}
+#: (and call/v2), upload, component_server, stream/{event_id},
+#: process_recording, the vibe-* editor routes and /login.
+_GRADIO_UNMETERED_POST = re.compile(r"/gradio_api/(?:cancel|reset|stream/[^/]+/close)/?$")
+
 
 def _is_api_path(path: str) -> bool:
     """True when `path` is one of THIS module's routes.
@@ -757,6 +809,42 @@ def _is_api_path(path: str) -> bool:
     return False
 
 
+def _is_gradio_work_request(request: Request) -> bool:
+    """True for a request to the Gradio mount that can start work.
+
+    "The Gradio mount" is everything that is not one of this module's routes or
+    an open path (Gradio is mounted at `/`, after the REST routes).
+    """
+    if request.method in _GRADIO_READ_METHODS:
+        return False
+    path = request.url.path
+    if path in _OPEN_PATHS or _is_api_path(path):
+        return False
+    return _GRADIO_UNMETERED_POST.search(path) is None
+
+
+def _rate_limited(limiter: TokenBucketLimiter, request: Request, *, surface: str) -> Optional[JSONResponse]:
+    """A 429 with Retry-After when this address is over `limiter`'s allowance."""
+    client = request.client.host if request.client else "unknown"
+    retry_after = limiter.check(client)
+    if retry_after is None:
+        return None
+    return JSONResponse(
+        status_code=429,
+        headers={"Retry-After": str(retry_after)},
+        content={"detail": {
+            "code": "rate_limited",
+            "message": (
+                f"More than {limiter.per_minute} {surface} requests per "
+                f"minute from this address; retry in {retry_after}s."
+            ),
+            "surface": surface,
+            "limit_per_minute": limiter.per_minute,
+            "retry_after_seconds": retry_after,
+        }},
+    )
+
+
 def _api_key_accepted(presented: Optional[str]) -> bool:
     if not presented:
         return False
@@ -766,9 +854,11 @@ def _api_key_accepted(presented: Optional[str]) -> bool:
     # `compare_digest` raises TypeError on a non-ASCII str — which would turn a
     # header containing one high byte into a 500 instead of a 401.
     offered = presented.encode("utf-8", "surrogateescape")
-    return any(
-        secrets.compare_digest(offered, key.encode("utf-8")) for key in PLN_API_KEYS
-    )
+    # Every key is compared (no short-circuit), so the response time does not
+    # say which position in the list matched.
+    matches = [secrets.compare_digest(offered, key.encode("utf-8"))
+               for key in _current_api_keys()]
+    return any(matches)
 
 
 def _guard_request(request: Request) -> Optional[JSONResponse]:
@@ -785,7 +875,7 @@ def _guard_request(request: Request) -> Optional[JSONResponse]:
     if request.method == "OPTIONS":
         return None
 
-    if PLN_API_KEYS and path not in _OPEN_PATHS:
+    if _api_keys_required() and path not in _OPEN_PATHS:
         presented = request.headers.get(API_KEY_HEADER_NAME)
         if not _api_key_accepted(presented):
             code = "api_key_invalid" if presented else "api_key_required"
@@ -805,22 +895,9 @@ def _guard_request(request: Request) -> Optional[JSONResponse]:
             )
 
     if _RATE_LIMITER.enabled and path not in _OPEN_PATHS and _is_api_path(path):
-        client = request.client.host if request.client else "unknown"
-        retry_after = _RATE_LIMITER.check(client)
-        if retry_after is not None:
-            return JSONResponse(
-                status_code=429,
-                headers={"Retry-After": str(retry_after)},
-                content={"detail": {
-                    "code": "rate_limited",
-                    "message": (
-                        f"More than {_RATE_LIMITER.per_minute} requests per "
-                        f"minute from this address; retry in {retry_after}s."
-                    ),
-                    "limit_per_minute": _RATE_LIMITER.per_minute,
-                    "retry_after_seconds": retry_after,
-                }},
-            )
+        return _rate_limited(_RATE_LIMITER, request, surface="API")
+    if _GRADIO_RATE_LIMITER.enabled and _is_gradio_work_request(request):
+        return _rate_limited(_GRADIO_RATE_LIMITER, request, surface="UI")
     return None
 
 
@@ -836,7 +913,7 @@ _default_openapi = app.openapi
 
 
 def _openapi_with_optional_auth() -> dict:
-    enabled = bool(PLN_API_KEYS)
+    enabled = _api_keys_required()
     cached = app.openapi_schema
     if cached is not None and cached.get(_AUTH_FLAG) == enabled:
         return cached
@@ -2007,7 +2084,7 @@ class HealthResponse(BaseModel):
                     "you are talking to.",
     )
     api_key_required: bool = Field(
-        description="True when PLN_API_KEY/PLN_API_KEYS is set and every other "
+        description="True when PLN_API_KEY/PLN_API_KEYS or PLN_API_KEYS_FILE is set and every other "
                     "route needs an `X-API-Key` header.",
     )
     rate_limit_per_minute: int = Field(description="0 when off (the default).")
@@ -2040,7 +2117,7 @@ def health() -> dict:
         # header, so one unauthenticated call tells a caller which contract it
         # is talking to — and whether it has to send a key to talk further.
         "version": PLN_API_VERSION,
-        "api_key_required": bool(PLN_API_KEYS),
+        "api_key_required": _api_keys_required(),
         "rate_limit_per_minute": _RATE_LIMITER.per_minute,
         "pln_mode": "runtime" if PLN_RUNTIME_AVAILABLE else "stub",
         "runtime_importable": runtime_importable,
