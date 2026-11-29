@@ -30,7 +30,6 @@ from config import (
 from ontology.loader import load_specific_files, read_raw
 from ontology.registry import OntologyRegistry, BUILTIN_REGISTRY
 from ontology.expander import run_expansion_pipeline
-from ontology.lever_gate import lever_warnings
 from ontology.scoped_forms import scoped_form_warnings
 from ontology.write_gate import OntologyWriteRefused, guard_ontology_write
 from ontology.inventory import inventory_for, summarise_oversized
@@ -294,17 +293,10 @@ def chat(
         show_debug=show_debug,
         trace_level=int(trace_level or 0),
     )
-    # The same qualification the REST surfaces attach. A lever the named patient
-    # cannot pull returns a number the engine cannot gate
-    # (pln_counterfactual.metta §3b), so the gate is applied here — and it has
-    # to be applied on BOTH surfaces or they answer the same question
-    # differently, which is the whole point of this file's parity tests.
     if patient_note:
         bot_response += f"\n\n> **Note.** {patient_note}"
-    known = {patient.patient_id} if patient is not None else ()
     for warning in (
-        lever_warnings(translation.metta_query, extra_atoms=full_atoms, known_patients=known)
-        + scoped_form_warnings(translation.metta_query, _runtime_kb_paths(), inventory)
+        scoped_form_warnings(translation.metta_query, _runtime_kb_paths(), inventory)
         + linage2_form_warnings(translation.metta_query, full_atoms)
         + patient_form_warnings(translation.metta_query, patient)
     ):

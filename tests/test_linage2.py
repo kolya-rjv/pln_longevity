@@ -526,8 +526,7 @@ def test_the_grimage_layer_is_unchanged_inside_the_linage2_stack(smoker):
     risk = _one(m, "!(predict-risk-patient &self Patient001)")
     assert _num(risk, "point") == pytest.approx(0.12605, abs=1e-5)          # docs/risk_prediction.md §4
     cf = _one(m, "!(counterfactual-patient &self Patient003 SmokingCessation)")
-    assert _num(cf, "expected-delta") == pytest.approx(-0.0819, abs=1e-4)    # lifestyle_evidence.metta
-    assert _one(m, "!(resolve-lever &self SmokingCessation)") == "SmokingPackYears"
+    assert cf == "(CounterfactualStatus SmokingCessation AgeAccelGrim ApplicableEffectUnquantified)"
 
 
 def _baseline_records() -> str:
@@ -836,7 +835,7 @@ def test_the_never_smoker_is_told_the_cessation_number_is_not_theirs():
                                                       "levers": ["SmokingCessation"]}).json()
     cf = body["counterfactuals"][0]
     assert cf["expected_delta_years"] == 0.0 and cf["via"] == []
-    assert any("LeverRequiresSmoking" in w for w in body["warnings"])
+    assert any("credits cotinine" in w for w in body["warnings"])
 
 
 @pytest.mark.slow

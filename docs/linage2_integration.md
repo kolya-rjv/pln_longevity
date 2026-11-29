@@ -104,9 +104,8 @@ they call a LinAge2 form.
   `SerumAlbumin → LowSerumAlbumin` (the albumin DEFICIT; §7 item 3).
 * **One Effect edge**: `SmokingCessation ⊣ CurrentTobaccoExposure`, strength 0.95
   (cotinine's ~17 h half-life, Dempsey 2013; SRNT 2002 on cotinine as the verification
-  biomarker), tier `MultipleHumanTrials`. It lands on a node no GrimAge component reads,
-  so the DNAm counterfactuals are unchanged — `resolve-lever` still finds
-  `SmokingPackYears` first (asserted).
+  biomarker), tier `MultipleHumanTrials`. The cotinine readout belongs to LinAge2.
+  The GrimAge rules return a cessation status without a numerical effect.
 
 ## 4. The rules (`pln_linage2.metta`) — what the KB adds
 
@@ -144,15 +143,14 @@ a +20-year delta is a ×6 multiplier, so the linear form leaves [0, 1]. Without 
 baseline the form yields nothing and the API says why.
 
 **Counterfactual, in years.** `(linage-counterfactual-patient &self <P> <Lever>)`
-resolves the lever to **all** the drivers it stands for (not the first, as
-`resolve-lever` does — `SmokingCessation` now reduces two exposures), reaches each
+resolves the lever to its drivers, reaches each
 measured input's readout biomarker by identity or `pos-transmission`, composes the
 lever's own evidence edge (`s_l × s`, `c_l × c × chain-discount`, as
 `pln_counterfactual.metta §4`), and removes `s × years` from each **witnessed, positive**
 input. `SmokingCessation` on the fixture smoker: **−2.79 years** (0.95 × 2.93), c 0.765,
 `Via (SerumCotinine)`; on the same atoms for a never smoker: **0, `Via ()`** — the
-`LeverRequiresSmoking` precondition `pln_counterfactual.metta §3b` could not afford to
-enforce in the shared space is enforced here by the engine. `Metformin`: −0.45 years via
+LinAge2 rule credits cotinine only for a recorded current smoker. The GrimAge
+cessation query separately returns a status without a numerical estimate. `Metformin`: −0.45 years via
 `HbA1c` only (glucose is measured but no glucose z was sent, so it is unwitnessed). `Elamipretide`: omitted.
 `(linage-project-risk-patient …)` restates a counterfactual in absolute risk when a
 baseline is loaded; `(linage-scenarios-patient …)` runs the four standing levers.

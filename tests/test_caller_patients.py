@@ -313,6 +313,33 @@ def test_query_injects_the_patient_and_tells_the_translator_about_it(monkeypatch
     assert body["patient"]["patient_id"] == "Caller_W45"
 
 
+@pytest.mark.parametrize(("status", "reason", "message"), [
+    ("FormerSmoker", "(Inapplicable FormerSmoker)", "already quit"),
+    ("NeverSmoker", "(Inapplicable NeverSmoker)", "never smoked"),
+    ("CurrentSmoker", "ApplicableEffectUnquantified", "cannot quantify"),
+    (None, "SmokingStatusNeeded", "status is needed"),
+])
+def test_grimage_cessation_status_through_both_api_routes(monkeypatch, status, reason, message):
+    require_runtime()
+    from core.llm_translator import TranslationResult
+
+    query = "!(project-risk-patient &self Caller_Q SmokingCessation)"
+    monkeypatch.setattr(api_module, "translate", lambda **kw: TranslationResult(
+        metta_query=query, explanation="", intent="inference", requires_pln_inference=True,
+        confidence_filter=0.0))
+    monkeypatch.setattr(api_module, "log_turn", Mock())
+    patient = {"id": "Q", "age": 60, "sex": "Male", "smoking": status,
+               "markers": {"AgeAccelGrim": 1.6, "DNAmPACKYRS": 2.1}}
+    for path, payload in [("/metta/run", {"metta_query": query}), ("/query", {"message": "If I quit?"})]:
+        response = _request("POST", path, json={**payload, "patient": patient})
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert [r["atom"] for r in body["pln_results"]] == [
+            f"(ProjectedRiskStatus SmokingCessation CoronaryHeartDisease {reason})"]
+        if path == "/query":
+            assert message in body["answer"]
+
+
 def test_a_query_about_an_unknown_patient_is_flagged_as_unpersonalized(monkeypatch):
     from core.llm_translator import TranslationResult
     from core.pln_runner import PLNAtomResult, PLNRunResult

@@ -268,9 +268,7 @@
 ;; ALL the drivers a lever stands for, as a tuple — the three lever shapes of
 ;; pln_counterfactual.metta §3 (an intervention's Neg targets; a driver itself; a
 ;; leaf marker's Pos sources), except that every candidate is kept rather than the
-;; first. That matters for SmokingCessation, which now reduces two exposures
-;; (SmokingPackYears from lifestyle_evidence.metta, CurrentTobaccoExposure from
-;; linage2_core.metta) and must reach the cotinine input through the second. An
+;; first. SmokingCessation reaches cotinine through CurrentTobaccoExposure. An
 ;; edge-less lever yields () and the counterfactual below yields nothing.
 (= (linage-lever-drivers $space $lever)
    (let* (($neg (collapse (match $space (Effect $lever $d Neg $tv) $d)))

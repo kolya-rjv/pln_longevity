@@ -161,7 +161,7 @@ checkout, `drugage_etl_short.metta` is ~26,900 estimated tokens verbatim and
 ~340 as a card), and anything still too large is refused with **413
 `prompt_too_large`** before a call is billed.
 
-The default selection measures **311,807 characters, about 77,951 estimated
+The default selection measures **293,523 characters, about 73,380 estimated
 tokens** (25 files; `tests/test_prompt_size.py` pins that figure against the
 real `build_system_prompt`, so this sentence cannot drift from the code again).
 Every `/query` response also reports its own `prompt_tokens_estimate`, which is
@@ -681,92 +681,20 @@ In MeTTa, the same thing:
 !(human-evidence-interventions &self)
 ```
 
-**"What would his risk look like if he had never smoked?"** — recorded as an
-honest Gap, and it was one. `PatientSmoking` reached **zero** inference paths:
-before `lifestyle_evidence.metta` it appeared in its type declaration, two
-patient facts, one doc line and a regex in `api.py`, and nothing consumed it.
+**GrimAge and smoking cessation.** A measured `DNAmPACKYRS` contributes to
+`decompose-grimage` for any patient. For a cessation query, PeTTa reads the
+patient's recorded smoking status. For example,
 
-The fix is not a `smoking -> CHD` edge. The risk model reads exactly one
-predictor — the composite clock `AgeAccelGrim` — and a parallel smoking term
-would double-count an exposure the clock already carries. GrimAge carries it
-explicitly: `DNAmPACKYRS` is a GrimAge component built from 172 CpGs and is the
-DNAm surrogate *for* pack-years. So the wiring is the one the clock's own
-construction implies:
-
-```
-SmokingCessation --Neg--> SmokingPackYears --Pos--> DNAmPACKYRS  (PartOf GrimAge)
-```
-
-and the existing machinery does the rest — `resolve-lever` routes the lever to
-the driver it reduces, `cf-parts` finds `DNAmPACKYRS` among the clock's
-components, and `project-risk` turns the clock reduction into absolute risk.
-Not one line of the counterfactual or risk layer changed.
-
-```
+```metta
 !(counterfactual-patient &self Patient003 SmokingCessation)
-;; => (Counterfactual SmokingCessation AgeAccelGrim (expected-delta -0.21)
-;;       (signed Neg (stv 0.21 0.85)) (Via (DNAmPACKYRS)))
-
-!(project-risk-patient &self Patient003 SmokingCessation)
-;; => (ProjectedRisk SmokingCessation CoronaryHeartDisease
-;;       (point 0.2226…) (reduction 0.01369…) (delta-clock -0.21)
-;;       (confidence 0.85) (Via (DNAmPACKYRS)))
-;;    23.63% -> 22.27% absolute over ten years.
+;; (CounterfactualStatus SmokingCessation AgeAccelGrim ApplicableEffectUnquantified)
+!(project-risk-patient &self Patient001 SmokingCessation)
+;; (ProjectedRiskStatus SmokingCessation CoronaryHeartDisease (Inapplicable NeverSmoker))
 ```
 
-`Patient003` is a new, **synthetic** smoking-dominant profile in
-`lifestyle_evidence.metta` — a 64-year-old male CURRENT smoker with a strongly
-elevated `DNAmPACKYRS` and normal senescence, inflammation and metabolic
-markers, the third axis alongside senescence-dominant `Patient001` and
-metabolic-dominant `Patient002`. `Patient002` was NOT edited to demo this,
-although he is a `FormerSmoker`: his numbers are quoted in the evaluation and
-pinned by a test, and rewriting a published patient to make a new feature look
-good is how a knowledge base stops being trustworthy. (`Patient003` was written
-a former smoker too, at first — which made the file's own flagship demo a case
-the lever does not apply to, and it returned the full benefit only because the
-precondition did not exist yet.)
-`Patient001`'s and `Patient002`'s answers are byte-identical before and after.
-
-Two consequences worth reading literally:
-
-* The lever acts on `DNAmPACKYRS`, not on the status string. A caller-supplied
-  smoker who sends no `DNAmPACKYRS` gets an expected delta of 0 and an empty
-  `(Via ())`, and `POST /patients/preview` warns about exactly that — the zero
-  means "no measured pack-years signal to act on", not "quitting would not
-  help".
-* **And the symmetric case, which is the one that mattered.** `DNAmPACKYRS` is
-  an elastic-net estimate with real error that also responds to second-hand
-  exposure, so an elevated value in a NEVER SMOKER is an ordinary data state —
-  and it used to buy them a quantified benefit from quitting, byte-identical to
-  a smoker's, silently. The knowledge base now declares
-  `(LeverRequiresSmoking SmokingCessation CurrentSmoker)`, and `/query`,
-  `/metta/run`, `/patients/preview` and the chat tab all warn when a query
-  names a lever the patient cannot pull. The ENGINE does not yet enforce it:
-  the curated KB is at hyperon 0.2.10's ceiling (four more trivial rule
-  definitions before it aborts — measured, and asserted by
-  `tests/test_smoking_lever.py`), and the composition below spends that budget.
-  A caller talking to hyperon directly still gets the ungated number. That gap
-  is recorded in `pln_counterfactual.metta` §3b rather than papered over.
-* Quitting does not restore a never-smoker, and **the engine now applies that
-  discount instead of only documenting it.** The cessation edge's strength is
-  0.39, anchored on Duncan 2019's HR of 0.61 (95% CI 0.49–0.76) for quitting
-  within 5 years versus continuing (PMID 31429895). `resolve-lever` routed the
-  lever to the driver it reduces and DROPPED that edge, so the counterfactual
-  answered "if the exposure burden vanished" for a question that asked "if he
-  quits" — the exact claim the file's own `Limitation` fact says it does not
-  make. Measured on Patient003: **−0.21 at confidence 0.85 before, −0.0819 at
-  0.324 now**, and a projected 10-year CHD reduction of 0.54 percentage points
-  rather than 1.37. It agrees exactly with
-  `!(infer &self SmokingCessation DNAmPACKYRS)`, which it used to contradict.
-  The same silent discard affected every intervention lever:
-  `DasatinibPlusQuercetin` returned the senescence driver's number byte for
-  byte, and now carries its own `(stv 0.70 …)`.
-* Joehanes 2016 is tiered **Epidemiological (0.60)**, not `MultipleHumanTrials`
-  (0.85). It is an observational 16-cohort EWAS meta-analysis, and this ladder
-  orders DESIGNS, not sample sizes — `Epidemiological` sits below
-  `SingleHumanTrial` precisely because pooling observational cohorts does not
-  make them a trial. Duncan 2019, in the same file, was already tiered that way.
-  Two observational studies cannot sit 0.25 apart on a design ladder.
+Former smokers also receive `Inapplicable`. Missing or unknown status returns
+`SmokingStatusNeeded`. The KB retains Duncan's cohort finding for incident
+cardiovascular disease. It supplies no quantitative GrimAge response to quitting.
 
 **"Which genes drive cellular senescence?"**, **"GenAge human genes"** and
 **"CellAge ∩ GenAge"** — the first returned four hallmark *components*
@@ -1660,7 +1588,7 @@ a known ID from `GET /patients` (currently `Patient001` / `Patient002` /
 | "rank omega3, fisetin and nmn for `<Patient>`"                | `(recommend-supplements &self <Patient> (<Supplement> …))`  |
 | "which hallmarks does `<Intervention>` target"                | `(hallmarks-of &self <Intervention>)`                        |
 | "which interventions target `<Hallmark>`"                     | `(interventions-for &self <Hallmark>)`                        |
-| "what if `<Patient>` had never smoked / had quit"              | `(counterfactual-patient &self <Patient> SmokingCessation)`   |
+| "what if `<Patient>` quit smoking"              | `(counterfactual-patient &self <Patient> SmokingCessation)`   |
 | "what does the evidence say about `<Intervention>` in humans" | `(human-evidence &self <Intervention>)` — or just call `GET /evidence/human` |
 | "rank rapamycin, metformin by lifespan benefit"               | `(rank-drugage-lifespan (<Compound1> <Compound2> …))` — or just call `POST /drugage/rank` |
 | "which labs make me biologically older (LinAge2)"              | `(linage-decomposition-patient &self <Patient>)` — needs a `patient.linage2` block |

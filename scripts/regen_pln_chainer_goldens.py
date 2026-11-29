@@ -3,8 +3,8 @@
 
 The goldens are the EXACT strings the pln chainer (PLN_CHAINER=pln on PeTTa) prints:
 
-  closure_pln.json     every derivation of the four graphs gate 6a runs (patient 100, LinAge2 86, generic 101, patient +
-                       the feedback edge 109): chain, sign, strength, confidence, as PeTTa prints them
+  closure_pln.json     every derivation of the four graphs gate 6a runs (patient, LinAge2, generic and patient with
+                       the feedback edge): chain, sign, strength, confidence, as PeTTa prints them
   composite_pln.json   the 50 composite queries of docs/petta_migration/fork_design/contract/pinned_numbers.json (rankings,
                        diagnosis, counterfactuals, risk, supplements) with the atoms the pln chainer returns
   patient_stack_builtin_golden_pln.json

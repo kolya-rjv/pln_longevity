@@ -295,16 +295,8 @@
 ;; meta-analysis (the KB has no pharmacokinetic tier and gains nothing from
 ;; inventing one for a single edge).
 ;;
-;; WHAT IT DOES NOT DO. This edge lands on CurrentTobaccoExposure, which no
-;; GrimAge component reads out, so `counterfactual-patient` / `project-risk-
-;; patient` (the DNAm clock's counterfactuals) are unchanged by it: `resolve-lever`
-;; still finds SmokingPackYears first, exactly as before (asserted in
-;; tests/test_linage2.py). It is consumed only by pln_linage2.metta, where the
-;; lever's precondition is finally read by the ENGINE: a cessation counterfactual
-;; credits the cotinine contribution only for a patient recorded as
-;; (PatientSmoking <P> CurrentSmoker) — the gate lifestyle_evidence.metta declares
-;; ((LeverRequiresSmoking SmokingCessation CurrentSmoker)) and
-;; pln_counterfactual.metta §3b could not afford to enforce in the shared space.
+;; LinAge2 credits cotinine only for a recorded current smoker. Its
+;; CurrentTobaccoExposure edge models the LinAge2 input independently of GrimAge.
 (: DempseyEtAl2013_CotinineHalfLife Publication)
 (PublicationTitle DempseyEtAl2013_CotinineHalfLife "CYP2A6 genotype but not age determines cotinine half-life in infants and children")
 (PublicationYear  DempseyEtAl2013_CotinineHalfLife 2013)

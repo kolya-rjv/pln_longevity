@@ -904,21 +904,11 @@
   {
    "chain": [
     "SmokingCessation",
-    "SmokingPackYears"
+    "CurrentTobaccoExposure"
    ],
    "sign": "Neg",
-   "strength": 0.39,
-   "confidence": 0.6
-  },
-  {
-   "chain": [
-    "SmokingCessation",
-    "SmokingPackYears",
-    "DNAmPACKYRS"
-   ],
-   "sign": "Neg",
-   "strength": 0.312,
-   "confidence": 0.324
+   "strength": 0.95,
+   "confidence": 0.85
   },
   {
    "chain": [
@@ -1799,25 +1789,6 @@
    "sign": "Neg",
    "strength": 0.95,
    "confidence": 0.85
-  },
-  {
-   "chain": [
-    "SmokingCessation",
-    "SmokingPackYears"
-   ],
-   "sign": "Neg",
-   "strength": 0.39,
-   "confidence": 0.6
-  },
-  {
-   "chain": [
-    "SmokingCessation",
-    "SmokingPackYears",
-    "DNAmPACKYRS"
-   ],
-   "sign": "Neg",
-   "strength": 0.312,
-   "confidence": 0.324
   },
   {
    "chain": [
@@ -2862,21 +2833,11 @@
   {
    "chain": [
     "SmokingCessation",
-    "SmokingPackYears"
+    "CurrentTobaccoExposure"
    ],
    "sign": "Neg",
-   "strength": 0.39,
-   "confidence": 0.6
-  },
-  {
-   "chain": [
-    "SmokingCessation",
-    "SmokingPackYears",
-    "DNAmPACKYRS"
-   ],
-   "sign": "Neg",
-   "strength": 0.312,
-   "confidence": 0.324
+   "strength": 0.95,
+   "confidence": 0.85
   },
   {
    "chain": [
@@ -4010,21 +3971,11 @@
   {
    "chain": [
     "SmokingCessation",
-    "SmokingPackYears"
+    "CurrentTobaccoExposure"
    ],
    "sign": "Neg",
-   "strength": 0.39,
-   "confidence": 0.6
-  },
-  {
-   "chain": [
-    "SmokingCessation",
-    "SmokingPackYears",
-    "DNAmPACKYRS"
-   ],
-   "sign": "Neg",
-   "strength": 0.312,
-   "confidence": 0.324
+   "strength": 0.95,
+   "confidence": 0.85
   },
   {
    "chain": [

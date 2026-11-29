@@ -213,7 +213,7 @@
    "tag": "cf_Patient003_SmokingCessation",
    "query": "!(counterfactual-patient &self Patient003 SmokingCessation)",
    "results": [
-    "(Counterfactual SmokingCessation AgeAccelGrim (expected-delta -0.08190000000000001) (signed Neg (stv 0.08190000000000001 0.324)) (Via (DNAmPACKYRS)))"
+    "(CounterfactualStatus SmokingCessation AgeAccelGrim ApplicableEffectUnquantified)"
    ]
   },
   {
@@ -227,7 +227,7 @@
    "tag": "cf_Patient001_SmokingCessation",
    "query": "!(counterfactual-patient &self Patient001 SmokingCessation)",
    "results": [
-    "(Counterfactual SmokingCessation AgeAccelGrim (expected-delta 0.0) (signed Neg (stv 0.0 0.0)) (Via ()))"
+    "(CounterfactualStatus SmokingCessation AgeAccelGrim (Inapplicable NeverSmoker))"
    ]
   },
   {
@@ -302,7 +302,7 @@
    "tag": "project_Patient003_SmokingCessation",
    "query": "!(project-risk-patient &self Patient003 SmokingCessation)",
    "results": [
-    "(ProjectedRisk SmokingCessation CoronaryHeartDisease (point 0.23091003826731654) (reduction 0.005437043915651585) (delta-clock -0.08190000000000001) (confidence 0.324) (Via (DNAmPACKYRS)))"
+    "(ProjectedRiskStatus SmokingCessation CoronaryHeartDisease ApplicableEffectUnquantified)"
    ]
   },
   {

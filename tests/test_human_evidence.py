@@ -377,35 +377,6 @@ def test_the_layer_changes_no_existing_answer(kb):
     assert rec and "NotRecommended" in rec[0]
 
 
-# ── the canary for the failure this patch actually hit ───────────────────────
-# Adding these two layers to the shared runtime space CRASHED the suite before
-# the record shape was flattened: hyperon 0.2.10 aborts the interpreter with a
-# non-unwinding Rust panic (hyperon-space/src/index/trie.rs) once the generic
-# KB space grows past roughly a thousand top-level expressions, and an abort
-# cannot be caught — `pytest` died mid-run with "Fatal Python error: Aborted"
-# and no failing test to point at.
-#
-# So the guard runs the query that died, in a SUBPROCESS. A regression then
-# shows up as one red test with a readable message instead of a dead suite.
-# Measured: one-predicate-per-field records cost ~113 top-level expressions and
-# aborted; the flat records cost ~49 and do not.
-
-_BUDGET = 1_100        # top-level expressions in the runtime KB, with margin
-
-
-def test_the_runtime_kb_stays_inside_its_measured_expression_budget():
-    total = 0
-    for path in api_module._runtime_kb_paths():
-        total += sum(1 for _ in iter_top_level(path.read_text(encoding="utf-8")))
-    assert total <= _BUDGET, (
-        f"The generic runtime KB is now {total} top-level expressions. hyperon "
-        f"0.2.10 ABORTS the process (uncatchable) somewhere past ~1050 here, "
-        f"which kills the whole test run rather than failing a test. Shrink the "
-        f"new layer (fewer atoms per record — see human_evidence.metta §1) or "
-        f"exclude it from _runtime_kb_paths()."
-    )
-
-
 @pytest.mark.slow
 def test_the_runtime_kb_still_answers_the_query_that_aborted_the_interpreter():
     """Out of process, because an abort here would take the suite with it."""

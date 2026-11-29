@@ -505,7 +505,7 @@ def c_cf(lever, *, zero=False, via=None):
 
 def c_cf_never_smoker(resp):
     ok, obs = c_cf("SmokingCessation", zero=True)(resp)
-    warned = any("LeverRequiresSmoking" in w or "presupposes" in w for w in resp.get("warnings", []))
+    warned = any("credits cotinine to smoking only for a recorded current smoker" in w for w in resp.get("warnings", []))
     return ok and warned, obs + ("; warned the lever is not theirs" if warned else "; NO warning")
 
 

@@ -77,16 +77,12 @@ markdown fences, no extra keys:
     mechanistic path (never invent a direct marker->clock edge). A REDUCTION in a
     harmful clock is returned as (signed Neg …) (protective).
 
-    SMOKING is a lever now. "What if <patient> had never smoked / had quit / if his
-    smoking were undone" -> (counterfactual-patient &self <Patient> SmokingCessation),
-    and the absolute-risk version -> (project-risk-patient &self <Patient>
-    SmokingCessation). It runs through the clock, not through a smoking->CHD edge:
-    SmokingCessation reduces SmokingPackYears, which raises DNAmPACKYRS, which is a
-    GrimAge component (lifestyle_evidence.metta). So it returns a real number ONLY
-    for a patient with a measured DNAmPACKYRS — Patient003 has one; Patient001 and
-    Patient002 do not, and for them the same query honestly returns an expected delta
-    of 0 with an empty (Via ()). (PatientSmoking is a demographic FACT with no
-    inference path of its own; never query it to answer a counterfactual.)
+    For quitting smoking, use (counterfactual-patient &self <Patient> SmokingCessation)
+    or (project-risk-patient &self <Patient> SmokingCessation) for a CHD projection.
+    Report the engine status. ApplicableEffectUnquantified means the patient currently
+    smokes and the KB cannot quantify a GrimAge response. Inapplicable includes the
+    patient's smoking status. SmokingStatusNeeded requests current smoking status.
+    DNAmPACKYRS contributes to current GrimAge decomposition independently of status.
 
 12. RISK PREDICTION queries (Demo 5) map to dedicated functions, NOT to hand-built
     match patterns. Use them verbatim:

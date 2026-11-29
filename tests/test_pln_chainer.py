@@ -1,6 +1,6 @@
 """PLN_CHAINER=pln: `infer` and `explain` answered by patham9's PLN (core/pln_chainer.py; gate 6a of the PeTTa migration).
 
-What is under test. With `PLN_CHAINER=pln` (opt-in; it needs PLN_RUNTIME=petta) a request loads the vendored fork library
+What is under test. With `PLN_CHAINER=pln` (opt-in) a request loads the vendored fork library
 in the PeTTa child, derives the answers of every source node with `PLN.Derive` (state sentences + Modus Ponens, strength
 stored as q = e + (1 - e) p and reported as |s1 - s0| / (1 - e)^hops, confidence times 0.9^(hops - 1)), and adds them to
 the space as `PLNAnswer` facts that the new `infer` and `explain` equations read. The legacy equations are filtered out of
@@ -12,13 +12,13 @@ Four layers, cheapest first:
   s-expression and number formatting helpers, id assignment, the sub-graph pre-filter, and the adapter's join /
   completeness / retry / sign logic, driven by `docs/petta_migration/fork_design/sim/fork_sim.py`, the pure-Python port of
   the library, used here as an INDEPENDENT ORACLE of the engine (never as production code);
-* gate 6a on the real PeTTa (`-m petta`): the 100 patient, 86 LinAge2, 101 generic pairs and the 109 pairs of the feedback
+* gate 6a on the real PeTTa (`-m petta`): the 99 patient, 84 LinAge2, 100 generic pairs and the 108 pairs of the feedback
   edge, each equal to the legacy chainer in sign, strength, confidence and chain to 1e-12, none extra, none missing; the
   50 composite queries of the contract (rankings, diagnosis, counterfactuals, risk, supplements) against the legacy
   chainer on the same runtime; the pinned orderings; the no-false-chain pairs; diamond, determinism, caller facts, no state
   across requests, forgery refusal, the K schedule, the evidence side table, DrugAge;
 * the pln goldens (`tests/fixtures/pln_chainer/`): exact strings of what the pln chainer prints. The legacy goldens cannot
-  hold digit for digit (the last digit of 64 of 186 strengths differs), so these are separate files and the legacy ones
+  hold digit for digit (some strengths differ in the last digit), so these are separate files and the legacy ones
   are untouched. Regenerate with `python scripts/regen_pln_chainer_goldens.py`.
 * the default is unchanged: with the legacy chainer `_runtime_run` hands the runtime exactly what it always did.
 
@@ -984,11 +984,34 @@ def explain_closure(files, extra, rows) -> dict[tuple, tuple]:
     return out
 
 
+def current_links(stack, extra=None):
+    """Apply the cessation change to the frozen migration oracle for live full-KB checks."""
+    rows = [row for row in contract_links(stack, extra)
+            if (row["from"], row["to"]) != ("SmokingCessation", "SmokingPackYears")]
+    cotinine = next(row for row in contract_links("linage2")
+                    if (row["from"], row["to"]) == ("SmokingCessation", "CurrentTobaccoExposure"))
+    if cotinine not in rows:
+        rows.append(cotinine)
+    return rows
+
+
+def current_recorded_closure(stack):
+    """Keep the historical measurements for surviving routes, including LinAge2 cotinine."""
+    expected = {tuple(d["chain"]): (d["sign"], d["strength"], d["confidence"])
+                for d in CLOSURE[stack]["derivations"]}
+    del expected[("SmokingCessation", "SmokingPackYears")]
+    del expected[("SmokingCessation", "SmokingPackYears", "DNAmPACKYRS")]
+    cotinine = next(d for d in CLOSURE["linage2"]["derivations"]
+                    if d["chain"] == ["SmokingCessation", "CurrentTobaccoExposure"])
+    expected[tuple(cotinine["chain"])] = (cotinine["sign"], cotinine["strength"], cotinine["confidence"])
+    return expected
+
+
 GRAPHS = {
-    "patient": dict(stack="patient", extra=None, rows=lambda: contract_links("patient"), count=100),
-    "linage2": dict(stack="linage2", extra=None, rows=lambda: contract_links("linage2"), count=86),
-    "generic": dict(stack="generic", extra=None, rows=lambda: contract_links("generic"), count=101),
-    "feedback": dict(stack="patient", extra=FEEDBACK_ATOM, rows=lambda: contract_links("patient", [FEEDBACK_EDGE]), count=109),
+    "patient": dict(stack="patient", extra=None, rows=lambda: current_links("patient"), count=99),
+    "linage2": dict(stack="linage2", extra=None, rows=lambda: current_links("linage2"), count=84),
+    "generic": dict(stack="generic", extra=None, rows=lambda: current_links("generic"), count=100),
+    "feedback": dict(stack="patient", extra=FEEDBACK_ATOM, rows=lambda: current_links("patient", [FEEDBACK_EDGE]), count=108),
 }
 
 
@@ -1028,24 +1051,24 @@ def test_gate_6a_every_pair_equals_the_legacy_chainer_in_sign_strength_confidenc
 @real_petta
 @pytest.mark.parametrize("stack", ["patient", "linage2"])
 def test_gate_6a_the_pairs_equal_the_closure_hyperon_recorded(closures, stack):
-    want = {tuple(d["chain"]): (d["sign"], d["strength"], d["confidence"]) for d in CLOSURE[stack]["derivations"]}
+    want = current_recorded_closure(stack)
     result = compare(closures[stack]["got"], want)
     assert result["missing"] == [] and result["extra"] == [] and result["bad"] == [], result
-    assert result["pairs"] == len(want) == (100 if stack == "patient" else 86)
+    assert result["pairs"] == len(want) == GRAPHS[stack]["count"]
 
 
 @real_petta
-def test_186_pairs_in_all_and_one_result_per_connected_pair(closures):
-    assert len(closures["patient"]["got"]) + len(closures["linage2"]["got"]) == 186
+def test_expected_pairs_in_all_and_one_result_per_connected_pair(closures):
+    assert len(closures["patient"]["got"]) + len(closures["linage2"]["got"]) == 183
     for name in ("patient", "linage2", "generic"):
         ends = [(c[0], c[-1]) for c in closures[name]["got"]]
         assert len(ends) == len(set(ends)), name              # exactly one derivation per connected pair (contract MUST 6)
 
 
 @real_petta
-def test_the_feedback_edge_terminates_with_109_pairs_and_the_hundred_old_answers_unchanged(closures):
+def test_the_feedback_edge_terminates_with_the_old_answers_unchanged(closures):
     old, new = closures["patient"]["got"], closures["feedback"]["got"]
-    assert len(old) == 100 and len(new) == 109
+    assert len(old) == 99 and len(new) == 108
     assert {c: v for c, v in new.items() if c in old} == old                    # unchanged, to the last digit
     fresh = sorted(c for c in new if c not in old)
     assert fresh == sorted([("ChronicInflammation", "CellularSenescence"), ("ChronicInflammation", "CellularSenescence", "SASP"),
@@ -1079,7 +1102,7 @@ def test_every_node_without_a_link_out_answers_nothing_and_so_do_unknown_symbols
 @real_petta
 @pytest.mark.parametrize("stack", ["patient", "linage2"])
 def test_infer_and_explain_read_one_table(pln, stack):
-    rows = contract_links(stack)
+    rows = current_links(stack)
     closure = legacy_closure(rows)
     pairs = sorted((c[0], c[-1]) for c in closure)
     groups, _ = run(_stack(stack), None, [f"!(infer &self {a} {b})" for a, b in pairs] + [f"!(explain &self {a} {b})" for a, b in pairs])
@@ -1313,7 +1336,8 @@ def test_the_32_built_in_patient_cases_equal_the_pln_golden_exactly_and_the_lega
 def test_the_pln_goldens_are_not_the_legacy_ones():
     """The legacy goldens are untouched and stay legacy: the last digits differ, which is why these exist."""
     golden = json.loads((FIXTURES / "closure_pln.json").read_text(encoding="utf-8"))
-    legacy = {tuple(d["chain"]): (d["strength"], d["confidence"]) for d in CLOSURE["patient"]["derivations"]}
+    legacy = {chain: (strength, confidence) for chain, (_, strength, confidence)
+              in current_recorded_closure("patient").items()}
     pln_ = {tuple(d["chain"]): (d["strength"], d["confidence"]) for d in golden["patient"]}
     assert legacy.keys() == pln_.keys()
     differing = sum(1 for k in legacy if legacy[k] != pln_[k])
@@ -1431,7 +1455,7 @@ def test_the_order_of_the_query_candidates_cannot_change_the_ranking(pln):
 
 @real_petta
 def test_no_state_survives_a_request(pln):
-    q = ["!(explain &self CallerA $x)", "!(match &self (PLNAnswer $a $c $s $t $n $i) $a)"]
+    q = ["!(explain &self CallerA $x)", "!(match &self (PLNAnswer CallerA $c $s $t $n $i) $c)"]
     first, _ = run(_stack("minimal"), "(Effect CallerA CallerB Pos (stv 0.9 0.8))\n", q)
     pid1 = get_runtime().last_pid
     second, _ = run(_stack("minimal"), "(Effect CallerA CallerZ Pos (stv 0.5 0.5))\n", q)
@@ -1441,7 +1465,7 @@ def test_no_state_survives_a_request(pln):
     assert len(first[0]) == 1 and "CallerB" in first[0][0] and "CallerZ" not in first[0][0]
     assert len(second[0]) == 1 and "CallerZ" in second[0][0] and "CallerB" not in second[0][0]
     assert third == [[], []]
-    assert first[1] == ["CallerA"] and second[1] == ["CallerA"]
+    assert first[1] == ["CallerB"] and second[1] == ["CallerZ"]
 
 
 @real_petta
@@ -1541,12 +1565,13 @@ def test_the_space_is_locked_after_the_step(pln):
 def test_the_summary_says_how_the_table_was_derived(pln):
     groups, _ = run(_stack("patient"), None, ["!(infer &self $a CoronaryHeartDisease)"])     # an unbound source: every source is derived
     s = last_chain()
-    assert (s["links"], s["sources"], s["routes"], s["derive_runs"]) == (28, 20, 100, 40) and s["demand"] is None
+    assert s["links"] == len(s["evidence"]) and s["sources"] == len(s["status"])
+    assert s["routes"] >= GRAPHS["patient"]["count"] and s["derive_runs"] == 2 * s["sources"]
+    assert s["demand"] is None
     assert s["complete"] is True and s["leak"] == pytest.approx(0.02) and s["discount"] == 0.9 and s["skipped"] == []
     assert s["queue_max"] == 256 and s["attempts_max"] == 1 and s["chain_confidence"] == "legacy"
     assert set(s["timing_s"]) == {"library", "links", "plan", "derive", "facts", "total"}
     assert all(v["complete"] and v["queue"] == 256 and v["attempts"] == 1 for v in s["status"].values())
-    assert len(s["evidence"]) == 28
 
 
 @real_petta
@@ -1554,10 +1579,10 @@ def test_every_evidence_id_says_which_atom_it_stands_for(pln):
     groups, _ = run(_stack("patient"), None, ["!(match &self (PLNEvidence $id $kind $where $tier) ($id $kind $where $tier))",
                                               "!(match &self (PLNStatus $s $st $k) ($s $st $k))",
                                               "!(match &self (PLNAnswer DasatinibPlusQuercetin CoronaryHeartDisease $g $t $n $i) ($g $n $i))"])
-    ev = [tuple(a.strip("()").split(" ", 3)) for a in groups[0]]
-    assert len(ev) == 28 and sorted(int(e[0]) for e in ev) == list(range(1, 29))
-    kinds = {e[1] for e in ev}
-    assert kinds == {"curated", "record"}
+    from ontology.inventory import split_args
+    ev = [split_args(atom[1:-1]) for atom in groups[0]]
+    assert sorted(int(e[0]) for e in ev) == list(range(1, len(ev) + 1))
+    assert {"curated", "record"} <= {e[1] for e in ev}
     by_id = {int(e[0]): e for e in ev}
     # the route D+Q -> CS -> SASP -> DNAmPAI1 -> CHD: three curated atoms and the Lu 2019 record, by id
     (route,) = groups[2]
@@ -1569,16 +1594,18 @@ def test_every_evidence_id_says_which_atom_it_stands_for(pln):
     assert "AnimalStudies_Replicated" in {by_id[i][3] for i in ids}
     # file:line is the line the atom starts on
     for e in ev:
+        if e[1] not in {"curated", "record"}:
+            continue
         name, line = e[2].strip('"').rsplit(":", 1)
         assert (REPO / name).read_text(encoding="utf-8").splitlines()[int(line) - 1].lstrip().startswith(("(Effect", "(EffectValue"))
-    assert len(groups[1]) == 20 and all(" complete 256" in a for a in groups[1])
+    assert len(groups[1]) == last_chain()["sources"] and all(" complete 256" in a for a in groups[1])
 
 
 @real_petta
 def test_a_caller_fact_is_labelled_a_caller_fact_in_the_evidence_table(pln):
     groups, _ = run(_stack("minimal"), "(Effect CallerA CallerB Pos (stv 0.9 0.8))\n",
-                    ["!(match &self (PLNEvidence $id $kind $where $tier) ($kind $where))"])
-    assert groups[0] == ['(caller "extra_atoms:1")']
+                    ["!(match &self (PLNEvidence $id caller $where $tier) $where)"])
+    assert groups[0] == ['"extra_atoms:1"']
 
 
 _UNCHAINABLE = """

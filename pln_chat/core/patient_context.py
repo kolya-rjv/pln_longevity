@@ -115,9 +115,10 @@ def _no_grimage_risk_warnings(metta_query: str, patient: BuiltPatient) -> list[s
                     if patient.patient_id in (who, who2)})
     if not forms:
         return []
+    result = "has no numerical risk estimate" if any(f.startswith("project-risk") for f in forms) else "returns nothing"
     note = (f"{patient.patient_id} has no AgeAccelGrim value, and the 10-year heart-disease (CHD) risk "
             f"model reads that clock alone, so there is no heart-specific risk for them: "
-            f"{', '.join(forms)} returns nothing.")
+            f"{', '.join(forms)} {result}.")
     if patient.linage2 is not None and patient.patient_id in _LINAGE_HAZARD_RE.findall(metta_query):
         note += (" The LinAge2 hazard beside it is the ALL-CAUSE mortality multiplier for their "
                  "biological-age delta (outcome AllCauseMortality), not a heart risk, and it is never "
@@ -183,6 +184,15 @@ def _chd_observation_warnings(metta_query: str, patient: BuiltPatient) -> list[s
     return [chd_observation_note(patient.prevalent_chd)]
 
 
+def _linage2_cessation_warnings(metta_query: str, patient: BuiltPatient) -> list[str]:
+    if patient.smoking in ("NeverSmoker", "FormerSmoker") and re.search(
+        rf"\(linage-(?:counterfactual|project-risk)-patient\s+&self\s+{re.escape(patient.patient_id)}\s+SmokingCessation\s*\)",
+        metta_query,
+    ):
+        return ["LinAge2 credits cotinine to smoking only for a recorded current smoker."]
+    return []
+
+
 def patient_form_warnings(metta_query: str, patient: Optional[BuiltPatient]) -> list[str]:
     """Say why a personalised form is about to come back empty or unpersonalised, before it
     does — the same note on /query, /metta/run and the chat (the chat never shows the
@@ -198,7 +208,8 @@ def patient_form_warnings(metta_query: str, patient: Optional[BuiltPatient]) -> 
     return (_no_grimage_risk_warnings(metta_query, patient)
             + _prevalent_chd_warnings(metta_query, patient)
             + _chd_observation_warnings(metta_query, patient)
-            + _no_witness_warnings(metta_query, patient))
+            + _no_witness_warnings(metta_query, patient)
+            + _linage2_cessation_warnings(metta_query, patient))
 
 
 def linage2_prompt_hint(patient: BuiltPatient) -> str:
@@ -220,7 +231,7 @@ def linage2_prompt_hint(patient: BuiltPatient) -> str:
         "the albumin deficit (LowSerumAlbumin) ARE levers, by those names.\n"
         "LinAge2 and GrimAge forms can run together against the same patient. "
         "The CHD-risk forms and decompose-grimage still need AgeAccelGrim, and "
-        "counterfactual-patient needs the DNAm components.\n"
+        "numerical GrimAge counterfactuals use the measured DNAm components.\n"
     )
 
 
@@ -242,7 +253,7 @@ def no_grimage_prompt_hint(patient: BuiltPatient) -> str:
             f"  (linage-hazard-patient &self {pid})\n"
             f"A what-if about a lever (\"if my inflammation were normal\", \"if I quit smoking\") is the LinAge2 form "
             f"(linage-counterfactual-patient &self {pid} <Lever>): counterfactual-patient reads the DNAm "
-            f"components, not a GrimAge value, and returns a zero result for a patient without them.\n")
+            f"components for numerical estimates. GrimAge cessation returns an applicability status.\n")
 
 
 def chd_observation_prompt_hint(patient: BuiltPatient) -> str:

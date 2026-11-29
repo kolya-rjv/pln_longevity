@@ -188,12 +188,7 @@ MARKERS: dict[str, MarkerSpec] = {
     ),
     "DNAmPACKYRS": MarkerSpec(
         "DNAmPACKYRS", "grimage_component",
-        "DNAm surrogate of smoking pack-years; a GrimAge component, and since "
-        "lifestyle_evidence.metta the one marker the smoking lever acts on. Send "
-        "it for a current or former smoker and "
-        "(counterfactual-patient &self <Patient> SmokingCessation) and "
-        "(project-risk-patient &self <Patient> SmokingCessation) both return a "
-        "real number instead of zero",
+        "DNA methylation estimate of cumulative smoking exposure used in GrimAge decomposition",
     ),
     "DNAmADM": MarkerSpec("DNAmADM", "grimage_component", "GrimAge component; no cause edge yet"),
     "DNAmB2M": MarkerSpec("DNAmB2M", "grimage_component", "GrimAge component; no cause edge yet"),
@@ -876,6 +871,9 @@ def build_patient(
             ),
         ))
         warnings.extend(built_linage2.warnings)
+        if smoking == "FormerSmoker":
+            warnings.append("The LinAge2 smoking cessation estimate returns 0 for a former smoker "
+                            "because the clock credits cotinine only to current smoking.")
         # The join that makes a cause creditable needs a witness the CALLER sends:
         # the patient's own z for CRP / HbA1c / FastingGlucose, or a current-smoker
         # status. Say so up front, or the decomposition comes back with every
@@ -925,46 +923,6 @@ def build_patient(
             "baseline the multiplier applies to. Without them the risk queries "
             "return empty rather than guessing a baseline."
         )
-    # `smoking` used to be inert metadata — nothing consumed PatientSmoking.
-    # lifestyle_evidence.metta changed that, but the lever acts on DNAmPACKYRS,
-    # not on the status string, so a smoker with no DNAm pack-years measurement
-    # still gets zero from the smoking counterfactual. Say so rather than let
-    # the caller read a structural zero as "quitting would not help him".
-    has_packyears = any(m.name == "DNAmPACKYRS" for m in resolved)
-    if smoking in ("FormerSmoker", "CurrentSmoker") and not has_packyears:
-        warnings.append(
-            "Smoking status is recorded but no DNAmPACKYRS measurement was sent. "
-            "The smoking lever works through that GrimAge component, so "
-            "(counterfactual-patient &self <Patient> SmokingCessation) will "
-            "return an expected delta of 0 with an empty (Via ()) for this "
-            "patient. That zero means 'no measured pack-years signal to act on', "
-            "not 'quitting would not help'."
-            + (" The LinAge2 smoking counterfactual (linage-counterfactual-patient "
-               "&self <Patient> SmokingCessation) reads the cotinine input instead and "
-               "does not need it." if built_linage2 is not None and smoking == "CurrentSmoker"
-               else " The LinAge2 smoking counterfactual returns 0 for a former smoker "
-               "as well: the knowledge base credits cotinine years to smoking only for "
-               "a stated current smoker."
-               if built_linage2 is not None else "")
-        )
-    # The symmetric case, which used to be silent and was the worse one: an
-    # elevated DNAm pack-years surrogate in someone who does not smoke. The
-    # clock is an elastic-net estimate with real error and it responds to
-    # second-hand exposure, so this is an ordinary data state — but the lever
-    # requires (LeverRequiresSmoking SmokingCessation CurrentSmoker), so the
-    # zero it returns means something different again.
-    if smoking in ("NeverSmoker", "FormerSmoker") and has_packyears:
-        warnings.append(
-            f"DNAmPACKYRS was sent for a {smoking}. The measurement is kept and "
-            f"credited in the GrimAge decomposition, but the knowledge base "
-            f"declares (LeverRequiresSmoking SmokingCessation CurrentSmoker), so "
-            f"a SmokingCessation counterfactual for this patient computes the "
-            f"arithmetic of the exposure marker rather than a benefit they can "
-            f"obtain. /query and /metta/run repeat that warning next to the "
-            f"number; the engine itself does not yet enforce it "
-            f"(pln_counterfactual.metta §3b)."
-        )
-
     # A DERIVED z is not an adjusted z, and the atom cannot say so. The space
     # gets `(MeasuredZ <patient> <marker> <z>)` either way, so the inference
     # layer cannot tell a caller's age/sex-adjusted z from one this service

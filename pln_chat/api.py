@@ -72,7 +72,6 @@ from config import (
 )
 from ontology.hallmarks import hallmark_index
 from ontology.human_evidence import human_evidence_index
-from ontology.lever_gate import lever_warnings
 from ontology.scoped_forms import scoped_form_warnings
 from ontology.write_gate import OntologyWriteRefused, guard_ontology_write
 from ontology.inventory import (
@@ -3228,7 +3227,7 @@ def linage2_analyze(req: LinAge2AnalyzeRequest) -> LinAge2AnalyzeResponse:
     analysis = linage2_collect_analysis(program, pln_result)
 
     warnings = list(built.warnings)
-    warnings.extend(lever_warnings(program, extra_atoms=atoms, known_patients={built.patient_id}))
+    warnings.extend(patient_form_warnings(program, built))
     return LinAge2AnalyzeResponse(
         patient_id=built.patient_id,
         atoms=atoms,
@@ -3356,14 +3355,6 @@ def query(req: QueryRequest) -> QueryResponse:
         warnings.append(patient_warning)
     if patient is not None:
         warnings.extend(patient.warnings)
-    # A lever the named patient cannot pull. The engine cannot check this
-    # (pln_counterfactual.metta §3b: the KB is at hyperon's ceiling), so the
-    # number comes back unqualified and the qualification is attached here.
-    warnings.extend(lever_warnings(
-        translation.metta_query,
-        extra_atoms=patient.atoms if patient is not None else None,
-        known_patients=known_ids,
-    ))
     # Explain an empty answer when a rule's data hasn't been generated.
     warnings.extend(scoped_form_warnings(
         translation.metta_query, _runtime_kb_paths(), _runtime_inventory()
@@ -3510,11 +3501,6 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
     run_warnings = (
         ([patient_warning] if patient_warning else [])
         + (patient.warnings if patient is not None else [])
-        + lever_warnings(
-            req.metta_query,
-            extra_atoms=injected,
-            known_patients=known_ids,
-        )
         + scoped_form_warnings(
             req.metta_query, _runtime_kb_paths(), _runtime_inventory()
         )

@@ -417,7 +417,7 @@
   {
     "nl": "If I quit smoking, how many of my LinAge2 years would that remove?",
     "metta_query": "(linage-counterfactual-patient &self Caller_W58 SmokingCessation)",
-    "explanation": "The LinAge2 counterfactual for the SmokingCessation lever: it resolves the lever to the exposures it reduces (SmokingPackYears, CurrentTobaccoExposure), finds the measured LinAge2 inputs that read those out (the cotinine input), and — only if the patient is recorded as a CurrentSmoker and the input adds years — returns the expected reduction in years with the propagated confidence, naming the inputs credited under Via. For a never smoker it honestly returns 0 with an empty Via.",
+    "explanation": "The LinAge2 counterfactual for the SmokingCessation lever: it resolves the lever to the exposure it reduces (CurrentTobaccoExposure), finds the measured LinAge2 inputs that read those out (the cotinine input), and — only if the patient is recorded as a CurrentSmoker and the input adds years — returns the expected reduction in years with the propagated confidence, naming the inputs credited under Via. For a never smoker it honestly returns 0 with an empty Via.",
     "intent": "inference",
     "requires_pln_inference": true,
     "confidence_filter": 0.0,
