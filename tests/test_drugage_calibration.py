@@ -6,14 +6,12 @@ Covers the two halves of the vertical slice:
     calibrated (Effect <compound> Lifespan <sign> (stv s c)) link, with
     confidence scaled by species tier / ITP / significance, and the
     Lifespan -> Mortality sign convention;
-  * the scoped-space selector + runner (pln_chat) — pulling only the relevant
-    rows so the space never approaches the hyperon panic threshold, and ranking
-    real compounds through the existing rank-interventions / rank-score.
+  * representative-row selection and the calibrated ranking in the full KB.
 
 Same one-space strategy as tests/test_pln_deduction.py: build a MeTTa space from
 an explicit file list + a small row slice, assert on collapsed results.
 
-Runs on the selected runtime (PLN_RUNTIME: hyperon, the default, or petta; tests/runtime_harness.py)
+Runs on PeTTa
 and is skipped automatically if that runtime is not installed.
 Run:  pytest tests/ -v
 """
@@ -27,8 +25,6 @@ from typing import Iterator
 import pytest
 
 from runtime_harness import Kb, new_kb, require_runtime
-
-require_runtime()
 
 REPO = Path(__file__).resolve().parent.parent
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -312,8 +308,8 @@ def test_ranking_real_rows_downweights_itp_negative():
     # THE BONUS (pipeline.md App. B.3 / Demo 6): resveratrol failed the ITP, so
     # despite HIGH (ITP) confidence its near-zero strength sinks it far below a
     # replicated ITP positive (rapamycin). Runs through the shipped Python path
-    # (selector -> scoped space -> rank-interventions), so completing at all also
-    # proves the scoped space does not trip the hyperon panic.
+    # using the selected representative rows.
+    require_runtime()
     result, rows = run_drugage_ranking(
         ["Rapamycin", "Resveratrol", "Acarbose", "Metformin", "Trimethadione"],
         source=REAL_ROWS,
@@ -335,6 +331,7 @@ def test_ranking_real_rows_downweights_itp_negative():
 def test_full_dataset_selector_and_scoped_ranking():
     # On the FULL 3,423-row dump the selector still returns only a handful of
     # rows, and ranking them runs cleanly (no panic) end-to-end.
+    require_runtime()
     all_rows = load_rows(BUILD_DRUGAGE)
     assert len(all_rows) > 3000
     result, rows = run_drugage_ranking(["Rapamycin", "Resveratrol"], source=BUILD_DRUGAGE)

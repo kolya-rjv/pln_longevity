@@ -99,11 +99,6 @@ def test_both_inference_stacks_load_the_new_layer():
     assert api_module._INFERENCE_STACK == app_stack
 
 
-def test_the_layer_is_small_enough_to_load_into_a_hyperon_space():
-    """hyperon 0.2.10 aborts on a variable-slot match past a few hundred rows."""
-    assert TARGETING.stat().st_size < 60_000
-
-
 # ── the relation answers, in both directions ─────────────────────────────────
 
 def test_every_curated_evidence_record_has_a_targeting_line(index):
@@ -248,9 +243,7 @@ def test_the_prompt_no_longer_tells_the_translator_to_avoid_the_predicate():
 
 # ── and the engine agrees (real MeTTa) ───────────────────────────────────────
 
-from runtime_harness import Kb, new_kb, require_runtime  # noqa: E402
-
-require_runtime()
+from runtime_harness import Kb, new_kb  # noqa: E402
 
 _NUM = r"([-\d.eE]+)"
 
@@ -260,7 +253,7 @@ def metta() -> Iterator[Kb]:
     """The full runtime stack, loaded into one space as pln_runner does."""
     files = {p.name: p for p in api_module._runtime_kb_paths()}
     stack = [files[name] for name in api_module._INFERENCE_STACK if name in files]
-    with new_kb(stack, separate=True) as m:      # one `run` per file, as before
+    with new_kb(stack) as m:
         yield m
 
 

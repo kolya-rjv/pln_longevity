@@ -15,17 +15,9 @@ a schema card). This module covers the other half — the data itself:
   to the committed zips) to preserve the original gene identifiers and metadata;
 * `GET /genes`, `/genes/{key}`, `/genes/sources` and `/genes/intersection`
   answer the four questions above without an LLM;
-* `cellage_calibration.metta` + `ontology.cellage_selector` lift a SELECTED,
-  CAPPED slice of curated rows into `(Effect <gene> CellularSenescence <sign>
-  (stv s c))` — the only inference in this patch, and the one place a number is
-  produced.
-
-The load-bearing tests here are the honesty ones: that the lift's confidence is
-the `evidence-confidence` lookup and not a literal, that the ETL's own
-`(Causes … (stv 0.82 0.70))` numbers never reach a response, that a symbol join
-against GenAge models is warned about, and that the row cap is enforced BEFORE
-hyperon is called — that last one because the failure it prevents aborts the
-process rather than raising.
+* CellAge inference lifts evidence rows into calibrated effects in PeTTa.
+  The confidence comes from the KB evidence tier. The API reports provenance
+  and flags ambiguous joins to GenAge model organisms.
 
 Run from the repository root:
     pytest tests/test_gene_queries.py -q
@@ -309,7 +301,7 @@ def test_metta_row_ids_match_the_generated_etl_exactly():
         assert mine == emitted, f"{source}: index and ETL disagree on row atoms"
 
 
-# ── the scoped hyperon slice ─────────────────────────────────────────────────
+# ── CellAge inference ─────────────────────────────────────────────────
 
 def test_cellage_selector_applies_only_an_explicit_limit():
     rows = selector.load_rows(CELLAGE_SAMPLE)

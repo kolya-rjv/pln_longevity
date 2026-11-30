@@ -3,11 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from runtime_harness import (
-    AtomText, Kb, new_kb, require_runtime,
-)
-
-require_runtime()
+from runtime_harness import AtomText, Kb, new_kb
 
 FACTS = "(Pair a b)\n(Pair c d)\n(= (twice $x) (* 2 $x))"
 
@@ -27,7 +23,7 @@ def test_one_group_per_bang_form_and_str_gives_the_atom(kb):
     assert [[str(x) for x in g] for g in groups] == [["42"], ["b"], []]
 
 
-def test_a_whole_result_prints_as_hyperon_prints_it(kb):
+def test_grouped_results_display_metta_atoms(kb):
     """`str(result)` and an f-string over a result read `[[(Pair a b)]]`, not `[['(Pair a b)']]`."""
     out = kb.run("!(match &self (Pair a $y) (Pair a $y))")
     assert str(out) == "[[(Pair a b)]]"
@@ -45,18 +41,6 @@ def test_files_then_extra_text_are_one_space():
         assert [str(x) for g in k.run("!(match &self (Probe $x) $x)") for x in g] == ["one"]
         # a declaration the file makes is there too
         assert [str(x) for g in k.run("!(match &self (: Significant $t) $t)") for x in g] == ["SignificanceLabel"]
-
-
-def test_separate_runs_load_the_same_space_as_one_joined_run():
-    one = new_kb(["system_types.metta"], "(Probe one)")
-    sep = new_kb(["system_types.metta"], "(Probe one)", separate=True)
-    try:
-        query = "!(match &self (: $x $t) $x)"
-        assert sorted(str(x) for g in one.run(query) for x in g) == \
-            sorted(str(x) for g in sep.run(query) for x in g)
-    finally:
-        one.close()
-        sep.close()
 
 
 def test_an_empty_knowledge_base_answers_pure_expressions():

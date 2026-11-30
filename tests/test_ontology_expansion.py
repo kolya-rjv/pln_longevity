@@ -14,7 +14,7 @@ fixture (`THE_EVALUATIONS_BLOCK`) and must come back refused, with reasons. The
 CANONICAL block — the shape this patch steers the extractor towards — is built
 by hand from the same paper (Singh et al. 2023, Science, PMID 37289866,
 doi 10.1126/science.abn9257: taurine deficiency as a driver of aging; taurine
-supplementation raised median mouse lifespan ~10-12%) and loaded into hyperon
+supplementation raised median mouse lifespan ~10-12%) and loaded into PeTTa
 alongside the runtime knowledge base, where `infer`, `explain`,
 `rank-interventions` and `drugage-effect` are asserted to consume it. That last
 test is the one that proves the schema is the right schema rather than merely a
@@ -538,9 +538,7 @@ def test_nothing_is_written_to_disk_by_a_preview(monkeypatch):
 
 # ── the proof: the rules consume the canonical block ─────────────────────────
 
-from runtime_harness import Kb, new_kb, require_runtime  # noqa: E402
-
-require_runtime()
+from runtime_harness import Kb, new_kb  # noqa: E402
 
 #: Dependency-ordered, matching each file's own header. drugage_calibration is
 #: what supplies the Lifespan -> Mortality sign adapter the ranking needs.

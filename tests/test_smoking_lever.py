@@ -147,9 +147,7 @@ def test_both_inference_stacks_load_the_layer_and_still_agree():
 
 # ── and the engine agrees (real MeTTa) ───────────────────────────────────────
 
-from runtime_harness import Kb, new_kb, require_runtime  # noqa: E402
-
-require_runtime()
+from runtime_harness import Kb, new_kb  # noqa: E402
 
 
 def _space(files: list[str]) -> Kb:

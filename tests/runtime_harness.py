@@ -14,28 +14,15 @@ if str(PLN_CHAT) not in sys.path:               # conftest does this too; a chil
     sys.path.insert(0, str(PLN_CHAT))
 
 __all__ = [
-    "AtomText", "Kb", "new_kb", "load_text", "runtime_name", "on_petta", "require_runtime",
-    "runtime_available", "hyperon_only", "HARNESS_DEADLINE_S",
+    "AtomText", "Kb", "new_kb", "load_text", "require_runtime",
+    "runtime_available", "HARNESS_DEADLINE_S",
 ]
 
 #: A hang must fail a test, not the suite, and a loaded machine (other agents run suites at the same time)
 #: must not turn a slow query into a failure: far above the adapter's 60 s default, far below "forever".
 HARNESS_DEADLINE_S = float(os.getenv("PLN_TEST_DEADLINE_S", "300"))
 
-#: Historical assertions retained for reference and skipped by conftest.py.
-hyperon_only = pytest.mark.hyperon_only
-
 Source = Union[str, "os.PathLike[str]"]
-
-
-# ── which runtime ─────────────────────────────────────────────────────────────
-
-def runtime_name() -> str:
-    return "petta"
-
-
-def on_petta() -> bool:
-    return True
 
 
 def runtime_available() -> bool:
@@ -44,10 +31,9 @@ def runtime_available() -> bool:
     return get_runtime().available()
 
 
-def require_runtime(reason: Optional[str] = None) -> str:
+def require_runtime(reason: Optional[str] = None) -> None:
     if not runtime_available():
-        pytest.skip(reason or "PeTTa is not installed here", allow_module_level=True)
-    return runtime_name()
+        pytest.skip(reason or "PeTTa is not installed here")
 
 
 # ── results ───────────────────────────────────────────────────────────────────
@@ -55,8 +41,7 @@ def require_runtime(reason: Optional[str] = None) -> str:
 class AtomText(str):
     """A result atom as PeTTa returns it: its text, printing as itself.
 
-    `str(atom)` is the text (what every test reads); `repr(atom)` is the text too, as hyperon's
-    `Atom.__repr__` is, so `str(result)` of a list of groups prints as hyperon's does.
+    `str(atom)` is the text (what every test reads); `repr(atom)` is the text too, so grouped results display as MeTTa.
     """
     __slots__ = ()
 
@@ -81,12 +66,12 @@ def load_text(files: Iterable[Source]) -> str:
 class Kb:
     """One PeTTa session holding a loaded knowledge base. Construct with new_kb."""
 
-    runtime = "petta"
-
     def __init__(self, kb_text: str, deadline_s: Optional[float]) -> None:
         from core.metta_runtime import get_runtime
         self._deadline_s = deadline_s
-        self._session = get_runtime().session(kb_text, deadline_s)
+        runtime = get_runtime()
+        self.runtime = runtime.name
+        self._session = runtime.session(kb_text, deadline_s)
 
     def run(self, text: str, deadline_s: Optional[float] = None) -> list[list[Any]]:
         groups = self._session.run(text, self._deadline_s if deadline_s is None else deadline_s)
@@ -107,12 +92,10 @@ class Kb:
         self.close()
 
 
-def new_kb(files: Iterable[Source] = (), extra_text: str = "", *, separate: bool = False,
+def new_kb(files: Iterable[Source] = (), extra_text: str = "", *,
            deadline_s: Optional[float] = None) -> Kb:
-    """Load the files and extra text together in a fresh PeTTa session.
-
-    `separate` is accepted for test callers written before PeTTa required a single load.
-    """
+    """Load the files and extra text together in a fresh PeTTa session."""
+    require_runtime()
     texts = [_read(f) for f in files]
     if extra_text:
         texts.append(extra_text)

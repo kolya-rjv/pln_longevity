@@ -17,7 +17,7 @@ pln_chat/core/pln_runner.py uses) and assert Demo 5's headline properties:
   * an edge-less lever (Elamipretide) is omitted, not given a fabricated number;
   * identical inputs -> identical output (determinism).
 
-Runs on the selected runtime (PLN_RUNTIME: hyperon, the default, or petta; tests/runtime_harness.py)
+Runs on PeTTa
 and is skipped automatically if that runtime is not installed.
 
 Run:  pytest tests/ -v       (from the repo root)
@@ -30,9 +30,7 @@ from typing import Iterator
 
 import pytest
 
-from runtime_harness import Kb, new_kb, require_runtime
-
-require_runtime()
+from runtime_harness import Kb, new_kb
 
 REPO = Path(__file__).resolve().parent.parent
 

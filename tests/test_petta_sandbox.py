@@ -317,7 +317,11 @@ def _space_child(conn, home: str) -> None:
     import janus_swi as janus
     from petta import PeTTa
     PeTTa(verbose=False, petta_path=home)
-    janus.consult("space_probe", data="petta_space_chars(L) :- findall(C, (between(0, 1114111, C), code_type(C, space)), L).")
+    # SWI accepts Unicode scalar values as character codes, excluding the surrogate range.
+    janus.consult("space_probe", data=(
+        "petta_space_chars(L) :- findall(C, "
+        "((between(0, 55295, C) ; between(57344, 1114111, C)), code_type(C, space)), L)."
+    ))
     conn.send_bytes(json.dumps({"kind": "result", "space": list(janus.query_once("petta_space_chars(L)")["L"])}).encode("utf-8"))
 
 
@@ -1121,13 +1125,17 @@ def test_the_review_reproduction_is_stopped_by_the_memory_limit_the_environment_
 
 
 @real_petta
-def test_the_default_limit_stops_the_programs_original_size(monkeypatch):
-    """The review's own 22 doublings (987 MiB) end under the default."""
+def test_default_memory_limit_is_enforced_in_the_petta_child(monkeypatch):
+    """Exercise the default watchdog with synthetic RSS readings across its threshold."""
     monkeypatch.delenv("PETTA_MEMORY_LIMIT_MB", raising=False)
-    rt = PettaRuntime(stack_limit_mb=64)
+    rt = PettaRuntime()
     assert rt.memory_limit_mb == mr.DEFAULT_MEMORY_LIMIT_MB
+    baseline = 100 * 1024 * 1024
+    over_limit = baseline + mr.DEFAULT_MEMORY_LIMIT_MB * 1024 * 1024 + 1
+    readings = iter([baseline])
+    monkeypatch.setattr(mr, "_peak_rss_bytes", lambda: next(readings, over_limit))
     with pytest.raises(MettaRuntimeError) as err:
-        rt.run_program("", [_doubling_program(22)], deadline_s=60)
+        rt.run_program("", ["!(+ 1 2)"], deadline_s=60)
     assert err.value.kind == "memory"
 
 

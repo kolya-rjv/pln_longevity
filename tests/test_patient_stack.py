@@ -17,7 +17,7 @@ if str(PLN_CHAT) not in sys.path:
 
 from runtime_harness import require_runtime
 from runtime_compare import (  # noqa: E402
-    assert_same_answers, contains, on_petta, petta_only, startswith,
+    assert_same_answers, contains, startswith,
 )
 
 CALLER = ("(InstanceOf Caller_Me PatientProfile)\n(PatientAge Caller_Me 58)\n(PatientSex Caller_Me Male)\n"
@@ -38,7 +38,7 @@ def _run(query: str, extra: str = "") -> dict:
         "from core.pln_runner import run_query",
         "r = run_query(sys.argv[1], extra_atoms=sys.argv[2] or None)",
         "from core.metta_runtime import get_runtime",
-        "queries_s = getattr(get_runtime(), 'last_run', {}).get('queries_s')       # PeTTa only; hyperon has none",
+        "queries_s = getattr(get_runtime(), 'last_run', {}).get('queries_s')",
         "print('RESULT ' + json.dumps({'status': r.status, 'atoms': [x.atom for x in r.results], 'queries_s': queries_s}))",
     ])
     started = time.monotonic()
@@ -67,9 +67,7 @@ def test_patient_programs_answer_on_the_full_kb(patient, form):
 
 @pytest.mark.slow
 def test_patient001s_captured_outputs_are_what_a_patient_now_sees():
-    """tests/test_hallmark_targeting.py captured these three outputs on an earlier
-    commit and asserts them in the FULL stack, where the ranking now aborts the
-    process. Routed as production routes them, they are reproduced to the digit."""
+    """Pin Patient001 risk, diagnostic ordering and intervention scores on the full KB."""
     risk = _run(RISK.format(P="Patient001"))["atoms"][0]
     assert "(point 0.12605177716424967)" in risk
     dx = _run("!(diagnose-patient &self Patient001 "
@@ -94,7 +92,6 @@ def test_a_caller_patient_is_answered_whatever_its_values(z, form):
 LISTING = "!(match &self (MeasuredZ $p CRP $z) ($p $z))"
 
 
-@petta_only
 @pytest.mark.slow
 def test_patient_listing_includes_the_request_patient():
     result = _run(LISTING, CALLER.format(z="1.2"))
@@ -130,10 +127,9 @@ def test_a_built_in_patient_is_answered_to_the_digit_as_it_was_recorded(name):
     case = GOLDEN[name]
     out = _run(case["query"])
     assert out["rc"] == 0 and out["status"] == ("ok" if case["atoms"] else "empty")     # empty: nothing relevant
-    assert_same_answers(out["atoms"], case["atoms"], what=name)         # == on hyperon (tests/runtime_compare.py)
+    assert_same_answers(out["atoms"], case["atoms"], what=name)
 
 
-@petta_only
 @pytest.mark.slow
 @pytest.mark.parametrize("patient, form, golden", [
     ("Patient001", RANK, "Patient001_rank"), ("Patient001", SUPPLEMENTS, "Patient001_supp"),
@@ -342,31 +338,21 @@ def test_the_single_supplement_form_costs_one_evaluation_not_two():
     """A second equation re-ran supplement-rec for every call: double the latency for every patient, with or
     without a medication. One let-forced equation costs a fraction of the five-supplement plan.
 
-    What is measured is the evaluation, as a ratio to the five-supplement plan. On hyperon the evaluation is
-    seconds (5.1 s for the plan, 2.1 s for one supplement, 4.1 s with the old second equation: ratios 0.42
-    and 0.81) and dominates the process, so the wall clock of the whole process is the measure, unchanged.
     On PeTTa the evaluation is a few milliseconds beside 0.4 s of process start and KB load, so the
     wall clock cannot show it (0.8 s against 0.8 s); the child's own evaluation time (`queries_s`, the
     adapter's `last_run`) is used instead, with enough inert labs for it to be measurable (3000: 32 ms
     for the plan, 11 ms for one supplement, 22 ms with the old second equation: ratios 0.36 and 0.68).
     Hence a 0.55 threshold there, and the best of four interleaved runs of each form."""
-    if on_petta():
-        atoms = TAB_SMOKER + "\n" + "\n".join(f"(MeasuredZ Caller_Me InertLab{i:04d} 0.3)" for i in range(1, 3001))
-        plan_runs, one_runs = [], []
-        for _ in range(4):                  # interleaved, so a busy machine slows both forms alike
-            plan_runs.append(_run(SUPPLEMENTS.format(P="Caller_Me"), atoms))
-            one_runs.append(_run("!(supplement-for-patient &self Caller_Me Berberine)", atoms))
-        for r in plan_runs + one_runs:
-            assert r["status"] == "ok" and r["queries_s"] is not None, r
-        assert all(len(r["atoms"]) == 1 for r in one_runs)
-        plan, one = min(r["queries_s"] for r in plan_runs), min(r["queries_s"] for r in one_runs)
-        assert one < 0.55 * plan, f"one supplement {one * 1000:.1f} ms vs the plan {plan * 1000:.1f} ms of evaluation"
-        return
-    atoms = TAB_SMOKER + "\n" + INERT_LABS
-    plan = _run(SUPPLEMENTS.format(P="Caller_Me"), atoms)
-    one = _run("!(supplement-for-patient &self Caller_Me Berberine)", atoms)
-    assert one["status"] == "ok" and len(one["atoms"]) == 1
-    assert one["secs"] < 0.7 * plan["secs"], f"one supplement {one['secs']:.1f} s vs the plan {plan['secs']:.1f} s"
+    atoms = TAB_SMOKER + "\n" + "\n".join(f"(MeasuredZ Caller_Me InertLab{i:04d} 0.3)" for i in range(1, 3001))
+    plan_runs, one_runs = [], []
+    for _ in range(4):                  # interleaved, so a busy machine slows both forms alike
+        plan_runs.append(_run(SUPPLEMENTS.format(P="Caller_Me"), atoms))
+        one_runs.append(_run("!(supplement-for-patient &self Caller_Me Berberine)", atoms))
+    for r in plan_runs + one_runs:
+        assert r["status"] == "ok" and r["queries_s"] is not None, r
+    assert all(len(r["atoms"]) == 1 for r in one_runs)
+    plan, one = min(r["queries_s"] for r in plan_runs), min(r["queries_s"] for r in one_runs)
+    assert one < 0.55 * plan, f"one supplement {one * 1000:.1f} ms vs the plan {plan * 1000:.1f} ms of evaluation"
 
 
 @pytest.mark.slow

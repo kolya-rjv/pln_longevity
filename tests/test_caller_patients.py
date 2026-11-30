@@ -33,7 +33,6 @@ httpx = pytest.importorskip("httpx")
 import api as api_module  # noqa: E402
 import core.executor as executor_module  # noqa: E402
 from core.patient_builder import PatientSpecError, build_patient  # noqa: E402
-from runtime_compare import on_petta  # noqa: E402
 from runtime_harness import require_runtime  # noqa: E402
 
 
@@ -116,7 +115,7 @@ def test_a_rule_definition_in_extra_atoms_is_rejected():
     assert response.json()["detail"]["code"] == "definition_in_extra_atoms"
 
 
-def test_a_deliberate_redefinition_is_still_possible_when_asked_for(monkeypatch):
+def test_petta_refuses_redefinition_even_with_allow_definitions(monkeypatch):
     from core.pln_runner import PLNAtomResult, PLNRunResult
 
     run_query = Mock(return_value=PLNRunResult(status="ok", results=[PLNAtomResult("(ok)")], mode="runtime"))
@@ -129,18 +128,12 @@ def test_a_deliberate_redefinition_is_still_possible_when_asked_for(monkeypatch)
             "allow_definitions": True,
         },
     )
-    if on_petta():
-        # Refused by design: PeTTa's space is process-global, so a `(= ...)` would be a clause every later
-        # query sees. `allow_definitions` lifts the API's own guard (definition_in_extra_atoms) and nothing
-        # else; the PeTTa validator (core.metta_validator, pinned by tests/test_metta_runtime.py) still says
-        # no, before anything runs.
-        assert response.status_code == 422
-        detail = response.json()["detail"]
-        assert detail["code"] == "invalid_metta_query"
-        assert "Form(s) not allowed under the PeTTa runtime: =" in detail["issues"]
-        run_query.assert_not_called()
-        return
-    assert response.status_code == 200
+    # The API flag permits the request to reach PeTTa validation.
+    assert response.status_code == 422
+    detail = response.json()["detail"]
+    assert detail["code"] == "invalid_metta_query"
+    assert "Form(s) not allowed under the PeTTa runtime: =" in detail["issues"]
+    run_query.assert_not_called()
 
 
 # ── validation says what is wrong, and what would be right ───────────────────

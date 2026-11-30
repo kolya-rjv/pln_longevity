@@ -13,7 +13,7 @@ This module covers the GLUE that lets the chat app reach it:
 Driven from the committed fixture (tests/fixtures/drugage_real_rows.metta) so the
 assertions are deterministic without regenerating the full ETL.
 
-Skipped automatically if `hyperon` is not installed.  Run:  pytest tests/ -v
+Run:  pytest tests/ -v
 """
 from __future__ import annotations
 
@@ -23,7 +23,8 @@ from pathlib import Path
 
 import pytest
 
-hyperon = pytest.importorskip("hyperon")
+from runtime_harness import require_runtime
+
 
 REPO = Path(__file__).resolve().parent.parent
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -74,6 +75,7 @@ def test_parse_preserves_casing_for_the_loose_selector_and_tolerates_empty():
 # ── the acceptance test: NL routes to run_drugage_ranking, ITP-negative -> ~0 ────
 
 def test_nl_query_routes_to_run_drugage_ranking(monkeypatch):
+    require_runtime()
     import core.drugage_router as router
 
     seen: dict = {}
@@ -104,6 +106,7 @@ def test_nl_query_routes_to_run_drugage_ranking(monkeypatch):
 # ── absent compound is omitted, not mis-ranked ─────────────────────────────────
 
 def test_absent_compound_is_omitted_not_misranked():
+    require_runtime()
     compounds = parse_drugage_query("(rank-drugage-lifespan (Rapamycin Dasatinib))")
     result = route_drugage_ranking(compounds, source=REAL_ROWS)
     assert result.status == "ok", result.error
@@ -119,6 +122,7 @@ def test_absent_compound_is_omitted_not_misranked():
 # ── provenance: the backing PMID rides along with the ranking ──────────────────
 
 def test_ranking_carries_pmid_provenance():
+    require_runtime()
     compounds = parse_drugage_query("(rank-drugage-lifespan (Rapamycin))")
     result = route_drugage_ranking(compounds, source=REAL_ROWS)
     assert result.status == "ok", result.error

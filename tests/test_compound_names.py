@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from runtime_harness import require_runtime
+
 REPO = Path(__file__).resolve().parent.parent
 PLN_CHAT = REPO / "pln_chat"
 if str(PLN_CHAT) not in sys.path:
@@ -185,7 +187,7 @@ def test_loose_key_drops_stereo_and_salt_but_the_primary_key_does_not(resolver):
 # ── wiring: the ranking endpoint and the translator prompt share the table ────
 
 def test_ranking_resolves_a_synonym_end_to_end():
-    pytest.importorskip("hyperon")
+    require_runtime()
     from core.drugage_router import resolve_compounds, route_drugage_ranking
 
     result = route_drugage_ranking(["sirolimus"], source=REAL_ROWS)
@@ -200,7 +202,6 @@ def test_ranking_resolves_a_synonym_end_to_end():
 
 
 def test_unresolvable_request_reports_instead_of_ranking_nothing():
-    pytest.importorskip("hyperon")
     from core.drugage_router import route_drugage_ranking
 
     result = route_drugage_ranking(["definitelynotacompound"], source=REAL_ROWS)

@@ -10,7 +10,7 @@ Three layers, cheapest first:
   output redirection, zombie and descriptor hygiene and the orphan backstop can be checked without PeTTa;
 * the REAL PeTTa (`-m petta`, skipped when SWI-Prolog, janus or the pinned checkout is missing): the five
   smoke queries of pln_deduction.metta section 5 with their written answers, the patient and LinAge2 stacks
-  against hyperon, a fresh interpreter per program, `run_query_parts` over two stacks, the deadline on an
+  against recorded answers, a fresh interpreter per program, `run_query_parts` over two stacks, the deadline on an
   endless recursion, sessions, and the executor's daemonic worker forking a PeTTa child.
 
 No test calls a model.
@@ -285,7 +285,7 @@ def fake(tmp_path):
     ("()", "()"),
     ("", ""),
 ])
-def test_the_normaliser_spells_booleans_like_hyperon_and_touches_nothing_else(raw, expected):
+def test_the_normaliser_preserves_public_boolean_spelling_and_touches_nothing_else(raw, expected):
     assert normalise_result(raw) == expected
 
 
@@ -524,7 +524,7 @@ def test_the_kb_scan_does_not_refuse_a_top_level_equals():
 
 @pytest.mark.parametrize("path", sorted((REPO).glob("*.metta")))
 def test_no_tracked_metta_file_is_refused_as_kb_text(path):
-    """Every file this repo's stacks are assembled from must load under PLN_RUNTIME=petta: confirms the KB
+    """Every file this repo's stacks are assembled from must load under PeTTa: confirms the KB
     scan added for the kb_text gap (finding 2) does not turn an ordinary load into a 422/`kind="refused"`."""
     assert mr.petta_refused_forms_in_kb(path.read_text(encoding="utf-8")) == []
 
@@ -1694,7 +1694,7 @@ def test_a_stored_call_is_a_number_when_petta_reads_it_back(petta):
 
 
 @real_petta
-def test_the_normaliser_gives_hyperons_booleans_on_the_real_engine(petta):
+def test_the_normaliser_returns_the_public_boolean_spelling_on_the_real_engine(petta):
     out = petta.run_program("", ["!(== 1 1)", "!(and (== 1 1) (== 1 2))", "!(< 2 1)"])
     assert out == [["True"], ["False"], ["False"]]
     assert petta.last_raw == [["true"], ["false"], ["false"]]
@@ -1702,7 +1702,7 @@ def test_the_normaliser_gives_hyperons_booleans_on_the_real_engine(petta):
 
 @real_petta
 def test_an_expression_that_fails_without_raising_is_an_empty_answer(petta):
-    """A call no clause matches yields nothing in PeTTa (hyperon would return it unreduced); that is [], not an error."""
+    """A call no clause matches yields nothing in PeTTa; that is [], not an error."""
     assert petta.run_program("(= (known-f 1) one)", ["!(known-f 2)", "!(match &self (Nope $x) $x)", "!(empty)"]) == [[], [], []]
 
 

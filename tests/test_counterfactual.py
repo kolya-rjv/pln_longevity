@@ -17,7 +17,7 @@ uses) and assert Demo 4's headline properties:
     never via a fictitious CRP -> GrimAge edge; a metabolic lever reaches no clock
     surrogate (honest ~0); an edge-less lever (Elamipretide) is omitted, not placed.
 
-Runs on the selected runtime (PLN_RUNTIME: hyperon, the default, or petta; tests/runtime_harness.py) and is
+Runs on PeTTa and is
 skipped automatically if that runtime is not installed.
 
 Run:  pytest tests/ -v       (from the repo root)
@@ -30,9 +30,7 @@ from typing import Iterator
 
 import pytest
 
-from runtime_harness import Kb, new_kb, require_runtime
-
-require_runtime()
+from runtime_harness import Kb, new_kb
 
 REPO = Path(__file__).resolve().parent.parent
 

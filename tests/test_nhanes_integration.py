@@ -12,7 +12,7 @@ What is asserted, in the order the chain runs:
     joins demographics to a lab file, and emits Schema A records whose scale, unit and
     provenance fields match the registry;
   * thin cells are SUPPRESSED rather than emitted, and the run says which and why;
-  * the emitted file loads into hyperon alongside the full inference stack, and a patient
+  * the emitted file loads into PeTTa alongside the full inference stack, and a patient
     carrying only `MeasuredRaw` atoms gets a derived z and a qualitative status from it;
   * a marker whose cell was suppressed yields NOTHING -- no z, no status, no invented
     `Normal`;
@@ -25,7 +25,7 @@ Everything here is SYNTHETIC. The ETL is run against values that are arbitrary b
 construction; no NHANES data is present in this repository and none is downloaded. The
 numbers asserted below are properties of the fixture, never claims about any population.
 
-Needs `pandas` and the selected runtime (PLN_RUNTIME: hyperon, the default, or petta; tests/runtime_harness.py);
+Needs `pandas` and PeTTa;
 skipped automatically without them.
 
 Run:  pytest tests/ -v       (from the repo root)
@@ -48,8 +48,6 @@ pytest.importorskip("pandas")
 
 from nhanes_xport_writer import NUM, write_xport  # noqa: E402
 from runtime_harness import Kb, new_kb, require_runtime  # noqa: E402
-
-require_runtime()
 
 # Dependency-ordered load. nhanes_reference.metta sits after patient_profile.metta (it
 # holds the record types and standardize-z, which the patient layer's derived-z calls),
@@ -134,12 +132,7 @@ def etl_output(tmp_path_factory) -> dict:
 
 @pytest.fixture(scope="module")
 def kb(etl_output) -> Iterator[Kb]:
-    """The full inference stack plus the ETL-generated reference records, one space.
-
-    Loaded by reading the file text and running it, NOT via `import!`: in hyperon 0.2.10
-    `(import! &self <path>)` silently yields nothing here, so every match would come back
-    empty and the tests would pass vacuously.
-    """
+    """The full inference stack plus the ETL-generated reference records, one space."""
     # A patient known only by RAW lab values -- the case this whole layer exists for.
     extra = etl_output["text"] + """
 (InstanceOf PatientRaw PatientProfile)
@@ -368,6 +361,7 @@ def test_the_clock_etl_defaults_to_the_residual_convention():
 
 
 def test_nhanes_forms_use_the_full_kb():
+    require_runtime()
     from core.knowledge_base import full_kb_paths
     from core.pln_runner import run_query
 

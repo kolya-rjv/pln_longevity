@@ -1,12 +1,6 @@
 """The Gradio UI and the HTTP API must share the same hardening.
 
-They are one process: `create_combined_app()` mounts Gradio on the FastAPI app,
-and hyperon holds the GIL for the whole of `MeTTa.run()`. So every protection
-added to the API — the worker pool, the per-request deadline, the admission
-limit, the abort containment — applied to only half the traffic while the UI's
-chat handler still called `run_query` and `route_drugage_ranking` inline. A
-query typed into the UI froze every REST caller, exactly as the evaluation's
-35-compound ranking froze `/health`.
+Gradio and the HTTP API share the worker pool, deadlines and admission limits.
 
 The same is true of the fixes that are about honesty rather than load: the UI
 validated against the symbol registry alone (so it inherited both the

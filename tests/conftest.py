@@ -28,11 +28,6 @@ def pytest_configure(config):
         "petta: runs the REAL PeTTa runtime (SWI-Prolog + janus + the pinned checkout) in a forked "
         "child; skipped when PeTTa is not installed. Select with -m petta.",
     )
-    config.addinivalue_line(
-        "markers",
-        "hyperon_only: asserts a behaviour only hyperon has (a hyperon abort, an unreduced call, hyperon's "
-        "answer order); kept as a historical reference.",
-    )
 
 
 @pytest.fixture(autouse=True)
@@ -52,11 +47,3 @@ def _no_live_patient_extraction(monkeypatch):
 
     monkeypatch.setattr(patient_extract.OpenAIExtractor, "_request", _refuse)
     yield
-
-
-def pytest_collection_modifyitems(config, items):
-    """Skip tests that document historical Hyperon behavior."""
-    skip = pytest.mark.skip(reason="asserts a hyperon behaviour")
-    for item in items:
-        if "hyperon_only" in item.keywords:
-            item.add_marker(skip)

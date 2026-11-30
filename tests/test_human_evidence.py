@@ -21,7 +21,7 @@ tests are about the distinctions it exists to preserve:
   * evidence already recorded elsewhere in the KB (omega-3) is cross-referenced,
     not duplicated, so one body of evidence cannot be counted twice.
 
-Runs on the selected runtime (PLN_RUNTIME: hyperon, the default, or petta; tests/runtime_harness.py)
+Runs on PeTTa
 and is skipped automatically if that runtime / `fastapi` are not installed.
 
 Run from the repository root:
@@ -315,8 +315,6 @@ def test_the_whole_table_lists_every_record_and_the_cross_reference():
 
 from runtime_harness import Kb, new_kb, require_runtime  # noqa: E402
 
-require_runtime()
-
 
 @pytest.fixture(scope="module")
 def kb() -> Iterator[Kb]:
@@ -380,6 +378,7 @@ def test_the_layer_changes_no_existing_answer(kb):
 @pytest.mark.slow
 def test_the_runtime_kb_still_answers_the_query_that_aborted_the_interpreter():
     """Out of process, because an abort here would take the suite with it."""
+    require_runtime()
     import subprocess
 
     script = (
@@ -397,7 +396,7 @@ def test_the_runtime_kb_still_answers_the_query_that_aborted_the_interpreter():
         [sys.executable, "-c", script], capture_output=True, text=True, timeout=300
     )
     assert proc.returncode == 0, (
-        "hyperon aborted the interpreter on the full runtime KB "
+        "the PeTTa subprocess failed on the full runtime KB "
         f"(exit {proc.returncode}). Tail:\n{proc.stderr[-2000:]}"
     )
     assert proc.stdout.strip().endswith("ok")

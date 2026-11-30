@@ -347,22 +347,15 @@ def test_linage2_and_nhanes_files_are_in_the_application_kb():
             "nhanes_baseline.metta", "nhanes_reference.metta", "patient_profile.metta"} <= names
 
 
-from runtime_harness import Kb, new_kb, on_petta, require_runtime  # noqa: E402
+from runtime_harness import Kb, new_kb, require_runtime  # noqa: E402
 
-require_runtime(reason="the MeTTa tests need the engine")
-
-#: `linage-biomarker-causes` is a deduped `collapse` over the hallmarks: a SET of causes. hyperon returns its
-#: members in the order recorded here; PeTTa in assertion order, i.e. the other way round. Nothing reads the
-#: position of a cause (pln_linage2.metta: "deduped ... a cause reached by two paths is one cause").
-_CAUSES = r"\(ChronicInflammation CellularSenescence\)"
-if on_petta():
-    _CAUSES = r"\((?:ChronicInflammation CellularSenescence|CellularSenescence ChronicInflammation)\)"
+_CAUSES = r"\((?:ChronicInflammation CellularSenescence|CellularSenescence ChronicInflammation)\)"
 
 
 def _same_members(got: str, recorded: str) -> bool:
-    """hyperon: the recorded string, exactly. PeTTa: the same members of the tuple, in any order."""
-    if got == recorded or not on_petta():
-        return got == recorded
+    """Compare the members of a cause tuple in any order."""
+    if got == recorded:
+        return True
     return got.startswith("(") and sorted(got[1:-1].split()) == sorted(recorded[1:-1].split())
 
 
@@ -581,6 +574,7 @@ def quiet(monkeypatch):
 
 @pytest.mark.petta
 def test_a_mixed_metta_request_loads_the_complete_patient_on_petta():
+    require_runtime()
     patient = _patient(medications=["Metformin"], prevalent_chd=["angina"])
     query = (
         "!(linage-delta &self Caller_W58)\n"
@@ -635,6 +629,7 @@ def test_preview_reports_the_block_and_the_clock_marker():
 
 
 def test_metta_run_handles_linage2_and_warns_without_a_delta():
+    require_runtime()
     r = _request("POST", "/metta/run", json={
         "metta_query": "!(linage-hazard-patient &self Caller_W58)", "patient": _patient()})
     body = r.json()
@@ -659,6 +654,7 @@ def test_a_plain_question_about_a_linage2_patient_is_answered(monkeypatch, progr
     """THE crash, end to end: a non-LinAge2 question about a patient who carries a
     LinAge2 result used to abort the worker (500 pln_worker_crashed). Through the
     worker pool, so a regression is a 500, not a dead pytest."""
+    require_runtime()
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 2)
     patient = _patient(markers={"HbA1c": 1.6, "CRP": 0.3, "AgeAccelGrim": 1.6})
     r = _request("POST", "/metta/run", json={"metta_query": program, "patient": patient})
@@ -671,6 +667,7 @@ def test_a_plain_question_about_a_linage2_patient_is_answered(monkeypatch, progr
 @pytest.mark.slow
 def test_a_mixed_program_reads_linage2_facts_in_the_full_kb(monkeypatch):
     """Both forms run in one PeTTa request with the complete patient."""
+    require_runtime()
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 2)
     program = ("!(linage-hazard-patient &self Caller_W58)\n"
                "!(diagnose-patient &self Caller_W58 (InsulinResistance ChronicInflammation))")
@@ -693,6 +690,7 @@ def test_a_mixed_program_reads_linage2_facts_in_the_full_kb(monkeypatch):
 def test_an_interleaved_program_answers_in_order_with_one_offload(monkeypatch):
     """L, G, L: the risk answer stays between the two LinAge2 answers, and the whole
     program is ONE offloaded task — one worker, one deadline, one admission."""
+    require_runtime()
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 2)
     calls = []
     real = api_module.run_offloaded
@@ -715,6 +713,7 @@ def test_an_interleaved_program_answers_in_order_with_one_offload(monkeypatch):
 
 @pytest.mark.slow
 def test_query_runs_a_mixed_translation_in_the_full_kb(monkeypatch):
+    require_runtime()
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 2)
     translation = TranslationResult(
         metta_query="(recommend-supplements-patient &self Caller_W58)\n(linage-drivers-patient &self Caller_W58)",
@@ -775,6 +774,7 @@ def test_a_generic_question_about_a_caller_patient_validates_clean(monkeypatch):
 
 
 def test_query_routes_a_translated_linage_form(monkeypatch):
+    require_runtime()
     translation = TranslationResult(
         metta_query="(linage-hazard-patient &self Caller_W58)",
         explanation="the LinAge2 hazard", intent="inference",
@@ -810,6 +810,7 @@ def test_the_prompt_tells_the_translator_about_the_forms_only_when_there_is_a_de
 
 
 def test_analyze_returns_the_whole_picture_as_json():
+    require_runtime()
     r = _request("POST", "/linage2/analyze", json={**_patient(), "levers": ["SmokingCessation", "Metformin"]})
     body = r.json()
     assert r.status_code == 200, body
@@ -831,6 +832,7 @@ def test_analyze_returns_the_whole_picture_as_json():
 
 
 def test_the_never_smoker_is_told_the_cessation_number_is_not_theirs():
+    require_runtime()
     body = _request("POST", "/linage2/analyze", json={**_patient(smoking="NeverSmoker"),
                                                       "levers": ["SmokingCessation"]}).json()
     cf = body["counterfactuals"][0]
@@ -843,6 +845,7 @@ def test_a_heart_risk_pair_for_a_patient_with_no_grimage_is_labelled_all_cause(m
     """"What's my heart risk?" for a patient with a LinAge2 result and no GrimAge value: the CHD
     model has no input (its part of the program returns nothing), the hazard answers, and the
     response says the hazard is the ALL-CAUSE multiplier — never a heart risk, never combined."""
+    require_runtime()
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 2)
     program = "!(predict-risk-patient &self Caller_W58)\n!(linage-hazard-patient &self Caller_W58)"
     body = _request("POST", "/metta/run", json={"metta_query": program, "patient": _patient()}).json()

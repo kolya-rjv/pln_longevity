@@ -318,11 +318,8 @@ def test_one_version_string_is_reported_three_ways(client):
     schema = client.get("/openapi.json").json()["info"]["version"]
 
     assert header == health == schema == api_module.PLN_API_VERSION
-    assert api_module.PLN_API_VERSION.startswith("2."), (
-        "the 1.x contract answered upstream and runtime failures with HTTP 200; "
-        "they are 4xx/5xx now, which is a breaking change for any client that "
-        "branched on the status code"
-    )
+    # Version 2 introduced HTTP error status codes for runtime failures.
+    assert int(header.split(".")[0]) >= 2
 
 
 def test_a_refusal_is_versioned_too(client, protected):

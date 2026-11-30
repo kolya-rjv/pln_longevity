@@ -921,7 +921,7 @@ def test_the_module_imports_no_engine():
 # ══════════════════════════════ the real PeTTa ═════════════════════════════════
 #
 # Everything below runs `core.pln_runner._runtime_run`, the one place the app executes MeTTa, with the chainer switched
-# on (`PLN_CHAINER=pln` on `PLN_RUNTIME=petta`): the filter, the hook, the library, the child process, the sandbox.
+# on (`PLN_CHAINER=pln` on PeTTa): the filter, the hook, the library, the child process, the sandbox.
 # The legacy chainer on the same runtime is the reference where the recorded hyperon output cannot serve (the order of a
 # set the consumers print differs between the two engines).
 

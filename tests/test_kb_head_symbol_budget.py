@@ -14,18 +14,12 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 
 from runtime_harness import require_runtime  # noqa: E402
-
-require_runtime(reason="the PLN runtime is not installed")
-
 import api as api_module  # noqa: E402  (conftest puts pln_chat on sys.path)
 
 #: The query the re-test found broken first. It is also the cheapest end-to-end
 #: exercise of the inference stack: patient -> markers -> deduction -> risk.
 CANARY_QUERY = "!(predict-risk-patient &self Patient001)"
 
-#: The probe's child process builds its interpreter through the harness: on hyperon that is a real
-#: `MeTTa()` loaded with one `run` per file and one for `extra` (what this script always did), and the
-#: probe still dies by abort() where it always did; on PeTTa it is a PeTTa session, which does not abort.
 _CHILD = r"""
 import json
 import sys
@@ -34,7 +28,7 @@ sys.path.insert(0, sys.argv[4])
 from runtime_harness import new_kb
 
 paths, query, extra = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
-metta = new_kb(paths, extra, separate=True)
+metta = new_kb(paths, extra)
 result = metta.run(query)
 if not result or not result[0]:
     print("EMPTY")
@@ -46,18 +40,12 @@ print("OK")
 def _run(query: str = CANARY_QUERY, extra: str = "",
          kb: Optional[list[Path]] = None) -> subprocess.CompletedProcess:
     """Load what the app loads for `query` (plus `extra`) and run it, out of process."""
+    require_runtime()
     paths = api_module._runtime_kb_paths() if kb is None else kb
     return subprocess.run(
         [sys.executable, "-c", _CHILD, json.dumps([str(p) for p in paths]), query, extra,
          str(Path(__file__).resolve().parent)],
         capture_output=True, text=True, timeout=300,
-    )
-
-
-def _new_head_symbols(count: int) -> str:
-    """`count` atoms, each under a head symbol the KB has never seen."""
-    return "\n".join(
-        f"(ProbeHead{i} ProbeRow{i} ProbeValue{i})" for i in range(count)
     )
 
 
@@ -81,8 +69,6 @@ def test_inference_runs_on_the_committed_kb():
     assert done.returncode == 0, (
         f"`{CANARY_QUERY}` did not survive the stack the app runs it in "
         f"(exit {done.returncode}).\n"
-        f"An exit of -6 is hyperon's non-unwinding abort: something added head "
-        f"symbols to that stack, or routed the query out of the patient stack.\n"
         f"stderr tail:\n{done.stderr[-2000:]}"
     )
 
@@ -96,33 +82,16 @@ def test_inference_runs_on_the_committed_kb():
     ],
 )
 def test_the_other_reported_shapes_run(query):
-    """Risk for a second patient, a supplement ranking, and a flat retrieval.
-
-    The first two run in the patient stack and the flat match in the full shared
-    stack, because that is where the app sends them.
-    """
+    """Exercise risk, supplement ranking and retrieval against the full KB."""
     done = _run(query=query)
     assert done.returncode == 0, (
         f"`{query}` exited {done.returncode}.\nstderr tail:\n{done.stderr[-2000:]}"
     )
 
 
-# ── What the limit is, and what it is not ────────────────────────────────────
-
-def test_atom_count_is_not_the_limit():
-    """400 atoms under ONE new head symbol are harmless where the canary runs.
-
-    This is the assertion that stops the wrong fix. A future reader who believes
-    the "past a few hundred rows" story will try to buy headroom by trimming
-    rows, and will spend the effort for nothing.
-    """
+def test_risk_query_with_400_additional_facts():
     done = _run(extra=_one_head_symbol(400))
-    assert done.returncode == 0, (
-        "400 atoms under a single new head symbol aborted the interpreter. If "
-        "this is now genuinely failing, the model of the limit in this file — "
-        "and in core/executor.py — needs re-measuring.\n"
-        f"stderr tail:\n{done.stderr[-2000:]}"
-    )
+    assert done.returncode == 0, done.stderr[-2000:]
 
 
 # ── Where generated files go ─────────────────────────────────────────────────
@@ -151,8 +120,7 @@ def _run_etl_in_scratch_tree(tmp_path: Path, out_dir: Optional[str]) -> subproce
 def test_run_etl_refuses_to_write_into_the_repo_root(tmp_path, out_dir):
     """`OUT_DIR=.` was a documented invocation, and it is refused before anything is written.
 
-    On this branch a stray root file is no longer executed, but the root holds the
-    curated layers: the NHANES reference ETL writes nhanes_reference.metta, the name
+    The root holds the curated layers: the NHANES reference ETL writes nhanes_reference.metta, the name
     of the committed rules file, and the code reads generated records from ./build.
     """
     if shutil.which("bash") is None:

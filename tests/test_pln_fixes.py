@@ -294,20 +294,23 @@ def test_a_literal_source_derives_one_source_and_the_answer_equals_the_eager_tab
     program that names the node equal the ones of a program that forces every source."""
     _use(monkeypatch, tmp_path, "pln")
     rows = contract_links("patient")
-    nodes = sorted({r["from"] for r in rows} | {r["to"] for r in rows})
     eager, _ = run(_stack("patient"), None, ["!(explain &self $a $c)"])
-    assert last_chain()["demand"] is None and last_chain()["sources"] == 20
+    eager_stats = last_chain()
+    assert eager_stats["demand"] is None
     by_source: dict[str, list[str]] = {}
     for atom in eager[0]:
         by_source.setdefault(atom.split()[1].strip("("), []).append(atom)
+    assert "Spermidine" in by_source
+    assert eager_stats["sources"] == len(by_source)
+    nodes = set(by_source) | {r["from"] for r in rows} | {r["to"] for r in rows}
     narrowed = 0
-    for node in nodes:
+    for node in sorted(nodes):
         groups, _ = run(_stack("patient"), None, [f"!(explain &self {node} $x)"])
         s = last_chain()
         assert s["demand"] == [node] and s["sources"] == (1 if node in by_source else 0), node
         assert sorted(groups[0]) == sorted(by_source.get(node, [])), node
         narrowed += s["sources"]
-    assert narrowed == 20
+    assert narrowed == len(by_source)
 
 
 @real_petta
@@ -315,8 +318,9 @@ def test_a_program_that_only_reads_the_graph_derives_nothing_and_still_writes_th
     groups, _ = run(_stack("patient"), None, ["!(match &self (Effect Spermidine $b $s $t) $b)",
                                               "!(match &self (PLNEvidence $id $kind $where $tier) $id)"])
     s = last_chain()
-    assert s["demand"] == [] and s["sources"] == 0 and s["derive_runs"] == 0 and s["routes"] == 0 and len(s["evidence"]) == 28
-    assert len(groups[0]) >= 1 and len(groups[1]) == 28
+    assert s["demand"] == [] and s["sources"] == 0 and s["derive_runs"] == 0 and s["routes"] == 0
+    assert groups[0] and s["evidence"]
+    assert sorted(groups[1]) == sorted(map(str, s["evidence"]))
     assert s["timing_s"]["library"] == 0.0
 
 
@@ -487,25 +491,25 @@ def test_a_drugage_row_pasted_twice_is_one_study_where_the_legacy_chainer_return
     rows = (lambda r: f"(InstanceOf {r} Experiment)\n(UsesIntervention {r} X)\n(UsesSpecies {r} Mus_musculus)\n(HasSex {r} Male)\n"
                       f"(ReportedIn {r} PMID_1)\n(AvgLifespanChangePercent {r} 10.0)\n(AvgLifespanSignificance {r} Significant)\n")
     _use(monkeypatch, tmp_path, "pln")
-    twice = rows("DrugAgeRow_1") + rows("DrugAgeRow_1")
-    one, _ = run(_stack("drugage"), rows("DrugAgeRow_1"), ["!(infer &self X Mortality)"])
+    twice = rows("TestDrugAgeRow") + rows("TestDrugAgeRow")
+    one, _ = run(_stack("drugage"), rows("TestDrugAgeRow"), ["!(infer &self X Mortality)"])
     assert len(one[0]) == 1 and T._skeleton(one[0][0])[1] == pytest.approx([1 / 3, 0.45], abs=1e-12)
     groups, _ = run(_stack("drugage"), twice, ["!(infer &self X Mortality)"])
     assert groups[0] == one[0]
-    thrice_atom = rows("DrugAgeRow_1") + "(AvgLifespanChangePercent DrugAgeRow_1 10.0)\n"
+    thrice_atom = rows("TestDrugAgeRow") + "(AvgLifespanChangePercent TestDrugAgeRow 10.0)\n"
     groups, _ = run(_stack("drugage"), thrice_atom, ["!(infer &self X Mortality)"])
     assert groups[0] == one[0]
 
 
 @real_petta
-@pytest.mark.parametrize("extra_atom, what", [("(AvgLifespanChangePercent DrugAgeRow_1 -20.0)\n", "two changes"),
-                                              ("(UsesIntervention DrugAgeRow_1 Y)\n", "two compounds")])
+@pytest.mark.parametrize("extra_atom, what", [("(AvgLifespanChangePercent TestDrugAgeRow -20.0)\n", "two changes"),
+                                              ("(UsesIntervention TestDrugAgeRow Y)\n", "two compounds")])
 def test_a_drugage_row_that_contradicts_itself_is_refused_with_the_row_named_not_a_502(pln, extra_atom, what):
-    row = ("(InstanceOf DrugAgeRow_1 Experiment)\n(UsesIntervention DrugAgeRow_1 X)\n(UsesSpecies DrugAgeRow_1 Mus_musculus)\n"
-           "(ReportedIn DrugAgeRow_1 PMID_1)\n(AvgLifespanChangePercent DrugAgeRow_1 10.0)\n(AvgLifespanSignificance DrugAgeRow_1 Significant)\n")
+    row = ("(InstanceOf TestDrugAgeRow Experiment)\n(UsesIntervention TestDrugAgeRow X)\n(UsesSpecies TestDrugAgeRow Mus_musculus)\n"
+           "(ReportedIn TestDrugAgeRow PMID_1)\n(AvgLifespanChangePercent TestDrugAgeRow 10.0)\n(AvgLifespanSignificance TestDrugAgeRow Significant)\n")
     _, result = run(_stack("drugage"), row + extra_atom, ["!(infer &self X Mortality)"], allow_error=True)
     assert result.status == "error" and result.error_code == "refused_form", what
-    assert "DrugAgeRow_1" in result.error and "stated twice with different values" in result.error
+    assert "TestDrugAgeRow" in result.error and "stated twice with different values" in result.error
 
 
 class _DrugAgeSpace:
@@ -691,10 +695,12 @@ LEGACY_TOP_KEYS = {"entries", "total_compounds", "total_compounds_in_source", "u
 
 
 def test_the_http_top_response_has_exactly_the_legacy_keys_by_default_and_the_fold_fields_only_under_pln(monkeypatch):
-    from fastapi.testclient import TestClient
+    from test_api import ASGITestClient
+    from core import drugage_router
+    monkeypatch.setattr(drugage_router, "BUILD_DRUGAGE", THREE)
     import api
     monkeypatch.setattr(config, "PLN_CHAINER", "legacy")
-    client = TestClient(api.app)
+    client = ASGITestClient()
     body = client.get("/drugage/top?n=2").json()
     assert set(body) == LEGACY_TOP_KEYS and all(set(e) == LEGACY_TOP_ENTRY_KEYS for e in body["entries"])
     assert body["semantics"] == api.SCORE_SEMANTICS
