@@ -8,11 +8,9 @@ once the few-shot-primed translator has emitted its MeTTa form:
        --parse_drugage_query--> [compounds]
        --route_drugage_ranking--> PLNRunResult   (PeTTa)
 
-`translate()` itself is an OpenAI call (needs a key), but it is a thin,
-low-temperature mapping pinned by the few-shots in
-prompts/few_shot_examples.json — so the `metta_query` below is what it emits.
-Everything downstream (the routing decision AND the scoped DrugAge inference) is
-executed here for real against `build/drugage_etl.metta`; nothing is hypothetical.
+The driver uses the reference MeTTa translations from the chat examples.
+It runs the router and PeTTa inference against the generated DrugAge build
+without calling the language model.
 
 Usage:
     bash scripts/run_etl.sh                 # generate build/drugage_etl.metta

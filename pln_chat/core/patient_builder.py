@@ -3,7 +3,7 @@
 The whole personalized stack (risk, decomposition, counterfactuals, ranking,
 supplements) already works for a patient it has never seen: it needs only
 `PatientAge`, `PatientSex` and some `MeasuredZ` atoms, and `run_query` already
-injects caller-supplied atoms into the same hyperon space. The 2026-09-18
+injects caller-supplied atoms into the request’s PeTTa space. The 2026-09-18
 evaluation's first recommendation — "caller-supplied patients" — is therefore
 not an inference problem. It is a typed surface, a z-scoring policy, and
 sanitisation.
@@ -17,7 +17,7 @@ existing `extra_atoms` path:
   `(decompose-grimage &self Patient001)` — a DIFFERENT, pre-existing patient —
   started reporting component weights of 9.9 and a residual of -96.8.
 * **Id collision.** Submitting a second `Patient001` does not shadow the first;
-  hyperon unions the facts and every accessor goes non-deterministic.
+  both sets of facts can match and every accessor goes non-deterministic.
   `(predict-risk-patient &self Patient001)` then took 63 seconds and returned
   512 RiskPrediction atoms, many internally inconsistent — a point estimate from
   one age/sex branch beside a confidence interval from another.
@@ -703,8 +703,8 @@ def _resolve_marker(
         note = "Recorded for the clock-discordance picture; no downstream edge."
     elif name == "LinAgeAccel":
         note = (
-            "Read by the LinAge2 forms only (linage-hazard-patient and friends), "
-            "which run in their own query-scoped space. The CHD risk model reads "
+            "Read by the LinAge2 forms only (linage-hazard-patient and related forms). "
+            "The CHD risk model reads "
             "AgeAccelGrim, not this."
         )
     return ResolvedMarker(
@@ -866,8 +866,8 @@ def build_patient(
             note=(
                 "From the `linage2` block. Read by the LinAge2 forms "
                 "(linage-hazard-patient, linage-decomposition-patient, "
-                "linage-counterfactual-patient), which run in their own query-scoped "
-                "space; the CHD risk model reads AgeAccelGrim, not this."
+                "linage-counterfactual-patient). "
+                "The CHD risk model reads AgeAccelGrim."
             ),
         ))
         warnings.extend(built_linage2.warnings)
@@ -1003,7 +1003,7 @@ def marker_catalog() -> list[dict]:
             entry["accepted_units"] = sorted(YEARS_UNITS)
             entry["conversion"] = "z = years / linage-sd-to-years"
             entry["scoped"] = (
-                "read in the LinAge2 query-scoped space only; prefer the `linage2` "
+                "used by LinAge2 forms; prefer the `linage2` "
                 "block (the whole /predict response) — see GET /linage2/features"
             )
         elif spec.reference is not None:

@@ -20,12 +20,12 @@ path the Gradio app uses:
 2. **`validate()`** — the real symbol/paren validator against the parsed
    inference-stack registry. **All 10 validate cleanly** (the new functions are
    registered because `pln_counterfactual.metta` is in `_INFERENCE_STACK`).
-3. **`run_query()`** — execution against the **live hyperon 0.2.10** interpreter,
-   loading the exact `_ALL_KB_PATHS` set the app loads (19 repo-root `*.metta`
-   files, `pln_counterfactual.metta` included, only the >60 KB DrugAge ETL dump
-   excluded). The `ACTUAL` blocks below are verbatim hyperon output.
+3. **`run_query()`** executed the reference forms. The `ACTUAL` blocks are
+   historical captures. The current driver runs on PeTTa with the full KB.
+   Smoking cessation now requires current-smoker evidence and its GrimAge
+   effect is unquantified, so the older cessation results below are historical.
 
-Reproduce with:
+Run the queries with:
 
 ```bash
 python scripts/counterfactual_chat_demo.py
@@ -286,5 +286,4 @@ contribution 0.1875, `DrivenBy` the three hallmark causes that raise it.
 | 9 | Unconnected lever | `counterfactual-patient Elamipretide` | (empty) — omitted |
 | 10 | Single-component share | `grimage-share` | DNAmGDF15 contribution 0.1875 |
 
-All 10 validate cleanly and execute against live hyperon 0.2.10; the numbers are
-regression-guarded in `tests/test_counterfactual.py`.
+These captures document the original run. Current expectations are tested in `tests/test_counterfactual.py`.

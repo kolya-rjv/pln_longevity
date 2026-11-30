@@ -23,7 +23,7 @@
 ;;
 ;; Design rationale, calibration map, gotchas: docs/etl_inference_wiring.md
 ;;
-;; Load AFTER (the DrugAge inference stack — see pln_runner.DRUGAGE_STACK):
+;; Layers used by DrugAge calibration in the full PeTTa KB:
 ;;   system_types.metta            (Lifespan, Outcome, EvidenceCategory, ...)
 ;;   logical_predicates.metta      (Inheritance / InstanceOf predicates)
 ;;   epistemic_calibration.metta   (evidence-confidence — the confidence authority)
@@ -31,10 +31,10 @@
 ;;   evidence_calibration.metta    (calibrate-tv — kept loadable for link-effect eq2)
 ;;   pln_deduction.metta           (Effect, infer, combine-hop, sign-product, Pos/Neg)
 ;;   pln_intervention_ranking.metta(rank-interventions, rank-score, sort-scored)
-;;   drugage_calibration.metta     (this file — loads LAST)
+;;   drugage_calibration.metta     (this file)
 ;;   + generated DrugAge rows, discovered with the rest of the application KB
 ;;
-;; STATUS: v1, verified against hyperon 0.2.10 (tests/test_drugage_calibration.py).
+;; STATUS: v1 (tests/test_drugage_calibration.py).
 ;; Buckets are deliberately coarse: v1 locks the architecture, not the constants
 ;; (calibration_layer.md §8). Every knob is in §1 so tuning stays local.
 
@@ -250,7 +250,7 @@
                 (combine-hop $sgn $tv (infer $s Lifespan $c))))))
 
 ;; ================================================================
-;; 10. Smoke-test queries (verified, hyperon 0.2.10 — see the test module)
+;; 10. Smoke-test queries (see the test module)
 ;; ================================================================
 ;; With the DrugAge stack + a slice loaded into one space:
 ;;

@@ -39,7 +39,7 @@
 ;; before that layer existed. That is why every pre-existing KB_FILES list is still
 ;; correct and unchanged — see §2a and nhanes_reference.metta's header.
 ;;
-;; STATUS: v1, verified against hyperon 0.2.10; regression-guarded in
+;; STATUS: v1; regression-guarded in
 ;; tests/test_patient_grounding.py. Uses only core MeTTa builtins (match,
 ;; superpose, collapse, let/let*, car-atom/cdr-atom/cons-atom, +/*/>/<). As in every layer
 ;; the space $space is threaded explicitly (never hard-coded &self) because a

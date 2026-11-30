@@ -202,7 +202,7 @@ def _apply_threshold(results: list[PLNAtomResult], threshold: float) -> list[PLN
 
 # ── Runtime mode ─────────────────────────────────────────────────────
 
-#: hyperon prints a small magnitude in scientific notation (0.00001 -> 1e-05),
+#: MeTTa results can use scientific notation (0.00001 -> 1e-05),
 #: and `[\d.]+` cannot match an exponent or a sign. An unparsed truth value
 #: reads as "no STV", which `_apply_threshold` treats as "keep unconditionally"
 #: — so the lowest-confidence results were exactly the ones a confidence filter

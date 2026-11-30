@@ -1,6 +1,6 @@
 # Abductive Diagnosis — Demo 1 (v1)
 
-**Status:** v1, verified against `hyperon 0.2.10`. Implementation:
+**Status:** v1. Implementation:
 `pln_abductive_diagnosis.metta`; cause→biomarker bridges added to
 `mechanistic_bridges.metta`; regression tests in `tests/test_pln_deduction.py`.
 **Scope:** pipeline.md Demo 1 (§4.1) — given a patient's observed (elevated)
@@ -81,16 +81,13 @@ Pass any cause with no chain to the findings (e.g. `GenomicInstability`) and it
 is simply **omitted** — abduction declines to place it rather than inventing a
 plausible-sounding rank.
 
-## 4. Implementation notes (hyperon 0.2.10)
+## 4. Implementation notes
 
 - `superpose`/`collapse` fan the observation set through `infer` and gather the
   per-hypothesis evidence; the folds (coverage/mass/max-strength/noisy-OR/
   marker-list) and the coverage-then-mass insertion sort are all `let`/`let*`-
-  forced, because hyperon grounded ops (`car-atom`/`cdr-atom`/`cons-atom`/`==`/
-  `+`/`*`) do not evaluate their arguments. (Same discipline as the deduction and
-  ranking layers.)
-- Coverage prints as a float (`3.0`) — hyperon `+` promotes to float; harmless,
-  the ranking only compares it.
+  forced to obtain values before tuple operations and arithmetic. Coverage is a
+  numeric count and the ranking compares it by value.
 
 ## 5. Open questions / next increments
 

@@ -9,8 +9,8 @@ exact same pipeline as the "PLN Query" and "Ontology Expander" tabs in
 
 The KB is now a curated inference stack — calibration, deduction, abductive
 diagnosis, intervention ranking, patient grounding, counterfactual analysis,
-risk prediction, supplement recommendations — plus a scoped DrugAge
-lifespan-ranking engine. See "Demo query forms" below for what's reachable
+risk prediction, supplement recommendations — plus a DrugAge
+lifespan-ranking route. See "Demo query forms" below for what's reachable
 and how.
 
 ## Run it
@@ -128,7 +128,7 @@ does not stop an adversary.
 Every response carries `X-API-Version`; `GET /health` reports the same string
 as `version`, and so does `info.version` in `/openapi.json`. It is **3.0.0**: the
 third major changed `POST /patients/from-text` (a model reads the text; see "Or just
-type it"). The second major was not cosmetic either: in 1.x an upstream outage, a hyperon
+type it"). The second major was not cosmetic either: in 1.x an upstream outage, an inference
 exception or an oversized prompt came back as HTTP 200 with
 `intent: "clarification"`. They are 4xx/5xx with a machine-readable `code` now
 (see "Failures are HTTP failures"), which breaks any client that branched on
@@ -161,7 +161,7 @@ checkout, `drugage_etl_short.metta` is ~26,900 estimated tokens verbatim and
 ~340 as a card), and anything still too large is refused with **413
 `prompt_too_large`** before a call is billed.
 
-The default selection measures **293,523 characters, about 73,380 estimated
+The default selection measures **291,366 characters, about 72,841 estimated
 tokens** (25 files; `tests/test_prompt_size.py` pins that figure against the
 real `build_system_prompt`, so this sentence cannot drift from the code again).
 Every `/query` response also reports its own `prompt_tokens_estimate`, which is
@@ -896,7 +896,7 @@ to SWI-Prolog, through the single seam
 `pln_chat/core/metta_runtime.py` (`get_runtime().run_program(kb_text,
 expressions)`). PeTTa loads the complete application KB for every execution:
 all `.metta` files in the repository root, `build/`, and the custom ontology
-directory, without the Hyperon file-size cap or query-dependent stack exclusions.
+directory.
 The same space contains all loaded facts, rules and request-specific patient data.
 Mixed LinAge2/generic programs run together in that one space. `GET /health`
 reports the runtime and its availability:
@@ -928,17 +928,10 @@ own call (which keeps the per-expression result grouping) and sends the strings
 back; the child is then gone. The API process never imports janus or PeTTa
 (forking after SWI-Prolog has started is unsafe). Explicit `run_query_parts`
 calls still get one child per part and one shared deadline, but each PeTTa child
-loads the complete KB. The following timings describe the historical, smaller
-stacks, not the current full-KB execution. Measured on the development Mac (arm64, SWI-Prolog
-10.0.2): 1-3 ms to fork, 0.14 s to import janus and consult PeTTa's `main.pl`
-(0.024 + 0.118 s), then 0.04 s (the ten-file smoke stack) to 0.32 s (the LinAge2
-stack) to load the knowledge base, and a child peak RSS of 33-110 MB. A whole
-`run_program` is 0.19-0.48 s on those stacks, against 0.01-2.1 s on hyperon
-(hyperon is faster to load, PeTTa to answer the patient and LinAge2 forms).
+loads the complete KB.
 
 **Deadlines and crashes.** The child is killed with SIGKILL at the deadline
-(`PLN_QUERY_TIMEOUT_SECONDS`), also in inline mode (`PLN_WORKER_POOL_SIZE=0`),
-where hyperon cannot be stopped; its Prolog stacks are capped by `PETTA_STACK_LIMIT_MB`,
+(`PLN_QUERY_TIMEOUT_SECONDS`), also in inline mode (`PLN_WORKER_POOL_SIZE=0`). Its Prolog stacks are capped by `PETTA_STACK_LIMIT_MB`,
 its memory by `PETTA_MEMORY_LIMIT_MB` (below), and,
 if the process that started it disappears (the executor SIGKILLs a worker at
 its own deadline, which leaves the worker's PeTTa child behind), by a CPU-time
@@ -953,20 +946,14 @@ spent. With the default pooled executor the executor's OWN deadline (the same `P
 started earlier) fires first and the caller gets **504** `pln_timeout`; the CPU-time backstop above then
 ends the now-orphaned PeTTa child a little later, with nobody left to read its answer.
 
-**What PeTTa changes in an answer.** `true`/`false` are spelled `True`/`False`
-as on hyperon (the one normaliser, `normalise_result`; the raw strings stay in
-`PettaRuntime.last_raw`). Numbers keep PeTTa's rendering (`3`, `1.0e-05`); every
-parser in the repo accepts both. A stored call such as
-`(Effect A B Pos (stv 0.7 (evidence-confidence RCT_Human)))` is reduced to
-`(stv 0.7 1.0)` in the KB text before the load, from the tier table in the same
-text, because PeTTa does not evaluate a call stored in a fact (hyperon is not
-touched). Results come back in assertion order where hyperon often returns the
-reverse.
+**Result format and timing.** The adapter maps unquoted PeTTa booleans to
+`True` and `False`. Numbers retain PeTTa's rendering, including integers and
+scientific notation. Raw results are available in `PettaRuntime.last_raw`.
+Before loading the KB, the adapter resolves stored evidence-confidence calls
+using the KB's tier table. Match results follow assertion order.
 
-`pln_query_time_ms`/`query_time_ms` (every response that reports one) now also includes, for hyperon, the
-cost of `import hyperon` and constructing `MeTTa()` — previously excluded. Measured in a fresh process:
-about 15-17 ms on the first query, 11-12 ms on later ones (import stays cached, construction does not); a
-few ms either way does not change what the service answers, only this one timing field.
+The reported query time includes the runtime call. For a breakdown of engine
+startup, KB loading and expression evaluation, see `PettaRuntime.last_run`.
 
 **What the petta runtime does not run: the engine decides, the text scan explains.**
 PeTTa compiles MeTTa to Prolog, so a program that can make it call a predicate
@@ -1084,8 +1071,7 @@ may need a higher operator-set limit:
   double. On macOS only the watchdog applies.
 - *Not covered, and not claimed.* The limit is per child. N concurrent
   children (`PLN_WORKER_POOL_SIZE`, plus the inline mode's one) can use N times
-  it, and the hyperon runtime, which runs in the worker process itself, has no
-  limit but the executor's kill at the deadline. The memory of the whole
+  the per-child budget. The memory of the whole
   service has to be capped from outside: a cgroup (`MemoryMax=` under systemd,
   `docker run --memory`, a Kubernetes memory limit) around the API and its
   workers, so that the kernel kills one service before it takes the machine.
@@ -1162,11 +1148,11 @@ same runtime to 1.1e-16). What differs, and why:
   exact-string golden of the legacy chainer cannot hold under `pln`. The pln goldens are separate files
   (`tests/fixtures/pln_chainer/`); the legacy ones are untouched.
 * **The order of results.** Routes come back sorted by (hops, evidence ids), whatever order the atoms were written in. The legacy
-  chainer returns them in the order it enumerates them (the engine's match order, which differs between hyperon and PeTTa). The SET
+  chainer returns them in the order it enumerates them. The SET
   of results is the same; the first one is not necessarily: with a Pos route and a Neg route to one target the two chainers can list them in
   opposite orders. **Do not take the first result of `infer` as the answer**; read all of them. (One consumer in the knowledge base does take a
   first result: `pos-transmission` uses the first positive route. A driver has one on the shipped graphs, so nothing changes; with a second positive
-  route injected it takes the shorter one under `pln` and the engine's match order under the legacy chainer, where hyperon and PeTTa already differ.)
+  route injected it takes the shorter one under `pln` and the engine's match order under the legacy chainer.)
 * **A cycle terminates, and costs.** The legacy chainer has no visited set and hangs on a feedback edge or a self-loop; here a derivation
   uses each link once and answers are node-simple routes (a record, which is terminal, may close a route on any node, the source included:
   `explain A A` over `A -> B` and a record `B -> A` is answered, as legacy answers it). The shipped graphs have no cycle; with the edge
@@ -1259,7 +1245,7 @@ the ids of its route. `PLNAnswer` may not be WRITTEN by a caller (the validator 
 it can be read, for instance through a variable head next to an `infer` of the same program, and then returns the rows `infer` reads (a program that never asks for an answer has none derived). `PLNEvidence` and `PLNSkipped` are written for every
 program; `PLNStatus` and `PLNAnswer` only for the sources that were derived.
 
-**Not done.** `GET /health` does not report the chainer. A PeTTa `session()` (the test harness) and hyperon have no step: the
+**Not done.** `GET /health` does not report the chainer. A PeTTa `session()` (the test harness) bypasses the chainer step: the
 chainer runs in `run_program` only, which is every request. The default is untouched: `PLN_CHAINER=legacy` hands the runtime exactly
 the text and the call it always got (`tests/test_pln_chainer.py` asserts it).
 
@@ -1304,9 +1290,8 @@ curl -X POST localhost:7860/metta/run \
   -d '{"metta_query": "!(predict-risk-patient &self Patient001)"}'
 ```
 
-This only runs `validate` + `run_query` (no OpenAI call), so it's free and
-instant. `ontology_files` (optional) scopes symbol validation; execution
-always runs against the same runtime-safe file set either way.
+The server validates the form and executes it on PeTTa without calling OpenAI. If supplied, `ontology_files` names are checked against the available files.
+Symbol validation and PeTTa execution use the full KB.
 
 Rank real compounds by lifespan/mortality effect — either ask in natural
 language (`/query` detects a "rank X, Y by lifespan" question and routes it
@@ -1554,13 +1539,13 @@ walks into both of its holes: expressions are now compared whole (the canonical
 `Effect` form is written over **two** lines, and the old line-anchored
 STV-stripper matched neither half, so re-extracting an existing bridge looked
 net-new), and the name fallback asks the runtime inventory instead of
-regex-searching 290 KB of raw text — which included `;;` comments and the 107 KB
-ETL dump the runtime excludes, so a symbol mentioned once in prose was reported
+regex-searching 290 KB of raw text — which included `;;` comments and a large
+ETL dump, so a symbol mentioned once in prose was reported
 as an existing duplicate and discarded.
 
 `tests/test_ontology_expansion.py` builds the canonical taurine block by hand
 (Singh 2023, *Science*, PMID 37289866, doi 10.1126/science.abn9257), loads it
-into hyperon beside the runtime KB and asserts that `infer`, `explain`,
+into PeTTa alongside its test KB and asserts that `infer`, `explain`,
 `rank-interventions`, `hallmarks-of` and `drugage-effect` all consume it — and
 that the evaluation's own block, in the same engine, still answers nothing.
 

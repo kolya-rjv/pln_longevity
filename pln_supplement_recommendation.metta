@@ -33,7 +33,7 @@
 ;;   supplement_evidence
 ;;   pln_supplement_recommendation       (this file)
 ;;
-;; STATUS: v1, verified against hyperon 0.2.10; regression-guarded in
+;; STATUS: v1; regression-guarded in
 ;; tests/test_supplement_recommendation.py. Uses only core MeTTa builtins (match,
 ;; superpose, collapse, let/let*, car-atom/cdr-atom/cons-atom, +,*,>,==). As in every
 ;; layer the space $space is threaded explicitly (never a bare &self — a (match &self …)
@@ -184,7 +184,7 @@
 ;; an Interaction: if the space holds none, the inner `match` yields nothing and that
 ;; whole branch is empty — so no current meds -> no flags (Patient001), and a med with no
 ;; interaction -> no flag. Two equations cover both argument orders (Interaction is an
-;; unordered clinical fact); hyperon unions the equations, so a fact in either order fires
+;; unordered clinical fact); a fact in either order fires
 ;; exactly one flag.
 ;;   (InteractionFlag <supp> <med> <note>)
 (= (interaction-flag $space $patient $supp)

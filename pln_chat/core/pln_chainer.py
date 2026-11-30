@@ -105,7 +105,7 @@ of a best-first search: the control demonstration); `count_selections` how many 
 150/100/400 budget, and a count of conclusions that no walk of the graph licenses (`SourceStatus.unattributed`, always 0 for
 the restricted rules).
 
-Nothing here imports hyperon, janus or petta: the step talks to whatever engine it is given (`.run(text)`,
+Nothing here imports janus or petta: the step talks to whatever engine it is given (`.run(text)`,
 `.load(text)`), so the adapter is testable against a pure-Python oracle (docs/petta_migration/fork_design/sim).
 """
 from __future__ import annotations

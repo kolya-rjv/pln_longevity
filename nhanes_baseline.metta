@@ -84,7 +84,7 @@
 ;; semantics tests/test_nhanes_common.py::
 ;; test_a_mismatched_rule_head_returns_the_unreduced_expression_not_empty pins down).
 ;;
-;; STATUS: v1, verified against hyperon 0.2.10. Uses only core MeTTa builtins
+;; STATUS: v1. Uses only core MeTTa builtins
 ;; (match, superpose, let/let*, <, ==). As in every layer the space $space is threaded
 ;; explicitly (never a bare &self — a (match &self …) inside an imported module reads
 ;; only that module's own space, the cross-module gotcha docs/calibration_layer.md

@@ -227,7 +227,7 @@ def _build_context(selected_files: list[str]) -> tuple[OntologyRegistry, dict[st
     """Load selected .metta files for the LLM system-prompt context.
 
     Mirrors app.py: the selection only controls what the LLM sees. Execution
-    against the KB always uses the runtime-safe file set (_runtime_kb_paths),
+    against the KB always uses the full KB (_runtime_kb_paths),
     regardless of this selection — see /query and /metta/run.
 
     A selected file over PLN_PROMPT_FILE_MAX_BYTES is replaced by its schema
@@ -469,7 +469,7 @@ def _build_caller_patient(payload: Optional[dict]) -> Optional[BuiltPatient]:
 
 
 # Rule and constant REDEFINITIONS in caller-supplied atoms. `(= (f …) …)` does
-# not shadow the KB's definition — hyperon keeps both and every call becomes
+# not shadow the KB's definition — multiple definitions can make calls
 # non-deterministic — so a payload carrying one silently corrupts OTHER
 # patients' answers in the same request. Verified: injecting
 # `(= (baseline-risk-chd $a $s) 0.999)` made `patient-baseline` return two
@@ -1094,8 +1094,8 @@ class QueryRequest(BaseModel):
                     "(see GET /ontology/files for choices). Defaults to the curated inference "
                     "stack (calibration, deduction, diagnosis, ranking, patient grounding, "
                     "counterfactual, risk, supplement layers) so the LLM knows about the demo "
-                    "functions. PLN execution always runs against every runtime-safe .metta "
-                    "file (GET /ontology/files -> excluded_from_runtime) regardless of this.",
+                    "functions. PeTTa always executes against the full application KB, "
+                    "regardless of the prompt selection.",
     )
     model: str = Field(default=DEFAULT_MODEL, description=f"One of {AVAILABLE_MODELS}.")
     temperature: float = Field(default=DEFAULT_TEMPERATURE, ge=0.0, le=1.0)
@@ -1190,8 +1190,8 @@ class QueryResponse(BaseModel):
     routed: Optional[str] = Field(
         default=None,
         description="Set to 'drugage_ranking' when the generated MeTTa was a "
-                    "`(rank-drugage-lifespan ...)` form and got dispatched to the scoped "
-                    "DrugAge engine instead of the generic KB (see POST /drugage/rank); "
+                    "`(rank-drugage-lifespan ...)` form and got dispatched to the dedicated "
+                    "DrugAge ranking route (see POST /drugage/rank); "
                     "'linage2' when the generated program calls a LinAge2 form "
                     "(see GET /linage2/features). Mixed programs run in one space.",
     )
@@ -1228,17 +1228,13 @@ class MettaRunRequest(BaseModel):
         description="Raw MeTTa expression(s) to validate and execute directly — "
                     "skips the LLM translator entirely (no OpenAI call). A "
                     "`(rank-drugage-lifespan (Compound1 Compound2 ...))` form is "
-                    "detected and dispatched to the scoped DrugAge engine, same as /query.",
+                    "detected and dispatched to the DrugAge ranking route, same as /query.",
     )
     ontology_files: Optional[list[str]] = Field(
         default=None,
         max_length=PLN_MAX_ONTOLOGY_FILES,
-        description="Which .metta files to check symbols against for validation "
-                    "(see GET /ontology/files). Defaults to every runtime-safe file — "
-                    "unlike /query, there's no LLM context window to economize here, "
-                    "but an oversized file excluded from execution is still excluded "
-                    "from validation too, so a 'valid' query is one that will actually "
-                    "find data. Execution always runs against the same runtime-safe set.",
+        description="Optional file names checked against GET /ontology/files. Symbol validation "
+                    "and PeTTa execution use the full application KB.",
     )
     confidence_threshold: float = Field(
         default=DEFAULT_CONFIDENCE_THRESHOLD, ge=0.0, le=1.0,
@@ -2087,9 +2083,7 @@ def drugage_top_endpoint(
     study itself reports as NotSignificant — which used to be
     counted as protective because the MeTTa sign convention has no zero.
 
-    Scoring is done in Python because it cannot be done in the engine: 1,043
-    compounds would be 1,043 MeTTa calls, and loading the rows to rank them in
-    one space aborts hyperon. It uses the calibration layer's own constants,
+    The Python ranking scans the DrugAge build and uses the calibration layer's own constants,
     parsed from the .metta files, and a test asserts it agrees with the engine
     bit for bit.
     """
@@ -2330,7 +2324,7 @@ def human_evidence(intervention: Optional[str] = None) -> HumanEvidenceResponse:
 # was empty; "CellAge ∩ GenAge" could not be expressed; and selecting a gene ETL
 # as `ontology_files` blew the prompt past OpenAI's limit. The prompt half is
 # fixed (an oversized file becomes a schema card). These routes are the other
-# half: the data, answered directly, with no LLM and no hyperon in the default
+# half: the data, answered directly, with no LLM or inference in the default
 # path. See ontology/gene_index.py for why the CSVs and not the generated MeTTa.
 
 #: Which columns each source contributes to a gene record. Returned by
@@ -2442,7 +2436,7 @@ class GeneLookupResponse(BaseModel):
     inference: Optional[dict] = Field(
         default=None,
         description="Present only with `infer=true`: the CellAge rows lifted into "
-                    "calibrated (Effect … CellularSenescence …) links by hyperon.",
+                    "calibrated (Effect … CellularSenescence …) links by PeTTa.",
     )
     unavailable_sources: list[str] = Field(default_factory=list)
     note: Optional[str] = None
@@ -2654,7 +2648,7 @@ def gene_list(
     limit: int = 50,
     offset: int = 0,
 ) -> GeneListResponse:
-    """Filtered listing across CellAge and GenAge. No LLM, no hyperon.
+    """Filtered listing across CellAge and GenAge. Reads the gene index directly.
 
     **"Which genes drive cellular senescence?"** is
     `?source=cellage_curated&effect=Induces` — 417 curated rows, each with the
@@ -2742,8 +2736,8 @@ def gene_lookup(symbol_or_entrez: str, infer: bool = False) -> GeneLookupRespons
     source picked.
 
     `infer=true` additionally runs the ONE piece of real inference available
-    here: it selects this gene's CellAge rows, injects them into a query-scoped
-    hyperon space with `cellage_calibration.metta`, and lifts each into
+    here: PeTTa uses `cellage_calibration.metta` in the full KB to lift each
+    selected CellAge row for this gene into
     `(Effect <gene> CellularSenescence <sign> (stv s c))`. The strength is a
     curated prior identical for every row (CellAge reports a direction and no
     effect size) and the confidence is `(evidence-confidence InVitro)` — the
@@ -2879,7 +2873,7 @@ def kb_schema() -> KbSchemaResponse:
     (and flagged per-query as `ungrounded_predicates`), because "the KB has no
     such relation" and "the answer is no" are very different statements.
 
-    Counted from the ground atoms of the runtime-safe file set, not from type
+    Counted from the ground atoms of the full KB, not from type
     declarations.
     """
     paths = _runtime_kb_paths()
@@ -3255,7 +3249,7 @@ def query(req: QueryRequest) -> QueryResponse:
     translate -> validate -> run_query -> format_bot_response and returns
     every intermediate result as structured JSON (not just the rendered text).
     A translated `(rank-drugage-lifespan ...)` query is dispatched to the
-    scoped DrugAge engine instead (see `routed` in the response).
+    DrugAge ranking route instead (see `routed` in the response).
     """
     if not req.message.strip():
         raise HTTPException(
@@ -3539,7 +3533,7 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
 def drugage_rank(req: DrugAgeRankRequest) -> DrugAgeRankResponse:
     """Rank real DrugAge compounds by calibrated, signed effect on lifespan/mortality.
 
-    Direct structured entry point to the same scoped engine /query and
+    Direct structured entry point to the same ranking route /query and
     /metta/run dispatch to for a `(rank-drugage-lifespan ...)` form — skip the
     LLM translator (and MeTTa syntax) entirely when you already know the
     compound names. Requires build/drugage_etl.metta (run scripts/run_etl.sh

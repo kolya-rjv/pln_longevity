@@ -47,7 +47,7 @@
 ;; without it, patient-z's explicit-MeasuredZ branch is the only reachable one and
 ;; this layer behaves exactly as before.
 ;;
-;; STATUS: v1, verified against hyperon 0.2.10; regression-guarded in
+;; STATUS: v1; regression-guarded in
 ;; tests/test_counterfactual.py. Uses only core MeTTa builtins (match, superpose,
 ;; collapse, let/let*, car-atom/cdr-atom/cons-atom, +,-,*,/,>,==). As in every
 ;; layer the space $space is threaded explicitly (never a bare &self — a

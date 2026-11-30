@@ -1,6 +1,6 @@
 # LinAge2 Integration — Design (v1)
 
-**Status:** v1, verified against `hyperon 0.2.10`; regression-guarded in
+**Status:** v1; regression-guarded in
 `tests/test_linage2.py`. Implementation: `linage2_core.metta`,
 `linage2_fong2025_evidence.metta`, `pln_linage2.metta`, `pln_chat/core/linage2_builder.py`,
 `pln_chat/core/linage2_router.py`, and the `linage2` block of a caller-supplied patient in
@@ -242,7 +242,7 @@ about a caller-supplied patient reported its own id as "not found in loaded onto
 | `patient.linage2` on `/query`, `/metta/run`, `/patients/preview` | the `/predict` body, forwarded; becomes the `LinAgeAccel` marker + the contribution atoms |
 | `GET /linage2/features` | the 59 inputs, codes, descriptions, readouts, how a cause is credited, the stack, whether a baseline is loaded |
 | `POST /linage2/analyze` | LLM-free: decomposition, hazard, risk (if baseline), counterfactuals per lever, as JSON |
-| `routed: "linage2"` | a `linage-*` form was validated against and run in the scoped space |
+| `routed: "linage2"` | the program contains a LinAge2 form and executes in the full PeTTa KB |
 | `routed: "linage2+generic"` | a program mixing `linage-*` forms with others: each part ran in its own space, answers joined in order |
 | `markers.LinAgeAccel` | the bare delta (years or z) — hazard only; mutually exclusive with the block |
 

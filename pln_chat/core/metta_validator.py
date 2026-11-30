@@ -50,14 +50,12 @@ from ontology.registry import OntologyRegistry
 _BUILTINS: set[str] = {
     # Control flow
     "match", "let", "let*", "if", "empty", "case",
-    # Non-determinism and tuple surgery. These are hyperon stdlib names the
+    # Non-determinism and tuple surgery. These are MeTTa names the
     # CURATED LAYERS THEMSELVES use — `resolve-lever` is built out of
     # `collapse`/`car-atom`/`superpose`, `cf-vias` out of `cons-atom` — so a
     # caller writing an idiomatic query against this KB got a 422 naming a
     # symbol the engine ships. Same false negative as the 71 ground-fact
-    # arguments the registry did not harvest, in a different place. Each name
-    # below was checked against `!(get-type …)` on hyperon 0.2.10 and has a
-    # real arrow type; `flip` was checked too and does NOT, so it is absent.
+    # arguments the registry did not harvest, in a different place.
     "superpose", "collapse", "car-atom", "cdr-atom", "cons-atom", "decons-atom",
     "size-atom", "index-atom", "min-atom", "max-atom", "quote", "unify",
     # Spaces and types — a caller inspecting the KB rather than querying it.

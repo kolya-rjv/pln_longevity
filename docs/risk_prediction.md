@@ -1,6 +1,6 @@
 # Risk Prediction with Full Uncertainty — Demo 5 (v1)
 
-**Status:** v1, verified against `hyperon 0.2.10`. Implementation:
+**Status:** v1. Implementation:
 `pln_risk_prediction.metta`; regression tests in `tests/test_risk_prediction.py`
 (14 tests); executed chat queries in `docs/risk_prediction_chat_test_queries.md`.
 **Scope:** the capstone demonstration scenario from `pipeline.md` (§4.5, Demo 5) —
@@ -118,7 +118,7 @@ confidence** (its surrogates sit further downstream). The metabolic lever (C) re
 no clock surrogate, so it honestly projects **~0** change; an edge-less lever
 (`Elamipretide`) is **omitted** entirely, not given a fabricated number.
 
-## 5. Implementation notes (hyperon 0.2.10)
+## 5. Implementation notes
 
 - **`pow-math` for the hazard exponent.** `risk = p0 × pow-math(HR, z × sd→years)`.
   Grounded ops do not evaluate their arguments, so the exponent is `let*`-forced to a

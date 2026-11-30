@@ -1,26 +1,12 @@
 # ETL → Inference Wiring — DrugAge vertical slice (v1)
 
-**Status:** v1, verified against `hyperon 0.2.10`. Implementation:
-`drugage_calibration.metta` (the lift + calibration + ranking wiring),
-`pln_chat/ontology/drugage_selector.py` (row selection),
-`pln_chat/core/pln_runner.py` (`run_drugage_ranking`, `DRUGAGE_STACK`, scoped
-injection); regression tests: `tests/test_drugage_calibration.py` (16 tests).
-**Scope:** make `infer` / `rank-interventions` operate over **real DrugAge rows**,
-uncertainty-quantified, *without* loading the whole ETL dump — a data-driven
-`pipeline.md` §4.2 Demo 2 over thousands of real compounds instead of three
-curated ones.
+PeTTa loads the complete application KB for generic queries and DrugAge rankings.
+The ranking selects the requested compounds’ evidence and applies the rules in
+`drugage_calibration.metta`. See [the runnable DrugAge examples](drugage_chat_test_queries.md)
+for setup and [the API guide](../pln_chat/API.md#the-petta-runtime) for execution.
 
-> **Dependency / load order.** Sits on top of the whole inference stack —
-> calibration → deduction → ranking. It loads **last**; the exact ordered file
-> list is `pln_runner.DRUGAGE_STACK` and is repeated in the header of
-> `drugage_calibration.metta`. It is a pure consumer: it adds a lift + a bridge +
-> one `infer` equation, and reuses `rank-interventions` unchanged.
-
----
-
-PeTTa now loads the complete application KB for generic queries and
-DrugAge rankings. The ranking selects its evidence rows within that KB.
-Descriptions below of separate stacks and Hyperon panic limits are historical.
+The following sections record the original implementation, including its measurements
+and per-query file lists. Those lists describe the earlier runtime.
 
 ## 1. Why we need it
 

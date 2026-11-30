@@ -18,7 +18,7 @@ and epistemically worthless (evaluation §10):
 Applied as-is, that block is inert: `infer`, `explain`, `rank-interventions`,
 `patient-relevance`, `recommend-supplements` and `drugage-effect` all return
 `[[]]` for every atom in it. Measured, not assumed — the schema in this module
-was verified end to end against the live runtime KB (hyperon 0.2.10) and every
+was verified end to end against the runtime KB and every
 one of those six entry points consumes it; see
 `tests/test_ontology_expansion.py::test_the_canonical_block_is_consumed_by_the_rules`.
 
@@ -51,7 +51,7 @@ HONESTY CONTRACT (the same one `mechanistic_bridges.metta` states):
                 and the identifier is carried into the atoms, not the comment.
 
 Nothing here evaluates MeTTa or calls an LLM: it is a text scan over files the
-repository already ships, so it costs milliseconds and cannot panic hyperon.
+repository already ships, without starting an interpreter.
 """
 from __future__ import annotations
 

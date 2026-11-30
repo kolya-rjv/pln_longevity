@@ -15,7 +15,7 @@
 ;;   grim_age_core.metta                (typing for predictors/outcomes)
 ;;   grim_age_lu2019_evidence.metta     (the records calibrated below)
 ;;
-;; STATUS: design stub, verified against hyperon 0.2.10 (smoke tests at the
+;; STATUS: design stub (smoke tests at the
 ;; bottom; regression-guarded in tests/test_pln_deduction.py). Transforms are
 ;; deliberately coarse — do not treat the numbers as numerically validated; the
 ;; architecture is what is locked. The downstream deduction layer that consumes
@@ -45,8 +45,7 @@
 ;; module reads only THIS module's space, so cross-module reads of the
 ;; evidence records — which live in grim_age_lu2019_evidence — silently
 ;; return nothing. Callers pass the top-level &self, which holds every
-;; imported atom. (Verified against hyperon 0.2.10; the deduction rule
-;; will need the same treatment when it reads KB atoms.)
+;; imported atom.
 (= (ev-metric   $s $a) (match $s (EffectMetric        $a $m) $m))
 (= (ev-value    $s $a) (match $s (EffectValue         $a $v) $v))
 (= (ev-category $s $a) (match $s (HasEvidenceCategory $a $c) $c))
@@ -95,7 +94,7 @@
 ;; Picking one now would prejudge the deduction design, so the stub stops here.
 
 ;; ================================================================
-;; 6. Smoke-test queries (verified, hyperon 0.2.10)
+;; 6. Smoke-test queries
 ;; ================================================================
 ;; Load order: system_types logical_predicates epistemic_calibration
 ;;             grim_age_core grim_age_lu2019_evidence evidence_calibration

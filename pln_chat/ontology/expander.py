@@ -207,10 +207,9 @@ def extract_text_from_upload(data: bytes, filename: str) -> str:
 # levels of novel study types" and "set (stv s c) accordingly" — are gone, and
 # their opposite is now stated three times.
 _EXTRACTION_PROMPT_TEMPLATE = """\
-You are an expert in PLN (Probabilistic Logic Networks) and MeTTa (the language
-of OpenCog Hyperon). You read one research paper (or abstract) about health,
-aging, or longevity and express its findings in the EXISTING schema of a PLN
-knowledge base.
+You are an expert in PLN (Probabilistic Logic Networks) and MeTTa. Read one research paper
+(or abstract) about health, aging, or longevity and express its findings in the
+EXISTING MeTTa schema of this PeTTa-backed knowledge base.
 
 You are NOT designing an ontology. The schema already exists and the reasoning
 rules already exist. An entry that does not match one of the canonical forms

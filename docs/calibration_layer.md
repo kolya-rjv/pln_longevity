@@ -177,9 +177,9 @@ judgment lives in one file, tuning is local and auditable.
 - Not a modification of any raw evidence record.
 - Not the deduction engine itself.
 
-## 10. Verification & integration notes (hyperon 0.2.10)
+## 10. Original verification and integration notes
 
-The stub has been run against the live interpreter (`hyperon 0.2.10`). Loading
+The stub was originally verified (`hyperon 0.2.10`). Loading
 `system_types`, `logical_predicates`, `epistemic_calibration`, `grim_age_core`,
 `grim_age_lu2019_evidence`, `evidence_calibration` and querying:
 

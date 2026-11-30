@@ -29,7 +29,7 @@
 ;;   evidence_calibration.metta         (provides calibrate-tv)
 ;;   mechanistic_bridges.metta          (curated Effect bridge priors)
 ;;
-;; STATUS: v1, verified against hyperon 0.2.10 (smoke tests in §5; regression-
+;; STATUS: v1 (smoke tests in §5; regression-
 ;; guarded in tests/test_pln_deduction.py). The magnitude rule is deliberately
 ;; conservative (see §1) — v0/v1 lock the architecture and make the KB
 ;; inference-ready so the policy can be tuned against real pipeline behaviour
@@ -163,7 +163,7 @@
           (signed (sign-product $sgnAB $sgnBC) (combine-tv $tvAB $tvBC))))
 
 ;; ================================================================
-;; 5. Smoke-test queries (verified, hyperon 0.2.10)
+;; 5. Smoke-test queries
 ;; ================================================================
 ;; Load order: system_types logical_predicates epistemic_calibration
 ;;             grim_age_core grim_age_lu2019_evidence evidence_calibration

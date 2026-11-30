@@ -40,7 +40,7 @@
 ;;   pln_abductive_diagnosis patient_profile pln_counterfactual pln_risk_prediction
 ;;   supplement_evidence                 (this file)
 ;;
-;; STATUS: v1, verified against hyperon 0.2.10; regression-guarded in
+;; STATUS: v1; regression-guarded in
 ;; tests/test_supplement_recommendation.py. Pure DATA (Effect links + modifier atoms) —
 ;; it defines no recursion, so it needs no runtime beyond the atoms themselves. Every
 ;; NEW Effect link adds an OUTGOING edge from a NEW supplement node (Omega3 / NMN /
@@ -151,7 +151,7 @@
 (CurrentMedication Patient002 Metformin)
 
 ;; ================================================================
-;; 7. Smoke-test queries (verified, hyperon 0.2.10 — see the test module)
+;; 7. Smoke-test queries (see the test module)
 ;; ================================================================
 ;; !(match &self (EvidenceLevel Resveratrol $c) $c)   ; ITP_Negative
 ;; !(evidence-confidence InVitro)                     ; 0.35 (Omega3's tier is 0.85)

@@ -40,20 +40,17 @@
 ;; the cotinine input (PatientSmoking <P> CurrentSmoker). No witness — no cause,
 ;; and the years are reported as unexplained. Never invented.
 ;;
-;; Load AFTER the whole NHANES patient stack + lifestyle_evidence + linage2_core +
-;; linage2_fong2025_evidence, in the query-scoped LINAGE2_PATIENT_STACK
-;; (core/pln_runner.py). It reuses, never re-derives: patient-z / unique-tuple /
+;; In the full KB, these rules reuse: patient-z / unique-tuple /
 ;; elevated-z-threshold (patient_profile), infer (pln_deduction), pos-transmission /
 ;; cf-tv-s / cf-tv-c (pln_counterfactual), chain-discount (pln_deduction),
 ;; patient-baseline / risk-conf-discount / risk-ci-k (pln_risk_prediction),
 ;; calibrate-tv (evidence_calibration).
 ;;
-;; STATUS: v1, verified against hyperon 0.2.10; regression-guarded in
+;; STATUS: v1; regression-guarded in
 ;; tests/test_linage2.py. Same disciplines as every layer: $space threaded
 ;; explicitly, every arithmetic / comparison operand let*-forced, collapse-then-
 ;; test for single-valuedness, (superpose ()) to decline, no MeTTa sort (O(n^2)
-;; over 59 inputs; the API sorts), and the grounded foldl-atom for every sum. Rule definitions cost nothing in the scoped
-;; space; the four new head symbols do, and are counted in the test.
+;; over 59 inputs; the API sorts), and the grounded foldl-atom for every sum.
 
 ;; ================================================================
 ;; 0. KNOBS  (the two hand-set numbers, with their provenance)

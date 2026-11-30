@@ -1,6 +1,6 @@
 # Patient Grounding Layer — Design (v1)
 
-**Status:** v1, verified against `hyperon 0.2.10`. Implementation:
+**Status:** v1. Implementation:
 `patient_profile.metta`; regression tests: `tests/test_patient_grounding.py`
 (20 tests). Wired into the chat app's inference stack (`pln_chat/app.py`) with
 `diagnose-patient` / `rank-interventions-for-patient` few-shots.

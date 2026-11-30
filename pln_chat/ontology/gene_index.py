@@ -1,4 +1,4 @@
-"""Make CellAge and GenAge ANSWERABLE, in Python, with no hyperon and no LLM.
+"""Make CellAge and GenAge ANSWERABLE, in Python, using the gene index.
 
 The finding
 -----------

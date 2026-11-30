@@ -53,7 +53,7 @@
 ;;   nhanes_reference                    (this file)
 ;;   [build/nhanes_reference.metta]      (the generated numeric records, if present)
 ;;
-;; STATUS: v1, verified against hyperon 0.2.10. Uses only core MeTTa builtins
+;; STATUS: v1. Uses only core MeTTa builtins
 ;; (match, superpose, let/let*, +,-,*,/,>,<,==, log-math). As in every layer the
 ;; space $space is threaded explicitly (never a bare &self — a (match &self …)
 ;; inside an imported module reads only that module's own space, the cross-module
@@ -251,7 +251,7 @@
 ;; only ever be applied to a log10-transformed value (contract D17).
 ;;
 ;; THE LOG GUARD IS ON THE INPUT, NOT THE OUTPUT (contract D27 — measured, critical).
-;; hyperon 0.2.10 DOES provide a logarithm: (log-math 10 $x) is log10. (ln-math,
+;; The MeTTa logarithm takes the base first: (log-math 10 $x) is log10. (ln-math,
 ;; log10-math and exp-math do not exist — they return unevaluated.) But log-math
 ;; fails SILENTLY, and the downstream failure is a fabricated clinical finding:
 ;;

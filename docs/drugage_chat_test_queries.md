@@ -1,29 +1,28 @@
 # DrugAge lifespan→mortality ranking — 10 chat test queries (executed)
 
-**What this is.** Ten natural-language chat queries that exercise the new
-`rank-drugage-lifespan` route (docs/etl_inference_wiring.md §8.5). Each was run
-through the **real** routing + inference pipeline against `hyperon 0.2.10` — the
-outputs below are captured, not hypothetical.
+The ten examples below record an earlier run. To run the same MeTTa queries on
+PeTTa with the current data and see the current scores, use the commands below.
 
 **Pipeline exercised.**
 
 ```
 NL --(translate; few-shot-pinned, low-temp)--> metta_query
    --parse_drugage_query--------------------->  [compounds]   (core/drugage_router.py)
-   --route_drugage_ranking-------------------->  run_drugage_ranking  (scoped space)
+   --route_drugage_ranking-------------------->  run_drugage_ranking  (PeTTa)
    --format_bot_response---------------------->  chat output
 ```
 
 `translate()` is an OpenAI call (needs a key), but it is a thin mapping pinned by
 the three `rank-drugage-lifespan` few-shots in
 `pln_chat/prompts/few_shot_examples.json`, so the `metta_query` shown for each is
-what it emits. Everything downstream — the **routing decision** and the **scoped
-DrugAge inference** — is executed here for real.
+the reference translation. The driver supplies these forms directly and runs routing and inference locally.
 
 **Reproduce.**
 
 ```bash
-pip install hyperon==0.2.10 pandas python-dotenv
+# From the repository root, with SWI-Prolog >= 9.3 on PATH:
+bash scripts/setup_petta.sh
+python -m pip install -r pln_chat/requirements.txt -r pln_chat/requirements-petta.txt
 bash scripts/run_etl.sh                                       # -> build/drugage_etl.metta (3,423 rows)
 python scripts/drive_drugage_chat_queries.py
 ```
@@ -203,7 +202,6 @@ ordering and the qualitative reads hold. Deterministic across runs.
 | Casing / name normalization | Q8 |
 | Net-harmful sign (life-shortener ⇒ Pos) | Q9 |
 
-All ten route to `run_drugage_ranking` (never the generic `_ALL_KB_PATHS` space),
-run without tripping the hyperon panic (scoped space), and are deterministic.
+The ranking route selects evidence for the requested compounds and executes the query on PeTTa.
 The routing decision + ITP-negative-to-~0 behavior are additionally asserted in
 `tests/test_drugage_chat_routing.py`.

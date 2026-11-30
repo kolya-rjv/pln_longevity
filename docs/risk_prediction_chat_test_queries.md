@@ -1,9 +1,7 @@
 # Risk-Prediction Chat Test Queries (Demo 5) — executed
 
-**Status:** 10 natural-language queries driven through the REAL pipeline
-(`translate()` → `validate()` → `run_query()` against live **hyperon 0.2.10**),
-loading the exact `_ALL_KB_PATHS` set the Gradio app loads. The `ACTUAL` blocks are
-verbatim hyperon output — no hypothetical values. Reproduce with:
+The `ACTUAL` blocks are historical captures of ten queries. To see the
+current results, run the driver on PeTTa with the full KB:
 
 ```
 python scripts/risk_prediction_chat_demo.py
@@ -143,9 +141,8 @@ architecture is locked; the constants are documented tunables (see
 
 ---
 
-**Summary.** All 10 execute on live hyperon 0.2.10 and validate clean. The four
+**Summary.** These ten historical queries covered validation and inference. The four
 Demo-5 deliverables — point estimate (Q1), confidence interval (Q1/Q2),
 factor decomposition (Q3/Q4), projected risk under interventions (Q5–Q8) — plus the
 two honesty cases (metabolic ~0 in Q7, edge-less lever omitted in Q9) and the
-second-patient personalization (Q10) all reproduce their intended behavior against
-the real pipeline.
+second-patient personalization (Q10) are represented in the captured results.

@@ -68,7 +68,7 @@
 ;; §1's `patient-baseline` tests for a BaselineRiskRecord atom before it ever names a
 ;; rule from that layer, so the missing symbol is never evaluated.
 ;;
-;; STATUS: v1, verified against hyperon 0.2.10; regression-guarded in
+;; STATUS: v1; regression-guarded in
 ;; tests/test_risk_prediction.py. Uses only core MeTTa builtins plus the grounded
 ;; math ops (+,-,*,/,>,<,==,car-atom/cdr-atom, pow-math). As in every layer the
 ;; space $space is threaded explicitly (never a bare &self — a (match &self ...)

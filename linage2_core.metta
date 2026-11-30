@@ -42,41 +42,10 @@
 ;; contribution with no such witness is reported as years, and left unexplained.
 ;;
 ;; ─────────────────────────────────────────────────────────────────────────────
-;; LOAD ORDER — QUERY-SCOPED, NOT IN THE SHARED SPACE
-;; ─────────────────────────────────────────────────────────────────────────────
-;; This layer does NOT join the chat app's shared execution space
-;; (_INFERENCE_STACK). That space is saturated on distinct head symbols — 201,
-;; with no margin (docs/nhanes_integration.md §8) — and this file introduces one
-;; new one (MeasuresBiomarker) and pln_linage2's patient atoms two more
-;; (LinAgeDelta, LinAgeContribution). Measured before deciding: 60 typing facts
-;; for these inputs appended to the shared space abort hyperon 0.2.10 on an
-;; unrelated decompose-grimage. So LinAge2 questions run in their own
-;; query-scoped space, core.pln_runner.LINAGE2_PATIENT_STACK, routed by
-;; pln_chat/core/linage2_router.py — the pattern DRUGAGE_STACK, CELLAGE_STACK and
-;; NHANES_PATIENT_STACK already use.
+;; PeTTa loads the LinAge2 model with the other KB layers. The feature API reads
+;; NHANES codes and descriptions from structured comments on the ModelInput lines.
 ;;
-;; THE SCOPED SPACE IS TIGHT TOO, and this file was trimmed to fit it. A first
-;; version carried each input's NHANES code as a fact, (NHANESCode Hemoglobin
-;; "LBXHGB"); with those 59 string atoms loaded, every LinAge2 query aborted, and
-;; with them removed all of them ran. The codes are therefore recorded as
-;; STRUCTURED COMMENTS on the ModelInput lines (§4) — `;; CODE — description` —
-;; which pln_chat/core/linage2_builder.py parses and GET /linage2/features
-;; publishes, so the ontology stays the single source of truth for what a caller
-;; may send while costing the engine nothing. Likewise the stack underneath is
-;; the MINIMAL set a LinAge2 form reads (core/pln_runner.py explains each entry):
-;; with the whole NHANES patient stack underneath, the margin was zero.
-;;
-;;   system_types logical_predicates epistemic_calibration
-;;   grim_age_core grim_age_lu2019_evidence evidence_calibration
-;;   hallmarks_core mechanistic_bridges pln_deduction
-;;   patient_profile pln_counterfactual pln_risk_prediction nhanes_baseline
-;;   lifestyle_evidence                  (SmokingCessation, SmokingPackYears)
-;;   linage2_core                        (this file)
-;;   linage2_fong2025_evidence
-;;   pln_linage2
-;;   [build/nhanes_mortality_baseline.metta]   (the generated all-cause baseline, if present)
-;;
-;; STATUS: v1, verified against hyperon 0.2.10; regression-guarded in
+;; STATUS: v1; regression-guarded in
 ;; tests/test_linage2.py. Pure DATA — no rule is defined here. Symbols are plain
 ;; CamelCase because MeTTa tokenizes `<`, `>` and `-`.
 
@@ -149,9 +118,7 @@
 ;; service uses for that input and the description the implementation publishes
 ;; for it. pln_chat/core/linage2_builder.py reads symbol, code and description off
 ;; these lines (regex in that module), so this file is the single source of truth
-;; for what a caller may send (GET /linage2/features). They are comments, not
-;; (NHANESCode …) facts, because the 59 string atoms cost more of the scoped
-;; space's head-symbol/trie budget than it has (file header). Keep the format:
+;; for what a caller may send (GET /linage2/features). Keep the format:
 ;; `(ModelInput <Sym> LinAge2)  (Inheritance <Sym> <Type>)  ;; <CODE> — <text>`.
 ;;
 ;; Fifty-four are measured analytes / vitals in NHANES SI units. Five are derived

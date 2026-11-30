@@ -1,6 +1,6 @@
 # Intervention Ranking — Demo 2 (v1)
 
-**Status:** v1, verified against `hyperon 0.2.10`. Implementation:
+**Status:** v1. Implementation:
 `pln_intervention_ranking.metta`; candidate-pool bridges added to
 `mechanistic_bridges.metta`; regression tests in
 `tests/test_pln_deduction.py`.
@@ -77,7 +77,7 @@ Three reads that an LLM cannot reproduce from first principles:
    `MitochondrialDysfunction`, which has no chain to CHD in the current KB, so
    PLN simply declines to place it. No false chain.
 
-## 4. Implementation notes (hyperon 0.2.10)
+## 4. Implementation notes
 
 - **`superpose` + `collapse`** fan the candidate tuple into the non-deterministic
   `infer` stream and gather every result back into one tuple to sort. An
@@ -107,28 +107,12 @@ Three reads that an LLM cannot reproduce from first principles:
 4. **Surface in the chat app** — add a few-shot so the LLM translator emits a
    ranking form. ✅ **Done for the DrugAge lifespan/mortality axis (v1):** the
    translator emits a dedicated `(rank-drugage-lifespan (C1 C2 …))` and
-   `pln_chat/app.py` routes it to the **scoped** `run_drugage_ranking` — which
-   sidesteps the §6 full-KB panic by never touching `_ALL_KB_PATHS` (see
-   `docs/etl_inference_wiring.md` §8.5 and `docs/drugage_chat_test_queries.md`).
-   The **generic** `(rank-interventions … CoronaryHeartDisease)` over the whole KB
-   is still **blocked** by the same pre-existing full-KB runtime issue (§6): the
-   scoping trick that unblocks DrugAge is per-vertical, not a general fix.
+   the DrugAge route selects evidence for the named compounds. The generic
+   `(rank-interventions … CoronaryHeartDisease)` form also runs on the full
+   PeTTa KB. See [DrugAge examples](drugage_chat_test_queries.md).
+
 5. **Reused by the supplement recommender (Demo 6).** ✅ The same
    `superpose/collapse/sort` + `rank-score` machinery, and the patient-relevance
    score it feeds, are consumed wholesale by `pln_supplement_recommendation.metta`
    to rank supplements within evidence tiers — a personalized, tiered recommendation
-   with a negative-evidence veto and interaction flags. Because that file is small
-   and on the focused stack, it rides the ordinary chat `run_query` path (no scoped
-   space). See `docs/supplement_recommendations.md`.
-
-## 6. Known issue: full-KB runtime panic (pre-existing, not introduced here)
-
-The focused KB used by the tests (the calibration→deduction→ranking chain, 11
-files) runs cleanly. But loading **every** `.metta` file in the repo — what the
-chat app's runtime mode does via an alphabetical glob — aborts `hyperon 0.2.10`
-with a Rust panic in its type-index trie on *any* query (even `!(car-atom (a b
-c))`). The trigger is the large DrugAge ETL files
-(`drugage_entries.metta`, `drugage_etl_short.metta`); removing them makes the
-full load query cleanly. This predates the ranking layer and blocks the chat
-app's runtime mode generally — worth its own fix (scoped per-query spaces, or
-splitting/repairing the DrugAge atoms).
+   with a negative-evidence veto and interaction flags. See [supplement recommendations](supplement_recommendations.md).

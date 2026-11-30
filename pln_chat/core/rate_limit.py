@@ -27,9 +27,7 @@ HONESTY CONTRACT
 This is a **courtesy limit, not a security control.**
 
 * It is **per process**. Run two uvicorn workers and the effective limit is
-  2x the configured number. It is deliberately not backed by Redis: this
-  service is a single-process demo (hyperon's GIL behaviour is why MeTTa work
-  is offloaded rather than the whole app being replicated).
+  2x the configured number. It is deliberately not backed by Redis: each API process maintains its own counters.
 * The key is `request.client.host`, which behind a reverse proxy or ngrok is
   the proxy's address, not the caller's — every client then shares one bucket.
   Nothing here reads `X-Forwarded-For`, because trusting a client-settable

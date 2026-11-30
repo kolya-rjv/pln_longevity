@@ -66,7 +66,7 @@
 ;; this layer uses it without asserting a second, possibly conflicting type for
 ;; it.
 ;;
-;; STATUS: v1, verified against hyperon 0.2.10
+;; STATUS: v1
 ;; (tests/test_gene_queries.py::test_the_lift_*). Constants are coarse by
 ;; design: v1 locks the architecture, not the numbers, and every knob is in §1
 ;; so tuning stays local.
@@ -153,7 +153,7 @@
       $gene))
 
 ;; ================================================================
-;; 5. Smoke-test queries (verified, hyperon 0.2.10 — see the test module)
+;; 5. Smoke-test queries (see the test module)
 ;; ================================================================
 ;; With the CellAge stack + a selected slice loaded into one space:
 ;;

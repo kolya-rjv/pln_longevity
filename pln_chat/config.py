@@ -191,20 +191,15 @@ PLN_ALLOW_CURATED_WRITES: bool = os.getenv(
 PLN_MAX_APPLY_BYTES: int = int(os.getenv("PLN_MAX_APPLY_BYTES", "32000"))
 
 # ── PLN execution workers ──────────────────────────────────────────────────────
-# hyperon 0.2.10 HOLDS THE GIL for the whole of MeTTa.run() (measured: two runs
-# in two threads take exactly as long as two runs in sequence, ratio 0.998), so
-# a MeTTa query starves the event loop and every other request with it — one
-# 35-compound ranking blocked the whole API for 115 s. A thread pool cannot fix
-# that; a process pool can, and it also makes a per-request timeout enforceable
-# and contains hyperon's non-unwinding Rust abort (which kills the interpreter
-# in-process but only a worker out-of-process).
+# Dedicated worker processes keep inference off the API event loop and let the executor
+# terminate a timed-out request independently of other callers.
 # The value is the number of MeTTa queries that may run AT ONCE — each one gets
 # its own forked process, because a shared pool cannot kill a single task and a
 # timeout there takes other callers' healthy requests down with it (measured).
 #   0 = run inline, in the request thread (the pre-2026-09 behaviour; used by
 #       the in-process contract tests, which monkeypatch module globals a child
-#       process could never see). Inline mode CANNOT enforce the timeout or the
-#       admission limit — GET /health says so under pln_execution.
+#       process could never see). PeTTa enforces its own deadline in inline mode. The executor
+#       applies its admission limit only in pooled mode — GET /health says so under pln_execution.
 PLN_WORKER_POOL_SIZE: int = max(0, int(os.getenv("PLN_WORKER_POOL_SIZE", "2")))
 # Per-request PLN budget in seconds. 0 disables. 60 s is deliberately generous:
 # a legitimate 20-compound ranking is a few seconds, so this only catches the
@@ -244,7 +239,7 @@ PLN_CORS_ORIGINS: list[str] = [
 # string instead of diffing the OpenAPI document.
 #
 # 2.0.0 is a deliberate MAJOR bump, not a courtesy one. 1.1.0 answered an
-# upstream outage, a hyperon exception and an oversized prompt with HTTP 200 and
+# upstream outage, an inference error and an oversized prompt with HTTP 200 and
 # `intent: "clarification"`; those are now 4xx/5xx with a machine-readable
 # `code` (see API.md "Failures are HTTP failures"). Any client that branched on
 # `status == 200` is broken by that, which is exactly what a major version is

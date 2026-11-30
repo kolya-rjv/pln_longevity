@@ -43,13 +43,13 @@ Why PeTTa runs in a forked child, once per program
 What PeTTa changes (and what this module does about it)
 -------------------------------------------------------
 1. A call stored inside a FACT is not evaluated: `(Effect A B Pos (stv 0.7 (evidence-confidence RCT_Human)))`
-   keeps a list where hyperon computes a number, and the first arithmetic on it raises. `reduce_stored_calls`
+   retains a list instead of a numeric confidence, and the first arithmetic on it raises. `reduce_stored_calls`
    rewrites such facts in the KB text, before the load, using the tier table found in the same text. Only
    the KB text is rewritten, never an expression, and only for PeTTa. The other three incompatibilities the
    study found (`(superpose ())`, the nested conjunction, ...) were fixed in the sources.
-2. PeTTa prints `true` and `false`; hyperon prints `True` and `False`. `normalise_result` is the one function
+2. PeTTa prints `true` and `false`. The public result format uses `True` and `False`. `normalise_result` is the one function
    that maps the first onto the second, outside strings. Numbers are NOT rewritten: PeTTa keeps integers
-   as integers (`3` where hyperon sometimes prints `3.0`) and prints `1.0e-05`, and every consumer in this
+   as integers and prints `1.0e-05`, and every consumer in this
    repo accepts both. The raw strings stay available as `PettaRuntime.last_raw`.
 3. A form that fails to compile raises through janus, but the forms before it stay loaded. Any exception
    during the load is therefore a failed load, and since the process is the unit of state it is simply
@@ -60,8 +60,8 @@ What PeTTa changes (and what this module does about it)
    and being read as "loaded cleanly" is the worse failure mode, and the branch is tested against a double of
    janus. (janus answers a failed goal with `{"truth": False}`, a non-empty dict: every check of an answer
    here reads `["truth"]`, never the dict's own truthiness.)
-4. A query that fails without raising comes back as `[]`: an empty answer, as on hyperon.
-5. Facts and solutions come back in assertion order where hyperon often returns the reverse.
+4. A query that fails without raising comes back as `[]`: an empty answer.
+5. Facts and solutions come back in assertion order.
 6. A program can make PeTTa call a Prolog predicate by a name the program chooses (`maplist getenv`,
    `(match read_file_to_string ...)`, `call`, `translatePredicate`, `callPredicate`, ...), change the process-global
    space (`add-atom`; `remove-atom` retracts every identical copy), halt the process (`assert`, `test`) or reach
@@ -188,8 +188,7 @@ class MettaRuntimeError(RuntimeError):
     did not load), `expression` (an expression raised), `timeout` (the deadline killed the run), `crash`
     (the interpreter process died without an answer), `memory` (the process grew past
     `PETTA_MEMORY_LIMIT_MB` and was stopped), `refused` (the program uses a form the PeTTa runtime
-    does not run), `session` (a session was closed or lost), `runtime` (anything else, notably every
-    hyperon exception). `detail` is the underlying text on its own.
+    does not run), `session` (a session was closed or lost), `runtime` (other engine failures). `detail` is the underlying text on its own.
     """
 
     def __init__(self, message: str, *, kind: str = "runtime", detail: str = "") -> None:
@@ -248,7 +247,7 @@ _BOOLEANS = {"true": "True", "false": "False"}
 
 
 def normalise_result(text: str) -> str:
-    """Spell a PeTTa result the way hyperon does: standalone `true` / `false` tokens outside strings
+    """Spell a PeTTa result in the public result format: standalone `true` / `false` tokens outside strings
     become `True` / `False`. Nothing else changes (numbers keep PeTTa's rendering; every consumer accepts it).
 
     The only repo parser that compares a boolean spelling is `linage2_router._contribution`

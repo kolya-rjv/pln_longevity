@@ -1,8 +1,7 @@
 ;; pln_chainer.metta
 ;; `infer` and `explain` over the answers patham9's PLN derived.            [PLN_CHAINER=pln only]
 ;;
-;; This file is NEVER part of a stack list and is never read by hyperon. core/pln_chainer.py appends it to the
-;; knowledge base of a request that runs with PLN_CHAINER=pln (which needs PLN_RUNTIME=petta), in place of the
+;; core/pln_chainer.py installs these equations for PLN_CHAINER=pln in place of the
 ;; legacy chaining equations: the `(= (infer ..) ..)` and `(= (explain ..) ..)` equations of pln_deduction.metta
 ;; and the third `infer` equation of drugage_calibration.metta are filtered out of the text at assembly time,
 ;; because under PeTTa an extra `=` clause ADDS answers rather than replacing them. The two equations below keep

@@ -35,7 +35,7 @@ from ontology.drugage_selector import (
 
 # The dedicated NL-facing symbol the translator emits for this intent. A DISTINCT
 # symbol (not the generic `rank-interventions`) is what lets the app route
-# unambiguously to the scoped DrugAge engine — see the module docstring.
+# unambiguously to the DrugAge ranking route — see the module docstring.
 DRUGAGE_RANK_SYMBOL = "rank-drugage-lifespan"
 
 # `(rank-drugage-lifespan (C1 C2 …))` — capture the FIRST parenthesised group
@@ -74,10 +74,7 @@ class DrugAgePoolTooLarge(ValueError):
     model. The SAME ranking is reachable from three other places, all of which
     take the compound list out of a MeTTa form rather than a JSON field:
     `/query` (whatever the translator emits), `/metta/run` (whatever the caller
-    writes by hand) and the Gradio chat tab. Measured: a hand-written
-    `(rank-drugage-lifespan (C1 … C400))` went straight past the cap into the
-    scoped engine at ~70 ms of GIL-held work per compound. The cap belongs next
-    to the ranking, not next to one of its four front doors.
+    writes by hand) and the Gradio chat tab. All four entry points enforce the same limit.
     """
 
     def __init__(self, count: int, limit: int = PLN_MAX_RANK_COMPOUNDS) -> None:
@@ -455,7 +452,7 @@ def route_drugage_ranking(
     source: Optional[Path] = None,
     strategy: str = "linear",
 ) -> PLNRunResult:
-    """Run the scoped DrugAge ranking for `compounds` and package it for display.
+    """Run the DrugAge ranking for `compounds` and package it for display.
 
     The atom view of `rank_drugage`, for the chat path (`/query`, `/metta/run`)
     whose formatter renders `PLNRunResult` atoms. Atoms are, in order:

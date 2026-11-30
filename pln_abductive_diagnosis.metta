@@ -24,7 +24,7 @@
 ;;   mechanistic_bridges pln_deduction
 ;;   pln_abductive_diagnosis            (this file)
 ;;
-;; STATUS: v1, verified against hyperon 0.2.10; regression-guarded in
+;; STATUS: v1; regression-guarded in
 ;; tests/test_pln_deduction.py. The aggregation rules (coverage-then-mass ranking,
 ;; max-strength, noisy-OR confidence) are deliberately simple and documented —
 ;; the architecture is locked; the constants are tunable (as in the deduction /
@@ -53,8 +53,7 @@
 ;; 2. Aggregate an evidence tuple -> the hypothesis's support
 ;; ================================================================
 ;; Folds over the collapsed ((explains O (stv s c)) ...) tuple. Each recursion is
-;; let / let*-forced because hyperon grounded ops (car-atom/cdr-atom/cons-atom/==
-;; /+/*) do NOT evaluate their arguments — an unforced (cdr-atom ...) is never
+;; let / let*-forced to evaluate operands before calling car-atom/cdr-atom/cons-atom/==/+/* — an unforced (cdr-atom ...) is never
 ;; reduced, so (== ... ()) would never see the empty tuple. (Same discipline the
 ;; deduction / ranking layers document.)
 (= (ev-s (explains $o (stv $s $c))) $s)
