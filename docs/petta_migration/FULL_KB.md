@@ -3,12 +3,10 @@
 Measured 2026-11-04 on x86_64 Linux, Python 3.10, SWI-Prolog 10.0.2,
 PeTTa `fea83178af3722666d2948d074591d10a3134f56`.
 
-With `PLN_RUNTIME=petta`, every production execution discovers all application
-`.metta` sources in the repository root, `build/`, and
-`pln_chat/ontology/metta_files/`. It does not use the Hyperon byte cap or choose
-files based on the query. Explicit additional sources and request-specific atoms
-join the same space. Unreadable sources fail the execution rather than silently
-leaving a partial KB. Hyperon retains its existing scoped loading policy.
+For each inference request, the application loads the `.metta` sources from
+the repository root, `build/`, and `pln_chat/ontology/metta_files/` into PeTTa.
+Additional sources and request-specific atoms join the same space. Unreadable
+sources fail the execution so callers can detect an incomplete KB.
 
 Tests, examples and vendored runtime libraries are not application KB sources.
 `pln_chainer.metta` is the alternative implementation of `infer`/`explain`;
@@ -65,7 +63,7 @@ capacity under the default loader/stack configuration is not established.
 python scripts/check_petta_full_kb.py --output /tmp/full-kb.json
 python scripts/check_petta_full_kb.py --synthetic-atoms 1000000 \
   --memory-limit-mb 3072 --deadline 180 --output /tmp/million-kb.json
-PLN_RUNTIME=petta PLN_CHAINER=legacy python -m pytest tests/test_full_kb.py -q
+PLN_CHAINER=legacy python -m pytest tests/test_full_kb.py -q
 ```
 
 The script reports failures with a nonzero exit status. Generated `build/`

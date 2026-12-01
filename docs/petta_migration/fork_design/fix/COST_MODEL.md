@@ -47,7 +47,7 @@ other direction) and +12 percent (the largest):
 | ring of 12 + 12 chords | 24 | 165 | 8.98 | 288 | 0.620 s | 0.747 s | 0.83 |
 | ring of 12 + 16 chords | 28 | 1,286 | 10.85 | 3,779 | 174.0 s | 154.9 s | 1.12 |
 
-(`probes/calib2.py` reprints these 19 rows; `results/calib2.txt` keeps the lines of the run that produced them.)
+The original calibration output is in [results/calib2.txt](results/calib2.txt).
 
 ## What the chainer does with it
 
@@ -70,8 +70,9 @@ See section 3 of `NOTES.md` in this directory and `probes/repro.py`: layered DAG
 digraph of 5 nodes killed at 40 s -> refused in 0.2 s; chain of 200 links killed at 40 s -> refused in 0.2 s at a 40 s budget (it runs at the default 60 s: 33 s modelled, ~40 s measured);
 80 dense links beside a plain `match` query killed at 30 s -> 0.2 s; the shipped graph plus 8 reversed edges 2.3 s -> 0.5 s.
 
-## Reproduce
+## Original experiments
 
-    FIX_OUT=/some/scratch python docs/petta_migration/fork_design/fix/probes/calib2.py        # the calibration table (needs PeTTa; about 6 minutes)
-    FIX_OUT=/some/scratch python docs/petta_migration/fork_design/fix/probes/mk_etl.py        # the DrugAge build the DrugAge scenarios use
-    FIX_OUT=/some/scratch python docs/petta_migration/fork_design/fix/probes/repro.py cost_digraph5   # one scenario, one JSON line (zero, rank, exact, skip, back, badcfg, dabad, readans, order, cost_*)
+The scripts that produced these measurements are available at commit `f363e71`.
+See [the fix-phase notes](README.md) for the source revision and the
+[full-KB benchmark](../../../../scripts/check_petta_full_kb.py) for current
+PeTTa load and memory measurements.
