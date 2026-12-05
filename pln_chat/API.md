@@ -1683,6 +1683,43 @@ and `engine.skipped`; the rest is ranked. `lifestyle` lists the rows' `PCRecomme
 text (`DiseaseText`). `trace_level` 1-3 adds each item's PLN reasoning trace
 (`core/pln_trace.py`). `candidates` restricts the pool (the comparison harness uses it).
 
+**Risk areas (2026-12-05).** The ranker covers every LinAge2 risk area of the ALIS risk list, 36 disease symbols
+(`data/atlas/risk_areas.json`): `disease` may be any name ALIS sends ("Stroke", "Chronic kidney disease", "Congestive
+cardiac failure", ...; punctuation and case are ignored, as ALIS normalises a risk name) or the symbol. The pools of the 35
+areas besides the cardiovascular root are in `atlas_compounds_risks.metta` (`scripts/atlas/build_risk_pools.py`): an
+approval needs ChEMBL phase 4 plus a second structured source (NLM MED-RT, or the indications section of the FDA label);
+44 landmark outcome records, each checked against its PubMed abstract, grade the links; nulls revise the protective side
+down. Where an area's approved drugs are tested on a measurement rather than on disease events (hypertension, lipids,
+obesity, anaemia, thyroid, arthritis), every approved link keeps the default strength and the approved drugs tie.
+
+**Candidate names and audit mode (2026-12-05).** `candidates` is free text: each name is normalised to a KB symbol by
+tables (ChEMBL preferred names, synonyms, salt forms and ids, DrugAge names; no fuzzy match), and `candidate_resolution`
+reports the result. With `"audit": true` the request scores the candidates ANOTHER system proposes (ALIS's atlas): every
+name gets a verdict in `audit.candidates` (`status`: `scored` | `no_evidence_in_kb` | `derivation_failed`; `origin`:
+`curated` | `kb` | `on_the_fly`). A compound the knowledge base has no record of gets its evidence built at request time
+from ChEMBL, NLM MED-RT, the FDA label and DrugAge by the same rules and is scored by the same read-out
+(`origin: on_the_fly`, also on the item); registered ClinicalTrials.gov results are listed (`lookup.registered_trials`) and
+never scored. What has nothing countable is in `not_scored` with `status: no_evidence_in_kb` and the reason. Audit mode
+works for a risk area with no curated pool. The first request that looks a name up waits for the sources (a few seconds
+per new name, in parallel, within `ATLAS_AUDIT_BUDGET_S`); later requests read the cache.
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/atlas/rank -H 'Content-Type: application/json' -H "X-API-Key: $KEY" -d '{
+  "disease": "Chronic kidney disease", "sex": "M", "pc_groups": ["PC1M"], "audit": true,
+  "candidates": ["dapagliflozin", "Farxiga", "atorvastatin calcium", "curcumin", "HMG-CoA reductase inhibitor"]}'
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `ATLAS_AUDIT_LOOKUP` | `online` | `online`: a name the knowledge base does not record may be looked up; `cache`: only answers already kept; `off`: never (such a name is `no_evidence_in_kb`, saying so) |
+| `ATLAS_AUDIT_CACHE_DIR` | `<system temp>/pln_atlas_audit_cache` | where each source answer is kept, with its query and retrieval date |
+| `ATLAS_AUDIT_BUDGET_S` | `20` | seconds all the lookups of one request may take together |
+| `ATLAS_AUDIT_MAX_LOOKUPS` | `30` | names looked up per request |
+
+The lookups go only to `www.ebi.ac.uk` (ChEMBL), `rest.uniprot.org`, `rxnav.nlm.nih.gov` (MED-RT), `api.fda.gov`,
+`clinicaltrials.gov`, `id.nlm.nih.gov` and `eutils.ncbi.nlm.nih.gov`, over https, with the candidate name only in a query
+parameter. No key, no paid API, no model.
+
 For the comparison harness only, the Python entry point `core.atlas_ranker.rank(request, tier_overrides={Tier: c})`
 replaces `(evidence-confidence <Tier>)` for that run (the tier table in the loaded text, and the literal confidence of every
 link whose `EffectSource` names the tier); `engine.tier_overrides` says so. The HTTP request has no such field: one sent

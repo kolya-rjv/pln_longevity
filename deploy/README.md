@@ -76,6 +76,9 @@ library, as marked.
 | `PLN_MAX_INFLIGHT_QUERIES` | `8` | `0` (=4×pool) | queued + running before `503 pln_overloaded` |
 | `PLN_MAX_REQUEST_BYTES` / `PLN_LOG_BODY_MAX_BYTES` | 2 MiB / 16 KiB | same | body cap; how much of a body reaches the log |
 | `PETTA_HOME` | `/app/.petta/PeTTa` | `<repo>/.petta/PeTTa` | the pinned PeTTa checkout |
+| `ATLAS_AUDIT_LOOKUP` | `online` | `online` | `/atlas/rank` audit mode: may a candidate name the knowledge base does not record be looked up (`online`), only read from answers already kept (`cache`), or never (`off`). `online` makes OUTBOUND https requests to seven public hosts (ChEMBL, UniProt, RxNav, openFDA, ClinicalTrials.gov, MeSH, PubMed; `pln_chat/API.md`, "The atlas ranker"): set `off` on a host with no egress, or where no caller-chosen text may leave it |
+| `ATLAS_AUDIT_CACHE_DIR` | `/tmp/atlas_audit_cache` | `<system temp>/pln_atlas_audit_cache` | where lookup answers are kept (on the `/tmp` tmpfs here: lost on restart, counted in its 256 MB) |
+| `ATLAS_AUDIT_BUDGET_S` / `ATLAS_AUDIT_MAX_LOOKUPS` | `20` / `30` | same | seconds all the lookups of one request may take; names looked up per request |
 | `PLN_DEPLOY_PARENT_BUDGET_MB` | `768` | — | probe: the parent's share in the pool-cap check |
 | `PLN_MEM_LIMIT`, `PLN_CPUS`, `PLN_PUBLISH_PORT`, `SWIPL_SHA256` | `3072m`, `2.0`, `8000`, empty | — | compose interpolation only (`deploy/.env`) |
 | `GRADIO_ANALYTICS_ENABLED`, `HOME`, `XDG_CACHE_HOME`, `HF_HOME`, `GRADIO_TEMP_DIR` | `False`, `/tmp/...` | — | libraries: no telemetry calls, and caches on the tmpfs |

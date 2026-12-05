@@ -75,6 +75,12 @@ services:
       PLN_MAX_INFLIGHT_QUERIES: "${PLN_MAX_INFLIGHT_QUERIES:-8}"
       PLN_MAX_REQUEST_BYTES: "2097152"
       PLN_LOG_BODY_MAX_BYTES: "16384"
+      # /atlas/rank audit mode: looking up a candidate name the knowledge base does not record makes outbound https
+      # requests to seven public hosts (deploy/README.md, "Environment"). "off" for a host with no egress.
+      ATLAS_AUDIT_LOOKUP: "${ATLAS_AUDIT_LOOKUP:-online}"
+      ATLAS_AUDIT_CACHE_DIR: /tmp/atlas_audit_cache
+      ATLAS_AUDIT_BUDGET_S: "${ATLAS_AUDIT_BUDGET_S:-20}"
+      ATLAS_AUDIT_MAX_LOOKUPS: "${ATLAS_AUDIT_MAX_LOOKUPS:-30}"
       # Read by deploy/memory_probe.py's pool-cap check; keep it equal to the parent budget above.
       PLN_DEPLOY_PARENT_BUDGET_MB: "768"
     stop_grace_period: 30s
