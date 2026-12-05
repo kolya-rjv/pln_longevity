@@ -10,6 +10,10 @@ risk area, the ranker's own rule). Human evidence is read by sign: benefit (coun
 a human paper), no benefit (ReportedNull) and harm (a Pos compound -> disease link, a ReportedHarm
 record, or the ranker's sign-aware kinds `human_harm` / `human_cohort_harm`). Harm never counts for
 the baseline, as paper_check counts benefit only, but it is always shown in the packet.
+
+The display text names the risk area: `area` is the area in plain words inside a sentence ("stroke",
+"chronic kidney disease"). None is cardiovascular disease, the first area the harness covered, whose
+wording is kept as it was.
 """
 from __future__ import annotations
 
@@ -31,6 +35,15 @@ LABEL_SOURCE = re.compile(r"label|fda|approv", re.I)
 TRIAL_SOURCE = re.compile(r"clinicaltrials|nct", re.I)
 PMID = re.compile(r"(?:PMID[:\s]*)?\b(\d{6,9})\b")
 WINDOW_SYMBOL = {"early": "EarlyWindow", "late": "LateWindow"}
+
+
+def disease_phrase(area: str | None) -> str:
+    """The risk area as the display text writes it: 'cardiovascular disease' when no area is given."""
+    return area or "cardiovascular disease"
+
+
+def outcomes_phrase(area: str | None) -> str:
+    return f"{area} outcomes" if area else "cardiovascular outcomes"
 
 
 def humanize(symbol: str) -> str:
@@ -95,6 +108,7 @@ class Candidate:
     human_harms: list = field(default_factory=list)   # [{design: trial|cohort, outcome, pmid, reference}]
     human_cohorts: list = field(default_factory=list)  # observational benefit [{outcome, pmid, reference}]
     mechanistic_harm: bool = False                    # the ranker's kind mechanistic_harm
+    area: str | None = None                           # the risk area in plain words; None = cardiovascular disease
 
     @property
     def human(self) -> bool:
@@ -120,7 +134,7 @@ class Candidate:
         """Arm-neutral evidence kinds for the packet."""
         out = []
         if self.features.approved:
-            out.append("FDA-approved for cardiovascular disease")
+            out.append(f"FDA-approved for {disease_phrase(self.area)}")
         if self.features.human_papers:
             out.append("Human trial")
         if self.human_nulls:
@@ -143,14 +157,14 @@ class Candidate:
         f = self.features
         parts = []
         if f.approved:
-            parts.append("FDA-labelled for cardiovascular disease.")
+            parts.append(f"FDA-labelled for {disease_phrase(self.area)}.")
         for p in f.human_papers[:2]:
             year = f" ({p['year']})" if p.get("year") else ""
             ref = f": PMID {p['pmid']}" if p.get("pmid") else (f": {p['reference']}" if p.get("reference") else "")
             parts.append(f"Human trial{year} reporting benefit{ref}.")
         for n in self.human_nulls[:2]:
             ref = f" (PMID {n['pmid']})" if n.get("pmid") else ""
-            parts.append(f"Human trial reported no benefit for cardiovascular outcomes{ref}.")
+            parts.append(f"Human trial reported no benefit for {outcomes_phrase(self.area)}{ref}.")
         for h in self.human_harms[:2]:
             what = "Human trial / meta-analysis" if h["design"] == "trial" else "Human observational study"
             ref = f" ({_ref(h)})" if _ref(h) else ""
@@ -159,7 +173,8 @@ class Candidate:
             ref = f" ({_ref(c)})" if _ref(c) else ""
             parts.append(f"Human observational study reporting benefit on {c['outcome']}{ref}.")
         if f.drugage:
-            only = "" if self.any_human else " Animal studies only; not tested for cardiovascular disease in people."
+            only = "" if self.any_human else (f" Animal studies only; not tested for {disease_phrase(self.area)} "
+                                              "in people.")
             parts.append(f"{lifespan_phrase(f.drugage)}.{only}")
         elif self.drugage_pmids:
             parts.append(f"Animal lifespan data in DrugAge ({len(self.drugage_pmids)} "
@@ -168,7 +183,7 @@ class Candidate:
             acts = ", ".join(f"{'lowers' if s == 'Neg' else 'raises'} {strip_prefix(g)}" for g, s in self.targets[:4])
             parts.append(f"Mechanism: {acts}.")
         if self.mechanistic_harm:
-            parts.append("A mechanistic chain points to harm for cardiovascular disease.")
+            parts.append(f"A mechanistic chain points to harm for {disease_phrase(self.area)}.")
         if f.pathway_hits:
             parts.append("Pathways: " + ", ".join(humanize(strip_prefix(p)) for p in f.pathway_hits[:4]) + ".")
         return " ".join(parts) or "No evidence recorded."
@@ -205,13 +220,15 @@ def _effect_sign(kb: KBIndex, name: str, ev: dict, route: dict) -> str | None:
 
 
 def build_candidate(name: str, item: dict | None, output: dict | None, kb: KBIndex, request: dict,
-                    not_scored_reason: str | None = None, targets: list[str] | None = None) -> Candidate:
+                    not_scored_reason: str | None = None, targets: list[str] | None = None,
+                    area: str | None = None) -> Candidate:
+    """`area`: the risk area in plain words for the display text (None = cardiovascular disease)."""
     kinds = set((item or {}).get("evidence_kinds") or [])
     prov: dict[str, str] = {}
     dtargets = set(targets if targets is not None else disease_targets(output, kb))
 
     def outcome(sym: str) -> str:
-        return humanize(sym) if sym else "cardiovascular outcomes"
+        return humanize(sym) if sym else outcomes_phrase(area)
 
     # approved (atlas_v2.py:429-431)
     approved = bool((item or {}).get("approved")) or "approved" in kinds or kb.is_approved_for(name, dtargets)
@@ -281,17 +298,30 @@ def build_candidate(name: str, item: dict | None, output: dict | None, kb: KBInd
     # The ranker's sign-aware kinds, when nothing above already names that harm.
     for kind, design in HARM_KINDS.items():
         if kind in kinds and not any(h["design"] == design for h in harms.values()):
-            harms[kind] = {"design": design, "outcome": "cardiovascular outcomes", "pmid": "", "reference": ""}
+            harms[kind] = {"design": design, "outcome": outcomes_phrase(area), "pmid": "", "reference": ""}
     if "human_cohort" in kinds and not cohorts:
-        cohorts["human_cohort"] = {"outcome": "cardiovascular outcomes", "pmid": "", "reference": ""}
+        cohorts["human_cohort"] = {"outcome": outcomes_phrase(area), "pmid": "", "reference": ""}
     human_papers = sorted(papers.values(), key=lambda p: p.get("year") or 0, reverse=True)
 
     nulls = [{"pmid": r.get("pmid"), "id": r["id"]} for r in kb.human_records_for(name, dtargets)
              if r.get("result") == "ReportedNull"]
-    nulls += [{"pmid": n.get("pmid")} for n in kb.human_nulls.get(name, [])]
+    # A snapshot record that names its outcome counts only for this risk area's diseases.
+    nulls += [{"pmid": n.get("pmid")} for n in kb.human_nulls.get(name, [])
+              if not n.get("outcome") or n.get("outcome") in dtargets]
     for _route, ev in _route_evidence(item):
         if ev.get("from") == name and str(ev.get("result", "")).lower() in NULL_RESULTS:
             nulls.append({"pmid": _pmid(str(ev.get("reference", "")))})
+    # The KB's own null facts, (HumanNull <compound> <disease> "<pmid>" <tier>), and the nulls the ranker
+    # reports on the item (item["human_nulls"]), for this risk area's diseases; a paper already listed
+    # above is not listed again.
+    known = {str(n.get("pmid") or "") for n in nulls}
+    stated = [(n["disease"], n["pmid"]) for n in kb.null_facts.get(name, [])]
+    stated += [(n.get("disease"), str(n.get("pmid") or "")) for n in (item or {}).get("human_nulls") or []
+               if isinstance(n, dict)]
+    for disease, pmid in stated:
+        if (not disease or disease in dtargets) and pmid not in known:
+            nulls.append({"pmid": pmid})
+            known.add(pmid)
 
     # DrugAge (atlas_v2.py:320-346), rows from the file the ranker read (kb.use_ranker_drugage)
     rows = kb.drugage_rows(name)
@@ -338,7 +368,7 @@ def build_candidate(name: str, item: dict | None, output: dict | None, kb: KBInd
                              trial=trial, pathway_hits=sorted(hits), aging_targets=aging, provenance=prov)
     return Candidate(name, item, feats, nulls, target_signs, drugage_pmids, not_scored_reason,
                      human_harms=list(harms.values()), human_cohorts=list(cohorts.values()),
-                     mechanistic_harm="mechanistic_harm" in kinds)
+                     mechanistic_harm="mechanistic_harm" in kinds, area=area)
 
 
 def pool(output: dict) -> list[tuple[str, dict | None, str | None]]:
@@ -353,9 +383,10 @@ def pool(output: dict) -> list[tuple[str, dict | None, str | None]]:
     return out
 
 
-def build_candidates(output: dict, kb: KBIndex, request: dict) -> dict[str, Candidate]:
+def build_candidates(output: dict, kb: KBIndex, request: dict, area: str | None = None) -> dict[str, Candidate]:
+    """`area`: the risk area in plain words for the display text (None = cardiovascular disease)."""
     targets = disease_targets(output, kb)
-    return {name: build_candidate(name, item, output, kb, request, reason, targets)
+    return {name: build_candidate(name, item, output, kb, request, reason, targets, area)
             for name, item, reason in pool(output)}
 
 

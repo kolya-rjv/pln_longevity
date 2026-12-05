@@ -34,8 +34,11 @@ EPISTEMIC = REPO / "epistemic_calibration.metta"
 HUMAN_EVIDENCE = REPO / "human_evidence.metta"
 ATLAS_DATA = REPO / "data" / "atlas"
 
-# Atlas KB files by the contract's file table (A and B); missing ones are skipped.
-ATLAS_METTA = ("atlas_linage2_pc.metta", "atlas_pathways.metta", "atlas_compounds_cvd.metta")
+# Atlas KB files by the contract's file table (A and B); missing ones are skipped. The last one holds the
+# pools and compound evidence of every risk area other than the cardiovascular root, and of the
+# cardiovascular subtypes (the ranker's stack loads it for every request, pln_runner.ATLAS_DATA_FILES).
+ATLAS_METTA = ("atlas_linage2_pc.metta", "atlas_pathways.metta", "atlas_compounds_cvd.metta",
+               "atlas_compounds_risks.metta")
 
 
 # ---------------------------------------------------------------- s-expressions
@@ -218,6 +221,7 @@ class KBIndex:
     drugage: dict = field(default_factory=lambda: defaultdict(list))  # name_key -> [row]
     aging_genes: dict = field(default_factory=dict)          # HGNC symbol -> [field]
     human_nulls: dict = field(default_factory=lambda: defaultdict(list))  # compound -> [dict] from JSON snapshots
+    null_facts: dict = field(default_factory=lambda: defaultdict(list))  # compound -> [{disease, pmid, tier, file}]
     files: list = field(default_factory=list)
     drugage_source: str | None = None                        # the file self.drugage was read from
     _drugage_cache: dict = field(default_factory=dict)       # resolved path -> (rows, sha256)
@@ -303,6 +307,10 @@ class KBIndex:
                        "tier": _field(args, "tier"), "pmid": str(_field(args, "pmid") or ""),
                        "found": str(_field(args, "found") or ""), "file": where}
                 self.human_records[args[1]].append(rec)
+            elif head == "HumanNull" and len(args) >= 3:
+                # (HumanNull <compound> <disease> "<pmid>" <tier>): a trial that reported no effect
+                self.null_facts[args[0]].append({"disease": args[1], "pmid": str(args[2]),
+                                                 "tier": args[3] if len(args) > 3 else None, "file": where})
             elif head == "PubMedID" and len(args) == 2:
                 pubs[args[0]]["pmid"] = str(args[1])
             elif head == "PublicationYear" and len(args) == 2:
@@ -359,7 +367,12 @@ class KBIndex:
         in build/) and `engine.drugage_rows`. `override` is a local copy to use when the ranker's path
         is not readable here (a remote server); its file name must equal the ranker's. Then checks that
         every DrugAge row id the ranker cites for an item is a row of that compound in the file read.
-        Returns what was checked; raises DrugAgeSourceError when the rows cannot be the same."""
+        Returns what was checked; raises DrugAgeSourceError when the rows cannot be the same.
+
+        Row counts: the ranker reports the rows of every compound of any pool in its stack
+        (atlas_ranker.assemble_kb). When the stack holds one pool, that is this pool's count (`level`
+        "pool"). When it holds several, the count is compared with the rows the baseline matches for
+        every candidate of the KB files it read (`level` "stack"). Either match is "checked"."""
         engine = output.get("engine") or {}
         if "drugage_source" not in engine:
             raise DrugAgeSourceError(
@@ -405,12 +418,22 @@ class KBIndex:
                 + "; ".join(f"{n}: {', '.join(v[:5])}" for n, v in missing.items()))
         n_harness = sum(len(self.drugage_rows(n)) for n in pool)
         same_count = n_ranker is not None and n_harness == n_ranker
-        return {"source": str(path), "reported": str(reported), "via": via, "sha256": sha,
-                "ranker_rows": n_ranker, "harness_rows": n_harness,
-                "status": "checked" if same_count else "row count differs",
-                "detail": (f"same file; the ranker's {n_ranker} rows and the baseline's {n_harness} rows for the pool "
-                           "agree, and every row the ranker cites is in it") if same_count else
-                          (f"same file, but the ranker reports {n_ranker} rows for its stack's candidates and the "
+        stack = {c for compounds in self.candidates.values() for c in compounds}
+        n_stack = sum(len(self.drugage_rows(c)) for c in sorted(stack)) if stack else None
+        same_stack = not same_count and n_ranker is not None and n_stack == n_ranker
+        out = {"source": str(path), "reported": str(reported), "via": via, "sha256": sha,
+               "ranker_rows": n_ranker, "harness_rows": n_harness}
+        if same_count:
+            return {**out, "status": "checked", "level": "pool",
+                    "detail": (f"same file; the ranker's {n_ranker} rows and the baseline's {n_harness} rows for the pool "
+                               "agree, and every row the ranker cites is in it")}
+        if same_stack:
+            return {**out, "status": "checked", "level": "stack", "stack_rows": n_stack,
+                    "detail": (f"same file; the ranker's {n_ranker} rows cover the candidates of every pool in its stack, "
+                               f"and the baseline matches {n_stack} rows for those {len(stack)} candidates ({n_harness} "
+                               "of them for this pool); every row the ranker cites is in it")}
+        return {**out, "status": "row count differs", "stack_rows": n_stack,
+                "detail": (f"same file, but the ranker reports {n_ranker} rows for its stack's candidates and the "
                            f"baseline matched {n_harness} for this pool (the stack may hold other pools' candidates); "
                            "every row the ranker cites is in it")}
 

@@ -8,6 +8,10 @@ evidence text (features.Candidate), never scores, ranks from other arms or arm n
 Outputs (packet_dir): index.html (print-friendly, offline, with an in-page rating form that saves a
 JSON / CSV file), lists.csv, rating_sheet.csv, feedback_handoff/<case>.json (ALIS feedback tool).
 Output (key_dir): blind_key.json.
+
+The page's heading and opening sentence name the risk area of the cases: cardiovascular disease
+(the wording of the first build, unchanged), one other area, or "several risk areas" when the
+packet holds cases of more than one (each case title names its own).
 """
 from __future__ import annotations
 
@@ -68,7 +72,9 @@ def build_packet(cases: list[dict], packet_dir: Path, key_dir: Path, seed: int) 
         blinded.append({"case_id": cid, "title": c["title"], "mechanisms": c["case"].get("mechanisms", []),
                         "condition": c["case"]["request"]["disease"], "lists": lists, "scope": c.get("scope")})
 
-    (packet_dir / "index.html").write_text(render_html(blinded), encoding="utf-8")
+    # The risk areas of the cases, in plain words (a cardiovascular case carries none: None).
+    areas = list(dict.fromkeys(c["case"].get("area_phrase") for c in cases))
+    (packet_dir / "index.html").write_text(render_html(blinded, areas), encoding="utf-8")
     _write_csv(packet_dir / "lists.csv", ["case_id", "case", "list", "position", "item", "evidence_kinds", "evidence"],
                [[b["case_id"], b["title"], label, e["position"], e["item"], "; ".join(e["kinds"]), e["evidence"]]
                 for b in blinded for label, entries in b["lists"].items() for e in entries])
@@ -135,14 +141,26 @@ function save(kind){var rows=collect();var who=document.getElementById('reviewer
 """
 
 
-def render_html(blinded: list[dict]) -> str:
+def _heading(areas: list | None) -> tuple[str, str]:
+    """(what the page is about, what the PC groups drive) for the cases' risk areas. `areas` holds each
+    area in plain words; None stands for cardiovascular disease."""
+    areas = list(dict.fromkeys(areas or [None]))
+    if areas == [None]:
+        return "cardiovascular disease", "the cardiovascular risk"
+    if len(areas) == 1:
+        return areas[0], f"the risk of {areas[0]}"
+    return "several risk areas", "the risk named in the case title"
+
+
+def render_html(blinded: list[dict], areas: list | None = None) -> str:
     e = html.escape
+    about, drives = _heading(areas)
     out = ["<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">",
            "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
            "<title>Intervention list review</title><style>", _CSS, "</style></head><body><main>",
-           "<h1>Intervention list review: cardiovascular disease</h1>",
+           f"<h1>Intervention list review: {e(about)}</h1>",
            "<p>Each case below describes a patient group by sex, risk window and the LinAge2 PC groups that drive "
-           "the cardiovascular risk. Two candidate lists were produced for each case by two different methods from "
+           f"{e(drives)}. Two candidate lists were produced for each case by two different methods from "
            "the same pool of candidates and the same evidence. Which list is shown first was shuffled for each case.</p>",
            "<p>For every case: (1) say which list you would rather start from; (2) for each item, mark Support, "
            "Oppose or Uncertain for keeping it on a research list for this patient group, with an optional note. "

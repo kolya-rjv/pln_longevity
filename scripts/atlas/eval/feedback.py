@@ -50,12 +50,17 @@ def digest(value) -> str:
     return hashlib.sha256(encoded(value).encode()).hexdigest()
 
 
+def _review_prefix(case_id: str) -> str:
+    """'cvd-review' for a cardiovascular case (ids cvd-...), as always; 'risk-review' for any other risk area."""
+    return "cvd-review" if case_id.startswith("cvd-") else "risk-review"
+
+
 def patient_id(case_id: str) -> str:
-    return f"cvd-review-{case_id}"
+    return f"{_review_prefix(case_id)}-{case_id}"
 
 
 def upstream_id(case_id: str, name: str) -> str:
-    return f"cvd-review:{case_id}:{name}"
+    return f"{_review_prefix(case_id)}:{case_id}:{name}"
 
 
 def candidate_id(case_id: str, condition: str, name: str) -> str:

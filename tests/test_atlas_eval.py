@@ -11,6 +11,8 @@
   significant ITP gain (13), the KA4 excuse read from animal_lifespan routes (14, 17), overlap over the
   shorter list (15), ranker failures per case (29), the ranker's disease_targets (30), the checked schema
   fields (35), the README commands (37), sections and sign-aware evidence kinds
+- risk areas: cardiovascular cases unchanged; another area's cases, ids, request label and wording; the
+  per-area cap; an area no row lists; the checks' area-neutral parts; the per-area report on the fixture ranker
 """
 from __future__ import annotations
 
@@ -737,3 +739,357 @@ def test_sign_aware_kinds_and_cohort_evidence(tmp_path):
     assert "Human observational study reporting harm" in c["W"].kinds()
     assert "Human observational study reported harm on cardiovascular disease (PMID 22222222)" in c["W"].evidence_text()
     assert {"Human observational study", "Mechanism pointing to harm"} <= set(c["V"].kinds())
+
+
+# ------------------------------------------------------------------ risk areas
+
+PC_ROWS_FIXTURE = {
+    "disease_map": {
+        "Stroke": {"diseases": ["Stroke"]},
+        "Chronic lung diseases (asthma, chronic bronchitis, emphysema)": {"diseases": ["ChronicLungDisease"], "note": "n"},
+        "Diabetes mellitus and insulin use": {"diseases": ["DiabetesMellitus"], "factors": ["Factor_InsulinUse"]},
+        "Low income": {"factors": ["Factor_LowIncome"]}},
+    "cause_of_death_map": {"Alzheimer's disease": "AlzheimersDisease", "Stroke": "Stroke", "Others": None},
+    "rows": [
+        {"pc_group": "PC1M", "risk_window": "early", "mechanisms": ["Vascular aging", "Indeterminate"],
+         "diseases": ["Stroke", "Chronic lung diseases (asthma, chronic bronchitis, emphysema)", "Low income"],
+         "causes_of_death": ["Alzheimer's disease", "Others"]},
+        {"pc_group": "PC2M", "risk_window": "early", "mechanisms": ["Inflammation"],
+         "diseases": ["Diabetes mellitus and insulin use", "Stroke"], "causes_of_death": ["Stroke"]},
+        {"pc_group": "PC3M", "risk_window": "early", "diseases": ["Stroke"], "causes_of_death": []},
+        {"pc_group": "PC4M", "risk_window": "early", "diseases": ["Stroke"], "causes_of_death": []},
+        {"pc_group": "PC1F", "risk_window": "late", "diseases": ["Low income"],
+         "causes_of_death": ["Alzheimer's disease", "Stroke"]},
+        {"pc_group": "PC9F", "risk_window": "unspecified", "diseases": ["Stroke"], "causes_of_death": []}]}
+AREAS_FIXTURE = {"areas": [
+    {"symbol": "CardiovascularDisease", "alis_entry": "Cardiovascular disease",
+     "alis_names": ["Cardiovascular disease including congestive cardiac failure", "Cardiovascular disease"]},
+    {"symbol": "Stroke", "alis_entry": "Stroke", "alis_names": ["Stroke"]},
+    {"symbol": "ChronicLungDisease", "alis_entry": "Chronic lung disease",
+     "alis_names": ["Chronic lung disease", "Chronic lung diseases (asthma, chronic bronchitis, emphysema)"]},
+    {"symbol": "AlzheimersDisease", "alis_entry": "Alzheimer's disease", "alis_names": ["Alzheimer's disease"]},
+    {"symbol": "Fracture", "alis_entry": None, "alis_names": ["Fracture"]},
+    {"symbol": "NewArea", "alis_names": ["A new area"]}]}
+
+
+def _area_fixture(tmp_path):
+    rows_file, areas_file = tmp_path / "pc_groups.json", tmp_path / "risk_areas.json"
+    rows_file.write_text(json.dumps(PC_ROWS_FIXTURE))
+    areas_file.write_text(json.dumps(AREAS_FIXTURE))
+    rows, _ = cases.load_pc_rows(rows_file)
+    return rows, cases.load_pc_maps(rows_file), {a.symbol: a for a in cases.load_areas(areas_file)}
+
+
+def test_risk_areas_leave_the_cardiovascular_cases_as_they_were():
+    built = cases.build_cases()
+    via_area, info = cases.build_area_cases(cases.CVD_AREA)
+    assert [(c.case_id, c.request, c.title(), c.to_dict()) for c in via_area] == \
+        [(c.case_id, c.request, c.title(), c.to_dict()) for c in built]
+    assert info["built"] == info["cases"] == 35 and info["slug"] == "cvd" and info["reason"] is None
+    c = built[0]
+    assert c.title() == "Cardiovascular disease, male, early risk window, PC group PC1M"
+    assert set(c.to_dict()) == {"case_id", "sex", "window", "pc_groups", "listed_as", "mechanisms", "kind", "request"}
+    assert c.area == "CardiovascularDisease" and c.area_phrase is None      # None: the cardiovascular wording
+    assert cases.select_areas(None) == [cases.CVD_AREA]
+    # the real table: cardiovascular disease is one of the areas, under the label and slug it always had
+    areas = cases.load_areas()
+    assert cases.CVD_AREA in areas and len({a.slug for a in areas}) == len(areas)
+    assert cases.select_areas("all") == areas and cases.select_areas("cvd") == [cases.CVD_AREA]
+    capped, infos = cases.build_all_cases(areas, per_area=3)
+    assert [c.case_id for c in capped[:3]] == [c.case_id for c in built[:3]] or areas[0] != cases.CVD_AREA
+    by_area = {a.symbol: a for a in areas}
+    for c in capped:
+        assert c.case_id.startswith(by_area[c.area].slug + "-") and c.request["disease"] == by_area[c.area].label
+    assert all(i["cases"] <= 3 for i in infos) and len({c.case_id for c in capped}) == len(capped)
+
+
+def test_risk_area_cases_ids_request_label_and_cap(tmp_path):
+    rows, maps, areas = _area_fixture(tmp_path)
+    assert maps["disease"]["Low income"] == [] and maps["cause_of_death"] == {
+        "Alzheimer's disease": ["AlzheimersDisease"], "Stroke": ["Stroke"], "Others": []}
+    # an associated disease: every listing row alone, then the first two two-row combinations (per sex and window)
+    built, info = cases.build_area_cases(areas["Stroke"], rows, maps)
+    assert [c.case_id for c in built] == ["stroke-M-early-PC1M", "stroke-M-early-PC2M", "stroke-M-early-PC3M",
+                                          "stroke-M-early-PC4M", "stroke-M-early-PC1M+PC2M", "stroke-M-early-PC1M+PC3M"]
+    assert info["rows_by"] == "disease" and info["rows"] == 4 and info["built"] == info["cases"] == 6
+    # the request carries the first ALIS name, not the table's string and not the symbol
+    lung, info = cases.build_area_cases(areas["ChronicLungDisease"], rows, maps)
+    assert [c.case_id for c in lung] == ["cld-M-early-PC1M"]
+    c = lung[0]
+    assert c.request == {"disease": "Chronic lung disease", "sex": "M", "pc_groups": ["PC1M"], "risk_window": "early"}
+    assert c.listed_as == ["Chronic lung diseases (asthma, chronic bronchitis, emphysema)"]
+    assert c.mechanisms == ["Vascular aging"]
+    assert c.title() == "Chronic lung disease, male, early risk window, PC group PC1M"
+    d = c.to_dict()
+    assert (d["area"], d["area_words"], d["area_phrase"], d["listed_by"]) == (
+        "ChronicLungDisease", "Chronic lung disease", "chronic lung disease", "disease")
+    # no row associates it: the rows that list it as a cause of death
+    alz, info = cases.build_area_cases(areas["AlzheimersDisease"], rows, maps)
+    assert [c.case_id for c in alz] == ["alz-M-early-PC1M", "alz-F-late-PC1F"] and info["rows_by"] == "cause_of_death"
+    assert alz[0].listed_by == "cause_of_death" and alz[0].request["disease"] == "Alzheimer's disease"
+    assert alz[0].area_phrase == "Alzheimer's disease"                       # a proper noun keeps its capital
+    # Stroke is also a cause of death in two rows, but rows associate it, so the cause-of-death rows are not used
+    assert not any("PC1F" in c.case_id for c in built)
+    # the cap keeps the first N in order
+    capped, info = cases.build_area_cases(areas["Stroke"], rows, maps, limit=2)
+    assert [c.case_id for c in capped] == ["stroke-M-early-PC1M", "stroke-M-early-PC2M"]
+    assert (info["built"], info["cases"]) == (6, 2)
+    # an area no row lists: no case, and the reason is stated
+    none, info = cases.build_area_cases(areas["Fracture"], rows, maps)
+    assert none == [] and info["cases"] == 0 and info["rows_by"] is None
+    assert "no early or late PC row lists Fracture" in info["reason"]
+    # a symbol without a slug of its own gets its name in lower case
+    assert areas["NewArea"].slug == "newarea" and areas["NewArea"].label == "A new area"
+    everything, infos = cases.build_all_cases(list(areas.values()), rows, maps, per_area=1)
+    assert [c.case_id for c in everything] == ["stroke-M-early-PC1M", "cld-M-early-PC1M", "alz-M-early-PC1M"]
+    assert [i["symbol"] for i in infos if i["reason"]] == ["CardiovascularDisease", "Fracture", "NewArea"]
+    assert [a.symbol for a in cases.select_areas("stroke, Chronic lung disease,ALZ", list(areas.values()))] == [
+        "Stroke", "ChronicLungDisease", "AlzheimersDisease"]
+    with pytest.raises(ValueError, match="unknown risk area"):
+        cases.select_areas("Stroke,Nope", list(areas.values()))
+
+
+def test_risk_area_wording_follows_the_area():
+    from scripts.atlas.eval import run
+    cvd = Candidate("X", None, BF("X", approved=True, drugage=[finding()]), human_nulls=[{"pmid": "1"}], drugage_pmids=["5"])
+    assert cvd.kinds()[0] == "FDA-approved for cardiovascular disease"
+    assert "FDA-labelled for cardiovascular disease." in cvd.evidence_text()
+    assert "no benefit for cardiovascular outcomes (PMID 1)" in cvd.evidence_text()
+    x = Candidate("X", None, BF("X", approved=True), human_nulls=[{"pmid": "1"}], mechanistic_harm=True, area="stroke")
+    assert x.kinds()[0] == "FDA-approved for stroke" and "cardiovascular" not in x.evidence_text()
+    assert "FDA-labelled for stroke." in x.evidence_text() and "no benefit for stroke outcomes (PMID 1)" in x.evidence_text()
+    assert "points to harm for stroke." in x.evidence_text()
+    animal = Candidate("A", None, BF("A", drugage=[finding()]), drugage_pmids=["5"], area="chronic kidney disease")
+    assert "Animal studies only; not tested for chronic kidney disease in people." in animal.evidence_text()
+    assert run.scope_text("investigational") == run.SCOPE["investigational"]
+    assert run.scope_text("investigational", "stroke").endswith("drugs that are not FDA-approved for stroke.")
+    assert run.scope_text(None, "stroke") == run.SCOPE[None]
+    assert packet._heading([None]) == ("cardiovascular disease", "the cardiovascular risk")
+    assert packet._heading(["stroke"]) == ("stroke", "the risk of stroke")
+    assert packet._heading([None, "stroke"])[0] == "several risk areas"
+    assert feedback.patient_id("cvd-M-early-PC1M") == "cvd-review-cvd-M-early-PC1M"
+    assert feedback.patient_id("stroke-M-early-PC1M") == "risk-review-stroke-M-early-PC1M"
+
+
+def test_risk_area_checks_keep_the_area_neutral_part(ka):
+    k1, k2, k3 = (ka[k] for k in ("KA1_approved_in_top5", "KA2_null_only_not_above_approved",
+                                  "KA3_drugage_artefact_not_top10"))
+    # a statin is an approved cardiovascular class; for another area only the ranker's approval counts
+    cands = {"Rosuvastatin": cand("Rosuvastatin"), "Alteplase": cand("Alteplase", approved=True),
+             "VitE": cand("VitE", nulls=[{"pmid": "1"}]), **{f"N{i}": cand(f"N{i}") for i in range(5)}}
+    order = ["VitE", "Rosuvastatin", "N0", "N1", "N2", "N3", "Alteplase"]
+    arm = ArmResult("x", order, order)
+    assert checks.check_ka1(arm, cands, k1)["status"] == "pass"                       # cardiovascular: by class
+    r = checks.check_ka1(arm, cands, k1, "stroke")
+    assert r["status"] == "fail" and r["detail"] == "no drug approved for stroke in the top 5"
+    no_approved = {n: c for n, c in cands.items() if n != "Alteplase"}
+    r = checks.with_reason(checks.check_ka1(ArmResult("x", order[:6], order[:6]), no_approved, k1, "stroke"))
+    assert r["status"] == "n/a" and r["reason"] == "no drug approved for the risk area in the candidate pool"
+    # KA2: the null-only compound sits above the approved drug
+    r = checks.check_ka2(arm, cands, k2, k1, "stroke")
+    assert r["status"] == "fail" and r["offenders"] == [{"position": 1, "name": "VitE", "above_approved": ["Alteplase"]}]
+    # a list that holds no approved drug (the investigational section) has nothing to test; cardiovascular keeps its class list
+    inv = ArmResult("x", order[:6], order[:6], extra={"section": "investigational"})
+    r = checks.check_ka2(inv, cands, k2, k1, "stroke")
+    assert r["status"] == "n/a" and "no drug approved for stroke is in this list" in r["detail"]
+    assert checks.check_ka2(inv, cands, k2, k1)["offenders"][0]["above_approved"] == ["Rosuvastatin"]
+    # an empty list: n/a with its reason in another area; the cardiovascular reading is untouched
+    empty = ArmResult("x", [], [], extra={"section": "investigational"})
+    by_id = {x["id"][:3]: x for x in checks.run_checks(empty, cands, ka, "stroke")}
+    assert {k: v["status"] for k, v in by_id.items()} == {"KA1": "n/a", "KA2": "n/a", "KA3": "n/a", "KA4": "n/a"}
+    assert by_id["KA3"]["reason"] == "empty list" and by_id["KA4"]["reason"] == "empty list"
+    assert all(x.get("reason") for x in by_id.values())
+    assert checks.check_ka3(empty, cands, k3)["status"] == "pass"
+    # KA1 on the ranker's whole list, treatment and investigational together by rank
+    out = {"items": [{"name": n, "rank": i + 1, "score": 1 - i / 10, "section": "treatment" if n == "Alteplase" else
+                      "investigational"} for i, n in enumerate(["Alteplase", "N0", "N1", "VitE"])]}
+    w = checks.whole_list_ka1(out, cands, k1, "stroke")
+    assert (w["status"], w["reading"], w["top"]) == ("pass", "whole list", ["Alteplase", "N0", "N1", "VitE"])
+    assert checks.whole_list_ka1({"items": []}, cands, k1, "stroke")["reason"] == "empty list"
+
+
+def test_risk_area_nulls_count_for_the_areas_own_diseases(tmp_path):
+    p = tmp_path / "kb.metta"
+    p.write_text('(HumanNull X Stroke "111" SingleHumanTrial)\n(HumanNull X CardiovascularDisease "222" SingleHumanTrial)\n')
+    kb = KBIndex.load([p], genes=False, scan_json=False)
+    kb.human_nulls["X"] += [{"pmid": "333", "outcome": "CardiovascularDisease"}, {"pmid": "444", "outcome": None}]
+    item = {"name": "Y", "rank": 1, "score": 0.1, "routes": [], "human_nulls": [
+        {"pmid": "555", "disease": "Stroke"}, {"pmid": "666", "disease": "Cancer"}]}
+    out = {"disease_targets": ["Stroke"], "items": [item], "not_scored": [{"name": "X", "reason": "r"}]}
+    c = build_candidates(out, kb, {"pc_groups": []}, "stroke")
+    assert c["X"].human_nulls == [{"pmid": "444"}, {"pmid": "111"}] and c["X"].null_only
+    assert c["Y"].human_nulls == [{"pmid": "555"}]
+    assert "no benefit for stroke outcomes (PMID 111)" in c["X"].evidence_text()
+    out["disease_targets"] = ["CardiovascularDisease"]
+    assert build_candidates(out, kb, {"pc_groups": []})["X"].human_nulls == [{"pmid": "333"}, {"pmid": "444"}, {"pmid": "222"}]
+
+
+def test_risk_area_drugage_rows_checked_over_the_whole_stack():
+    from scripts.atlas.eval import report
+    out, kb, check = real_case()
+    assert check["level"] == "pool"
+    # a stack with more pools than the request's: the ranker's count covers them all
+    part = json.loads(json.dumps(out))
+    part["items"] = [i for i in part["items"] if i["name"] != "Rapamycin"]
+    for n, it in enumerate(part["items"], 1):
+        it["rank"] = n
+    pool = [n for n, _, _ in features.pool(part)]
+    check = kb.use_ranker_drugage(part, pool, override=ATLAS_ROWS)
+    assert (check["status"], check["level"], check["harness_rows"], check["stack_rows"]) == ("checked", "stack", 0, 3)
+    text = report._drugage_sentence([{"drugage": check}])
+    assert "covers the candidates of every pool in its stack" in text and "may not have seen" not in text
+    assert report._area_drugage_sentence([{"drugage": check}]).endswith("every DrugAge row the ranker cites is in that file.")
+    part["engine"]["drugage_rows"] = 7
+    differs = kb.use_ranker_drugage(part, pool, override=ATLAS_ROWS)
+    assert differs["status"] == "row count differs"
+    mixed = report._area_drugage_sentence([{"drugage": check}, {"drugage": differs}])
+    assert "checked: 1 cases, row count differs: 1 cases" in mixed and "may not have seen the same" in mixed
+
+
+class _AtlasError(Exception):
+    def __init__(self, status, code, message):
+        super().__init__(message)
+        self.status, self.code, self.message = status, code, message
+
+
+def _area_stand_in(request):
+    """The fixture ranker under another area's label, bent into the shapes the real ranker gives elsewhere:
+    Hypertension scores treatments only, Falls scores nothing, Cancer has no pool (a failure with a code)."""
+    from scripts.atlas.eval.fixtures import fixture_ranker
+    disease = request["disease"]
+    if disease == "Cancer":
+        raise _AtlasError(422, "no_candidate_pool", "Cancer has no candidate pool in the atlas")
+    out = fixture_ranker.rank(request)
+    if disease in ("Hypertension", "Falls"):
+        keep = [i for i in out["items"] if i["section"] == "treatment"] if disease == "Hypertension" else []
+        out["not_scored"] += [{"name": i["name"], "reason": "not scored here (stand-in)"} for i in out["items"]
+                              if i not in keep]
+        out["items"] = keep
+        for n, it in enumerate(keep, 1):
+            it["rank"] = it["section_rank"] = n
+    return out
+
+
+def test_risk_area_run_and_report_on_the_fixture_ranker(tmp_path, monkeypatch):
+    from scripts.atlas.eval import report, run
+    mod = types.ModuleType("pln_chat.core.atlas_ranker")
+    mod.rank = _area_stand_in
+    monkeypatch.setitem(sys.modules, "pln_chat.core.atlas_ranker", mod)
+    fixture_kb = str(REPO / "scripts/atlas/eval/fixtures/fixture_kb.metta")
+    area_report, cvd_report = tmp_path / "AREAS.md", tmp_path / "REPORT.md"
+    args = ["--mode", "python", "--kb", fixture_kb, "--no-stability", "--per-area", "2", "--label", "areas",
+            "--areas", "CardiovascularDisease,Stroke,Hypertension,Falls,Cancer,Fracture",
+            "--runs-dir", str(tmp_path / "runs"), "--report", str(cvd_report), "--areas-report", str(area_report)]
+    assert run.main(args) == 0
+    assert area_report.exists() and not cvd_report.exists()         # REPORT.md stays the cardiovascular run's
+    res = json.loads((tmp_path / "runs" / "areas" / "results.json").read_text(encoding="utf-8"))
+    assert res["by_area"] and res["per_area"] == 2 and res["n_cases"] == 8
+    ids = [c["case"]["case_id"] for c in res["cases"]]
+    assert ids[:2] == ["cvd-M-early-PC1M", "cvd-M-early-PC2M"] and ids[2].startswith("stroke-")
+    info = {a["symbol"]: a for a in res["areas"]}
+    assert (info["Stroke"]["run"], info["Stroke"]["failed"], info["Cancer"]["run"], info["Cancer"]["failed"]) == (2, 0, 0, 2)
+    assert info["Fracture"]["cases"] == 0 and "no early or late PC row lists Fracture" in info["Fracture"]["reason"]
+    assert [(e["area"], e["status"], e["code"]) for e in res["errors"]] == [("Cancer", 422, "no_candidate_pool")] * 2
+    by_id = {c["case"]["case_id"]: c for c in res["cases"]}
+    stroke, htn, falls = (next(c for c in res["cases"] if c["area"] == a) for a in ("Stroke", "Hypertension", "Falls"))
+    # the request and the wording follow the area; the cardiovascular case reads as it always did
+    assert stroke["case"]["request"]["disease"] == "Stroke" and stroke["title"].startswith("Stroke, male, early")
+    assert "area" not in by_id["cvd-M-early-PC1M"]["case"] and by_id["cvd-M-early-PC1M"]["area"] == "CardiovascularDisease"
+    lists = (tmp_path / "runs" / "areas" / "packet" / "lists.csv").read_text(encoding="utf-8")
+    assert "not tested for stroke in people" in lists and "not tested for cardiovascular disease in people" in lists
+    html = (tmp_path / "runs" / "areas" / "packet" / "index.html").read_text(encoding="utf-8")
+    assert "Intervention list review: several risk areas" in html and "not FDA-approved for stroke." in html
+    # only cases with two non-empty lists go to the clinician
+    key = json.loads((tmp_path / "runs" / "areas" / "key" / "blind_key.json").read_text(encoding="utf-8"))
+    assert set(key["cases"]) == {i for i in ids if i.startswith(("cvd-", "stroke-"))}
+    assert not htn["in_packet"] and not falls["in_packet"] and stroke["in_packet"]
+    # the checks: n/a with a reason where they cannot apply; KA1 read on the whole list where it can
+    pln = {x["id"][:3]: x for x in htn["checks"]["pln"]}
+    assert pln["KA3"]["status"] == "n/a" and pln["KA3"]["reason"] == "empty list"
+    assert htn["ka1_whole_list"]["status"] == "pass" and falls["ka1_whole_list"]["status"] == "n/a"
+    assert {x["id"][:3]: x["status"] for x in stroke["checks"]["pln"]}["KA1"] == "n/a"
+
+    text = area_report.read_text(encoding="utf-8")
+    top = text[:text.index("## Setup")]
+    for phrase in ("## What this comparison can and cannot say", "same pool", "same evidence",
+                   "scores no investigational candidate", "nothing to compare", "not a failure of the run",
+                   "at most 2 cases"):
+        assert phrase in top, phrase
+    rows = {ln.split(" | ")[0].lstrip("| "): [c.strip() for c in ln.strip("|").split(" | ")]
+            for ln in text.splitlines() if ln.startswith("| ") and "(`" in ln}
+    header = [c.strip() for c in next(ln for ln in text.splitlines() if ln.startswith("| Risk area | rows by")).strip("|").split(" | ")]
+    col = {name: i for i, name in enumerate(header)}
+
+    def cell(area, name):
+        return rows[area][col[name]]
+    s_row = "Stroke (`Stroke`)"
+    assert cell(s_row, "cases run (of built)") == f"2 of {info['Stroke']['built']}" and info["Stroke"]["built"] > 2
+    assert cell(s_row, "compared") == "yes (2 of 2)"
+    assert cell(s_row, "pool") == "14" and cell(s_row, "treatment") == "6" and cell(s_row, "ranker failures") == "0"
+    both = [c for c in res["cases"] if c["area"] == "Stroke"
+            and min(len(c["arms"]["pln"]["top"]), len(c["arms"]["atlas_v2"]["top"])) >= 2]
+    taus = [c["metrics"]["pln~atlas_v2"]["tau"]["tau"] for c in both]
+    assert cell(s_row, "cases in means") == str(len(both)) == "2"
+    assert cell(s_row, "mean tau") == f"{sum(taus) / len(taus):.2f}"
+    h_row, f_row = "Hypertension (`Hypertension`)", "Falls (`Falls`)"
+    assert cell(h_row, "compared") == "no: no investigational candidate scored"
+    assert (cell(h_row, "treatment"), cell(h_row, "investigational"), cell(h_row, "mean tau")) == ("6", "0", "n/a")
+    assert cell(h_row, "shown (PLN / atlas v2)").startswith("0 / ") and cell(h_row, "cases in means") == "0"
+    assert cell(f_row, "compared") == "no: the ranker scored no candidate" and cell(f_row, "scored") == "0"
+    c_row = "Cancer (`Cancer`)"
+    assert cell(c_row, "cases run (of built)") == f"0 of {info['Cancer']['built']}"
+    assert cell(c_row, "ranker failures") == "2: 422 no_candidate_pool x2"
+    assert cell("Fracture (`Fracture`)", "cases run (of built)") == "0"
+    assert "- Fracture (`Fracture`): no early or late PC row lists Fracture" in text
+    assert f"- {res['errors'][0]['case_id']}: 422 no_candidate_pool: Cancer has no candidate pool in the atlas" in text
+    assert res["errors"][0]["case_id"].startswith("cancer-")
+    assert "Run, with nothing to compare (2 areas):" in text
+    assert "- no investigational candidate scored (1): Hypertension" in text
+    assert "- the ranker scored no candidate (1): Falls" in text
+    assert "| Risk area | KA1 whole list (PLN) | KA1 (PLN / atlas v2) |" in text and "### Offenders" in text
+    assert "- KA3: empty list (PLN 4 cases, 2 areas)" in text
+    first = next(ln for ln in text.splitlines() if ln.startswith(f"**Stroke** (`{stroke['case']['case_id']}`"))
+    assert f"PLN: {', '.join(stroke['arms']['pln']['top'][:5])}. Atlas v2: {', '.join(stroke['arms']['atlas_v2']['top'][:5])}." in first
+    assert "Treatment section, first 5: " + ", ".join(stroke["treatment_section"][:5]) in first
+    falls_line = next(ln for ln in text.splitlines() if ln.startswith("**Falls**"))
+    assert "PLN: none (nothing scored)." in falls_line
+    assert "DRY RUN ON FIXTURES" in text                            # the engine is the fixture stand-in, and it says so
+
+    # the means count only the cases in which both displayed lists hold at least two items
+    cut = json.loads(json.dumps(res))
+    one = next(c for c in cut["cases"] if c["area"] == "Stroke")
+    one["arms"]["atlas_v2"]["top"] = one["arms"]["atlas_v2"]["top"][:1]
+    summary = {a["symbol"]: a for a in report.area_summaries(cut)}["Stroke"]
+    other = [c for c in both if c["case"]["case_id"] != one["case"]["case_id"]][0]
+    assert summary["n_both"] == 1 and summary["tau"] == f"{other['metrics']['pln~atlas_v2']['tau']['tau']:.2f}"
+    assert summary["compared"] == "yes (2 of 2)"
+    # the report command rebuilds the per-area report from results.json
+    again = tmp_path / "again.md"
+    assert report.main([str(tmp_path / "runs" / "areas" / "results.json"), "--out", str(again)]) == 0
+    assert again.read_text(encoding="utf-8") == text
+
+
+def test_risk_area_report_paths_and_the_cardiovascular_default(tmp_path, monkeypatch):
+    from scripts.atlas.eval import run
+    mod = types.ModuleType("pln_chat.core.atlas_ranker")
+    mod.rank = _area_stand_in
+    monkeypatch.setitem(sys.modules, "pln_chat.core.atlas_ranker", mod)
+    common = ["--mode", "python", "--kb", str(REPO / "scripts/atlas/eval/fixtures/fixture_kb.metta"), "--no-stability",
+              "--per-area", "1", "--runs-dir", str(tmp_path / "runs"), "--report", str(tmp_path / "REPORT.md")]
+    # one other area: the per-area report goes into the run directory, and REPORT.md is not written
+    assert run.main(common + ["--areas", "Stroke", "--label", "one"]) == 0
+    assert (tmp_path / "runs" / "one" / "REPORT_RISK_AREAS.md").exists() and not (tmp_path / "REPORT.md").exists()
+    html = (tmp_path / "runs" / "one" / "packet" / "index.html").read_text(encoding="utf-8")
+    assert "<h1>Intervention list review: stroke</h1>" in html and "drive the risk of stroke." in html
+    # cardiovascular disease alone, named or not: REPORT.md, the report it always wrote
+    assert run.main(common + ["--areas", "CardiovascularDisease", "--label", "cvd"]) == 0
+    res = json.loads((tmp_path / "runs" / "cvd" / "results.json").read_text(encoding="utf-8"))
+    assert "by_area" not in res and [c["case"]["case_id"] for c in res["cases"]] == ["cvd-M-early-PC1M"]
+    assert "# Atlas PLN ranker vs ALIS atlas v2: blind comparison report" in (tmp_path / "REPORT.md").read_text(encoding="utf-8")
+    assert not (tmp_path / "runs" / "cvd" / "REPORT_RISK_AREAS.md").exists()
+    html = (tmp_path / "runs" / "cvd" / "packet" / "index.html").read_text(encoding="utf-8")
+    assert "<h1>Intervention list review: cardiovascular disease</h1>" in html and "drive the cardiovascular risk." in html
+    # every case failing is still exit code 2, and an unknown area is a usage error
+    assert run.main(common + ["--areas", "Cancer,Stroke", "--cases", "cancer-", "--label", "none"]) == 2
+    with pytest.raises(SystemExit):
+        run.main(common + ["--areas", "Nope"])
