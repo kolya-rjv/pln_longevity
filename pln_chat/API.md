@@ -15,22 +15,67 @@ and how.
 
 ## Run it
 
-Set up SWI-Prolog and the pinned checkout as described under [The PeTTa runtime](#the-petta-runtime).
+Run these commands from your existing repository in a Mamba-enabled Bash shell.
 
-```bash
-cd pln_chat
-pip install -r requirements.txt -r requirements-petta.txt
-cp .env.example .env   # then fill in OPENAI_API_KEY
+1. Create and activate a clean environment. The compiler builds the Janus
+   Python bridge for SWI-Prolog.
 
-python app.py
-# UI:               http://localhost:7860/
-# interactive docs: http://localhost:7860/docs
-# raw OpenAPI schema (useful for pointing an agent at the API's shape):
-#   http://localhost:7860/openapi.json
-```
+   ```bash
+   mamba create -n pln-petta -c conda-forge python=3.12 'swi-prolog>=9.3' c-compiler pip
+   mamba activate pln-petta
+   ```
 
-Equivalent importable combined app:
-`uvicorn server:app --host 127.0.0.1 --port 7860`
+2. Install the pinned PeTTa runtime and the Python application from the repository root.
+
+   ```bash
+   bash scripts/setup_petta.sh
+   python -m pip install -r pln_chat/requirements.txt
+   python -m pip check
+   ```
+
+   Setup fetches PeTTa into `.petta/PeTTa`. The Python requirements include the
+   Janus bridge. The PLN library is already in `vendor/pln_fork/`.
+
+3. On Linux, expose the active SWI-Prolog shared library to the dynamic loader
+   before starting Python. Run these lines in each new server shell after
+   activating the environment. Mamba places `libswipl.so` in an
+   architecture-specific subdirectory.
+
+   ```bash
+   swipl_libdir=$(swipl --dump-runtime-variables | sed -n 's/^PLLIBDIR="\(.*\)";$/\1/p')
+   export LD_LIBRARY_PATH="${swipl_libdir}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+   python -c 'import janus_swi; print(janus_swi.query_once("true"))'
+   ```
+
+   Expect `{'truth': True}`. Start the combined Gradio and API server from the
+   same shell with the vendored PLN chainer.
+
+   ```bash
+   PLN_CHAINER=pln python pln_chat/app.py
+   ```
+
+4. In a browser, open [health](http://127.0.0.1:7860/health). Expect
+   `runtime_name` to be `petta` and `runtime_ready` to be `true`. Then open
+   [interactive API docs](http://127.0.0.1:7860/docs), expand **POST /metta/run**,
+   click **Try it out**, enter this JSON, and click **Execute**.
+
+   ```json
+   {"metta_query":"!(infer &self CellularSenescence CoronaryHeartDisease)","confidence_threshold":0,"trace_level":2}
+   ```
+
+   Expect HTTP 200, `validation_valid: true`, `pln_status: "ok"` and
+   `pln_trace.chainer` equal to `pln`. On the committed KB, the positive result
+   has strength 0.357 and confidence approximately 0.29089125. This check
+   runs locally with the committed KB and requires no OpenAI key.
+
+5. Open the [Gradio UI](http://127.0.0.1:7860/) and select **PLN Query**.
+   To exercise natural-language translation as well, set a valid
+   `OPENAI_API_KEY` in `pln_chat/.env` (use `pln_chat/.env.example` as a template), restart the server, choose a model available to your account,
+   and ask “What is the evidence confidence for RCT_Human?” The expected
+   numeric confidence is 1.
+
+Equivalent launch from the repository root:
+`PLN_CHAINER=pln uvicorn --app-dir pln_chat server:app --host 127.0.0.1 --port 7860`
 
 Point ngrok at that one listener:
 
@@ -912,12 +957,7 @@ also requires at least one discovered KB file. Inference returns HTTP 503 with
 `runtime_unavailable` if PeTTa cannot start. Remove obsolete `PLN_RUNTIME` and
 `PLN_RUNTIME_AVAILABLE` entries from deployment configuration.
 
-**Install PeTTa and its dependencies.**
-
-```bash
-brew install swi-prolog                       # SWI-Prolog >= 9.3
-bash scripts/setup_petta.sh                   # clones the pinned PeTTa into ./.petta/PeTTa
-```
+See [Run it](#run-it) for the clean installation and browser checks.
 
 **One KB load per process.** PeTTa's space and its compiled clauses are
 process-global and cannot be reset, and a second load in the same process
@@ -1619,7 +1659,7 @@ and what was measured. The fast HTTP + combined-mount subset is
 `scripts/test_pln_api.py` is the black-box runner for a live deployment.
 
 After setting up PeTTa, install the test dependencies with
-`pip install -r pln_chat/requirements-dev.txt -r pln_chat/requirements-petta.txt`. `gradio`
+`pip install -r pln_chat/requirements-dev.txt`. `gradio`
 is optional — its tests skip without it — and `bash scripts/run_etl.sh`
 generates `build/`, without which the DrugAge-ranking tests skip and the
 endpoints answer 503 rather than guessing.

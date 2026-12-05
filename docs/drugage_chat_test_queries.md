@@ -17,12 +17,10 @@ the three `rank-drugage-lifespan` few-shots in
 `pln_chat/prompts/few_shot_examples.json`, so the `metta_query` shown for each is
 the reference translation. The driver supplies these forms directly and runs routing and inference locally.
 
-**Reproduce.**
+**Reproduce.** Complete the [PeTTa installation](../pln_chat/API.md#run-it) first.
 
 ```bash
-# From the repository root, with SWI-Prolog >= 9.3 on PATH:
-bash scripts/setup_petta.sh
-python -m pip install -r pln_chat/requirements.txt -r pln_chat/requirements-petta.txt
+# From the repository root, with the application virtual environment active:
 bash scripts/run_etl.sh                                       # -> build/drugage_etl.metta (3,423 rows)
 python scripts/drive_drugage_chat_queries.py
 ```
