@@ -24,7 +24,10 @@ What is decided here, and nothing else:
   record (set id and the indication sentence) is the third way in, as for colchicine in the cardiovascular build.
 * Compound -> Disease: the approved indication is one Neg link at the approval tier, MultipleHumanTrials; its strength is
   the floor 0.5 unless a hand-verified outcome record grades it by the saturating ratio rule (`hr_strength_saturating`,
-  k read from the cardiovascular file: one k for every risk area). A human study of a compound that is not approved for
+  k read from the cardiovascular file: one k for every risk area). A record grades a link only at the disease node its
+  trial's population and endpoint belong to. At a subtype with no trial of its own the link keeps the floor, bounded
+  from above by the compound's landmark ratio in the parent area (use `indication_ceiling`): the floor is an assumption
+  ("a typical proven effect"), and an assumption never outranks the compound's own measured effect. A human study of a compound that is not approved for
   the disease is its own link (benefit Neg, harm Pos) at its design's tier, or a `HumanNull` fact when it found nothing.
 * Evidence units: every approval link of one compound carries the same `EvidenceId` (the approval is one piece of evidence
   however many disease nodes it is filed under), and a link graded by a trial carries that trial's id, so the ranker never
@@ -76,7 +79,7 @@ DESIGN_LABEL = {"RandomizedControlledTrial": "RCT", "MetaAnalysisOfRCTs": "meta-
                 "ObservationalCohort": "cohort"}
 DIRECTION_SIGN = {"benefit": "Neg", "harm": "Pos"}
 #: outcome-record uses (see `assemble_compound`)
-OUTCOME_USES = frozenset({"indication", "indication_floor", "link"})
+OUTCOME_USES = frozenset({"indication", "indication_floor", "indication_ceiling", "link"})
 #: ATC groups of products that are not treatments: V04 diagnostic agents, V08 contrast media, V09 diagnostic
 #: radiopharmaceuticals. A molecule all of whose ATC codes lie here is no candidate (an amyloid PET tracer is "indicated"
 #: in Alzheimer's disease).
@@ -389,6 +392,19 @@ def assemble_compound(symbol: str, rec: Optional[dict], targets: dict, areas: Se
                 ref += (f"; {study_id(oe)}; {oe['trial']}; {DESIGN_LABEL[oe['design']]}; {oe['measure']} "
                         f"{num(oe['hr'])} ({num(lo)}-{num(hi)}) vs {oe['comparator_kind']}")
                 evidence_ids.append({"from": symbol, "to": area.symbol, "id": study_id(oe)})
+            else:
+                # no trial in this area's own population: the floor ("assume a typical proven effect"), but an assumption
+                # never exceeds a measurement: the compound's landmark ratio in the parent area bounds it from above
+                for oe in sorted((r for r in recs if r["use"] == "indication_ceiling" and r.get("hr") is not None
+                                  and r["design"] in RANDOMIZED_DESIGNS and r.get("endpoint_role") == "primary"),
+                                 key=study_id)[:1]:
+                    bound = hr_strength_saturating(oe["hr"], k)
+                    if bound < s:
+                        s = bound
+                        ref += (f"; bounded by its landmark trial in the parent risk area; {study_id(oe)}; {oe['trial']}; "
+                                f"{DESIGN_LABEL[oe['design']]}; {oe['measure']} {num(oe['hr'])} "
+                                f"({num(oe['ci95'][0])}-{num(oe['ci95'][1])}) vs {oe['comparator_kind']}")
+                        evidence_ids.append({"from": symbol, "to": area.symbol, "id": study_id(oe)})
             effects.append({"from": symbol, "to": area.symbol, "sign": "Neg", "s": s, "c": conf[INDICATION_CATEGORY],
                             "kind": ap["link_kind"], "ref": ref, "cat": INDICATION_CATEGORY, "layer": "compound_disease"})
         for r in sorted((r for r in recs if r["use"] == "link"), key=lambda r: study_id(r)):

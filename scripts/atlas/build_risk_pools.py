@@ -28,11 +28,11 @@ What this script DECIDES (the rules themselves are in core/atlas_evidence.py):
   when `drugage_router.resolve_compounds` knows it, else CamelCase of the ChEMBL preferred name.
 * Compound -> gene links are written here only for compounds the cardiovascular file does not hold (it already states
   the others'), so no link is stated twice.
-* The cardiovascular subtypes (heart failure, coronary disease, ...): a cardiovascular-pool compound's approval link at
-  a subtype takes the compound's own verified landmark cardiovascular ratio (the record that grades its root link), with
-  the same study id, so the ranker counts the trial once for the root and no subtype link outranks the graded root link
-  merely by having no trial. A compound NOT Approved for the subtype its trial population has (`CVD_RECORD_SUBTYPES`)
-  gets the trial as its own link there.
+* The cardiovascular subtypes (heart failure, coronary disease, ...): a cardiovascular-pool compound's verified landmark
+  trial grades its link at the subtype the trial's population has (`CVD_RECORD_SUBTYPES`): the indication link where the
+  compound is Approved there, else the trial's own link. At its other approved subtypes the link keeps the floor, bounded
+  from above by that landmark ratio, so no subtype link outranks the measured root link merely by having no trial of its
+  own. The study id is shared: a root request counts the trial once.
 
     python scripts/atlas/build_risk_pools.py areas  --alis-terms <disease_terms.py> --alis-commit <sha>
     python scripts/atlas/build_risk_pools.py fetch  [--cache-dir DIR] [--workers 6]
@@ -149,8 +149,8 @@ AREAS: list[dict] = [
 UNMAPPED_ALIS = {"General Age-Related Decline": "not a disease of the LinAge2 table; ALIS gives it no MeSH heading (trial condition 'Aging')"}
 
 #: The cardiovascular build's landmark records whose trial population is a subtype, read off each record's `population`
-#: in data/atlas/compounds_cvd.json (the trial's own enrolment criterion). Used where the compound is not Approved for
-#: that subtype: the trial is then its own link there (see `assemble_all`).
+#: in data/atlas/compounds_cvd.json (the trial's own enrolment criterion). The record grades the compound's link at that
+#: subtype (see `assemble_all`).
 CVD_RECORD_SUBTYPES: dict[str, list[str]] = {
     "Candesartan_cilexetil": ["CongestiveHeartFailure"], "Carvedilol": ["CongestiveHeartFailure"],
     "Dapagliflozin": ["CongestiveHeartFailure"], "Empagliflozin": ["CongestiveHeartFailure"],
@@ -360,24 +360,34 @@ def _flat(text: str) -> str:
     return " ".join(text.split())
 
 
+def verify_numbers(r: dict) -> list[str]:
+    """The ratio and both interval bounds are written in the record's quote: as the stated forms when the abstract states
+    the ratio another way (a percentage reduction), else as the numbers themselves, compared as numbers (0.70 is 0.7).
+    Offline; `verify_record` adds the check of the quote against PubMed."""
+    problems: list[str] = []
+    if r.get("hr") is None:
+        return problems
+    quote = r["quote"].replace("\u00b7", ".")
+    if r.get("stated_forms"):
+        for s in r["stated_forms"]:
+            if not re.search(rf"(?<![0-9.]){re.escape(str(s))}(?![0-9])", quote):
+                problems.append(f"{s} is not written in the quote")
+    else:
+        written = {float(x) for x in re.findall(r"(?<![0-9.])[0-9]+\.[0-9]+(?![0-9])", quote)}
+        for x in (r["hr"], r["ci95"][0], r["ci95"][1]):
+            if float(x) not in written:
+                problems.append(f"{x} is not written in the quote")
+    return problems
+
+
 def verify_record(f: src.Fetcher, r: dict) -> dict:
     """{"ok", "problems", "date"}: the quote is in the PubMed record of the PMID, and the ratio and both interval bounds
-    are written in the quote (as the record's `stated` forms, or their plain decimal forms)."""
+    are written in the quote (`verify_numbers`)."""
     problems = []
     abstract = _flat(src.pubmed_abstract(f, r["pmid"]))
     if _flat(r["quote"]) not in abstract:
         problems.append("the quote is not in the PubMed record")
-    if r.get("hr") is not None:
-        quote = r["quote"].replace("\u00b7", ".")
-        if r.get("stated_forms"):                      # a ratio the abstract states another way (a percentage reduction)
-            for s in r["stated_forms"]:
-                if not re.search(rf"(?<![0-9.]){re.escape(str(s))}(?![0-9])", quote):
-                    problems.append(f"{s} is not written in the quote")
-        else:                                           # the numbers themselves, compared as numbers (0.70 is 0.7)
-            written = {float(x) for x in re.findall(r"(?<![0-9.])[0-9]+\.[0-9]+(?![0-9])", quote)}
-            for x in (r["hr"], r["ci95"][0], r["ci95"][1]):
-                if float(x) not in written:
-                    problems.append(f"{x} is not written in the quote")
+    problems += verify_numbers(r)
     return {"ok": not problems, "problems": problems, "date": src.today(),
             "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); "
                       "ratio and interval bounds found in the quote"}
@@ -426,20 +436,26 @@ def assemble_all(snapshot: dict, outcomes: dict, areas_doc: dict, conf: dict, k:
     comps = snapshot["compounds"]
     records = [dict(r) for r in outcomes.get("records", [])]
     labels = outcomes.get("fda_labels", [])
-    # The cardiovascular landmark records, at the subtypes. A compound's approval link at a cardiovascular subtype takes
-    # the compound's own landmark cardiovascular ratio (the record that grades its root link), not the floor: the floor
-    # reads "effect size unknown, assume a typical one", and here the compound's cardiovascular effect size is known. The
-    # study id is the same, so a root request counts the trial once. Where the compound is NOT Approved for the subtype
-    # its trial population has (CVD_RECORD_SUBTYPES), the trial is its own link there.
+    # The cardiovascular landmark records, at the subtypes. A record grades a subtype link only where its trial's
+    # population IS that subtype (CVD_RECORD_SUBTYPES): as the indication link's grade where the compound is Approved
+    # there, else as the trial's own link. At every other cardiovascular subtype the compound is Approved for, the link
+    # keeps the floor, bounded from above by the same record (`indication_ceiling`): an assumed typical effect never
+    # outranks the compound's own measured cardiovascular effect, so a root request reads the measured link. The study
+    # id is shared, so the root counts the trial once.
     subtypes_of_root = [s for s in order if s in CVD_SUBTYPES]
     for name, r in sorted(cvd["graded"].items()):
         mine = [l for l in labels if l["compound"] == name]
         own = {d for x in outcomes.get("records", []) if x["compound"] == name and x["use"] == "indication" for d in x["diseases"]}
-        ok = [s for s in subtypes_of_root          # a subtype with a curated record of its own keeps that record
-              if s not in own and name in comps and ev.approval(comps[name]["chembl"], areas[s], mine)[0] is not None]
-        if ok:
-            records.append({**r, "diseases": ok, "use": "indication", "from_cvd_snapshot": True})
-        rest = [s for s in CVD_RECORD_SUBTYPES.get(name, []) if s not in ok]
+        approved_at = [s for s in subtypes_of_root
+                       if s not in own and name in comps and ev.approval(comps[name]["chembl"], areas[s], mine)[0] is not None]
+        mapped = CVD_RECORD_SUBTYPES.get(name, [])
+        graded_at = [s for s in approved_at if s in mapped]
+        if graded_at:
+            records.append({**r, "diseases": graded_at, "use": "indication", "from_cvd_snapshot": True})
+        bounded_at = [s for s in approved_at if s not in mapped]
+        if bounded_at:
+            records.append({**r, "diseases": bounded_at, "use": "indication_ceiling", "from_cvd_snapshot": True})
+        rest = [s for s in mapped if s not in approved_at and s not in own]
         if rest:
             records.append({**r, "diseases": rest, "use": "link", "direction": "benefit", "from_cvd_snapshot": True})
     for name in CVD_RECORD_SUBTYPES:
