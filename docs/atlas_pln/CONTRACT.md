@@ -323,11 +323,12 @@ unchanged. The rules are those of the cardiovascular build, in one module both t
   `(CandidateExcluded <D> <C> "<why>")`, never silently dropped.
 * **Approved** (stricter than the hand-picked cardiovascular pool, because here the pool is automatic): ChEMBL phase 4 in
   the area's descriptor set AND a second structured source: NLM MED-RT (`may_treat` / `may_prevent` a descriptor of the
-  set), or the INDICATIONS section of the drug's FDA label naming a MeSH term of the set (the sentence is kept in
-  `ApprovedSource`). ChEMBL alone is not taken: its label text mining also files a disease named in a warning (celecoxib
+  set), or the INDICATIONS section of the drug's FDA label naming a MeSH term of the set. The sources are written in the
+  EffectSource reference of the indication link (the ChEMBL id and descriptors, then the MED-RT relation, or the label's
+  set id and the sentence that names the condition); `ApprovedSource` is written only for a curated label approval. ChEMBL alone is not taken: its label text mining also files a disease named in a warning (celecoxib
   for stroke). A curated FDA-label record is the third way in (raloxifene's breast-cancer risk reduction for Cancer).
   Limit: a label can name the condition it treats a complication of (dantrolene for spasticity after stroke, which MED-RT
-  files under cerebral infarction too); such a drug is Approved at the floor, and its `ApprovedSource` shows the sentence.
+  files under cerebral infarction too); such a drug is Approved at the floor, and its reference shows the source.
 * **Compound -> Disease**: one Neg link per approval at the approval tier; strength the floor 0.5 unless an outcome record
   grades it. A record grades a link only at the disease node its trial's population and primary endpoint belong to
   (stroke for Stroke, incident diabetes for DiabetesMellitus, fracture for the fracture areas, kidney failure or
@@ -348,6 +349,16 @@ unchanged. The rules are those of the cardiovascular build, in one module both t
   bounded from above by that record (`indication_ceiling`: an assumed typical effect never outranks the compound's own
   measured effect). A root request keeps every score the cardiovascular build gave its 57 candidates
   (`tests/test_atlas_risk_pools.py`); it gains the subtype-approved drugs the hand-picked pool did not hold.
+* **Memory**: PeTTa's peak memory at load grows in steps with the text it parses, and provenance strings were most of the
+  atlas files' text. The engine never matches a provenance fact (`EffectSource`, `ApprovedSource`, `CandidateReason`,
+  `CandidateExcluded`, `MechanismNotLinked`, `CandidateUnlinked`, `GeneInPathwaySource`: Python reads them from the file
+  text), so the ranker loads the stack with those lines left empty (`atlas_ranker.engine_text`; line numbers, `kb_version`
+  and every reported file:line are of the full files). Measured on the development Mac: a cardiovascular request's PeTTa
+  child peaks at 191 MB with all 36 areas loaded (181 MB before them; the limit is 512 MB). The generated file is kept
+  lean for the same reason (a candidate's reason is written only where no other fact states it). Loading every root
+  `.metta` file raw into one child now peaks at about 340 MB (117 MB before); no route does that, and
+  `tests/test_petta_sandbox.py::test_real_workloads_fit_in_far_less_than_the_default_limit` was changed to check the
+  curated files and the atlas stack as loaded, each under half the limit, and the whole root under the limit.
 * **Not built for the new areas**: mechanism -> disease links and the causal biomarker layer exist for
   CardiovascularDisease only, so in the other areas the counted routes are direct links and (where the disease is a cause
   of death in the PC row) animal lifespan evidence.

@@ -138,6 +138,13 @@ def test_the_file_follows_the_contract(text):
         assert 0.0 <= float(m.group(4)) <= 1.0 and 0.0 < float(m.group(5)) < 1.0
         assert float(m.group(5)) == conf[src.category], line
     assert not re.search(r"^!", text, flags=re.M)                                 # facts only: nothing is evaluated on load
+    # every atom is one line and balanced even for a reader that counts parentheses without reading strings (the ontology
+    # inventory does): a label sentence cut mid-parenthesis must not swallow the atoms after it
+    from ontology.inventory import iter_top_level
+    atoms = [l for l in text.split("\n") if l.startswith("(")]
+    assert all(l.count("(") == l.count(")") for l in atoms)
+    assert len(list(iter_top_level(text))) == len(atoms)
+    assert ev.mstr("1) first (cut") == '"1] first [cut"' and ev.mstr("ratio 0.61 (0.51-0.72)") == '"ratio 0.61 (0.51-0.72)"'
 
 
 def test_no_link_is_stated_twice_and_every_candidate_has_a_record(text):
@@ -157,22 +164,21 @@ def test_no_link_is_stated_twice_and_every_candidate_has_a_record(text):
 def test_an_approval_names_two_sources_and_shares_one_evidence_id(text):
     approved = {(a[1], a[2]) for a in _atoms(text, "Approved")}
     assert len(approved) > 600
-    src_lines = {(m.group(1), m.group(2)): (m.group(3), m.group(4))
-                 for m in re.finditer(r'^\(ApprovedSource (\S+) (\S+) (\S+) "([^"]*)"\)$', text, flags=re.M)}
-    assert set(src_lines) == approved
-    for (comp, dis), (kind, ref) in src_lines.items():
-        if kind == "ChEMBLIndication":
-            assert ":phase4:" in ref and ("MED-RT " in ref or "FDA set_id:" in ref), (comp, dis)   # ChEMBL AND a second source
+    refs = {(m.group(1), m.group(2)): (m.group(3), m.group(4))
+            for m in re.finditer(r'^\(EffectSource (\S+) (\S+) (ChEMBLIndication|FDALabelIndication) "([^"]*)" ', text, flags=re.M)}
+    assert set(refs) == approved                                                  # one indication link per approval
+    for (comp, dis), (kind, ref) in refs.items():
+        if kind == "ChEMBLIndication":                                            # ChEMBL AND a second source, both named
+            assert ":phase4:" in ref and ("; MED-RT may_" in ref or ("; FDA set_id:" in ref and "; label: " in ref)), (comp, dis)
         else:
-            assert kind == "FDALabel" and ref.startswith("FDA set_id:")
+            assert ref.startswith("FDA set_id:")
+    labelled = {(m.group(1), m.group(2)) for m in re.finditer(r'^\(ApprovedSource (\S+) (\S+) FDALabel "', text, flags=re.M)}
+    assert labelled == {k for k, (kind, _) in refs.items() if kind == "FDALabelIndication"} == {("Colchine", "CoronaryHeartDisease"), ("Raloxifene", "Cancer")}
     ids: dict[tuple, set] = {}
     for m in re.finditer(r'^\(EvidenceId (\S+) (\S+) "([^"]*)"\)$', text, flags=re.M):
         ids.setdefault((m.group(1), m.group(2)), set()).add(m.group(3))
-    refs = {(m.group(1), m.group(2)): m.group(4)
-            for m in re.finditer(r'^\(EffectSource (\S+) (\S+) (ChEMBLIndication|FDALabelIndication) "([^"]*)" ', text, flags=re.M)}
-    assert set(refs) == approved                                                  # one indication link per approval
     units: dict[str, set] = {}
-    for (comp, dis), ref in refs.items():
+    for (comp, dis), (_, ref) in refs.items():
         mine = {i for i in ids[(comp, dis)] if i.endswith(":phase4") or i.startswith("FDA set_id:")}
         assert len(mine) == 1 and next(iter(mine)) in ref, (comp, dis)            # the id is written in the link's own reference
         units.setdefault(comp, set()).update(mine)
@@ -180,6 +186,10 @@ def test_an_approval_names_two_sources_and_shares_one_evidence_id(text):
     excluded = _atoms(text, "CandidateExcluded")
     assert any("no second source confirms" in " ".join(e) for e in excluded) and ("Stroke", "Celecoxib") in {(e[1], e[2]) for e in excluded}
     assert ("AlzheimersDisease", "Florbetapir") in {(e[1], e[2]) for e in excluded}
+    # the file stays lean: PeTTa's memory at load grows with the text, and the engine never reads provenance strings
+    assert len(text) < 500_000 and max(len(l) for l in text.split("\n")) < 700
+    assert sum(1 for l in ar.engine_text([("f", text)]).split("\n") if l.startswith(ar.PROVENANCE_HEADS)) == 0
+    assert ar.engine_text([("f", text)]).count("\n") == text.count("\n")           # line numbers unchanged
 
 
 def test_every_outcome_record_is_verified_and_fits_its_use(outcomes):

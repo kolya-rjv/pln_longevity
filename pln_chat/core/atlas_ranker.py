@@ -80,6 +80,7 @@ from core.atlas_evidence import norm_label
 
 __all__ = [
     "RANKER_VERSION", "AtlasError", "AtlasRequest", "AtlasStep", "rank_atlas", "rank_atlas_outcome", "prune_links",
+    "engine_text", "PROVENANCE_HEADS", "read_stack",
     "kb_version", "load_order", "assemble_kb", "rank", "apply_tier_overrides", "effect_sources", "default_settings", "WINDOWS",
 ]
 
@@ -309,6 +310,25 @@ def _shown_path(path: Path) -> str:
         return str(Path(path).absolute().relative_to(Path(ONTOLOGY_DIR).absolute()))
     except ValueError:
         return str(path)
+
+
+#: provenance facts that only Python reads, from the block text (`effect_sources`, the audit plan, the comparison
+#: harness): no query of the engine matches them, so they are not loaded into it. PeTTa's peak memory at load grows with
+#: the text it parses (measured: about 0.25 KB per character), and these lines are most of the atlas data files' text.
+PROVENANCE_HEADS = ("(EffectSource ", "(ApprovedSource ", "(CandidateReason ", "(CandidateExcluded ", "(MechanismNotLinked ",
+                    "(CandidateUnlinked ", "(GeneInPathwaySource ")
+
+
+def engine_text(blocks: Sequence[tuple[str, str]]) -> str:
+    """The text the PeTTa child loads: the blocks in order, each provenance-only line (`PROVENANCE_HEADS`) left empty. The
+    line count of every block is unchanged; `kb_version` and every file:line the answer reports are of the full blocks."""
+    out: list[str] = []
+    for _, text in blocks:
+        if not any(h in text for h in PROVENANCE_HEADS):
+            out.append(text)
+            continue
+        out.append("\n".join("" if line.startswith(PROVENANCE_HEADS) else line for line in text.split("\n")))
+    return "\n".join(out)
 
 
 LIBRARY_BLOCK = "lib_pln_restricted.metta"
@@ -1269,7 +1289,7 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
         deadline_s = _DEADLINE_SHARE * budget if budget > 0 else None
     step = AtlasStep(request, blocks, st, deadline_s=deadline_s, tier_overrides=tier_overrides,
                      original_tiers=original_tiers)
-    kb_text = "\n".join(text for _, text in blocks)
+    kb_text = engine_text(blocks)
     started = time.monotonic()
     try:
         get_runtime("petta").run_program(kb_text, ["!(atlas-disease-target &self Nothing)"], deadline_s=deadline_s,

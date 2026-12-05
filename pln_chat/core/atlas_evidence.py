@@ -84,6 +84,9 @@ OUTCOME_USES = frozenset({"indication", "indication_floor", "indication_ceiling"
 #: radiopharmaceuticals. A molecule all of whose ATC codes lie here is no candidate (an amyloid PET tracer is "indicated"
 #: in Alzheimer's disease).
 DIAGNOSTIC_ATC_PREFIXES = ("V04", "V08", "V09")
+#: how much of an FDA label sentence an ApprovedSource atom quotes (the whole sentence is in the snapshot's `fda` records;
+#: PeTTa's memory at load grows with the text it parses, so the generated file keeps strings short)
+LABEL_QUOTE_CHARS = 160
 
 SYMBOL_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,120}\Z")
 
@@ -150,8 +153,8 @@ _ASCII = {"–": "-", "—": "-", "−": "-", "·": ".", "≥": ">=", "≤": "<=
 
 
 def mstr(text: Any) -> str:
-    """A MeTTa string literal: ASCII, no double quote, no backslash, no parenthesis-free guarantee needed (it is a
-    string), one line. Everything a source or a caller wrote passes through here before it reaches MeTTa text."""
+    """A MeTTa string literal: ASCII, no double quote, no backslash, parentheses balanced, one line. Everything a source
+    or a caller wrote passes through here before it reaches MeTTa text."""
     t = str(text).replace("\\", "/").replace('"', "'")
     for k, v in _ASCII.items():
         t = t.replace(k, v)
@@ -159,7 +162,26 @@ def mstr(text: Any) -> str:
     t = "".join(ch for ch in t if not unicodedata.combining(ch))
     t = re.sub(r"\s+", " ", t).strip()
     t = "".join(ch if 32 <= ord(ch) < 127 else "?" for ch in t)
-    return f'"{t}"'
+    return f'"{_balanced(t)}"'
+
+
+def _balanced(text: str) -> str:
+    """`text` with every parenthesis that has no partner turned into a square bracket. A label sentence cut at its length
+    limit, or one that numbers its items "1) ... 2) ...", would otherwise leave the atom unbalanced for every reader that
+    counts parentheses without reading strings (ontology/inventory.py does); a balanced string reads the same to all."""
+    out = list(text)
+    open_at: list[int] = []
+    for i, ch in enumerate(text):
+        if ch == "(":
+            open_at.append(i)
+        elif ch == ")":
+            if open_at:
+                open_at.pop()
+            else:
+                out[i] = "]"
+    for i in open_at:
+        out[i] = "["
+    return "".join(out)
 
 
 def num(x: float) -> str:
@@ -253,7 +275,10 @@ def approval(rec: dict, area: RiskArea, labels: Sequence[dict] = ()) -> tuple[Op
     ChEMBL phase 4 in the area's descriptor set, CONFIRMED by a second structured source: NLM MED-RT (may_treat or
     may_prevent a descriptor of the set), or the indications section of the drug's FDA label naming a MeSH term of the
     set (`rec["fda"]`: the set id and the sentence, found by `atlas_sources.find_term_sentence`). A curated FDA-label
-    record for (compound, area) is the third way in (a use ChEMBL does not file at all)."""
+    record for (compound, area) is the third way in (a use ChEMBL does not file at all).
+
+    The record's `ref` names the sources and becomes the EffectSource reference of the indication link: the ChEMBL id and
+    descriptors, then the MED-RT relation, or (when the label is the second source) the label's set id and the sentence."""
     lab = sorted((l for l in labels if l.get("use") == "approval" and area.symbol in (l.get("diseases") or ())),
                  key=lambda l: l["set_id"])
     ch, mr, fda = _phase4(rec, area), _medrt(rec, area), _label_hits(rec, area)
@@ -262,18 +287,18 @@ def approval(rec: dict, area: RiskArea, labels: Sequence[dict] = ()) -> tuple[Op
         heads = sorted({i.get("mesh_heading") or i["mesh_id"] for i in ch})
         if mr:
             ref += "; MED-RT " + ",".join(sorted({f"{m['rela']}:{m['mesh_id']}" for m in mr}))
-        if fda:
-            ref += f"; FDA set_id:{fda[0]['set_id']} {fda[0].get('brand') or ''}".rstrip()
-            heads.append(f"FDA label: {fda[0]['quote']}")
+        else:
+            # the label is the second source: its set id and the sentence that names the condition go into the reference
+            quote = fda[0]["quote"][:LABEL_QUOTE_CHARS].replace(";", ",")
+            ref += f"; FDA set_id:{fda[0]['set_id']} {fda[0].get('brand') or ''}".rstrip() + f"; label: {quote}"
         return {"kind": "ChEMBLIndication", "link_kind": "ChEMBLIndication", "ref": ref, "headings": heads}, None
     if lab:
         ref = "; ".join(f"FDA set_id:{l['set_id']} {l['brand']} effective {l['effective_time']}" for l in lab)
         return {"kind": "FDALabel", "link_kind": "FDALabelIndication", "ref": ref,
                 "headings": [l["indication_quote"] for l in lab]}, None
     if ch:
-        return None, (f"ChEMBL files a phase-4 indication ({', '.join(sorted({i.get('mesh_heading') or i['mesh_id'] for i in ch}))}) "
-                      f"that no second source confirms: NLM MED-RT lists no may_treat / may_prevent in the risk area's MeSH "
-                      f"set, and the indications section of its FDA label does not name the condition")
+        return None, (f"ChEMBL phase 4 ({', '.join(sorted({i.get('mesh_heading') or i['mesh_id'] for i in ch}))}), which no "
+                      f"second source confirms")
     if mr:
         return None, "NLM MED-RT lists a use that ChEMBL does not file as a phase-4 indication in the risk area's MeSH set"
     return None, "no approved indication in the risk area's MeSH set (ChEMBL phase 4 confirmed by NLM MED-RT or the FDA label)"
@@ -454,14 +479,19 @@ def render_evidence(a: dict, *, candidates: Iterable[dict] = (), display: Iterab
             if not SYMBOL_RE.match(sym):
                 raise EvidenceRuleError(f"{sym!r} is not a KB symbol")
         out.append(f"(CandidateFor {c['disease']} {c['name']})")
-        out.append(f"(CandidateReason {c['disease']} {c['name']} {c['part']} {mstr(c['why'])})")
+        if c.get("why"):          # an approved drug's reason is its Approved fact, a geroprotector's the cardiovascular pool's
+            out.append(f"(CandidateReason {c['disease']} {c['name']} {c['part']} {mstr(c['why'])})")
     for d in display:
         if not SYMBOL_RE.match(d["symbol"]):
             raise EvidenceRuleError(f"{d['symbol']!r} is not a KB symbol")
         out.append(f"(DisplayName {d['symbol']} {mstr(d['display'])})")
     for ap in sorted(a["approved"], key=lambda x: (x["compound"], x["disease"])):
         out.append(f"(Approved {ap['compound']} {ap['disease']})")
-        out.append(f"(ApprovedSource {ap['compound']} {ap['disease']} {ap['kind']} {mstr(ap['ref'] + ' ' + '; '.join(ap['headings']))})")
+        if ap["kind"] == "FDALabel":
+            # a curated label approval: the indication sentence, as the cardiovascular file writes it. A ChEMBL approval's
+            # sources are in the EffectSource reference of its indication link (written once, not twice: PeTTa's memory at
+            # load grows with the text)
+            out.append(f"(ApprovedSource {ap['compound']} {ap['disease']} {ap['kind']} {mstr(ap['ref'] + ' ' + '; '.join(ap['headings']))})")
     for e in sorted(a["effects"], key=lambda e: (e["layer"], e["from"], e["to"], e["kind"], e["ref"])):
         out += effect_lines(e)
     seen: set[tuple] = set()

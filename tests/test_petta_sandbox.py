@@ -1152,14 +1152,36 @@ def test_the_memory_limit_holds_for_a_session_and_for_a_program_in_the_knowledge
         assert err.value.kind == "memory"
 
 
+#: The generated pools of the LinAge2 risk areas besides the cardiovascular root (scripts/atlas/build_risk_pools.py, added
+#: 2026-12-05): 460 000 characters, two thirds as much text as every other root file together. PeTTa's peak memory at load
+#: grows in steps with the text it parses (measured: 115 MB at 0.68 M characters, 182 MB at 0.77-0.85 M, 320-340 MB from
+#: 1.03 M), so with this file the whole root no longer fits half the default limit. No route loads the whole root: the one
+#: stack that holds this file is the atlas stack, checked below as its child loads it.
+GENERATED_RISK_POOLS = "atlas_compounds_risks.metta"
+
+
 @real_petta
 def test_real_workloads_fit_in_far_less_than_the_default_limit():
-    """The default is not tight: the whole repository's knowledge base (33 files) in one child, with a query that
-    uses it, stays under a quarter of it."""
-    kb = "\n".join(path.read_text(encoding="utf-8") for path in sorted(REPO.glob("*.metta")))
+    """The default is not tight. The curated knowledge base (every root file but the generated risk-area pools) in one
+    child, with a query that uses it, stays under half of it, as before that file existed. The largest real workload
+    that holds that file, the atlas stack as POST /atlas/rank loads it (provenance-only lines left out:
+    `atlas_ranker.engine_text`), stays under half of it too. The whole root in one child, which no route loads, still
+    fits under the limit itself."""
+    from core import atlas_ranker as ar
+    from core import pln_runner
+    files = sorted(REPO.glob("*.metta"))
+    half = mr.DEFAULT_MEMORY_LIMIT_MB / 2
     rt = PettaRuntime()
-    assert rt.run_program(kb, ["!(+ 1 2)"], deadline_s=120) == [["3"]]
-    assert rt.last_run["peak_rss_mb"] < mr.DEFAULT_MEMORY_LIMIT_MB / 2, rt.last_run
+    curated = "\n".join(path.read_text(encoding="utf-8") for path in files if path.name != GENERATED_RISK_POOLS)
+    assert rt.run_program(curated, ["!(+ 1 2)"], deadline_s=120) == [["3"]]
+    assert rt.last_run["peak_rss_mb"] < half, rt.last_run
+    atlas = ar.engine_text(ar.read_stack(pln_runner.atlas_stack()))
+    assert GENERATED_RISK_POOLS in [p.name for p in pln_runner.atlas_stack()]
+    assert rt.run_program(atlas, ["!(+ 1 2)"], deadline_s=120) == [["3"]]
+    assert rt.last_run["peak_rss_mb"] < half, rt.last_run
+    whole = "\n".join(path.read_text(encoding="utf-8") for path in files)
+    assert rt.run_program(whole, ["!(+ 1 2)"], deadline_s=120) == [["3"]]
+    assert rt.last_run["peak_rss_mb"] < mr.DEFAULT_MEMORY_LIMIT_MB, rt.last_run
 
 
 @real_petta

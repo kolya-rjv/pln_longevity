@@ -484,18 +484,18 @@ def assemble_all(snapshot: dict, outcomes: dict, areas_doc: dict, conf: dict, k:
                 excluded[area].append({"compound": sym, "why": "ChEMBL flags the molecule as withdrawn"})
                 continue
             if ev.is_diagnostic(rec):
-                excluded[area].append({"compound": sym, "why": "not a treatment: ChEMBL's therapeutic flag is false, or a diagnostic or contrast product (ATC V04/V08/V09, FDA pharmacologic class)"})
+                excluded[area].append({"compound": sym, "why": "not a treatment (ChEMBL therapeutic flag false, or a diagnostic / contrast product)"})
                 continue
             ap, why = ev.approval(rec, areas[area], labels_by.get(sym, ()))
             if ap is None:
                 excluded[area].append({"compound": sym, "why": why})
                 continue
             cand_areas.setdefault(sym, []).append(area)
-            reasons[(area, sym)] = ("ApprovedDrug", "approved for the risk area: " + "; ".join(ap["headings"])[:300])
+            reasons[(area, sym)] = ("ApprovedDrug", None)
         for l in labels:
             if l.get("use") == "approval" and area in (l.get("diseases") or ()) and (area, l["compound"]) not in reasons:
                 cand_areas.setdefault(l["compound"], []).append(area)
-                reasons[(area, l["compound"])] = ("ApprovedDrug", "FDA-labelled use: " + l["indication_quote"][:280])
+                reasons[(area, l["compound"])] = ("ApprovedDrug", None)
         for r in records:
             if area in (r.get("diseases") or ()) and r["use"] == "link" and (area, r["compound"]) not in reasons:
                 cand_areas.setdefault(r["compound"], []).append(area)
@@ -503,7 +503,7 @@ def assemble_all(snapshot: dict, outcomes: dict, areas_doc: dict, conf: dict, k:
         for sym in gero:
             if (area, sym) not in reasons:
                 cand_areas.setdefault(sym, []).append(area)
-                reasons[(area, sym)] = ("Geroprotector", cvd["candidates"][sym]["why"])
+                reasons[(area, sym)] = ("Geroprotector", None)
     unknown = sorted(s for s in cand_areas if s not in comps and s not in cvd["candidates"])
     if unknown:
         raise SystemExit(f"candidates with no compound record: {', '.join(unknown)} (add them to the fetch)")
@@ -560,6 +560,11 @@ def render(snapshot: dict, outcomes: dict, areas_doc: dict, conf: dict, k: float
         ";;",
         ";; Own stack only (pln_runner.ATLAS_DATA_FILES). Non-chaining facts: DiseaseLabel, CandidateFor, CandidateReason,",
         ";;   DisplayName, Approved, ApprovedSource, EvidenceId, HumanNull, MechanismNotLinked, CandidateExcluded.",
+        ";; Kept short on purpose (PeTTa's memory at load grows with the text it parses): a candidate's reason is written only",
+        ";;   where no other fact states it (an approved drug has its Approved fact, a geroprotector the cardiovascular pool's",
+        ";;   CandidateReason); a ChEMBL approval's sources are in the EffectSource reference of its indication link (the",
+        ";;   ChEMBL id and descriptors, then the MED-RT relation or the FDA label's set id and sentence), and ApprovedSource",
+        ";;   is written only for a curated label approval.",
         ";; Chaining links: (Effect <from> <to> <Pos|Neg> (stv s c)), each followed by its EffectSource.",
         ";;",
         ";; Truth values: confidence = (evidence-confidence <Category>) of epistemic_calibration.metta ("
