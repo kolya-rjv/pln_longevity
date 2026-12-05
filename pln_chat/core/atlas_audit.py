@@ -408,7 +408,10 @@ def finish(p: AuditPlan, result: dict, audit: bool = True) -> dict:
             by_symbol.setdefault(v["symbol"], []).append(v)
     for sym, it in items.items():
         vs = by_symbol.get(sym, [])
-        it["origin"] = "on_the_fly" if any(v["origin"] == "on_the_fly" for v in vs) else "curated"
+        origins = {v["origin"] for v in vs}
+        # curated: this risk area's pool holds it; on_the_fly: its evidence was built for this request; kb: a compound of
+        # the knowledge base outside this area's pool, scored from what the knowledge base holds
+        it["origin"] = ("on_the_fly" if "on_the_fly" in origins else "curated" if "curated" in origins or not origins else "kb")
         it["audit_inputs"] = [v["input"] for v in vs]
     extra: list[dict] = []
     for v in p.verdicts:
