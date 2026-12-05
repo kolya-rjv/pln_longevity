@@ -1019,7 +1019,9 @@ def test_a_door_the_validator_cannot_see_is_a_422_from_the_engine(canaries, monk
         "extra_atoms": declared,
     })
     assert response.status_code == 422, response.text
-    assert _detail(response).get("code") == "refused_form", response.text
+    # `extra_atoms_not_data`: the declaration itself names a side-effecting operation (`eval`), so the data gate on
+    # `extra_atoms` (2026-11 security review) refuses it before the engine is reached; either layer is a refusal.
+    assert _detail(response).get("code") in ("refused_form", "extra_atoms_not_data"), response.text
     assert FILE_VALUE not in response.text and ENV_VALUE not in response.text
     assert str(REPO) not in str(_detail(response).get("message", ""))        # the server's own paths stay home
 
