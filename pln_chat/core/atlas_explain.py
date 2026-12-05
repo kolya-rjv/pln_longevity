@@ -372,6 +372,9 @@ def explain_item(item: dict, context: dict) -> dict:
                + [_dropped_bullet(d, name, sources) for d in item.get("dropped_routes", ())])
     animal_b = [_animal_bullet(item, disease, relevance)] if item.get("animal_lifespan") else []
     extra_b: list[str] = []
+    if item.get("origin") == "on_the_fly":
+        extra_b.append(f"{name} is not in the curated knowledge base: its evidence was built at request time from ChEMBL, "
+                       f"NLM MED-RT, the FDA label and DrugAge by the same rules, and has not been hand-reviewed.")
     if not direct and not item.get("human_nulls"):
         extra_b.append(f"The knowledge base holds no human outcome study of {name} for {plain(disease)}.")
     if item.get("complete") is False:

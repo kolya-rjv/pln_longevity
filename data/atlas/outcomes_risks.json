@@ -1,0 +1,1645 @@
+{
+ "schema": "atlas-outcomes-risks/1",
+ "retrieved": "2026-12-05",
+ "selection": "Per risk area, the landmark outcome trial of each compound that has one with a ratio in its PubMed abstract: placebo-controlled (or placebo added to a background therapy) where one exists, a meta-analysis of such trials where the evidence is pooled (warfarin), an active-comparator trial only where the landmark trial is active-controlled (comparator_kind 'active'). Its primary endpoint as the trial defines it, and that endpoint must be this risk area's own event (stroke for Stroke, incident diabetes for DiabetesMellitus, fracture for the fracture areas, kidney failure or progression for ChronicKidneyDisease, exacerbations for the lung areas). A record lists the disease nodes it is filed under (`diseases`).",
+ "rule": "use 'indication': grades the compound's Approved-indication link at each listed node (no second link): strength = (hr->strength-saturating ratio k), k the cardiovascular file's; needs a randomized primary endpoint and an interval below 1. use 'indication_floor': recorded; the link keeps the floor (no interval in the abstract, or a null). use 'link': the compound is not Approved for the node, or the record is a null or a harm: benefit gives a Neg link at the design's tier (strength by the same rule on a randomized primary endpoint, else the floor), harm a Pos link, null a HumanNull fact. A ratio stated as a percentage reduction is converted (ratio_derivation); a combination arm's ratio (combination: true) supports the direction only.",
+ "verification": "scripts/atlas/build_risk_pools.py verify re-reads every PMID from PubMed and checks that the quote is in the record verbatim and that the ratio and both interval bounds are written in the quote; each record carries the result (`verified`).",
+ "records": [
+  {
+   "compound": "Atorvastatin",
+   "diseases": [
+    "Stroke"
+   ],
+   "trial": "SPARCL",
+   "pmid": "16899775",
+   "year": 2006,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "4731 patients with a stroke or TIA within one to six months and no known coronary heart disease",
+   "endpoint": "fatal or nonfatal stroke",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.84,
+   "ci95": [
+    0.71,
+    0.99
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "During a median follow-up of 4.9 years, 265 patients (11.2 percent) receiving atorvastatin and 311 patients (13.1 percent) receiving placebo had a fatal or nonfatal stroke (5-year absolute reduction in risk, 2.2 percent; adjusted hazard ratio, 0.84; 95 percent confidence interval, 0.71 to 0.99; P=0.03; unadjusted P=0.05).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled trial whose primary endpoint is stroke itself",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "DabigatranEtexilate",
+   "diseases": [
+    "Stroke"
+   ],
+   "trial": "RE-LY",
+   "pmid": "19717844",
+   "year": 2009,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "active",
+   "population": "18,113 patients with atrial fibrillation and a risk of stroke",
+   "endpoint": "stroke or systemic embolism",
+   "endpoint_role": "primary",
+   "measure": "relative risk",
+   "hr": 0.66,
+   "ci95": [
+    0.53,
+    0.82
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "RESULTS: Rates of the primary outcome were 1.69% per year in the warfarin group, as compared with 1.53% per year in the group that received 110 mg of dabigatran (relative risk with dabigatran, 0.91; 95% confidence interval [CI], 0.74 to 1.11; P<0.001 for noninferiority) and 1.11% per year in the group that received 150 mg of dabigatran (relative risk, 0.66; 95% CI, 0.53 to 0.82; P<0.001 for superiority).",
+   "quote_location": "abstract",
+   "why": "the landmark trial is warfarin-controlled; the 150 mg dose (the labelled dose) was tested for superiority",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Clopidogrel",
+   "diseases": [
+    "Stroke"
+   ],
+   "trial": "CHANCE",
+   "pmid": "23803136",
+   "year": 2013,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "5170 patients within 24 hours of a minor ischemic stroke or high-risk TIA",
+   "endpoint": "stroke (ischemic or hemorrhagic) at 90 days",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.68,
+   "ci95": [
+    0.57,
+    0.81
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "RESULTS: Stroke occurred in 8.2% of patients in the clopidogrel-aspirin group, as compared with 11.7% of those in the aspirin group (hazard ratio, 0.68; 95% confidence interval, 0.57 to 0.81; P<0.001).",
+   "quote_location": "abstract",
+   "why": "clopidogrel against placebo, both on aspirin; the primary endpoint is stroke",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Ticagrelor",
+   "diseases": [
+    "Stroke"
+   ],
+   "trial": "THALES",
+   "pmid": "32668111",
+   "year": 2020,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "11,016 patients with a mild-to-moderate acute noncardioembolic ischemic stroke or TIA",
+   "endpoint": "stroke or death within 30 days",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.83,
+   "ci95": [
+    0.71,
+    0.96
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "A primary-outcome event occurred in 303 patients (5.5%) in the ticagrelor-aspirin group and in 362 patients (6.6%) in the aspirin group (hazard ratio, 0.83; 95% confidence interval [CI], 0.71 to 0.96; P = 0.02).",
+   "quote_location": "abstract",
+   "why": "ticagrelor against placebo, both on aspirin; primary endpoint stroke or death",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Warfarin",
+   "diseases": [
+    "Stroke"
+   ],
+   "trial": "Hart 2007 meta-analysis (atrial fibrillation)",
+   "pmid": "17577005",
+   "year": 2007,
+   "journal": "Ann Intern Med",
+   "design": "MetaAnalysisOfRCTs",
+   "comparator_kind": "placebo",
+   "population": "6 trials, 2900 participants with nonvalvular atrial fibrillation",
+   "endpoint": "stroke",
+   "endpoint_role": "primary",
+   "measure": "relative risk",
+   "hr": 0.36,
+   "ci95": [
+    0.26,
+    0.51
+   ],
+   "ratio_derivation": "relative risk = 1 - the stated relative reduction: 1 - 0.64 = 0.36; interval 1 - 0.74 = 0.26 to 1 - 0.49 = 0.51",
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "Compared with the control, adjusted-dose warfarin (6 trials, 2900 participants) and antiplatelet agents (8 trials, 4876 participants) reduced stroke by 64% (95% CI, 49% to 74%) and 22% (CI, 6% to 35%), respectively.",
+   "quote_location": "abstract",
+   "why": "warfarin's stroke evidence is pooled; control is placebo or no treatment",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "stated_forms": [
+    "64%",
+    "49%",
+    "74%"
+   ],
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "EstrogensConjugated",
+   "diseases": [
+    "Stroke"
+   ],
+   "trial": "WHI estrogen-alone",
+   "pmid": "15082697",
+   "year": 2004,
+   "journal": "JAMA",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "10,739 postmenopausal women with prior hysterectomy",
+   "endpoint": "stroke",
+   "endpoint_role": "secondary",
+   "measure": "hazard ratio",
+   "hr": 1.39,
+   "ci95": [
+    1.1,
+    1.77
+   ],
+   "ratio_derivation": null,
+   "direction": "harm",
+   "use": "link",
+   "quote": "Estimated hazard ratios (HRs) (95% confidence intervals [CIs]) for CEE vs placebo for the major clinical outcomes available through February 29, 2004 (average follow-up 6.8 years), were: CHD, 0.91 (0.75-1.12) with 376 cases; breast cancer, 0.77 (0.59-1.01) with 218 cases; stroke, 1.39 (1.10-1.77) with 276 cases; PE, 1.34 (0.87-2.06) with 85 cases; colorectal cancer, 1.08 (0.75-1.55) with 119 cases; and hip fracture, 0.61 (0.41-0.91) with 102 cases.",
+   "quote_location": "abstract",
+   "why": "a reported harm: stroke was a secondary outcome (the primary was coronary heart disease), so the link takes the floor strength",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "stated_forms": [
+    "1.39",
+    "1.10",
+    "1.77"
+   ],
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Dapagliflozin",
+   "diseases": [
+    "ChronicKidneyDisease"
+   ],
+   "trial": "DAPA-CKD",
+   "pmid": "32970396",
+   "year": 2020,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "4304 participants with eGFR 25-75 and albuminuria, with or without type 2 diabetes",
+   "endpoint": "sustained decline in eGFR of at least 50%, end-stage kidney disease, or death from renal or cardiovascular causes",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.61,
+   "ci95": [
+    0.51,
+    0.72
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "Over a median of 2.4 years, a primary outcome event occurred in 197 of 2152 participants (9.2%) in the dapagliflozin group and 312 of 2152 participants (14.5%) in the placebo group (hazard ratio, 0.61; 95% confidence interval [CI], 0.51 to 0.72; P<0.001; number needed to treat to prevent one primary outcome event, 19 [95% CI, 15 to 27]).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled kidney outcome trial",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Empagliflozin",
+   "diseases": [
+    "ChronicKidneyDisease"
+   ],
+   "trial": "EMPA-KIDNEY",
+   "pmid": "36331190",
+   "year": 2023,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "6609 patients with chronic kidney disease",
+   "endpoint": "progression of kidney disease or death from cardiovascular causes",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.72,
+   "ci95": [
+    0.64,
+    0.82
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "During a median of 2.0 years of follow-up, progression of kidney disease or death from cardiovascular causes occurred in 432 of 3304 patients (13.1%) in the empagliflozin group and in 558 of 3305 patients (16.9%) in the placebo group (hazard ratio, 0.72; 95% confidence interval [CI], 0.64 to 0.82; P<0.001).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled kidney outcome trial",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Finerenone",
+   "diseases": [
+    "ChronicKidneyDisease"
+   ],
+   "trial": "FIDELIO-DKD",
+   "pmid": "33264825",
+   "year": 2020,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "5734 patients with chronic kidney disease and type 2 diabetes",
+   "endpoint": "kidney failure, a sustained decrease of at least 40% in eGFR, or death from renal causes",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.82,
+   "ci95": [
+    0.73,
+    0.93
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "RESULTS: During a median follow-up of 2.6 years, a primary outcome event occurred in 504 of 2833 patients (17.8%) in the finerenone group and 600 of 2841 patients (21.1%) in the placebo group (hazard ratio, 0.82; 95% confidence interval [CI], 0.73 to 0.93; P = 0.001).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled kidney outcome trial",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Canagliflozin",
+   "diseases": [
+    "ChronicKidneyDisease"
+   ],
+   "trial": "CREDENCE",
+   "pmid": "30990260",
+   "year": 2019,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "4401 patients with type 2 diabetes and albuminuric chronic kidney disease",
+   "endpoint": "end-stage kidney disease, doubling of serum creatinine, or death from renal or cardiovascular causes",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.7,
+   "ci95": [
+    0.59,
+    0.82
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "link",
+   "quote": "The relative risk of the primary outcome was 30% lower in the canagliflozin group than in the placebo group, with event rates of 43.2 and 61.2 per 1000 patient-years, respectively (hazard ratio, 0.70; 95% confidence interval [CI], 0.59 to 0.82; P = 0.00001).",
+   "quote_location": "abstract",
+   "why": "not Approved here by the two-source rule (ChEMBL files its kidney use under diabetic nephropathy), so its trial is its own link",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Semaglutide",
+   "diseases": [
+    "ChronicKidneyDisease"
+   ],
+   "trial": "FLOW",
+   "pmid": "38785209",
+   "year": 2024,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "3533 patients with type 2 diabetes and chronic kidney disease",
+   "endpoint": "major kidney disease events (kidney failure, at least 50% eGFR reduction, or death from kidney-related or cardiovascular causes)",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.76,
+   "ci95": [
+    0.66,
+    0.88
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "link",
+   "quote": "The risk of a primary-outcome event was 24% lower in the semaglutide group than in the placebo group (331 vs. 410 first events; hazard ratio, 0.76; 95% confidence interval [CI], 0.66 to 0.88; P = 0.0003).",
+   "quote_location": "abstract",
+   "why": "not Approved for chronic kidney disease in ChEMBL; its trial is its own link",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Losartan",
+   "diseases": [
+    "ChronicKidneyDisease"
+   ],
+   "trial": "RENAAL",
+   "pmid": "11565518",
+   "year": 2001,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "1513 patients with type 2 diabetes and nephropathy",
+   "endpoint": "doubling of serum creatinine, end-stage renal disease, or death",
+   "endpoint_role": null,
+   "measure": "hazard ratio",
+   "hr": null,
+   "ci95": null,
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication_floor",
+   "quote": "RESULTS: A total of 327 patients in the losartan group reached the primary end point, as compared with 359 in the placebo group (risk reduction, 16 percent; P=0.02).",
+   "quote_location": "abstract",
+   "why": "the abstract states the risk reduction with no confidence interval, so the ratio cannot grade the link by the rule; the link keeps the floor",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Irbesartan",
+   "diseases": [
+    "ChronicKidneyDisease",
+    "DiabeticComplications"
+   ],
+   "trial": "IDNT",
+   "pmid": "11565517",
+   "year": 2001,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "1715 hypertensive patients with nephropathy due to type 2 diabetes",
+   "endpoint": "doubling of serum creatinine, end-stage renal disease, or death",
+   "endpoint_role": null,
+   "measure": "hazard ratio",
+   "hr": null,
+   "ci95": null,
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication_floor",
+   "quote": "Treatment with irbesartan was associated with a risk of the primary composite end point that was 20 percent lower than that in the placebo group (P=0.02) and 23 percent lower than that in the amlodipine group (P=0.006).",
+   "quote_location": "abstract",
+   "why": "the abstract states the risk reduction with no confidence interval; the link keeps the floor",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "AlendronicAcid",
+   "diseases": [
+    "Osteoporosis",
+    "SpineFracture",
+    "Fracture"
+   ],
+   "trial": "FIT (vertebral fracture arm)",
+   "pmid": "8950879",
+   "year": 1996,
+   "journal": "Lancet",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "2027 women aged 55-81 with low femoral-neck bone density and an existing vertebral fracture",
+   "endpoint": "new morphometric vertebral fractures",
+   "endpoint_role": "primary",
+   "measure": "relative risk",
+   "hr": 0.53,
+   "ci95": [
+    0.41,
+    0.68
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "78 (8.0%) of women in the alendronate group had one or more new morphometric vertebral fractures compared with 145 (15.0%) in the placebo group (relative risk 0.53 [95% Cl 0.41-0.68]).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled fracture trial; its primary endpoint is new vertebral fracture",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "RisedronicAcid",
+   "diseases": [
+    "Osteoporosis",
+    "SpineFracture",
+    "Fracture"
+   ],
+   "trial": "VERT-NA",
+   "pmid": "10527181",
+   "year": 1999,
+   "journal": "JAMA",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "2458 postmenopausal women with at least one vertebral fracture",
+   "endpoint": "new vertebral fractures over 3 years",
+   "endpoint_role": "primary",
+   "measure": "relative risk",
+   "hr": 0.59,
+   "ci95": [
+    0.42,
+    0.82
+   ],
+   "ratio_derivation": "relative risk = 1 - the stated reduction: 1 - 0.41 = 0.59; interval 1 - 0.58 = 0.42 to 1 - 0.18 = 0.82",
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "Treatment with 5 mg/d of risedronate, compared with placebo, decreased the cumulative incidence of new vertebral fractures by 41 % (95% confidence interval [CI], 18%-58%) over 3 years (11.3 % vs 16.3%; P= .003).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled vertebral fracture trial",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "stated_forms": [
+    "41 %",
+    "18%",
+    "58%"
+   ],
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "RisedronicAcid",
+   "diseases": [
+    "HipFracture"
+   ],
+   "trial": "HIP",
+   "pmid": "11172164",
+   "year": 2001,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "9331 women aged 70 or older with osteoporosis or nonskeletal risk factors for hip fracture",
+   "endpoint": "hip fracture",
+   "endpoint_role": "primary",
+   "measure": "relative risk",
+   "hr": 0.7,
+   "ci95": [
+    0.6,
+    0.9
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "RESULTS: Overall, the incidence of hip fracture among all the women assigned to risedronate was 2.8 percent, as compared with 3.9 percent among those assigned to placebo (relative risk, 0.7; 95 percent confidence interval, 0.6 to 0.9; P=0.02).",
+   "quote_location": "abstract",
+   "why": "the trial whose primary endpoint is hip fracture",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "ZoledronicAcidAnhydrous",
+   "diseases": [
+    "Osteoporosis",
+    "SpineFracture",
+    "Fracture"
+   ],
+   "trial": "HORIZON-PFT",
+   "pmid": "17476007",
+   "year": 2007,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "7765 postmenopausal women with osteoporosis",
+   "endpoint": "new morphometric vertebral fracture (a primary endpoint)",
+   "endpoint_role": "primary",
+   "measure": "relative risk",
+   "hr": 0.3,
+   "ci95": [
+    0.24,
+    0.38
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "RESULTS: Treatment with zoledronic acid reduced the risk of morphometric vertebral fracture by 70% during a 3-year period, as compared with placebo (3.3% in the zoledronic-acid group vs. 10.9% in the placebo group; relative risk, 0.30; 95% confidence interval [CI], 0.24 to 0.38) and reduced the risk of hip fracture by 41% (1.4% in the zoledronic-acid group vs. 2.5% in the placebo group; hazard ratio, 0.59; 95% CI, 0.42 to 0.83).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled fracture trial; vertebral and hip fracture were its two primary endpoints",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "ZoledronicAcidAnhydrous",
+   "diseases": [
+    "HipFracture"
+   ],
+   "trial": "HORIZON-PFT",
+   "pmid": "17476007",
+   "year": 2007,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "7765 postmenopausal women with osteoporosis",
+   "endpoint": "hip fracture (a primary endpoint)",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.59,
+   "ci95": [
+    0.42,
+    0.83
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "RESULTS: Treatment with zoledronic acid reduced the risk of morphometric vertebral fracture by 70% during a 3-year period, as compared with placebo (3.3% in the zoledronic-acid group vs. 10.9% in the placebo group; relative risk, 0.30; 95% confidence interval [CI], 0.24 to 0.38) and reduced the risk of hip fracture by 41% (1.4% in the zoledronic-acid group vs. 2.5% in the placebo group; hazard ratio, 0.59; 95% CI, 0.42 to 0.83).",
+   "quote_location": "abstract",
+   "why": "hip fracture was the trial's second primary endpoint",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Denosumab",
+   "diseases": [
+    "Osteoporosis",
+    "SpineFracture",
+    "Fracture"
+   ],
+   "trial": "FREEDOM",
+   "pmid": "19671655",
+   "year": 2009,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "7868 women aged 60-90 with osteoporosis",
+   "endpoint": "new radiographic vertebral fracture",
+   "endpoint_role": "primary",
+   "measure": "risk ratio",
+   "hr": 0.32,
+   "ci95": [
+    0.26,
+    0.41
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "RESULTS: As compared with placebo, denosumab reduced the risk of new radiographic vertebral fracture, with a cumulative incidence of 2.3% in the denosumab group, versus 7.2% in the placebo group (risk ratio, 0.32; 95% confidence interval [CI], 0.26 to 0.41; P<0.001)--a relative decrease of 68%.",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled fracture trial",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Teriparatide",
+   "diseases": [
+    "Osteoporosis",
+    "SpineFracture",
+    "Fracture"
+   ],
+   "trial": "Fracture Prevention Trial",
+   "pmid": "11346808",
+   "year": 2001,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "1637 postmenopausal women with prior vertebral fractures",
+   "endpoint": "new vertebral fractures (20 microgram dose, the labelled dose)",
+   "endpoint_role": "primary",
+   "measure": "relative risk",
+   "hr": 0.35,
+   "ci95": [
+    0.22,
+    0.55
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "RESULTS: New vertebral fractures occurred in 14 percent of the women in the placebo group and in 5 percent and 4 percent, respectively, of the women in the 20-microg and 40-microg parathyroid hormone groups; the respective relative risks of fracture in the 20-microg and 40-microg groups, as compared with the placebo group, were 0.35 and 0.31 (95 percent confidence intervals, 0.22 to 0.55 and 0.19 to 0.50).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled fracture trial; the 20 microgram arm is the marketed dose",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Raloxifene",
+   "diseases": [
+    "Osteoporosis",
+    "SpineFracture",
+    "Fracture"
+   ],
+   "trial": "MORE",
+   "pmid": "10517716",
+   "year": 1999,
+   "journal": "JAMA",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "7705 postmenopausal women with osteoporosis",
+   "endpoint": "new vertebral fracture (60 mg/d, the labelled dose)",
+   "endpoint_role": "primary",
+   "measure": "relative risk",
+   "hr": 0.7,
+   "ci95": [
+    0.5,
+    0.8
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "Risk of vertebral fracture was reduced in both study groups receiving raloxifene (for 60-mg/d group: relative risk [RR], 0.7; 95% confidence interval [CI], 0.5-0.8; for 120-mg/d group: RR, 0.5; 95% CI, 0.4-0.7).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled fracture trial",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "CalcitoninSalmon",
+   "diseases": [
+    "Osteoporosis",
+    "SpineFracture",
+    "Fracture"
+   ],
+   "trial": "PROOF",
+   "pmid": "10996576",
+   "year": 2000,
+   "journal": "Am J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "1255 postmenopausal women with established osteoporosis",
+   "endpoint": "new vertebral fractures (200 IU, the labelled dose)",
+   "endpoint_role": "primary",
+   "measure": "relative risk",
+   "hr": 0.67,
+   "ci95": [
+    0.47,
+    0.97
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "The 200-IU dose of salmon calcitonin nasal spray significantly reduced the risk of new vertebral fractures by 33% compared with placebo [200 IU: 51 of 287, placebo: 70 of 270, relative risk (RR) = 0.67, 95% confidence interval (CI): 0.47- to 0.97, P = 0.03].",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled fracture trial",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Cholecalciferol",
+   "diseases": [
+    "Fracture",
+    "HipFracture"
+   ],
+   "trial": "VITAL (fracture ancillary study)",
+   "pmid": "35939577",
+   "year": 2022,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "25,871 generally healthy midlife and older adults not selected for osteoporosis or vitamin D deficiency",
+   "endpoint": "total fractures (hip fractures 1.01, 0.70 to 1.47)",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.98,
+   "ci95": [
+    0.89,
+    1.08
+   ],
+   "ratio_derivation": null,
+   "direction": "null",
+   "use": "link",
+   "quote": "Supplemental vitamin D3, as compared with placebo, did not have a significant effect on total fractures (which occurred in 769 of 12,927 participants in the vitamin D group and in 782 of 12,944 participants in the placebo group; hazard ratio, 0.98; 95% confidence interval [CI], 0.89 to 1.08; P = 0.70), nonvertebral fractures (hazard ratio, 0.97; 95% CI, 0.87 to 1.07; P = 0.50), or hip fractures (hazard ratio, 1.01; 95% CI, 0.70 to 1.47; P = 0.96).",
+   "quote_location": "abstract",
+   "why": "a reported null on fractures, total and hip",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Metformin",
+   "diseases": [
+    "DiabetesMellitus"
+   ],
+   "trial": "Diabetes Prevention Program",
+   "pmid": "11832527",
+   "year": 2002,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "3234 nondiabetic persons with elevated fasting and post-load glucose",
+   "endpoint": "incidence of type 2 diabetes",
+   "endpoint_role": "primary",
+   "measure": "relative risk",
+   "hr": 0.69,
+   "ci95": [
+    0.57,
+    0.83
+   ],
+   "ratio_derivation": "relative risk = 1 - the stated reduction: 1 - 0.31 = 0.69; interval 1 - 0.43 = 0.57 to 1 - 0.17 = 0.83",
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "The lifestyle intervention reduced the incidence by 58 percent (95 percent confidence interval, 48 to 66 percent) and metformin by 31 percent (95 percent confidence interval, 17 to 43 percent), as compared with placebo; the lifestyle intervention was significantly more effective than metformin.",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled trial whose primary endpoint is the disease itself",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "stated_forms": [
+    "31 percent",
+    "17",
+    "43 percent"
+   ],
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Acarbose",
+   "diseases": [
+    "DiabetesMellitus"
+   ],
+   "trial": "STOP-NIDDM",
+   "pmid": "12086760",
+   "year": 2002,
+   "journal": "Lancet",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "1429 patients with impaired glucose tolerance",
+   "endpoint": "development of type 2 diabetes",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.75,
+   "ci95": [
+    0.63,
+    0.9
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "221 (32%) patients randomised to acarbose and 285 (42%) randomised to placebo developed diabetes (relative hazard 0.75 [95% CI 0.63-0.90]; p=0.0015).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled trial whose primary endpoint is the disease itself",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "stated_forms": [
+    "0.75",
+    "0.63",
+    "0.90"
+   ],
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Pioglitazone",
+   "diseases": [
+    "DiabetesMellitus"
+   ],
+   "trial": "ACT NOW",
+   "pmid": "21428766",
+   "year": 2011,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "602 adults with impaired glucose tolerance",
+   "endpoint": "conversion to type 2 diabetes",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.28,
+   "ci95": [
+    0.16,
+    0.49
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "RESULTS: Annual incidence rates for type 2 diabetes mellitus were 2.1% in the pioglitazone group and 7.6% in the placebo group, and the hazard ratio for conversion to diabetes in the pioglitazone group was 0.28 (95% confidence interval, 0.16 to 0.49; P<0.001).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled trial whose primary endpoint is the disease itself",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Liraglutide",
+   "diseases": [
+    "DiabetesMellitus"
+   ],
+   "trial": "SCALE Obesity and Prediabetes (3-year)",
+   "pmid": "28237263",
+   "year": 2017,
+   "journal": "Lancet",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "2254 adults with prediabetes and obesity or overweight",
+   "endpoint": "time to onset of type 2 diabetes over 160 weeks",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.21,
+   "ci95": [
+    0.13,
+    0.34
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "Taking the different diagnosis frequencies between the treatment groups into account, the time to onset of diabetes over 160 weeks among all randomised individuals was 2·7 times longer with liraglutide than with placebo (95% CI 1·9 to 3·9, p<0·0001), corresponding with a hazard ratio of 0·21 (95% CI 0·13-0·34).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled trial whose primary endpoint is the disease itself",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "stated_forms": [
+    "0.21",
+    "0.13",
+    "0.34"
+   ],
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Valsartan",
+   "diseases": [
+    "DiabetesMellitus"
+   ],
+   "trial": "NAVIGATOR",
+   "pmid": "20228403",
+   "year": 2010,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "9306 patients with impaired glucose tolerance and cardiovascular disease or risk factors",
+   "endpoint": "incidence of diabetes (a coprimary endpoint)",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.86,
+   "ci95": [
+    0.8,
+    0.92
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "link",
+   "quote": "RESULTS: The cumulative incidence of diabetes was 33.1% in the valsartan group, as compared with 36.8% in the placebo group (hazard ratio in the valsartan group, 0.86; 95% confidence interval [CI], 0.80 to 0.92; P<0.001).",
+   "quote_location": "abstract",
+   "why": "not approved for diabetes; a randomized primary endpoint on the disease itself",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Nateglinide",
+   "diseases": [
+    "DiabetesMellitus"
+   ],
+   "trial": "NAVIGATOR",
+   "pmid": "20228402",
+   "year": 2010,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "9306 patients with impaired glucose tolerance",
+   "endpoint": "incidence of diabetes (a coprimary endpoint)",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 1.07,
+   "ci95": [
+    1.0,
+    1.15
+   ],
+   "ratio_derivation": null,
+   "direction": "null",
+   "use": "link",
+   "quote": "RESULTS: After adjustment for multiple testing, nateglinide, as compared with placebo, did not significantly reduce the cumulative incidence of diabetes (36% and 34%, respectively; hazard ratio, 1.07; 95% confidence interval [CI], 1.00 to 1.15; P=0.05), the core composite cardiovascular outcome (7.9% and 8.3%, respectively; hazard ratio, 0.94, 95% CI, 0.82 to 1.09; P=0.43), or the extended composite cardiovascular outcome (14.2% and 15.2%, respectively; hazard ratio, 0.93, 95% CI, 0.83 to 1.03; P=0.16).",
+   "quote_location": "abstract",
+   "why": "a reported null on incident diabetes",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "stated_forms": [
+    "1.07",
+    "1.00",
+    "1.15"
+   ],
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Ramipril",
+   "diseases": [
+    "DiabetesMellitus"
+   ],
+   "trial": "DREAM",
+   "pmid": "16980380",
+   "year": 2006,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "5269 participants with impaired fasting glucose or impaired glucose tolerance",
+   "endpoint": "newly diagnosed diabetes or death",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.91,
+   "ci95": [
+    0.81,
+    1.03
+   ],
+   "ratio_derivation": null,
+   "direction": "null",
+   "use": "link",
+   "quote": "RESULTS: The incidence of the primary outcome did not differ significantly between the ramipril group (18.1%) and the placebo group (19.5%; hazard ratio for the ramipril group, 0.91; 95% confidence interval [CI], 0.81 to 1.03; P=0.15).",
+   "quote_location": "abstract",
+   "why": "a reported null on incident diabetes",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Cholecalciferol",
+   "diseases": [
+    "DiabetesMellitus"
+   ],
+   "trial": "D2d",
+   "pmid": "31173679",
+   "year": 2019,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "2423 adults at high risk for type 2 diabetes, not selected for vitamin D insufficiency",
+   "endpoint": "new-onset diabetes",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.88,
+   "ci95": [
+    0.75,
+    1.04
+   ],
+   "ratio_derivation": null,
+   "direction": "null",
+   "use": "link",
+   "quote": "The hazard ratio for vitamin D as compared with placebo was 0.88 (95% confidence interval, 0.75 to 1.04; P = 0.12).",
+   "quote_location": "abstract",
+   "why": "a reported null on incident diabetes",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Roflumilast",
+   "diseases": [
+    "ChronicLungDisease",
+    "ChronicBronchitis",
+    "Emphysema"
+   ],
+   "trial": "M2-124 and M2-125",
+   "pmid": "19716960",
+   "year": 2009,
+   "journal": "Lancet",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "3091 patients with severe COPD, chronic bronchitis and a history of exacerbations (two trials, pooled)",
+   "endpoint": "rate of moderate or severe exacerbations (a coprimary endpoint)",
+   "endpoint_role": "primary",
+   "measure": "rate ratio",
+   "hr": 0.83,
+   "ci95": [
+    0.75,
+    0.92
+   ],
+   "ratio_derivation": "rate ratio = 1 - the stated reduction: 1 - 0.17 = 0.83; interval 1 - 0.25 = 0.75 to 1 - 0.08 = 0.92",
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "The rate of exacerbations that were moderate or severe per patient per year was 1.14 with roflumilast and 1.37 with placebo (reduction 17% [95% CI 8-25], p<0.0003).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled exacerbation trials behind the indication",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "stated_forms": [
+    "17%",
+    "8",
+    "25"
+   ],
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Azithromycin",
+   "diseases": [
+    "ChronicLungDisease"
+   ],
+   "trial": "MACRO (Albert 2011)",
+   "pmid": "21864166",
+   "year": 2011,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "1142 patients with COPD at increased risk of exacerbations",
+   "endpoint": "acute exacerbation of COPD",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.73,
+   "ci95": [
+    0.63,
+    0.84
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "link",
+   "quote": "The frequency of exacerbations was 1.48 exacerbations per patient-year in the azithromycin group, as compared with 1.83 per patient-year in the placebo group (P=0.01), and the hazard ratio for having an acute exacerbation of COPD per patient-year in the azithromycin group was 0.73 (95% CI, 0.63 to 0.84; P<0.001).",
+   "quote_location": "abstract",
+   "why": "its labelled COPD use is treating bacterial exacerbations, not preventing them; this prevention trial is its own link, never a grade of that approval",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Mepolizumab",
+   "diseases": [
+    "Asthma"
+   ],
+   "trial": "MENSA",
+   "pmid": "25199059",
+   "year": 2014,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "576 patients with severe eosinophilic asthma",
+   "endpoint": "rate of asthma exacerbations (subcutaneous dose, the labelled route)",
+   "endpoint_role": "primary",
+   "measure": "rate ratio",
+   "hr": 0.47,
+   "ci95": [
+    0.35,
+    0.63
+   ],
+   "ratio_derivation": "rate ratio = 1 - the stated reduction: 1 - 0.53 = 0.47; interval 1 - 0.65 = 0.35 to 1 - 0.37 = 0.63",
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "RESULTS: The rate of exacerbations was reduced by 47% (95% confidence interval [CI], 29 to 61) among patients receiving intravenous mepolizumab and by 53% (95% CI, 37 to 65) among those receiving subcutaneous mepolizumab, as compared with those receiving placebo (P<0.001 for both comparisons).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled exacerbation trial",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "stated_forms": [
+    "53%",
+    "37",
+    "65"
+   ],
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Tezepelumab",
+   "diseases": [
+    "Asthma"
+   ],
+   "trial": "NAVIGATOR",
+   "pmid": "33979488",
+   "year": 2021,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "1061 patients aged 12-80 with severe, uncontrolled asthma",
+   "endpoint": "annualized rate of asthma exacerbations",
+   "endpoint_role": "primary",
+   "measure": "rate ratio",
+   "hr": 0.44,
+   "ci95": [
+    0.37,
+    0.53
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "The annualized rate of asthma exacerbations was 0.93 (95% confidence interval [CI], 0.80 to 1.07) with tezepelumab and 2.10 (95% CI, 1.84 to 2.39) with placebo (rate ratio, 0.44; 95% CI, 0.37 to 0.53; P<0.001).",
+   "quote_location": "abstract",
+   "why": "the placebo-controlled exacerbation trial",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Donepezil",
+   "diseases": [
+    "CognitiveImpairment"
+   ],
+   "trial": "ADCS MCI trial (Petersen 2005)",
+   "pmid": "15829527",
+   "year": 2005,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "769 subjects with amnestic mild cognitive impairment",
+   "endpoint": "progression from mild cognitive impairment to Alzheimer's disease over three years",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.8,
+   "ci95": [
+    0.57,
+    1.13
+   ],
+   "ratio_derivation": null,
+   "direction": "null",
+   "use": "link",
+   "quote": "As compared with the placebo group, there were no significant differences in the probability of progression to Alzheimer's disease in the vitamin E group (hazard ratio, 1.02; 95 percent confidence interval, 0.74 to 1.41; P=0.91) or the donepezil group (hazard ratio, 0.80; 95 percent confidence interval, 0.57 to 1.13; P=0.42) during the three years of treatment.",
+   "quote_location": "abstract",
+   "why": "a reported null: in mild cognitive impairment it did not lower progression at three years (its approval is for Alzheimer's dementia)",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "EstrogensConjugated",
+   "diseases": [
+    "CognitiveImpairment"
+   ],
+   "trial": "WHIMS (estrogen plus progestin)",
+   "pmid": "12771112",
+   "year": 2003,
+   "journal": "JAMA",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "4532 postmenopausal women aged 65 or older",
+   "endpoint": "probable dementia",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 2.05,
+   "ci95": [
+    1.21,
+    3.48
+   ],
+   "ratio_derivation": null,
+   "direction": "harm",
+   "use": "link",
+   "quote": "The hazard ratio (HR) for probable dementia was 2.05 (95% confidence interval [CI], 1.21-3.48; 45 vs 22 per 10 000 person-years; P =.01).",
+   "quote_location": "abstract",
+   "why": "a reported harm; the arm took conjugated estrogens with medroxyprogesterone, and a combination's ratio is not the drug's, so the link takes the floor strength",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "combination": true,
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Aspirin",
+   "diseases": [
+    "CognitiveImpairment"
+   ],
+   "trial": "ASPREE (dementia)",
+   "pmid": "32213642",
+   "year": 2020,
+   "journal": "Neurology",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "19,114 community-dwelling adults aged 70 or older (65 for US minorities) free of dementia",
+   "endpoint": "all dementia triggers (probable AD 0.96, MCI 1.12)",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 1.03,
+   "ci95": [
+    0.91,
+    1.17
+   ],
+   "ratio_derivation": null,
+   "direction": "null",
+   "use": "link",
+   "quote": "There was no substantial difference in the risk of all dementia triggers (hazard ratio [HR], 1.03; 95% confidence interval [CI], 0.91-1.17), probable AD (HR, 0.96; 95% CI, 0.74-1.24), or MCI (HR, 1.12; 95% CI, 0.92-1.37) between aspirin and placebo.",
+   "quote_location": "abstract",
+   "why": "a reported null on dementia and mild cognitive impairment",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Raloxifene",
+   "diseases": [
+    "Cancer"
+   ],
+   "trial": "RUTH",
+   "pmid": "16837676",
+   "year": 2006,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "10,101 postmenopausal women with coronary heart disease or multiple risk factors",
+   "endpoint": "invasive breast cancer (a coprimary endpoint)",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.56,
+   "ci95": [
+    0.38,
+    0.83
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "RESULTS: As compared with placebo, raloxifene had no significant effect on the risk of primary coronary events (533 vs. 553 events; hazard ratio, 0.95; 95 percent confidence interval, 0.84 to 1.07), and it reduced the risk of invasive breast cancer (40 vs. 70 events; hazard ratio, 0.56; 95 percent confidence interval, 0.38 to 0.83; absolute risk reduction, 1.2 invasive breast cancers per 1000 women treated for one year); the benefit was primarily due to a reduced risk of estrogen-receptor-positive invasive breast cancers.",
+   "quote_location": "abstract",
+   "why": "invasive breast cancer was one of the trial's two primary endpoints; one cancer site, in women",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Cholecalciferol",
+   "diseases": [
+    "Cancer"
+   ],
+   "trial": "VITAL",
+   "pmid": "30415629",
+   "year": 2019,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "25,871 men aged 50 or older and women aged 55 or older",
+   "endpoint": "invasive cancer of any type",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.96,
+   "ci95": [
+    0.88,
+    1.06
+   ],
+   "ratio_derivation": null,
+   "direction": "null",
+   "use": "link",
+   "quote": "During a median follow-up of 5.3 years, cancer was diagnosed in 1617 participants (793 in the vitamin D group and 824 in the placebo group; hazard ratio, 0.96; 95% confidence interval [CI], 0.88 to 1.06; P=0.47).",
+   "quote_location": "abstract",
+   "why": "a reported null on its primary cancer endpoint",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Aspirin",
+   "diseases": [
+    "Cancer"
+   ],
+   "trial": "ASPREE (mortality)",
+   "pmid": "30221595",
+   "year": 2018,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "19,114 community-dwelling adults aged 70 or older (65 for US minorities)",
+   "endpoint": "cancer-related death",
+   "endpoint_role": "secondary",
+   "measure": "hazard ratio",
+   "hr": 1.31,
+   "ci95": [
+    1.1,
+    1.56
+   ],
+   "ratio_derivation": null,
+   "direction": "harm",
+   "use": "link",
+   "quote": "Cancer-related death occurred in 3.1% of the participants in the aspirin group and in 2.3% of those in the placebo group (hazard ratio, 1.31; 95% CI, 1.10 to 1.56).",
+   "quote_location": "abstract",
+   "why": "a reported harm on a secondary endpoint (the authors call it unexpected), so the link takes the floor strength",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Rivaroxaban",
+   "diseases": [
+    "PeripheralArterialDisease"
+   ],
+   "trial": "VOYAGER PAD",
+   "pmid": "32222135",
+   "year": 2020,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "6564 patients with peripheral artery disease after lower-extremity revascularization",
+   "endpoint": "acute limb ischemia, major amputation for vascular causes, myocardial infarction, ischemic stroke, or death from cardiovascular causes",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.85,
+   "ci95": [
+    0.76,
+    0.96
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "The primary efficacy outcome occurred in 508 patients in the rivaroxaban group and in 584 in the placebo group; the Kaplan-Meier estimates of the incidence at 3 years were 17.3% and 19.9%, respectively (hazard ratio, 0.85, 95% confidence interval [CI], 0.76 to 0.96; P = 0.009).",
+   "quote_location": "abstract",
+   "why": "rivaroxaban against placebo, both on aspirin",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Fenofibrate",
+   "diseases": [
+    "DiabeticRetinopathy",
+    "DiabeticComplications"
+   ],
+   "trial": "FIELD (retinopathy)",
+   "pmid": "17988728",
+   "year": 2007,
+   "journal": "Lancet",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "9795 patients aged 50-75 with type 2 diabetes",
+   "endpoint": "first laser treatment for diabetic retinopathy",
+   "endpoint_role": "secondary",
+   "measure": "hazard ratio",
+   "hr": 0.69,
+   "ci95": [
+    0.56,
+    0.84
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "link",
+   "quote": "The requirement for first laser treatment for all retinopathy was significantly lower in the fenofibrate group than in the placebo group (164 [3.4%] patients on fenofibrate vs 238 [4.9%] on placebo; hazard ratio [HR] 0.69, 95% CI 0.56-0.84; p=0.0002; absolute risk reduction 1.5% [0.7-2.3]).",
+   "quote_location": "abstract",
+   "why": "a prespecified tertiary endpoint of FIELD, so the link takes the floor strength",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Apixaban",
+   "diseases": [
+    "Stroke"
+   ],
+   "trial": "ARISTOTLE",
+   "pmid": "21870978",
+   "year": 2011,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "active",
+   "population": "18,201 patients with atrial fibrillation and at least one additional stroke risk factor",
+   "endpoint": "ischemic or hemorrhagic stroke or systemic embolism",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.79,
+   "ci95": [
+    0.66,
+    0.95
+   ],
+   "ratio_derivation": null,
+   "direction": "benefit",
+   "use": "indication",
+   "quote": "(hazard ratio with apixaban, 0.79; 95% confidence interval [CI], 0.66 to 0.95; P<0.001 for noninferiority; P=0.01 for superiority)",
+   "quote_location": "abstract",
+   "why": "the landmark trial is warfarin-controlled; its primary endpoint (stroke or systemic embolism) is this risk area's event, which is why the cardiovascular build left it ungraded there",
+   "retrieved": "2026-12-05",
+   "tool": "NCBI E-utilities esearch / efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-05",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  }
+ ],
+ "fda_labels": [
+  {
+   "compound": "Raloxifene",
+   "diseases": [
+    "Cancer"
+   ],
+   "brand": "Evista",
+   "generic": "RALOXIFENE HYDROCHLORIDE",
+   "set_id": "fcaaa6dc-74e8-4fb8-800c-5574bf0f8de9",
+   "effective_time": "20260211",
+   "query": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22raloxifene%20hydrochloride%22",
+   "indication_quote": "Reduction in risk of invasive breast cancer in postmenopausal women with osteoporosis.",
+   "use": "approval",
+   "why": "a risk-reduction indication for one cancer site; ALIS lists no MeSH heading for Cancer, so this approval cannot come from ChEMBL",
+   "retrieved": "2026-12-05",
+   "tool": "openFDA drug label API (public, no key)"
+  },
+  {
+   "compound": "Colchine",
+   "brand": "LODOCO",
+   "generic": "COLCHICINE TABLETS 0.5 MG",
+   "set_id": "ff06d68f-d65f-d097-e053-6294a90a7e5f",
+   "effective_time": "20261020",
+   "query": "https://api.fda.gov/drug/label.json?search=set_id:%22ff06d68f-d65f-d097-e053-6294a90a7e5f%22&limit=1",
+   "indication_quote": "LODOCO is indicated to reduce the risk of myocardial infarction (MI), stroke, coronary revascularization, and cardiovascular death in adult patients with established atherosclerotic disease or with multiple risk factors for cardiovascular disease.",
+   "use": "approval",
+   "why": "the cardiovascular build's label record, filed under coronary heart disease as well: the indication is for established atherosclerotic disease, and ChEMBL lists no phase-4 cardiovascular indication for colchicine",
+   "retrieved": "2026-11-29",
+   "tool": "curl, openFDA drug label API (public, no key)",
+   "diseases": [
+    "CoronaryHeartDisease"
+   ]
+  }
+ ],
+ "not_curated": [
+  "Hypertension, Hypercholesterolemia / Hyperlipidemia, Obesity, Anemia, Thyroid disease, Arthritis, Chronic liver disease, Visual impairment, Pneumonia, Diabetic peripheral neuropathy, Diabetic foot ulcer, Angina, Acute myocardial infarction: their approved drugs are tested on a measurement (blood pressure, LDL, weight, haemoglobin, TSH, response criteria, visual acuity) or on cure of an infection, not on a ratio of disease events, so every approved link keeps the floor and no record is filed. Falls: no drug evidence."
+ ]
+}

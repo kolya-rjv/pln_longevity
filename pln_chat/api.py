@@ -1982,8 +1982,18 @@ class AtlasRankRequest(BaseModel):
                                   "(UnspecifiedWindow); every window when omitted.")
     candidates: Optional[list[str]] = Field(
         default=None, max_length=200,
-        description="Restrict the ranking to these names of the disease's candidate pool (a name outside it is listed in "
-                    "`not_scored`). Omitted: the whole pool.",
+        description="Candidate names, as free text: each is normalised to a knowledge-base symbol by tables (KB symbols, "
+                    "ChEMBL preferred names, synonyms, salt forms and ids, DrugAge names; `candidate_resolution` reports the "
+                    "result). Without `audit`: restrict the ranking to these names of the disease's candidate pool (a name "
+                    "outside it, or one that resolves to nothing, is listed in `not_scored`). Omitted: the whole pool.",
+    )
+    audit: bool = Field(
+        default=False,
+        description="Audit mode: score the candidates another system proposes (needs `candidates`). Every candidate gets a "
+                    "verdict in `audit.candidates`: `scored` (from the curated pool, `origin: curated`, or from evidence "
+                    "built at request time for a compound the knowledge base has no record of, `origin: on_the_fly`, by the "
+                    "same rules and the same read-out), or `no_evidence_in_kb` with the reason. Works for a risk area with "
+                    "no curated pool. Whether an unknown name may be looked up is a server setting (ATLAS_AUDIT_LOOKUP).",
     )
     trace_level: int = Field(
         default=0, ge=0, le=3,
@@ -2163,6 +2173,11 @@ class AtlasNotScoredOut(BaseModel):
     display_name: Optional[str] = None
     explanation: Optional[str] = Field(default=None, description="The reason in plain words.")
     dropped_routes: Optional[list[AtlasDroppedRouteOut]] = None
+    status: Optional[str] = Field(default=None, description="Audit mode only: `no_evidence_in_kb` (nothing the read-out rule "
+                                  "can count: the name is unknown, or the compound has no evidence for this risk area) or "
+                                  "`derivation_failed` (the engine did not finish it).")
+    audit_inputs: Optional[list[str]] = Field(default=None, description="Audit mode only: the names the caller sent that "
+                                              "resolved to this entry.")
 
 
 class AtlasEngineOut(BaseModel):
@@ -2171,7 +2186,10 @@ class AtlasEngineOut(BaseModel):
     chainer: str
     complete: bool = Field(description="true only when every candidate's derivation completed and none was refused.")
     kb_version: str = Field(description="sha256 of the loaded text: the stack's files, the DrugAge slice, the vendored "
-                                        "library and atlas_ranking.metta, in load order.")
+                                        "library and atlas_ranking.metta, in load order (in audit mode also the request's "
+                                        "own evidence block, so it differs per request; `curated_kb_version` is the same "
+                                        "hash without that block).")
+    curated_kb_version: Optional[str] = None
     drugage_source: Optional[str] = Field(default=None, description="The DrugAge file the candidates' rows were read from "
                                                                      "(build/drugage_etl.metta in service).")
     drugage_path: Optional[str] = Field(default=None, description="Its path, relative to the repository when inside it.")
@@ -2201,6 +2219,17 @@ class AtlasRankResponse(BaseModel):
     engine: AtlasEngineOut
     not_scored: list[AtlasNotScoredOut]
     semantics: dict = Field(default_factory=dict)
+    candidate_resolution: Optional[list[dict]] = Field(
+        default=None, description="With `candidates` and no `audit`: what each name resolved to, [{input, symbol, match, "
+                                  "matched_name}] (match: kb_symbol | name | alias | chembl_id | salt_form | salt_stripped | "
+                                  "drugage_name | ambiguous | unresolved).")
+    audit: Optional[dict] = Field(
+        default=None, description="Audit mode: `lookup` (online | cache | off), counts, and `candidates`, one verdict per "
+                                  "input name: {input, symbol, match, matched_name, origin (curated | kb | on_the_fly | "
+                                  "drugage_only | null), status (scored | no_evidence_in_kb | derivation_failed), rank, "
+                                  "score, reason, lookup}. `lookup` (on-the-fly candidates) names the ChEMBL id, what was "
+                                  "and was not approved and why, the mechanism links built, registered trials found (reported, "
+                                  "never scored), the sources and their retrieval dates.")
 
 
 class ExpandRequest(BaseModel):
@@ -4365,7 +4394,7 @@ def atlas_rank(req: AtlasRankRequest) -> AtlasRankResponse:
     payload = {
         "disease": req.disease, "sex": req.sex, "pc_groups": list(req.pc_groups), "risk_window": req.risk_window,
         "candidates": None if req.candidates is None else list(req.candidates), "trace_level": req.trace_level,
-        "require_complete": req.require_complete,
+        "require_complete": req.require_complete, "audit": req.audit,
     }
     try:
         AtlasRequest.from_dict(payload).validate()

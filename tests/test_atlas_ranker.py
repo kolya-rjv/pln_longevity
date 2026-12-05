@@ -149,7 +149,7 @@ def test_the_fixture_follows_the_contract():
     sources, problems = ar.effect_sources(blocks)
     assert problems == []
     effects = sum(1 for _, text in blocks for line in text.split("\n") if line.startswith("(Effect "))
-    assert len(sources) == effects == 29
+    assert len(sources) == effects == 32     # 29 cardiovascular + 3 of the second risk area (atlas_compounds_risks.metta)
     tiers = {"AnimalStudies_Replicated": 0.65, "InVitro": 0.35, "Epidemiological": 0.6, "MultipleHumanTrials": 0.85,
              "SingleHumanTrial": 0.7}
     for name, text in blocks:
@@ -162,7 +162,12 @@ def test_the_fixture_follows_the_contract():
 def test_request_validation_refuses_before_anything_runs():
     for kwargs, code in [({"sex": "X"}, "invalid_sex"), ({"groups": ("PC1F",)}, "invalid_pc_groups"),
                          ({"groups": ("PC1",)}, "invalid_pc_groups"), ({"groups": ()}, "invalid_pc_groups"),
-                         ({"window": "middle"}, "invalid_risk_window"), ({"candidates": ("Bad Name",)}, "invalid_candidates"),
+                         ({"window": "middle"}, "invalid_risk_window"),
+                         # a candidate is free text since the name tables (core/atlas_names.py): an empty, non-string,
+                         # non-printable or over-long one is refused; "Bad Name" is a name that resolves to nothing (it is
+                         # reported in not_scored), not a malformed request. Audit mode needs candidates.
+                         ({"candidates": ("",)}, "invalid_candidates"), ({"candidates": ("x" * 201,)}, "invalid_candidates"),
+                         ({"candidates": (7,)}, "invalid_candidates"), ({"audit": True}, "invalid_candidates"),
                          # `$` matches before a trailing newline; the patterns end with \Z
                          ({"groups": ("PC1M\n",)}, "invalid_pc_groups"), ({"candidates": ("Atorvastatin\n",)}, "invalid_candidates")]:
         groups = kwargs.pop("groups", ("PC1M",))
@@ -778,9 +783,15 @@ def test_the_reasoning_trace_reuses_pln_trace_and_reproduces_every_rule_applicat
 
 @real_petta
 def test_the_candidate_restriction_lists_unknown_names():
-    r = _rank(candidates=("Colchicine", "Aspirin"))
+    """A plain `candidates` filter (no audit): a compound of another pool is 'not in the candidate pool'; a name the
+    knowledge base does not record is listed as such, never looked up (only audit mode does that)."""
+    r = _rank(candidates=("Colchicine", "Warfarin", "Aspirin"))
     assert [it["name"] for it in r["items"]] == ["Colchicine"]
-    assert {n["name"]: n["reason"] for n in r["not_scored"]}["Aspirin"].startswith("not in the candidate pool")
+    reasons = {n["name"]: n["reason"] for n in r["not_scored"]}
+    assert reasons["Warfarin"].startswith("not in the candidate pool")          # the fixture's Stroke pool holds it
+    assert reasons["Aspirin"].startswith("not a name the knowledge base records")
+    assert [c["symbol"] for c in r["candidate_resolution"]] == ["Colchicine", "Warfarin", None]
+    assert "audit" not in r
 
 
 @real_petta
@@ -801,7 +812,7 @@ def test_a_disease_with_no_candidate_pool_is_refused():
     with pytest.raises(ar.AtlasError) as err:
         _rank(disease="CoronaryHeartDisease")
     assert err.value.status == 422 and err.value.code == "no_candidate_pool"
-    assert err.value.extra["diseases_with_pool"] == ["CardiovascularDisease"]
+    assert err.value.extra["diseases_with_pool"] == ["CardiovascularDisease", "Stroke"]
 
 
 @real_petta

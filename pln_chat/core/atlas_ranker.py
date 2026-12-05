@@ -76,6 +76,7 @@ from typing import Any, Callable, Iterable, Optional, Sequence
 
 from core import pln_chainer as pc
 from core import pln_trace
+from core.atlas_evidence import norm_label
 
 __all__ = [
     "RANKER_VERSION", "AtlasError", "AtlasRequest", "AtlasStep", "rank_atlas", "rank_atlas_outcome", "prune_links",
@@ -92,6 +93,9 @@ WINDOWS: dict[Optional[str], tuple[str, ...]] = {"early": ("EarlyWindow", "Unspe
 #: \Z, not $: `$` also matches before a trailing newline, and no request string reaches MeTTa unless it matched one of these
 PC_GROUP_RE = re.compile(r"^PC([1-9][0-9]?)([MF])\Z")
 SYMBOL_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,120}\Z")
+#: a candidate name as a caller sends it (free text; core/atlas_names.py turns it into a symbol or reports it)
+MAX_CANDIDATE_CHARS = 200
+MAX_CANDIDATES = 200
 #: evidence categories that name human trials (epistemic_calibration.metta); a direct compound -> disease link whose source is
 #: one of them, and not an FDA label, is `human_trial` (protective) or `human_trial_harm` (harmful) in `evidence_kinds`
 HUMAN_TRIAL_CATEGORIES = frozenset({"RCT_Human", "MultipleHumanTrials", "SingleHumanTrial"})
@@ -120,6 +124,10 @@ _NO_ROW_CAP = 10_000_000
 #: tests/fixtures/atlas/; nothing else sets them.
 ATLAS_DATA_DIR: Optional[Path] = None
 ATLAS_DRUGAGE_SOURCE: Optional[Path] = None
+#: the name tables and the risk-area table the candidate names are resolved with (None: data/atlas/compound_names.json and
+#: data/atlas/risk_areas.json); the tests point them at their fixtures
+ATLAS_NAMES_PATH: Optional[Path] = None
+ATLAS_RISK_AREAS_PATH: Optional[Path] = None
 
 SEMANTICS = {
     "sign": "Neg = protective (the intervention lowers the disease), Pos = harmful",
@@ -190,8 +198,13 @@ class AtlasRequest:
     sex: str
     pc_groups: tuple[str, ...]
     risk_window: Optional[str] = None
-    #: restrict the pool to these names (the comparison harness); None = the whole pool
+    #: restrict the pool to these names (the comparison harness), or, with `audit`, the names another system proposes;
+    #: free text: each is normalised to a KB symbol (core/atlas_names.py). None = the whole pool
     candidates: Optional[tuple[str, ...]] = None
+    #: audit mode (core/atlas_audit.py): every candidate gets a verdict, scored from the curated evidence when the risk
+    #: area's pool holds it, from evidence built at request time when the knowledge base has no record of it, and
+    #: `no_evidence_in_kb` with the reason otherwise. Needs `candidates`
+    audit: bool = False
     #: 0 none, 1 the route, 2 + rule applications, 3 + evidence (core/pln_trace.py levels), per item
     trace_level: int = 0
     #: fail the request when any candidate's derivation is incomplete or refused (the default); False = report it
@@ -203,7 +216,7 @@ class AtlasRequest:
         return cls(disease=str(data.get("disease") or ""), sex=str(data.get("sex") or ""),
                    pc_groups=tuple(data.get("pc_groups") or ()), risk_window=data.get("risk_window"),
                    candidates=None if cands is None else tuple(cands), trace_level=int(data.get("trace_level") or 0),
-                   require_complete=bool(data.get("require_complete", True)))
+                   require_complete=bool(data.get("require_complete", True)), audit=bool(data.get("audit", False)))
 
     def validate(self) -> None:
         """Refuse a malformed request (422) before anything runs. No request string ever reaches MeTTa text unless it
@@ -222,9 +235,16 @@ class AtlasRequest:
             raise AtlasError(422, "invalid_risk_window", f"risk_window must be 'early', 'late' or null; got {self.risk_window!r}")
         if not self.disease.strip() or len(self.disease) > 300:
             raise AtlasError(422, "invalid_disease", "disease must be a KB symbol or a disease label of at most 300 characters")
+        if self.audit and self.candidates is None:
+            raise AtlasError(422, "invalid_candidates", "audit mode scores the candidates you send: `candidates` is required")
+        if self.candidates is not None and len(self.candidates) > MAX_CANDIDATES:
+            raise AtlasError(422, "invalid_candidates", f"at most {MAX_CANDIDATES} candidates per request")
         for c in self.candidates or ():
-            if not SYMBOL_RE.match(str(c)):
-                raise AtlasError(422, "invalid_candidates", f"{c!r} is not a knowledge-base name")
+            # free text: it is normalised to a KB symbol by tables (core/atlas_names.py) and only the symbol goes on
+            if not isinstance(c, str) or not c.strip() or len(c) > MAX_CANDIDATE_CHARS or not c.isprintable():
+                raise AtlasError(422, "invalid_candidates",
+                                 f"{c!r} is not a candidate name (a non-empty printable string of at most "
+                                 f"{MAX_CANDIDATE_CHARS} characters)")
         if not 0 <= self.trace_level <= 3:
             raise AtlasError(422, "invalid_trace_level", "trace_level is 0, 1, 2 or 3")
 
@@ -240,8 +260,19 @@ def default_settings(trace: bool = False) -> pc.ChainSettings:
 _CANDIDATE_RE = re.compile(r"^[ \t]*\(CandidateFor\s+[^\s()]+\s+([^\s()]+)\s*\)", re.M)
 
 
-def assemble_kb(kb_files: Sequence[Path], drugage_source: Optional[Path] = None) -> tuple[list[tuple[str, str]], dict]:
-    """(blocks, info): the stack's files as (name, text) in load order, then the DrugAge rows of every compound of any pool
+def read_stack(kb_files: Sequence[Path]) -> list[tuple[str, str]]:
+    """The stack's files as (name, text) in load order. Raises AtlasError(503) naming a missing file."""
+    missing = [p.name for p in kb_files if not Path(p).is_file()]
+    if missing:
+        raise AtlasError(503, "atlas_kb_missing", f"the atlas stack is not complete on this server: missing {', '.join(missing)}",
+                         missing=missing)
+    return [(Path(p).name, Path(p).read_text(encoding="utf-8")) for p in kb_files]
+
+
+def assemble_kb(kb_files: Sequence[Path], drugage_source: Optional[Path] = None,
+                extra_blocks: Sequence[tuple[str, str]] = ()) -> tuple[list[tuple[str, str]], dict]:
+    """(blocks, info): the stack's files as (name, text) in load order, `extra_blocks` (the audit evidence of one request,
+    core/atlas_audit.py) after them, then the DrugAge rows of every compound of any pool
     (ontology.drugage_selector, every row, no cap: the paper-level fold needs them all). Raises AtlasError(503) naming a
     missing file.
 
@@ -249,11 +280,7 @@ def assemble_kb(kb_files: Sequence[Path], drugage_source: Optional[Path] = None)
     build command (the committed sample is used only when a caller passes it). `info` always says which DrugAge file was read
     and how many of its rows the slice holds: `drugage_source` (file name), `drugage_path` (as given) and `drugage_rows`
     (engine.* in the response; the comparison harness reads them to use the same rows)."""
-    missing = [p.name for p in kb_files if not Path(p).is_file()]
-    if missing:
-        raise AtlasError(503, "atlas_kb_missing", f"the atlas stack is not complete on this server: missing {', '.join(missing)}",
-                         missing=missing)
-    blocks = [(Path(p).name, Path(p).read_text(encoding="utf-8")) for p in kb_files]
+    blocks = read_stack(kb_files) + [(str(n), str(x)) for n, x in extra_blocks]
     compounds = sorted({m.group(1) for _, text in blocks for m in _CANDIDATE_RE.finditer(text)})
     info: dict = {"drugage_source": None, "drugage_path": None, "drugage_rows": 0}
     if compounds:
@@ -634,9 +661,9 @@ class AtlasStep:
                 tree = pc.parse_sexpr(raw)
                 if isinstance(tree, tuple) and len(tree) == 3 and (head == "DiseaseLabel" or str(tree[1]) in known):
                     label = str(tree[2]).strip('"')
-                    labels.setdefault(" ".join(label.casefold().split()), str(tree[1]))
+                    labels.setdefault(norm_label(label), str(tree[1]))
         asked = req.disease.strip()
-        disease = asked if (SYMBOL_RE.match(asked) and asked in known) else labels.get(" ".join(asked.casefold().split()))
+        disease = asked if (SYMBOL_RE.match(asked) and asked in known) else labels.get(norm_label(asked))
         if disease is None or not SYMBOL_RE.match(disease):
             raise AtlasError(422, "unknown_disease", f"{asked!r} is neither a disease symbol of the atlas nor a label of one",
                              known_diseases=sorted(known), known_labels=sorted(labels))
@@ -685,7 +712,7 @@ class AtlasStep:
             for c in ev(f"(atlas-candidate &self {t})"):
                 if c not in pool:
                     pool.append(c)
-        if not pool:
+        if not pool and not req.audit:
             # a disease the PC layer names but no pool covers: an empty "complete" ranking would read as "nothing helps"
             pooled = sorted(set(ev("(match &self (CandidateFor $d $c) $d)")))
             raise AtlasError(422, "no_candidate_pool",
@@ -694,7 +721,8 @@ class AtlasStep:
                              disease_symbol=disease, disease_targets=targets, diseases_with_pool=pooled)
         not_scored: list[dict] = []
         if req.candidates is not None:
-            wanted = list(dict.fromkeys(req.candidates))
+            # symbols by now: rank_atlas resolved the caller's names (core/atlas_names.py) and passes only KB symbols on
+            wanted = [c for c in dict.fromkeys(req.candidates) if SYMBOL_RE.match(str(c))]
             for c in wanted:
                 if c not in pool:
                     not_scored.append({"name": c, "reason": f"not in the candidate pool of {disease}"})
@@ -1088,7 +1116,8 @@ class AtlasStep:
                                if mortality_in_score else
                                "reported only: the disease is not a cause of death in the requested PC rows"),
                       "papers": papers, "rows": len(rows), "routes": animal_routes}
-        item = {"name": cand, "rank": 0, "section": "treatment" if cand in approved else "investigational", "section_rank": 0,
+        item = {"name": cand, "rank": 0, "origin": "curated",
+                "section": "treatment" if cand in approved else "investigational", "section_rank": 0,
                 "score": score, "protective": protective, "harmful": harmful,
                 "routes": sorted(disease_routes, key=self._order_key), "approved": cand in approved,
                 "animal_lifespan": animal,
@@ -1171,13 +1200,15 @@ def _evidence_kinds(approved: bool, disease_routes: list[dict], animal_routes: l
 
 def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = None, data_dir: Optional[Path] = None,
                drugage_source: Optional[Path] = None, settings: Optional[pc.ChainSettings] = None,
-               deadline_s: Optional[float] = None, tier_overrides: Optional[dict] = None) -> dict:
+               deadline_s: Optional[float] = None, tier_overrides: Optional[dict] = None, fetcher: Any = None) -> dict:
     """The ranking of `request` (the contract's output JSON), or AtlasError.
 
     `kb_files` (default `pln_runner.atlas_stack(data_dir)`) is the stack; `drugage_source` the DrugAge file the rows of the
     candidates are taken from (default: build/drugage_etl.metta; missing, a 503 `atlas_kb_missing`); `settings` the
     chainer's (default: the configured queue schedule, restricted rules; tests force small queues here); `deadline_s` the budget of the PeTTa child
     (default 0.9 x PLN_QUERY_TIMEOUT_SECONDS, so the child stops with a named error before the worker would be killed).
+    `fetcher` (an `atlas_sources.Fetcher`) is the audit mode's source access (default: the configured one,
+    `atlas_audit.make_fetcher`); the tests pass one with a mock transport.
     `tier_overrides` ({EvidenceCategory: confidence in (0, 1)}) replaces `(evidence-confidence <Tier>)` for this run only: the
     comparison harness's sensitivity rows. Python callers only; the HTTP route has no way to set it."""
     from core import pln_runner
@@ -1191,7 +1222,22 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
                          "(SWI-Prolog >= 9.3, janus-swi and the PeTTa checkout; see API.md, 'The PeTTa runtime'). There is "
                          "no fallback to the legacy chainer's numbers.")
     files = list(kb_files) if kb_files is not None else pln_runner.atlas_stack(data_dir or ATLAS_DATA_DIR)
-    blocks, info = assemble_kb(files, drugage_source or ATLAS_DRUGAGE_SOURCE)
+    plan = None
+    extra: list[tuple[str, str]] = []
+    if request.candidates is not None:
+        # the caller's names -> KB symbols, by tables; in audit mode a name the knowledge base has no record of gets its
+        # evidence built now, as one more block of this request's knowledge base (core/atlas_audit.py)
+        from core import atlas_audit
+        from core.atlas_sources import Fetcher
+        plan = atlas_audit.plan(request.candidates, request.disease, read_stack(files),
+                                fetcher=(fetcher or atlas_audit.make_fetcher()) if request.audit else Fetcher("off"),
+                                drugage_source=drugage_source or ATLAS_DRUGAGE_SOURCE, add_to_pool=request.audit,
+                                names_path=ATLAS_NAMES_PATH or _beside(data_dir or ATLAS_DATA_DIR, "compound_names.json"),
+                                areas_path=ATLAS_RISK_AREAS_PATH or _beside(data_dir or ATLAS_DATA_DIR, "risk_areas.json"))
+        if plan.block is not None:
+            extra.append(plan.block)
+        request = dataclasses.replace(request, candidates=tuple(plan.symbols))
+    blocks, info = assemble_kb(files, drugage_source or ATLAS_DRUGAGE_SOURCE, extra)
     if not any(name == pln_runner.ATLAS_RANKING_FILE for name, _ in blocks):
         raise AtlasError(503, "atlas_kb_missing", f"the stack does not hold {pln_runner.ATLAS_RANKING_FILE}, the read-out rule")
     original_tiers: dict[str, float] = {}
@@ -1199,6 +1245,7 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
         blocks, original_tiers = apply_tier_overrides(blocks, tier_overrides)
     blocks = load_order(blocks)
     version = kb_version(blocks)
+    curated_version = kb_version([b for b in blocks if b[0] not in {n for n, _ in extra}]) if extra else version
     st = settings or default_settings(trace=request.trace_level > 0)
     if request.trace_level > 0 and not st.trace:
         st = dataclasses.replace(st, trace=True)
@@ -1226,6 +1273,7 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
         raise AtlasError(int(err.pop("status", 502)), str(err.pop("code", "runtime_error")), str(err.pop("message", "")), **err)
     engine = result["engine"]
     engine["kb_version"] = version
+    engine["curated_kb_version"] = curated_version
     engine["kb_files"] = [name for name, _ in blocks]
     engine.update(info)
     engine["tier_overrides"] = dict(tier_overrides or {})
@@ -1236,8 +1284,17 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
                          f"the derivation of {len(bad)} candidate(s) did not complete ({', '.join(sorted(bad))}); an incomplete "
                          f"ranking is not returned as complete. Send require_complete=false to get it flagged, or fewer "
                          f"candidates", candidates=bad, kb_version=version)
+    if plan is not None:
+        from core import atlas_audit
+        result = atlas_audit.finish(plan, result, audit=request.audit)
     from core.atlas_explain import explain_ranking
     return explain_ranking(result)       # additive plain-language `explanation` per item, from the item's own fields
+
+
+def _beside(data_dir: Optional[Path], name: str) -> Optional[Path]:
+    """The table of that name beside another data directory's atlas files (a test's fixture KB brings its own name and
+    risk-area tables, or none); None for the repository's own data/atlas/."""
+    return None if data_dir is None else Path(data_dir) / name
 
 
 def rank(request: dict, *, tier_overrides: Optional[dict] = None, **kwargs: Any) -> dict:

@@ -434,6 +434,8 @@ ATLAS_DATA_FILES: tuple[str, ...] = (
     "atlas_pathways.metta",
     "atlas_compounds_cvd.metta",
     "atlas_biomarkers_cvd.metta",
+    # every other LinAge2 risk area's pool and compound evidence (scripts/atlas/build_risk_pools.py), by the same rules
+    "atlas_compounds_risks.metta",
 )
 ATLAS_RANKING_FILE: str = "atlas_ranking.metta"
 

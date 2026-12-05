@@ -1,0 +1,19 @@
+{
+ "schema": "atlas-risk-areas/1",
+ "retrieved": "fixture",
+ "areas": [
+  {"symbol": "Stroke", "alis_names": ["Stroke"], "trial_condition": "Stroke", "roots": [{"id": "D020521", "heading": "Stroke", "closure": true}],
+   "descriptors": [{"id": "D020521", "heading": "Stroke", "tree_numbers": ["C10.228.140.300.775"], "under": "D020521"},
+                   {"id": "D002544", "heading": "Cerebral Infarction", "tree_numbers": ["C10.228.140.300.775.200.200"], "under": "D020521"}],
+   "terms": ["stroke", "strokes", "cerebral infarction"], "exclude_terms": ["heat stroke"]},
+  {"symbol": "CardiovascularDisease", "alis_names": ["Cardiovascular disease including congestive cardiac failure"], "trial_condition": "Cardiovascular Diseases",
+   "roots": [{"id": "D002318", "heading": "Cardiovascular Diseases", "closure": true}],
+   "descriptors": [{"id": "D002318", "heading": "Cardiovascular Diseases", "tree_numbers": ["C14"], "under": "D002318"},
+                   {"id": "D006333", "heading": "Heart Failure", "tree_numbers": ["C14.280.434"], "under": "D002318"}],
+   "terms": ["cardiovascular disease", "heart failure"], "exclude_terms": []},
+  {"symbol": "CoronaryHeartDisease", "alis_names": ["Ischemic heart disease"], "trial_condition": "Myocardial Ischemia",
+   "roots": [{"id": "D017202", "heading": "Myocardial Ischemia", "closure": true}],
+   "descriptors": [{"id": "D017202", "heading": "Myocardial Ischemia", "tree_numbers": ["C14.280.647"], "under": "D017202"}],
+   "terms": ["myocardial ischemia", "coronary artery disease"], "exclude_terms": []}
+ ]
+}

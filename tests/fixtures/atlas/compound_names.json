@@ -1,0 +1,14 @@
+{
+ "schema": "atlas-compound-names/1",
+ "source": "FIXTURE for tests/test_atlas_audit.py: the shape of data/atlas/compound_names.json, four compounds",
+ "aliases": [{"name": "sirolimus", "symbol": "Rapamycin", "why": "fixture alias"}],
+ "compounds": [
+  {"symbol": "Atorvastatin", "chembl_id": "CHEMBL1487", "chembl_ids": ["CHEMBL1487", "CHEMBL393220"],
+   "names": ["ATORVASTATIN", "Atorvastatin", "Lipitor"], "salt_form_names": ["ATORVASTATIN CALCIUM", "Sortis"]},
+  {"symbol": "Warfarin", "chembl_id": "CHEMBL1464", "chembl_ids": ["CHEMBL1464"],
+   "names": ["WARFARIN", "Warfarin", "Coumadin"], "salt_form_names": ["WARFARIN SODIUM"]},
+  {"symbol": "Rapamycin", "chembl_id": "CHEMBL413", "chembl_ids": ["CHEMBL413"], "names": ["SIROLIMUS", "Rapamycin"], "salt_form_names": []},
+  {"symbol": "Colchicine", "chembl_id": "CHEMBL107", "chembl_ids": ["CHEMBL107"], "names": ["COLCHICINE", "Colchicine", "Twinname"], "salt_form_names": []},
+  {"symbol": "Metformin", "chembl_id": "CHEMBL1431", "chembl_ids": ["CHEMBL1431"], "names": ["METFORMIN", "Metformin", "Twinname"], "salt_form_names": ["METFORMIN HYDROCHLORIDE"]}
+ ]
+}
