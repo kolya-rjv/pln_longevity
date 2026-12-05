@@ -2173,6 +2173,9 @@ class AtlasNotScoredOut(BaseModel):
     display_name: Optional[str] = None
     explanation: Optional[str] = Field(default=None, description="The reason in plain words.")
     dropped_routes: Optional[list[AtlasDroppedRouteOut]] = None
+    human_nulls: Optional[list[dict]] = Field(default=None, description="The candidate's human null outcome evidence on "
+                                              "the disease ({pmid, disease, tier}), when it has no supporting route for "
+                                              "them to revise.")
     status: Optional[str] = Field(default=None, description="Audit mode only: `no_evidence_in_kb` (nothing the read-out rule "
                                   "can count: the name is unknown, or the compound has no evidence for this risk area) or "
                                   "`derivation_failed` (the engine did not finish it).")

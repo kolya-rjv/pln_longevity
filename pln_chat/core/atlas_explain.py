@@ -454,7 +454,12 @@ def explain_not_scored(entry: dict, context: dict) -> str:
             text += f" Its animal lifespan evidence does not count either: {groups} {do} not list {disease} as a cause of death."
         return text
     if reason.startswith("no route from it reaches") or reason.startswith("no derived route"):
-        return f"{name} is not ranked: none of its evidence in the knowledge base links it to {disease} or a subtype."
+        text = f"{name} is not ranked: none of its evidence in the knowledge base links it to {disease} or a subtype."
+        nulls = [n.get("pmid") for n in entry.get("human_nulls") or () if n.get("pmid")]
+        if nulls:
+            text += (f" A human outcome study ({_join([f'PMID {n}' for n in nulls])}) found no effect on {disease}, and "
+                     f"nothing supports it.")
+        return text
     return f"{name} is not ranked: {reason}."
 
 

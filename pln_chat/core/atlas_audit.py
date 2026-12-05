@@ -40,11 +40,9 @@ from core import atlas_evidence as ev
 from core import atlas_names as names
 from core import atlas_sources as src
 
-__all__ = ["AuditPlan", "plan", "finish", "resolve_disease", "disease_targets", "lookup_mode", "AUDIT_BLOCK",
-           "MAX_AUDIT_CANDIDATES", "make_fetcher"]
+__all__ = ["AuditPlan", "plan", "finish", "resolve_disease", "disease_targets", "lookup_mode", "AUDIT_BLOCK", "make_fetcher"]
 
 AUDIT_BLOCK = "atlas_audit_evidence"
-MAX_AUDIT_CANDIDATES = 100
 _LABEL_RE = re.compile(r'^[ \t]*\((DiseaseLabel|DiseaseText)\s+([A-Za-z][A-Za-z0-9_]*)\s+"([^"]*)"\s*\)', re.M)
 _INHERIT_RE = re.compile(r"^[ \t]*\(Inheritance\s+([A-Za-z][A-Za-z0-9_]*)\s+([A-Za-z][A-Za-z0-9_]*)\s*\)", re.M)
 _CANDIDATE_RE = re.compile(r"^[ \t]*\(CandidateFor\s+([A-Za-z][A-Za-z0-9_]*)\s+([A-Za-z][A-Za-z0-9_]*)\s*\)", re.M)

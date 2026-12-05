@@ -96,6 +96,8 @@ SYMBOL_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,120}\Z")
 #: a candidate name as a caller sends it (free text; core/atlas_names.py turns it into a symbol or reports it)
 MAX_CANDIDATE_CHARS = 200
 MAX_CANDIDATES = 200
+#: an audit request scores every name it is sent (and may look some up), so it takes fewer
+MAX_AUDIT_CANDIDATES = 100
 #: evidence categories that name human trials (epistemic_calibration.metta); a direct compound -> disease link whose source is
 #: one of them, and not an FDA label, is `human_trial` (protective) or `human_trial_harm` (harmful) in `evidence_kinds`
 HUMAN_TRIAL_CATEGORIES = frozenset({"RCT_Human", "MultipleHumanTrials", "SingleHumanTrial"})
@@ -237,8 +239,10 @@ class AtlasRequest:
             raise AtlasError(422, "invalid_disease", "disease must be a KB symbol or a disease label of at most 300 characters")
         if self.audit and self.candidates is None:
             raise AtlasError(422, "invalid_candidates", "audit mode scores the candidates you send: `candidates` is required")
-        if self.candidates is not None and len(self.candidates) > MAX_CANDIDATES:
-            raise AtlasError(422, "invalid_candidates", f"at most {MAX_CANDIDATES} candidates per request")
+        if self.candidates is not None and len(self.candidates) > (MAX_AUDIT_CANDIDATES if self.audit else MAX_CANDIDATES):
+            raise AtlasError(422, "invalid_candidates",
+                             f"at most {MAX_AUDIT_CANDIDATES if self.audit else MAX_CANDIDATES} candidates per request"
+                             + (" in audit mode" if self.audit else ""))
         for c in self.candidates or ():
             # free text: it is normalised to a KB symbol by tables (core/atlas_names.py) and only the symbol goes on
             if not isinstance(c, str) or not c.strip() or len(c) > MAX_CANDIDATE_CHARS or not c.isprintable():
@@ -632,6 +636,16 @@ class AtlasStep:
                 out[cand] = sorted(seen.values(), key=lambda n: (-n["confidence"], n["pmid"]))
         return out
 
+    def _with_nulls(self, entry: dict, cand: str) -> dict:
+        """A not-scored entry of a candidate that has human null evidence on the disease: the nulls are named (a null and
+        an absence are different answers), though with no supporting route there is nothing for them to revise."""
+        nulls = self._nulls.get(cand) or []
+        if nulls:
+            entry["human_nulls"] = [{k: n[k] for k in ("pmid", "disease", "tier")} for n in nulls]
+            entry["reason"] += ("; its human outcome evidence here is a no-effect finding ("
+                                + ", ".join(f"PMID {n['pmid']}" for n in nulls) + "), and nothing supports it")
+        return entry
+
     @staticmethod
     def _symbols(ev: Evaluate, expr: str) -> list[str]:
         seen: list[str] = []
@@ -797,14 +811,15 @@ class AtlasStep:
         modelled = 0.0
         for cand in pool:
             if cand not in out_by:
-                not_scored.append({"name": cand, "reason": "no Effect link and no DrugAge row for it in the knowledge base"})
+                not_scored.append(self._with_nulls(
+                    {"name": cand, "reason": "no Effect link and no DrugAge row for it in the knowledge base"}, cand))
                 status[cand] = {"status": "no_route", "links": 0}
                 continue
             sub = prune_links(links, cand, relevant_nodes, targets, out_by=out_by, in_by=in_by)
             if not sub:
                 reason = (_irrelevant_reason(cand, disease, out_by, in_by, targets, all_mechanisms, req.pc_groups, windows)
                           or f"no route from it reaches {disease} or a subtype")
-                not_scored.append({"name": cand, "reason": reason})
+                not_scored.append(self._with_nulls({"name": cand, "reason": reason}, cand))
                 status[cand] = {"status": "no_route", "links": 0}
                 continue
             try:

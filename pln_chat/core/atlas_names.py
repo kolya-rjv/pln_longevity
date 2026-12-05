@@ -141,6 +141,11 @@ class NameIndex:
             if not hits:
                 continue
             syms = sorted({s for s, _ in hits})
+            if len(syms) > 1:
+                # the name IS one compound's own symbol (Sevelamer) and only a synonym of the others: that one
+                own = [s for s in syms if key in (norm_name(s), norm_name(_symbol_words(s)))]
+                if len(own) == 1:
+                    syms = own
             if len(syms) == 1:
                 shown = sorted(n for s, n in hits if s == syms[0])[0]
                 return syms[0], kind, shown, ()

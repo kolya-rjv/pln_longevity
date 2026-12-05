@@ -478,6 +478,10 @@ def test_a_plain_candidate_filter_never_looks_anything_up():
 
 def test_the_http_model_carries_audit_and_the_settings_default_to_safe_values(monkeypatch):
     import api
+    with pytest.raises(ar.AtlasError) as err:                                    # an audit request takes at most 100 names
+        ar.AtlasRequest("Stroke", "M", ("PC1M",), "early", candidates=tuple(f"n{i}" for i in range(101)), audit=True).validate()
+    assert err.value.code == "invalid_candidates" and "audit mode" in err.value.message
+    ar.AtlasRequest("Stroke", "M", ("PC1M",), "early", candidates=tuple(f"n{i}" for i in range(101))).validate()
     req = api.AtlasRankRequest(disease="Stroke", sex="M", pc_groups=["PC1M"], candidates=["atorvastatin calcium"], audit=True)
     assert req.audit is True and api.AtlasRankRequest(disease="Stroke", sex="M", pc_groups=["PC1M"]).audit is False
     monkeypatch.setenv("ATLAS_AUDIT_LOOKUP", "nonsense")
