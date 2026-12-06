@@ -438,8 +438,20 @@ biomarker links; the mechanism -> disease links are in `atlas_pathways.metta` (`
   (the geroprotector part of a pool, and whatever an audit request names), and in what order. One documented exception:
   when two or more routes had revised a side above its best route, a further weaker route lowers the revision back to
   the best route (metolazone at the cardiovascular root, 0.429 to 0.425, where the row lists hypertension).
-  `scripts/atlas/pc_sensitivity.py` measures it: one request per PC row that lists an area, every pair of two different
-  PC groups of one sex; `docs/atlas_pln/pc_sensitivity/REPORT.md` has the table before and after.
+  `scripts/atlas/pc_sensitivity.py` measures it: one request per PC row that lists an area (339), every pair of two
+  different PC groups of one sex; `docs/atlas_pln/pc_sensitivity/REPORT.md` has the table before and after, and
+  `REPORT_AUDIT.md` the same for audit requests that name every compound of the knowledge base (382), which is the
+  question ALIS's bridge asks. Measured: of the 30 areas with a comparable pair of rows, 24 gave ONE answer whatever the
+  PC group before; 19 do after for pool requests (opened: congestive heart failure, hypertension, diabetic peripheral
+  neuropathy, chronic liver disease, arthritis), 17 for audit requests (also cognitive impairment and anaemia, through
+  the inflammation route). In audit requests the mean Kendall tau-b between two PC groups falls from 0.86 to 0.72 for
+  stroke and from 0.85 to 0.73 for chronic kidney disease. The 17 areas that still give one answer are those with no
+  biomarker link found (lipids, obesity, thyroid, Alzheimer's disease, pneumonia, emphysema and bronchitis, visual
+  impairment, falls, angina, diabetic foot ulcer, osteoporosis, spine fracture), or whose rows never list the condition
+  the biomarker defines (myocardial infarction, diabetic retinopathy), or whose two comparable PC groups both list it
+  (asthma: both list obesity), or where every compound with the route is approved and its own link outweighs it (hip
+  fracture). The relevance rule is the limit for the second kind: a diabetic-retinopathy row does not list diabetes
+  mellitus, so glycaemia is never relevant to it. Changing that is a change of the read-out rule.
 * **The cardiovascular root.** The 57 candidates of the cardiovascular build keep their scores to 1e-9 in all 27
   single-row requests. Two tests of that build changed their assertion because a per-area link ends at a cardiovascular
   subtype (LDL and glycaemia -> myocardial infarction): a statin now has two LDL routes, and metformin's dropped surrogate
