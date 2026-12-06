@@ -43,11 +43,11 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
-from config import ONTOLOGY_DIR
+from config import KB_DIR
 from core.patient_builder import PatientSpecError, _as_number
 
-LINAGE2_CORE = ONTOLOGY_DIR / "linage2_core.metta"
-LINAGE2_RULES = ONTOLOGY_DIR / "pln_linage2.metta"
+LINAGE2_CORE = KB_DIR / "ontology" / "linage2_core.metta"
+LINAGE2_RULES = KB_DIR / "rules" / "pln_linage2.metta"
 
 #: `(ModelInput <Symbol> LinAge2)  (Inheritance <Symbol> <Type>)  ;; CODE — description`
 #: The typing fact between is optional to the regex, mandatory to the ontology.

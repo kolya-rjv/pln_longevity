@@ -13,6 +13,10 @@ PLN_CHAT = REPO / "pln_chat"
 if str(PLN_CHAT) not in sys.path:               # conftest does this too; a child process started by a test needs it
     sys.path.insert(0, str(PLN_CHAT))
 
+from kb_layout import curated_metta_paths
+
+CURATED_FILES = {path.name: path for path in curated_metta_paths(REPO)}
+
 __all__ = [
     "AtomText", "Kb", "new_kb", "load_text", "require_runtime",
     "runtime_available", "HARNESS_DEADLINE_S",
@@ -53,13 +57,15 @@ class AtomText(str):
 
 def _read(source: Source) -> str:
     path = Path(source)
-    if not path.is_absolute():
+    if len(path.parts) == 1 and path.name in CURATED_FILES:
+        path = CURATED_FILES[path.name]
+    elif not path.is_absolute():
         path = REPO / path
     return path.read_text(encoding="utf-8")
 
 
 def load_text(files: Iterable[Source]) -> str:
-    """The files' text joined with a newline, as the tests always joined it. Relative names are the repo's."""
+    """Read curated basenames and paths in the order supplied by the test."""
     return "\n".join(_read(f) for f in files)
 
 

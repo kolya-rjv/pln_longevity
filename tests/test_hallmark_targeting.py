@@ -39,7 +39,7 @@ PLN_CHAT = REPO / "pln_chat"
 if str(PLN_CHAT) not in sys.path:
     sys.path.insert(0, str(PLN_CHAT))
 
-TARGETING = REPO / "hallmark_targeting.metta"
+TARGETING = REPO / "kb/evidence/hallmark_targeting.metta"
 
 pytest.importorskip("fastapi")
 httpx = pytest.importorskip("httpx")
@@ -72,31 +72,9 @@ def _facts(head: str) -> list[list[str]]:
     return out
 
 
-# ── the layer is registered, in both copies of the stack ─────────────────────
-
-def _stack_literal(module_path: Path) -> list[str]:
-    """Read `_INFERENCE_STACK = [...]` out of a source file without importing it.
-
-    app.py imports gradio, which the test environment does not install, and the
-    list is a plain literal — so parse it rather than drag the UI in.
-    """
-    import ast
-
-    tree = ast.parse(module_path.read_text(encoding="utf-8"))
-    for node in tree.body:
-        targets = getattr(node, "targets", []) or [getattr(node, "target", None)]
-        for target in targets:
-            if isinstance(target, ast.Name) and target.id == "_INFERENCE_STACK":
-                return ast.literal_eval(node.value)
-    raise AssertionError(f"no _INFERENCE_STACK in {module_path}")
-
-
-def test_both_inference_stacks_load_the_new_layer():
-    """api.py and app.py duplicate _INFERENCE_STACK verbatim and must agree."""
-    assert "hallmark_targeting.metta" in api_module._INFERENCE_STACK
-    app_stack = _stack_literal(PLN_CHAT / "app.py")
-    assert "hallmark_targeting.metta" in app_stack
-    assert api_module._INFERENCE_STACK == app_stack
+def test_default_prompt_loads_the_targeting_layer():
+    choices = list(api_module._discover_metta_files())
+    assert "hallmark_targeting.metta" in api_module._default_selection(choices)
 
 
 # ── the relation answers, in both directions ─────────────────────────────────
@@ -252,7 +230,7 @@ _NUM = r"([-\d.eE]+)"
 def metta() -> Iterator[Kb]:
     """The full runtime stack, loaded into one space as pln_runner does."""
     files = {p.name: p for p in api_module._runtime_kb_paths()}
-    stack = [files[name] for name in api_module._INFERENCE_STACK if name in files]
+    stack = [files[name] for name in api_module._default_selection(list(files))]
     with new_kb(stack) as m:
         yield m
 

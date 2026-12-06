@@ -29,7 +29,6 @@ Run from the repository root:
 """
 from __future__ import annotations
 
-import ast
 import re
 import sys
 from pathlib import Path
@@ -42,7 +41,7 @@ PLN_CHAT = REPO / "pln_chat"
 if str(PLN_CHAT) not in sys.path:
     sys.path.insert(0, str(PLN_CHAT))
 
-HUMAN = REPO / "human_evidence.metta"
+HUMAN = REPO / "kb/evidence/human_evidence.metta"
 
 from ontology.inventory import iter_top_level, split_args  # noqa: E402
 
@@ -112,7 +111,7 @@ def _records() -> dict[str, dict[str, str]]:
 
 def test_every_tier_used_exists_in_the_single_calibration_authority():
     declared = {
-        args[0] for args in _facts(REPO / "epistemic_calibration.metta", ":")
+        args[0] for args in _facts(REPO / "kb/rules/epistemic_calibration.metta", ":")
         if len(args) >= 2 and args[1] == "EvidenceCategory"
     }
     used = {f["tier"] for f in _records().values()} - {"NotStated"}
@@ -151,7 +150,7 @@ def test_bannisters_publication_is_reused_rather_than_redeclared():
         if len(args) >= 2 and args[1] == "Publication"
     }
     assert "BannisterEtAl2014_Metformin" not in declared_here
-    targeting = _facts(REPO / "hallmark_targeting.metta", "PubMedID")
+    targeting = _facts(REPO / "kb/evidence/hallmark_targeting.metta", "PubMedID")
     assert ("BannisterEtAl2014_Metformin", '"25041462"') in {tuple(a) for a in targeting}
 
 
@@ -169,30 +168,19 @@ def test_every_record_carries_every_field_and_a_publication():
 def test_the_pmid_in_a_record_agrees_with_the_publication_it_cites():
     """The record's own pmid is a convenience, not a second source of truth."""
     pubs = {}
-    for path in (HUMAN, REPO / "hallmark_targeting.metta"):
+    for path in (HUMAN, REPO / "kb/evidence/hallmark_targeting.metta"):
         pubs.update({args[0]: args[1].strip('"') for args in _facts(path, "PubMedID")})
     cited = {args[0]: args[1] for args in _facts(HUMAN, "SupportedByPublication")}
     for record_id, fields in _records().items():
         assert fields["pmid"] == pubs[cited[record_id]], record_id
 
 
-def test_both_inference_stacks_load_the_layer_and_still_agree():
-    def stack(path: Path) -> list[str]:
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            targets = []
-            if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-                targets = [node.target]
-            elif isinstance(node, ast.Assign):
-                targets = node.targets
-            for target in targets:
-                if isinstance(target, ast.Name) and target.id == "_INFERENCE_STACK":
-                    return ast.literal_eval(node.value)
-        raise AssertionError(f"no _INFERENCE_STACK in {path}")
+def test_default_prompt_loads_the_human_evidence_layer():
+    from core.knowledge_base import default_ontology_selection
+    from kb_layout import curated_metta_paths
 
-    api_stack = stack(PLN_CHAT / "api.py")
-    assert "human_evidence.metta" in api_stack
-    assert api_stack == stack(PLN_CHAT / "app.py")
+    choices = [path.name for path in curated_metta_paths(REPO)]
+    assert "human_evidence.metta" in default_ontology_selection(choices)
 
 
 # ── the Python index reads the records the same way ──────────────────────────
@@ -202,7 +190,7 @@ def index():
     from ontology.human_evidence import build_human_evidence_index
 
     return build_human_evidence_index(
-        [REPO / "human_evidence.metta", REPO / "hallmark_targeting.metta"]
+        [REPO / "kb/evidence/human_evidence.metta", REPO / "kb/evidence/hallmark_targeting.metta"]
     )
 
 

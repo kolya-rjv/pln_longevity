@@ -37,6 +37,8 @@ from unittest.mock import Mock
 
 import pytest
 
+from kb_layout import curated_metta_paths
+
 REPO = Path(__file__).resolve().parent.parent
 PLN_CHAT = REPO / "pln_chat"
 if str(PLN_CHAT) not in sys.path:
@@ -282,7 +284,7 @@ def test_a_truth_value_with_no_tier_at_all_is_left_for_the_gate_to_refuse():
 
 def test_the_halfsat_knob_is_read_from_drugage_calibration():
     """Not hard-coded here: a retune of the knob retunes generated blocks."""
-    text = (REPO / "drugage_calibration.metta").read_text(encoding="utf-8")
+    text = (REPO / "kb/rules/drugage_calibration.metta").read_text(encoding="utf-8")
     declared = float(re.search(r"\(=\s*\(lifespan-halfsat\)\s*([\d.]+)\)", text).group(1))
     assert lifespan_halfsat() == declared
     assert lifespan_strength(11.0) == 11.0 / (11.0 + declared)
@@ -290,7 +292,7 @@ def test_the_halfsat_knob_is_read_from_drugage_calibration():
 
 def test_the_evidence_category_enum_is_read_from_the_calibration_authority():
     categories = evidence_categories()
-    text = (REPO / "epistemic_calibration.metta").read_text(encoding="utf-8")
+    text = (REPO / "kb/rules/epistemic_calibration.metta").read_text(encoding="utf-8")
     declared = re.findall(r"\(:\s+(\w+)\s+EvidenceCategory\)", text)
     assert list(categories) == declared
     assert len(categories) == 11
@@ -331,7 +333,7 @@ def test_the_prompt_carries_the_schema_and_the_closed_lists():
 def test_every_exemplar_fact_is_verbatim_from_the_kb():
     """The exemplar claims to be verbatim; re-derive that from the repository."""
     corpus = "\n".join(
-        p.read_text(encoding="utf-8") for p in sorted(REPO.glob("*.metta"))
+        p.read_text(encoding="utf-8") for p in curated_metta_paths(REPO)
     )
     normalised_corpus = {
         re.sub(r"\s+", " ", expr).strip() for expr in iter_top_level(corpus)
@@ -531,9 +533,9 @@ def test_the_http_response_carries_the_refusals(monkeypatch):
 
 
 def test_nothing_is_written_to_disk_by_a_preview(monkeypatch):
-    before = sorted(p.name for p in REPO.glob("*.metta"))
+    before = curated_metta_paths(REPO)
     _run(monkeypatch, GOOD_ENTRIES)
-    assert sorted(p.name for p in REPO.glob("*.metta")) == before
+    assert curated_metta_paths(REPO) == before
 
 
 # ── the proof: the rules consume the canonical block ─────────────────────────
@@ -640,7 +642,7 @@ def test_every_canonical_predicate_is_one_the_repository_actually_reads():
     """A closed list is only useful if each entry earns its place."""
     sources = "\n".join(
         p.read_text(encoding="utf-8")
-        for p in sorted(REPO.glob("*.metta"))
+        for p in curated_metta_paths(REPO)
         if p.name != "drugage_etl_short.metta"
     )
     for predicate in sorted(CANONICAL_PREDICATES - {":"}):

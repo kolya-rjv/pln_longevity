@@ -6,8 +6,9 @@ load_dotenv()
 
 # ── Paths ──────────────────────────────────────────────────────────────────────
 BASE_DIR = Path(__file__).parent
-# Primary ontology dir: the pln_longevity repo root (parent of pln_chat)
+# Repository root, also used for generated data and legacy ontology drop-ins.
 ONTOLOGY_DIR = BASE_DIR.parent
+KB_DIR = ONTOLOGY_DIR / "kb"
 # Drop additional .metta files here to extend the knowledge base
 CUSTOM_ONTOLOGY_DIR = BASE_DIR / "ontology" / "metta_files"
 PROMPTS_DIR = BASE_DIR / "prompts"

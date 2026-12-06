@@ -26,6 +26,8 @@ from unittest.mock import Mock
 
 import pytest
 
+from kb_layout import curated_metta_paths
+
 REPO = Path(__file__).resolve().parent.parent
 PLN_CHAT = REPO / "pln_chat"
 if str(PLN_CHAT) not in sys.path:
@@ -298,7 +300,7 @@ def test_metta_run_reports_an_ungrounded_predicate_instead_of_an_empty_answer(mo
 def kb_without_generated_data(monkeypatch, tmp_path):
     import config
 
-    for path in config.ONTOLOGY_DIR.glob("*.metta"):
+    for path in curated_metta_paths(config.ONTOLOGY_DIR):
         (tmp_path / path.name).symlink_to(path)
     monkeypatch.setattr(config, "ONTOLOGY_DIR", tmp_path)
     monkeypatch.setattr(config, "CUSTOM_ONTOLOGY_DIR", tmp_path / "custom")

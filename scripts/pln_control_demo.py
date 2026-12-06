@@ -905,7 +905,10 @@ def part_legacy() -> dict:
     ctx = synthetic_context(SYN_L)
     links = ctx["links"]
     text = "\n".join(f"(Effect {l.src} {l.dst} {l.sign} (stv {l.strength} {l.confidence}))" for l in links) + "\n"
-    files = [REPO / f for f in ("system_types.metta", "logical_predicates.metta", "epistemic_calibration.metta", "pln_deduction.metta")]
+    files = [REPO / "kb" / relative for relative in (
+        "ontology/system_types.metta", "ontology/logical_predicates.metta",
+        "rules/epistemic_calibration.metta", "rules/pln_deduction.metta",
+    )]
     res: dict[str, Any] = {"network": describe_network(ctx)}
     config.PLN_CHAINER = "legacy"
     walls = []

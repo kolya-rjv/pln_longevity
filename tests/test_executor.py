@@ -96,7 +96,7 @@ def test_a_real_query_runs_in_a_worker_process(pooled):
         "run_query",
         {
             "metta_query": "!(evidence-confidence ITP_Positive)",
-            "kb_files": [REPO / "epistemic_calibration.metta"],
+            "kb_files": [REPO / "kb/rules/epistemic_calibration.metta"],
         },
         lambda: pytest.fail("should not run inline when a pool is configured"),
     )
@@ -129,7 +129,7 @@ def test_a_runaway_query_is_abandoned_at_the_deadline_and_the_pool_recovers(pool
         "run_query",
         {
             "metta_query": "!(evidence-confidence InVitro)",
-            "kb_files": [REPO / "epistemic_calibration.metta"],
+            "kb_files": [REPO / "kb/rules/epistemic_calibration.metta"],
         },
         lambda: pytest.fail("should not run inline"),
     )
@@ -207,7 +207,7 @@ def test_the_event_loop_keeps_serving_while_a_query_runs(pooled):
         "run_query",
         {
             "metta_query": "!(evidence-confidence ITP_Positive)",
-            "kb_files": [REPO / "epistemic_calibration.metta"],
+            "kb_files": [REPO / "kb/rules/epistemic_calibration.metta"],
         },
         lambda: pytest.fail("should not run inline"),
     )

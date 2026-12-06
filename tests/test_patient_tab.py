@@ -799,7 +799,7 @@ def test_a_linage2_button_is_offered_exactly_when_its_form_moves_or_answers(name
 
 def test_the_drivers_threshold_the_gate_uses_is_the_one_in_the_rules():
     import re
-    text = (REPO / "pln_linage2.metta").read_text(encoding="utf-8")
+    text = (REPO / "kb/rules/pln_linage2.metta").read_text(encoding="utf-8")
     assert float(re.search(r"\(linage-driver-threshold-years\) ([\d.]+)\)", text).group(1)) == patient_tab.DRIVER_THRESHOLD_YEARS
 
 

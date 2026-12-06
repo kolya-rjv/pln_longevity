@@ -8,9 +8,8 @@ false-positive and the false-negative halves of that bug) and pasted every
 selected file into the prompt verbatim (so the 417,000-token failure was still
 reachable through the file picker).
 
-gradio is not installed in CI, so these assertions read app.py's source with
-`ast` rather than importing it. A textual guard is weaker than an executable
-one; it is here because the alternative is no guard at all.
+Most of these checks parse app.py with `ast` so they also run without Gradio.
+The checkbox test inspects the live component configuration when Gradio is installed.
 
 Run from the repository root:
     pytest tests/test_ui_api_parity.py -q
@@ -24,7 +23,6 @@ import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 APP = REPO / "pln_chat" / "app.py"
-API = REPO / "pln_chat" / "api.py"
 
 
 @pytest.fixture(scope="module")
@@ -151,22 +149,22 @@ def test_the_ui_summarises_an_oversized_file_like_the_api_does(app_tree):
 
 # ── the two modules must not drift ───────────────────────────────────────────
 
-def test_the_inference_stack_is_identical_in_both_modules(app_source):
-    """_INFERENCE_STACK is duplicated verbatim; it must stay that way."""
+def test_ui_and_api_use_the_same_prompt_defaults():
+    import api
 
-    def stack_of(path: Path) -> list[str]:
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) \
-                    and node.target.id == "_INFERENCE_STACK":
-                return [ast.literal_eval(e) for e in node.value.elts]
-            if isinstance(node, ast.Assign) and any(
-                isinstance(t, ast.Name) and t.id == "_INFERENCE_STACK" for t in node.targets
-            ):
-                return [ast.literal_eval(e) for e in node.value.elts]
-        raise AssertionError(f"_INFERENCE_STACK not found as a literal in {path.name}")
+    pytest.importorskip("gradio")
+    import app
 
-    assert stack_of(APP) == stack_of(API)
+    choices = list(api._discover_metta_files())
+    checkboxes = [
+        component["props"] for component in app.demo.get_config_file()["components"]
+        if component["type"] == "checkboxgroup"
+    ]
+    (ontology_picker,) = [props for props in checkboxes if props["label"] == "Active .metta files"]
+    assert ontology_picker["value"] == api._default_selection(choices)
+    assert "epistemic_calibration.metta" in ontology_picker["value"]
+    assert "drugage_etl_short.metta" in choices
+    assert "drugage_etl_short.metta" not in ontology_picker["value"]
 
 
 def test_no_debug_printing_of_user_queries_remains(app_source):

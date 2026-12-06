@@ -23,7 +23,7 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT / "pln_chat"))
 
-from config import ONTOLOGY_DIR  # noqa: E402
+from kb_layout import curated_metta_paths  # noqa: E402
 from ontology.loader import load_specific_files  # noqa: E402
 from core.context_builder import build_system_prompt  # noqa: E402
 from core.knowledge_base import full_kb_paths  # noqa: E402
@@ -31,8 +31,7 @@ from core.llm_translator import translate  # noqa: E402
 from core.metta_validator import validate  # noqa: E402
 from core.pln_runner import run_query  # noqa: E402
 
-# The inference-stack files the app injects into the translator context (app.py
-# _INFERENCE_STACK), used here to build the registry + system prompt.
+# The prompt sources for this demo, in prompt order.
 _INFERENCE_STACK = [
     "system_types.metta", "logical_predicates.metta", "epistemic_calibration.metta",
     "grim_age_core.metta", "grim_age_lu2019_evidence.metta", "evidence_calibration.metta",
@@ -111,7 +110,8 @@ QUERIES = [
 
 
 def main() -> None:
-    paths = [ONTOLOGY_DIR / f for f in _INFERENCE_STACK]
+    files = {path.name: path for path in curated_metta_paths(_ROOT)}
+    paths = [files[name] for name in _INFERENCE_STACK]
     registry, raw = load_specific_files(paths)
     system_prompt = build_system_prompt(registry, raw)
     kb = full_kb_paths()

@@ -11,7 +11,7 @@ import re
 from functools import lru_cache
 from typing import Iterable, Optional
 
-from config import ONTOLOGY_DIR
+from config import KB_DIR
 from core.patient_builder import (CHD_REACHING_CAUSES, BuiltPatient, build_patient, chd_observation_note,
                                   kb_effect_markers, prevalent_chd_note)
 from ontology.inventory import merged_inventory
@@ -34,14 +34,14 @@ def patient_knobs() -> tuple[float, float]:
     sd_to_years, elevated = 4.2, 1.0
     try:
         m = _SD_TO_YEARS_RE.search(
-            (ONTOLOGY_DIR / "pln_risk_prediction.metta").read_text(encoding="utf-8"))
+            (KB_DIR / "rules" / "pln_risk_prediction.metta").read_text(encoding="utf-8"))
         if m:
             sd_to_years = float(m.group(1))
     except OSError:
         pass
     try:
         m = _ELEVATED_Z_RE.search(
-            (ONTOLOGY_DIR / "patient_profile.metta").read_text(encoding="utf-8"))
+            (KB_DIR / "rules" / "patient_profile.metta").read_text(encoding="utf-8"))
         if m:
             elevated = float(m.group(1))
     except OSError:

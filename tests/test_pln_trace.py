@@ -257,7 +257,7 @@ def test_a_direct_question_is_traced_with_its_evidence(pln, form):
     assert evidence[0]["source"].startswith("mechanistic_bridges.metta:") and evidence[0]["tier"] == "AnimalStudies_Replicated"
     assert evidence[-1]["record"] == "Lu2019_DNAmPAI1_CHD"
     line = int(evidence[0]["source"].split(":")[1])
-    assert f"(Effect {DQ} CellularSenescence" in (base.REPO / "mechanistic_bridges.metta").read_text().splitlines()[line - 1]
+    assert f"(Effect {DQ} CellularSenescence" in (base.REPO / "kb/evidence/mechanistic_bridges.metta").read_text().splitlines()[line - 1]
 
 
 @real_petta

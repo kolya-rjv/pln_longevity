@@ -1,0 +1,28 @@
+# MeTTa files checked by default for LLM context, in prompt order.
+# Entries are used when the file is available in the picker.
+system_types.metta
+logical_predicates.metta
+measurement_types.metta
+epistemic_calibration.metta
+species_taxonomy.metta
+drugage_entries.metta
+cellage_metadata.metta
+grim_age_core.metta
+grim_age_lu2019_evidence.metta
+evidence_calibration.metta
+hallmarks_core.metta
+hallmarks_lopezotin2023_anchors.metta
+hallmarks_lopezotin2023_intervention_evidence.metta
+hallmark_targeting.metta
+mechanistic_bridges.metta
+pln_deduction.metta
+pln_intervention_ranking.metta
+pln_abductive_diagnosis.metta
+drugage_calibration.metta
+patient_profile.metta
+pln_counterfactual.metta
+pln_risk_prediction.metta
+lifestyle_evidence.metta
+supplement_evidence.metta
+pln_supplement_recommendation.metta
+human_evidence.metta
