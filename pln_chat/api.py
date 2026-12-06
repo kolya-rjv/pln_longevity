@@ -953,24 +953,155 @@ def _loggable_body(raw: bytes) -> str:
     return f"{prefix}…<truncated: {len(raw)} bytes in all, {PLN_LOG_BODY_MAX_BYTES} logged>"
 
 
-#: routes whose body may carry a patient block that must never reach the request log (CONTRACT.md "Patient safety")
-_PATIENT_REDACTED_PATHS = frozenset({"/atlas/rank"})
+# ── The request log holds no patient data ─────────────────────────────────────
+# Not a patient object, not a patient's own words, not a LinAge2 block, not a marker, on any route (CONTRACT.md "Patient
+# safety"; API.md "Request log"). For each route that takes patient data, the TOP-LEVEL keys whose values are logged as
+# sent; every other key keeps its name and loses its value, so the log still shows the request's shape. Deny by
+# default: a key a later change adds to one of these routes is withheld until it is named here. A placeholder never
+# says the size of what it replaces: the size of a short value names it ("Male" is 6 bytes, "Female" 8).
+_LOGGED_KEYS: dict[str, frozenset[str]] = {
+    # Withheld: `patient` (conditions, medications, labs, age, pregnancy...) and `pc_contributions` (this patient's own
+    # LinAge2 PC numbers; accepted and unused). Logged: the ranking's question -- a risk area, a sex and the LinAge2 PC
+    # groups, which every patient of that group shares -- the candidates another system proposes, and the switches.
+    "/atlas/rank": frozenset({"disease", "sex", "pc_groups", "risk_window", "candidates", "audit", "trace_level",
+                              "require_complete"}),
+    # Withheld: `patient`, and the service's earlier replies in `history` (_withhold_replies). Logged: the question,
+    # the earlier questions and the run's settings. A question is logged as typed, so a patient belongs in `patient`.
+    "/query": frozenset({"message", "history", "ontology_files", "model", "temperature", "confidence_threshold",
+                         "show_metta", "show_explanation", "show_debug", "trace_level"}),
+    # Withheld: `patient`, and `extra_atoms`: hand-written atoms, which `patient`'s own description names as the other
+    # way to state a patient (the My Patient tab's .metta download is such a block), and which the log cannot tell from
+    # scratch facts. Logged: the program and the run's settings.
+    "/metta/run": frozenset({"metta_query", "ontology_files", "confidence_threshold", "allow_definitions",
+                             "trace_level"}),
+    # The body IS the patient (PatientIn at the top level): every value withheld.
+    "/patients/preview": frozenset(),
+    # The patient at the top level, `linage2` required. Logged: `levers` (knowledge-base symbols), nothing else.
+    "/linage2/analyze": frozenset({"levers"}),
+    # Withheld: `text` (the patient in their own words) and `id` (what they chose to be called). Logged: `reader`.
+    "/patients/from-text": frozenset({"reader"}),
+}
+#: logged keys that hold a conversation history: its questions are logged, its replies withheld
+_HISTORY_KEYS = frozenset({"history"})
+
+_WITHHELD = "<not logged>"
+_WITHHELD_PATIENT = "<patient block not logged>"
+_WITHHELD_REPLY = "<reply not logged>"
 
 
-def _redact_patient(raw: bytes) -> str:
-    """The body as it is logged for a route in _PATIENT_REDACTED_PATHS: the `patient` value replaced by a placeholder that
-    says only its size. A body that does not parse is not logged at all when it may hold a patient block."""
+def _parsed_object(raw: bytes) -> tuple[Optional[dict], str]:
+    """(the body as a JSON object, "") or (None, what the log records instead)."""
     try:
         data = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
-        if b"patient" in raw:
-            return f"<body not logged: {len(raw)} bytes that do not parse as JSON and may hold a patient block>"
+        return None, f"<body not logged: {len(raw)} bytes that do not parse as JSON>"
+    if not isinstance(data, dict):
+        return None, f"<body not logged: {len(raw)} bytes of JSON that is not an object>"
+    return data, ""
+
+
+def _withhold_replies(turns: object) -> object:
+    """A conversation history with every reply withheld and every question kept. Once a caller's patient has been in a
+    conversation, the service's replies are about that patient (risks, markers, LinAge2 years), and a later turn's body
+    cannot show whether one was: the UI keeps the patient server-side, and an API caller may stop sending it."""
+    if not isinstance(turns, list):
+        return _WITHHELD
+    out: list = []
+    for turn in turns:
+        if isinstance(turn, dict) and turn.get("role") == "user":
+            out.append(turn)
+        elif isinstance(turn, dict) and turn.get("role") == "assistant":
+            out.append({"role": "assistant", "content": _WITHHELD_REPLY})
+        else:
+            out.append(_WITHHELD)
+    return out
+
+
+def _loggable_api_body(path: str, raw: bytes) -> str:
+    """An API body as the request log records it: unchanged on a route that takes no patient data; on one that does,
+    the values of the keys _LOGGED_KEYS names for it (a history without its replies), every other value withheld. Logged
+    byte for byte when nothing had to be withheld; not at all when it is not a JSON object."""
+    logged = _LOGGED_KEYS.get(path.rstrip("/"))
+    if logged is None or not raw:
         return _loggable_body(raw)
-    if isinstance(data, dict) and "patient" in data:
-        size = len(json.dumps(data["patient"], ensure_ascii=False).encode("utf-8"))
-        data["patient"] = f"<patient block not logged: {size} bytes>"
-        return _loggable_body(json.dumps(data, ensure_ascii=False).encode("utf-8"))
-    return _loggable_body(raw)
+    data, refusal = _parsed_object(raw)
+    if data is None:
+        return refusal
+    out: dict = {}
+    for key, value in data.items():
+        if key not in logged:
+            out[key] = _WITHHELD_PATIENT if key == "patient" else _WITHHELD
+        elif key in _HISTORY_KEYS:
+            out[key] = _withhold_replies(value)
+        else:
+            out[key] = value
+    if out == data:
+        return _loggable_body(raw)
+    return _loggable_body(json.dumps(out, ensure_ascii=False).encode("utf-8"))
+
+
+# The UI (the Gradio mount) has no routes of its own to name keys for: every event is a POST of `data`, a list with one
+# value per input of the event. app.create_combined_app tells the log which inputs carry patient data
+# (register_ui_log_redaction); an event without one is logged as sent, an event with one loses those values, and a body
+# the log cannot place (an event it was not told about, a call by parameter name, anything not a JSON object) keeps only
+# its envelope: which event, which session.
+_UI_EVENTS: Optional[dict[int, dict[int, str]]] = None      # event id -> {position in `data`: "patient" | "replies"}
+_UI_API_NAMES: dict[str, int] = {}                          # api_name -> event id
+_UI_ENVELOPE_KEYS = frozenset({"fn_index", "trigger_id", "session_hash", "event_id", "simple_format", "batched",
+                               "component_id", "fn_name"})
+_UI_CALL_PATH = re.compile(r"/gradio_api/(?:run|api|call(?:/v2)?)/([^/]+)/?$")
+
+
+def register_ui_log_redaction(blocks, *, patient=(), replies=()) -> None:
+    """Name the UI's inputs that carry patient data. `patient`: components whose value IS patient data (the My Patient
+    text, the session's patient); `replies`: chat histories, logged with their replies withheld (_withhold_replies).
+    Read once, from `blocks.fns`, after the UI is mounted; calling it again replaces what it recorded."""
+    global _UI_EVENTS, _UI_API_NAMES
+    kinds = {c._id: "patient" for c in patient}
+    kinds.update({c._id: "replies" for c in replies})
+    events: dict[int, dict[int, str]] = {}
+    names: dict[str, int] = {}
+    for fn_id, fn in blocks.fns.items():
+        events[fn_id] = {i: kinds[c._id] for i, c in enumerate(fn.inputs) if c._id in kinds}
+        if isinstance(fn.api_name, str):
+            names[fn.api_name] = fn_id
+    _UI_EVENTS, _UI_API_NAMES = events, names
+
+
+def _ui_event(path: str, data: dict) -> Optional[dict[int, str]]:
+    """The patient inputs of the event a UI body calls ({} when it has none), or None when the log cannot tell which."""
+    if _UI_EVENTS is None:
+        return None
+    fn_index = data.get("fn_index")
+    if fn_index is None:
+        match = _UI_CALL_PATH.search(path)
+        fn_index = _UI_API_NAMES.get(match.group(1)) if match else None
+    if not isinstance(fn_index, int) or isinstance(fn_index, bool):
+        return None
+    return _UI_EVENTS.get(fn_index)
+
+
+def _loggable_ui_body(path: str, raw: bytes) -> str:
+    """A UI body as the request log records it (see _UI_EVENTS)."""
+    if not raw:
+        return _loggable_body(raw)
+    data, refusal = _parsed_object(raw)
+    if data is None:
+        return refusal
+    event = _ui_event(path, data)
+    if event == {}:
+        return _loggable_body(raw)
+    out: dict = {}
+    for key, value in data.items():
+        if key in _UI_ENVELOPE_KEYS:
+            out[key] = value
+        elif key == "data" and event is not None and isinstance(value, list):
+            out[key] = [value[i] if i not in event else
+                        _withhold_replies(value[i]) if event[i] == "replies" else _WITHHELD
+                        for i in range(len(value))]
+        else:
+            out[key] = _WITHHELD
+    return _loggable_body(json.dumps(out, ensure_ascii=False).encode("utf-8"))
 
 
 def _payload_too_large() -> JSONResponse:
@@ -1035,7 +1166,8 @@ async def log_api_request(request: Request, call_next):
     if not _is_api_path(request.url.path):
         # The Gradio mount. Its uploads (a paper PDF for the expander) are
         # multipart and can be large; they are not buffered here a second time,
-        # and never logged. Anything else is read and logged truncated.
+        # and never logged. Anything else is read and logged truncated, without
+        # the inputs that carry patient data (_loggable_ui_body).
         content_type = (request.headers.get("content-type") or "").lower()
         if content_type.startswith("multipart/"):
             raw_body = b""
@@ -1043,7 +1175,7 @@ async def log_api_request(request: Request, call_next):
                     f"{request.headers.get('content-length', 'unknown')} bytes>")
         else:
             raw_body = await request.body()
-            body = _loggable_body(raw_body)
+            body = _loggable_ui_body(request.url.path, raw_body)
     else:
         # A size cap BEFORE the body is buffered or logged: an API body larger
         # than PLN_MAX_REQUEST_BYTES is refused with 413. A 20 MB body used to be
@@ -1070,8 +1202,7 @@ async def log_api_request(request: Request, call_next):
         # route (starlette.middleware.base._CachedRequest.wrapped_receive); this
         # is the cache `request.body()` itself would have filled.
         request._body = raw_body
-        body = (_redact_patient(raw_body) if request.url.path.rstrip("/") in _PATIENT_REDACTED_PATHS
-                else _loggable_body(raw_body))
+        body = _loggable_api_body(request.url.path, raw_body)
     status_code = 500
     error: Optional[str] = None
     try:

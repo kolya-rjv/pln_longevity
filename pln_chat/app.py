@@ -887,7 +887,7 @@ with gr.Blocks(
         # Tab 2 — My Patient: plain text -> a patient for this session only
         # ════════════════════════════════════════════════════════════════════
         with gr.Tab("My Patient", id="patient"):
-            build_patient_tab(patient_state, patient_banner, user_input, tabs, "query")
+            patient_text_inputs = build_patient_tab(patient_state, patient_banner, user_input, tabs, "query")
 
         # ════════════════════════════════════════════════════════════════════
         # Tab — Atlas: the /atlas/rank ranking with plain-language explanations
@@ -1081,10 +1081,17 @@ def create_combined_app():
     concrete routes are registered before Gradio's catch-all root mount.
     Consequently one ngrok origin serves both interfaces without changing the
     existing REST paths.
-    """
-    from api import app as api_app
 
-    return gr.mount_gradio_app(api_app, demo, path="/")
+    The request log withholds the UI's patient data (api._loggable_ui_body): the My
+    Patient text and the session's patient, and the chat's earlier replies, which
+    are about that patient whenever the session has one. The chat's question is
+    logged. Registered after mounting, so every event the mounted UI has is known.
+    """
+    from api import app as api_app, register_ui_log_redaction
+
+    combined = gr.mount_gradio_app(api_app, demo, path="/")
+    register_ui_log_redaction(demo, patient=(patient_state, *patient_text_inputs), replies=(chatbot,))
+    return combined
 
 
 if __name__ == "__main__":

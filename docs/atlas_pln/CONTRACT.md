@@ -508,8 +508,9 @@ combined, superseded, atom, file (facts file:line), rule, truth_rule, trace {con
 into}}`, and `blocked`. The explanation's first bullet names every finding, its source and the label sentence; a blocked
 item's summary says it is blocked and why. Top level: `blocked` and `patient_safety` (`checked`, `not_checked`, `notes`,
 `findings`, `blocked`, `by_candidate`, `facts`, `scope`); `engine.safety` (the severity table as the engine gave it).
-Audit verdicts carry `blocked: true`. The request log records `<patient block not logged: N bytes>` in the patient's place
-(`api._redact_patient`, for `/atlas/rank`).
+Audit verdicts carry `blocked: true`. The request log records `<patient block not logged>` for `patient` and
+`<not logged>` for `pc_contributions` (`api._LOGGED_KEYS`; the same rule holds on every route that takes patient data,
+pln_chat/API.md "The request log holds no patient data").
 
 ### Limits and decisions for the owner (taken 2026-12-06 without the owner)
 

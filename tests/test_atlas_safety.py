@@ -17,7 +17,8 @@ What is pinned:
   patient never raises a score, a Contraindicated finding moves the item to `blocked` (scored, explained), one relation
   counts once, a lab value supersedes the condition form of the same relation;
 * privacy: the patient's facts are never in the loaded knowledge base text and never change kb_version; the request log
-  holds a placeholder instead of the patient block;
+  holds a placeholder instead of the patient block, and no other route or UI event logs patient data either (a patient
+  object, a patient's own words, a LinAge2 block, an earlier reply), while the rest of each body is logged;
 * explanations name each finding and its source; audit verdicts mark a blocked candidate; the HTTP contract.
 
     pytest tests/test_atlas_safety.py -q
@@ -298,6 +299,14 @@ def _masked(body: bytes) -> str:
 
 
 def _post(monkeypatch, body: dict, log: Mock = None):
+    monkeypatch.setattr(ar, "ATLAS_DATA_DIR", FIXTURE)
+    monkeypatch.setattr(ar, "ATLAS_DRUGAGE_SOURCE", ROWS)
+    return _post_to(monkeypatch, "/atlas/rank", body, log)
+
+
+def _post_to(monkeypatch, path: str, body, log: Mock = None, *, app=None):
+    """POST `body` (a dict as JSON, or bytes as they are) through the real middleware (httpx.ASGITransport: TestClient
+    does not work in every environment this suite runs in)."""
     pytest.importorskip("fastapi")
     httpx = pytest.importorskip("httpx")
     import api
@@ -305,13 +314,13 @@ def _post(monkeypatch, body: dict, log: Mock = None):
 
     monkeypatch.setattr(api, "log_http_request", log or Mock())
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 0)
-    monkeypatch.setattr(ar, "ATLAS_DATA_DIR", FIXTURE)
-    monkeypatch.setattr(ar, "ATLAS_DRUGAGE_SOURCE", ROWS)
+    kwargs = ({"content": body, "headers": {"Content-Type": "application/json"}} if isinstance(body, bytes)
+              else {"json": body})
 
     async def send():
-        transport = httpx.ASGITransport(app=api.app)
+        transport = httpx.ASGITransport(app=app or api.app)
         async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
-            return await client.post("/atlas/rank", json=body)
+            return await client.post(path, **kwargs)
 
     return asyncio.run(send())
 
@@ -495,8 +504,176 @@ def test_http_refuses_a_patient_it_cannot_read_and_never_logs_it(monkeypatch):
     assert "Zzyzxicillin" not in log.call_args.kwargs["body"]
     broken = b'{"disease": "x", "patient": {"medications": ["Zzyzxicillin"'
     import api
-    assert "Zzyzxicillin" not in api._redact_patient(broken)
-    assert api._redact_patient(b'{"a": 1}') == '{"a": 1}'
+    assert "Zzyzxicillin" not in api._loggable_api_body("/atlas/rank", broken)
+    assert api._loggable_api_body("/atlas/rank", b'{"disease": "x", "sex": "M"}') == '{"disease": "x", "sex": "M"}'
+
+
+# ── The same rule on every route that takes patient data, the UI's included ─────────────────────────────────────────
+
+#: a caller patient (the /patients/preview shape) whose values are strings no logged body may hold
+_LINAGE2_BLOCK = json.loads((REPO / "tests" / "fixtures" / "linage2_response.json").read_text(encoding="utf-8"))
+_CALLER = {"id": "Zebedee", "age": 58, "sex": "Male", "smoking": "CurrentSmoker", "markers": {"CRP": 1.2345},
+           "linage2": _LINAGE2_BLOCK}
+_CALLER_SECRETS = ("Zebedee", "Male", "CurrentSmoker", "1.2345", "LBXCOT", str(_LINAGE2_BLOCK["biological_age"])[:8])
+_REPLY = "Caller_Zebedee is 8.28 years older than his age: CRP 1.2345 adds 0.4 of them."
+
+#: (route, body, status, what must still be logged); each body reaches validation or the route, and runs no inference
+_PATIENT_ROUTES = [
+    ("/patients/preview", _CALLER, 200, ['"id": "<not logged>"', '"linage2": "<not logged>"', '"markers": "<not logged>"']),
+    ("/linage2/analyze", {**_CALLER, "levers": ["NoSuchLever"]}, 422, ['"levers": ["NoSuchLever"]', '"age": "<not logged>"']),
+    ("/patients/from-text", {"text": "Zebedee\n58 year old male\nCRP 1.2345 mg/L\ncurrent smoker", "id": "Zebedee",
+                             "reader": "lines"}, 200, ['"reader": "lines"', '"text": "<not logged>"']),
+    ("/query", {"message": "what is my risk?", "patient": _CALLER, "model": "no-such-model",
+                "history": [{"role": "user", "content": "how old am I biologically?"},
+                            {"role": "assistant", "content": _REPLY}]}, 422,
+     ['"message": "what is my risk?"', '"model": "no-such-model"', '"patient": "<patient block not logged>"',
+      '{"role": "user", "content": "how old am I biologically?"}', '{"role": "assistant", "content": "<reply not logged>"}']),
+    ("/metta/run", {"metta_query": "!(linage-decomposition Caller_Me)", "patient": _CALLER, "trace_level": 9,
+                    "extra_atoms": "(PatientMarker Caller_Zebedee CRP 1.2345)"}, 422,
+     ['"metta_query": "!(linage-decomposition', '"extra_atoms": "<not logged>"', '"trace_level": 9']),
+    ("/atlas/rank", {**_BODY, "trace_level": 9, "pc_contributions": {"PC1M": 1.2345},
+                     "patient": {**{k: _CALLER[k] for k in ("id", "age", "sex")}, "conditions": ["Zebedee syndrome"]}}, 422,
+     [f'"disease": "{LABEL}"', '"pc_groups": ["PC1M", "PC5M"]', '"pc_contributions": "<not logged>"']),
+]
+
+
+@pytest.mark.parametrize("path, body, status, kept", _PATIENT_ROUTES, ids=[r[0] for r in _PATIENT_ROUTES])
+def test_no_route_logs_the_patient_and_every_route_logs_the_rest(monkeypatch, path, body, status, kept):
+    log = Mock()
+    response = _post_to(monkeypatch, path, body, log)
+    assert response.status_code == status, response.text
+    logged = log.call_args.kwargs["body"]
+    for secret in _CALLER_SECRETS:
+        assert secret not in logged, (secret, logged)
+    for fragment in kept:
+        assert fragment in logged, (fragment, logged)
+
+
+@pytest.mark.parametrize("path", [r[0] for r in _PATIENT_ROUTES])
+def test_a_patient_route_body_that_does_not_parse_is_not_logged(monkeypatch, path):
+    log = Mock()
+    response = _post_to(monkeypatch, path, b'{"text": "Zebedee, 58, CRP 1.2345', log)
+    assert response.status_code == 422
+    logged = log.call_args.kwargs["body"]
+    assert logged.startswith("<body not logged: ") and "Zebedee" not in logged
+    import api
+    assert api._loggable_api_body(path, b'["Zebedee"]').startswith("<body not logged: ")
+
+
+def test_a_body_with_nothing_to_withhold_is_logged_byte_for_byte(monkeypatch):
+    """What tests/test_api.py::test_every_http_request_is_logged_with_raw_body pins, through httpx.ASGITransport."""
+    log = Mock()
+    raw = b'{"message":"   ","history":[{"role":"user","content":"hi"}]}'
+    assert _post_to(monkeypatch, "/query", raw, log).status_code == 422
+    assert log.call_args.kwargs["body"] == raw.decode()
+    import api
+    assert api._loggable_api_body("/drugage/rank", b'{"compounds": ["Zebedee"]}') == '{"compounds": ["Zebedee"]}'
+
+
+def test_a_patient_sent_to_a_path_the_api_does_not_have_is_not_logged(monkeypatch):
+    """A trailing slash is not an API route: the body goes the UI's way, and an event the log cannot place keeps only
+    its envelope."""
+    log = Mock()
+    response = _post_to(monkeypatch, "/patients/preview/", _CALLER, log)
+    assert response.status_code in (307, 404)
+    logged = log.call_args.kwargs["body"]
+    assert not any(secret in logged for secret in _CALLER_SECRETS) and '"markers": "<not logged>"' in logged
+
+
+def test_every_route_that_takes_a_patient_says_what_it_logs():
+    """A route whose request model carries a caller patient (PatientIn, at any depth) must be in _LOGGED_KEYS, and what
+    _LOGGED_KEYS logs must be fields of the model and never a patient."""
+    import typing
+
+    import api
+    from fastapi.routing import APIRoute
+    from pydantic import BaseModel
+
+    def models(tp) -> set:
+        if isinstance(tp, type) and issubclass(tp, BaseModel):
+            return {tp}
+        return {m for arg in typing.get_args(tp) for m in models(arg)}
+
+    def carries_patient(model, seen=()) -> bool:
+        if issubclass(model, api.PatientIn):
+            return True
+        return any(carries_patient(m, (*seen, model)) for f in model.model_fields.values()
+                   for m in models(f.annotation) if m not in seen)
+
+    bodies = {}
+    for route in api.app.routes:
+        if isinstance(route, APIRoute) and "POST" in route.methods:
+            hints = typing.get_type_hints(route.endpoint)
+            bodies[route.path] = next(m for name, tp in hints.items() if name != "return" for m in models(tp))
+    takes_patient = {path for path, model in bodies.items() if carries_patient(model)}
+    assert takes_patient == {"/patients/preview", "/linage2/analyze", "/query", "/metta/run", "/atlas/rank"}
+    assert set(api._LOGGED_KEYS) == takes_patient | {"/patients/from-text"}    # + the patient in their own words
+    for path, logged in api._LOGGED_KEYS.items():
+        model = bodies[path]
+        assert logged <= set(model.model_fields), path
+        assert not any(carries_patient(m) for key in logged for m in models(model.model_fields[key].annotation)), path
+        if issubclass(model, api.PatientIn):
+            assert not logged & set(api.PatientIn.model_fields), path
+
+
+@pytest.fixture
+def ui(monkeypatch):
+    """The UI mounted on the API app, as deployed; the app's routes are restored afterwards."""
+    pytest.importorskip("gradio")
+    import api
+    import app as app_module
+    from core.rate_limit import TokenBucketLimiter
+
+    saved = list(api.app.router.routes)
+    combined = app_module.create_combined_app()
+    monkeypatch.setattr(api, "_GRADIO_RATE_LIMITER", TokenBucketLimiter(per_minute=0))
+    events = {fn.api_name: fn_id for fn_id, fn in app_module.demo.fns.items()}
+    try:
+        yield combined, events
+    finally:
+        api.app.router.routes[:] = saved
+
+
+def test_the_ui_never_logs_the_patient_text_the_session_patient_or_a_reply(monkeypatch, ui):
+    combined, events = ui
+    # no session_hash: Gradio refuses the join (400) and nothing runs
+    chat = {"fn_index": events["chat"], "trigger_id": 7, "data": [
+        "what is my risk?",
+        [{"role": "user", "content": [{"type": "text", "text": "how old am I biologically?"}]},
+         {"role": "assistant", "content": [{"type": "text", "text": _REPLY}], "metadata": None}],
+        ["patient_profile.metta"], "gpt-5.4-mini", 0.2, 0.0, True, True, False, _CALLER, 0]}
+    log = Mock()
+    assert _post_to(monkeypatch, "/gradio_api/queue/join", chat, log, app=combined).status_code == 400
+    logged = log.call_args.kwargs["body"]
+    assert not any(secret in logged for secret in _CALLER_SECRETS), logged
+    for fragment in ('"what is my risk?"', '"how old am I biologically?"', '{"role": "assistant", "content": '
+                     '"<reply not logged>"}', '"patient_profile.metta"', f'"fn_index": {events["chat"]}'):
+        assert fragment in logged, fragment
+
+    text = "Zebedee\n58 year old male\nCRP 1.2345 mg/L"
+    for name, data in (("on_read_model", [text]), ("on_build", [text, None, None])):
+        log = Mock()
+        body = {"fn_index": events[name], "data": data, "event_data": None}
+        assert _post_to(monkeypatch, "/gradio_api/queue/join", body, log, app=combined).status_code == 400
+        logged = log.call_args.kwargs["body"]
+        assert "Zebedee" not in logged and "1.2345" not in logged and '"data": ["<not logged>"' in logged, logged
+
+
+def test_the_ui_logs_an_event_without_patient_data_as_sent_and_withholds_what_it_cannot_place(ui):
+    _, events = ui
+    import api
+    atlas = json.dumps({"fn_index": events["on_rank"], "data": ["M", ["PC1M"], "early"], "session_hash": "s1"})
+    assert api._loggable_ui_body("/gradio_api/queue/join", atlas.encode()) == atlas
+    # a call by name: by position (run/...) or by parameter name (call/v2/...)
+    by_position = api._loggable_ui_body("/gradio_api/run/on_read_model", b'{"data": ["Zebedee, CRP 1.2345"]}')
+    assert by_position == '{"data": ["<not logged>"]}'
+    by_name = api._loggable_ui_body("/gradio_api/call/v2/on_read_model", b'{"text": "Zebedee, CRP 1.2345"}')
+    assert by_name == '{"text": "<not logged>"}'
+    # an event the UI does not have, and a body that is not JSON (a login form)
+    unknown = api._loggable_ui_body("/gradio_api/queue/join", b'{"fn_index": 99999, "data": ["Zebedee"], "x": 1}')
+    assert unknown == '{"fn_index": 99999, "data": "<not logged>", "x": "<not logged>"}'
+    assert api._loggable_ui_body("/login", b"username=a&password=Zebedee").startswith("<body not logged: ")
+    assert api._loggable_ui_body("/gradio_api/heartbeat/s1", b"") == ""
 
 
 @real_petta
