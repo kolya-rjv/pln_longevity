@@ -1,0 +1,727 @@
+{
+ "schema": "atlas-safety/1",
+ "retrieved": "2026-12-06",
+ "sources": {
+  "fixture": "synthetic: tests/fixtures/atlas, shaped like data/atlas/safety.json"
+ },
+ "compounds": [
+  {
+   "symbol": "Atorvastatin",
+   "chembl_id": "CHEMBL1487",
+   "query": "atorvastatin",
+   "ingredient": {
+    "rxcui": "83367",
+    "name": "atorvastatin"
+   },
+   "relations": [
+    {
+     "rela": "ci_with",
+     "class_id": "D008107",
+     "class_name": "Liver Diseases",
+     "class_type": "DISEASE"
+    },
+    {
+     "rela": "ci_with",
+     "class_id": "D011247",
+     "class_name": "Pregnancy",
+     "class_type": "DISEASE"
+    },
+    {
+     "rela": "ci_with",
+     "class_id": "D004342",
+     "class_name": "Drug Hypersensitivity",
+     "class_type": "DISEASE"
+    },
+    {
+     "rela": "ci_moa",
+     "class_id": "N0000000121",
+     "class_name": "Hydroxymethylglutaryl-CoA Reductase Inhibitors",
+     "class_type": "MOA"
+    }
+   ],
+   "own_classes": [
+    {
+     "source": "FDASPL",
+     "rela": "has_moa",
+     "class_id": "N0000000121",
+     "class_name": "Hydroxymethylglutaryl-CoA Reductase Inhibitors",
+     "class_type": "MOA"
+    },
+    {
+     "source": "MEDRT",
+     "rela": "has_ingredient",
+     "class_id": "D000069059",
+     "class_name": "Atorvastatin",
+     "class_type": "CHEM"
+    }
+   ],
+   "label": {
+    "set_id": "fx-atorvastatin",
+    "effective_time": "20260101",
+    "generic": "ATORVASTATIN CALCIUM",
+    "brand": "FIXTURE-ATORVA",
+    "contraindications": "4 CONTRAINDICATIONS Acute liver failure or decompensated cirrhosis. Hypersensitivity to atorvastatin or any excipients in the tablets.",
+    "boxed_warning": ""
+   }
+  },
+  {
+   "symbol": "Colchicine",
+   "chembl_id": "CHEMBL107",
+   "query": "colchicine",
+   "ingredient": {
+    "rxcui": "2683",
+    "name": "colchicine"
+   },
+   "relations": [
+    {
+     "rela": "ci_moa",
+     "class_id": "N0000182141",
+     "class_name": "Cytochrome P450 3A4 Inhibitors",
+     "class_type": "MOA"
+    },
+    {
+     "rela": "ci_chemclass",
+     "class_id": "D017291",
+     "class_name": "Clarithromycin",
+     "class_type": "CHEM"
+    },
+    {
+     "rela": "ci_moa",
+     "class_id": "N0000185503",
+     "class_name": "P-Glycoprotein Inhibitors",
+     "class_type": "MOA"
+    }
+   ],
+   "own_classes": [
+    {
+     "source": "MEDRT",
+     "rela": "has_ingredient",
+     "class_id": "D003078",
+     "class_name": "Colchicine",
+     "class_type": "CHEM"
+    }
+   ],
+   "label": {
+    "set_id": "fx-colchicine",
+    "effective_time": "20260101",
+    "generic": "COLCHICINE",
+    "brand": "COLCHICINE",
+    "contraindications": "4 CONTRAINDICATIONS Concomitant use of strong CYP3A4 inhibitors (for example clarithromycin) in patients with renal or hepatic impairment. Concomitant use of P-gp inhibitors in patients with renal or hepatic impairment.",
+    "boxed_warning": ""
+   }
+  },
+  {
+   "symbol": "Metformin",
+   "chembl_id": "CHEMBL1431",
+   "query": "metformin",
+   "ingredient": {
+    "rxcui": "6809",
+    "name": "metformin"
+   },
+   "relations": [
+    {
+     "rela": "ci_with",
+     "class_id": "D051437",
+     "class_name": "Renal Insufficiency",
+     "class_type": "DISEASE"
+    },
+    {
+     "rela": "ci_with",
+     "class_id": "D004342",
+     "class_name": "Drug Hypersensitivity",
+     "class_type": "DISEASE"
+    }
+   ],
+   "own_classes": [
+    {
+     "source": "MEDRT",
+     "rela": "has_ingredient",
+     "class_id": "D008687",
+     "class_name": "Metformin",
+     "class_type": "CHEM"
+    }
+   ],
+   "label": {
+    "set_id": "fx-metformin",
+    "effective_time": "20260101",
+    "generic": "METFORMIN HYDROCHLORIDE",
+    "brand": "METFORMIN HYDROCHLORIDE",
+    "contraindications": "4 CONTRAINDICATIONS Metformin is contraindicated in patients with: Severe renal impairment (eGFR below 30 mL/min/1.73 m 2 ). Hypersensitivity to metformin.",
+    "boxed_warning": ""
+   }
+  },
+  {
+   "symbol": "Navitoclax",
+   "chembl_id": "CHEMBL443684",
+   "query": "navitoclax",
+   "ingredient": {
+    "rxcui": "999001",
+    "name": "navitoclax"
+   },
+   "relations": [
+    {
+     "rela": "ci_with",
+     "class_id": "D013921",
+     "class_name": "Thrombocytopenia",
+     "class_type": "DISEASE"
+    }
+   ],
+   "own_classes": [],
+   "label": null
+  },
+  {
+   "symbol": "Rapamycin",
+   "chembl_id": "CHEMBL413",
+   "query": "sirolimus",
+   "ingredient": {
+    "rxcui": "35302",
+    "name": "sirolimus"
+   },
+   "relations": [],
+   "own_classes": [
+    {
+     "source": "MEDRT",
+     "rela": "has_ingredient",
+     "class_id": "D020123",
+     "class_name": "Sirolimus",
+     "class_type": "CHEM"
+    }
+   ],
+   "label": null
+  },
+  {
+   "symbol": "Rosiglitazone",
+   "chembl_id": "CHEMBL121",
+   "query": "rosiglitazone",
+   "ingredient": {
+    "rxcui": "84108",
+    "name": "rosiglitazone"
+   },
+   "relations": [
+    {
+     "rela": "ci_with",
+     "class_id": "D006333",
+     "class_name": "Heart Failure",
+     "class_type": "DISEASE"
+    }
+   ],
+   "own_classes": [],
+   "label": {
+    "set_id": "fx-rosiglitazone",
+    "effective_time": "20260101",
+    "generic": "ROSIGLITAZONE MALEATE",
+    "brand": "ROSIGLITAZONE MALEATE",
+    "contraindications": "",
+    "boxed_warning": "WARNING: CONGESTIVE HEART FAILURE. Thiazolidinediones, including rosiglitazone, cause or exacerbate congestive heart failure in some patients."
+   }
+  },
+  {
+   "symbol": "Warfarin",
+   "chembl_id": "CHEMBL1464",
+   "query": "warfarin",
+   "ingredient": {
+    "rxcui": "11289",
+    "name": "warfarin"
+   },
+   "relations": [
+    {
+     "rela": "ci_with",
+     "class_id": "D011247",
+     "class_name": "Pregnancy",
+     "class_type": "DISEASE"
+    },
+    {
+     "rela": "ci_with",
+     "class_id": "D006470",
+     "class_name": "Hemorrhage",
+     "class_type": "DISEASE"
+    },
+    {
+     "rela": "ci_chemclass",
+     "class_id": "D013449",
+     "class_name": "Sulfonamides",
+     "class_type": "CHEM"
+    },
+    {
+     "rela": "ci_pe",
+     "class_id": "N0000009065",
+     "class_name": "Hematologic Activity Alteration",
+     "class_type": "PE"
+    }
+   ],
+   "own_classes": [
+    {
+     "source": "MEDRT",
+     "rela": "has_ingredient",
+     "class_id": "D014859",
+     "class_name": "Warfarin",
+     "class_type": "CHEM"
+    }
+   ],
+   "label": {
+    "set_id": "fx-warfarin",
+    "effective_time": "20260101",
+    "generic": "WARFARIN SODIUM",
+    "brand": "WARFARIN SODIUM",
+    "contraindications": "4 CONTRAINDICATIONS Pregnancy, except in pregnant women with mechanical heart valves. Hypersensitivity to warfarin or to sulfonamides.",
+    "boxed_warning": "WARNING: BLEEDING RISK. Warfarin can cause major or fatal bleeding."
+   }
+  },
+  {
+   "symbol": "Tocopherol",
+   "chembl_id": null,
+   "query": null,
+   "ingredient": null,
+   "relations": [],
+   "own_classes": [],
+   "label": null
+  }
+ ],
+ "classes": [
+  {
+   "class_id": "D013449",
+   "name": "Sulfonamides",
+   "type": "CHEM",
+   "ingredient": null,
+   "members": [
+    {
+     "rxcui": "10180",
+     "name": "sulfamethoxazole",
+     "via": [
+      "FDASPL:has_chemical_structure"
+     ]
+    }
+   ]
+  },
+  {
+   "class_id": "D017291",
+   "name": "Clarithromycin",
+   "type": "CHEM",
+   "ingredient": {
+    "rxcui": "21212",
+    "name": "clarithromycin"
+   },
+   "members": [
+    {
+     "rxcui": "21212",
+     "name": "clarithromycin",
+     "via": [
+      "MEDRT:has_ingredient"
+     ]
+    }
+   ]
+  },
+  {
+   "class_id": "N0000000121",
+   "name": "Hydroxymethylglutaryl-CoA Reductase Inhibitors",
+   "type": "MOA",
+   "members": [
+    {
+     "rxcui": "36567",
+     "name": "simvastatin",
+     "via": [
+      "FDASPL:has_moa"
+     ]
+    },
+    {
+     "rxcui": "83367",
+     "name": "atorvastatin",
+     "via": [
+      "FDASPL:has_moa"
+     ]
+    }
+   ]
+  },
+  {
+   "class_id": "N0000182141",
+   "name": "Cytochrome P450 3A4 Inhibitors",
+   "type": "MOA",
+   "members": [
+    {
+     "rxcui": "21212",
+     "name": "clarithromycin",
+     "via": [
+      "FDASPL:has_moa"
+     ]
+    },
+    {
+     "rxcui": "3443",
+     "name": "diltiazem",
+     "via": [
+      "FDASPL:has_moa"
+     ]
+    },
+    {
+     "rxcui": "121243",
+     "name": "voriconazole",
+     "via": [
+      "FDASPL:has_moa"
+     ]
+    }
+   ]
+  },
+  {
+   "class_id": "N0000185503",
+   "name": "P-Glycoprotein Inhibitors",
+   "type": "MOA",
+   "members": [
+    {
+     "rxcui": "21212",
+     "name": "clarithromycin",
+     "via": [
+      "FDASPL:has_moa"
+     ]
+    },
+    {
+     "rxcui": "11170",
+     "name": "verapamil",
+     "via": [
+      "FDASPL:has_moa"
+     ]
+    }
+   ]
+  }
+ ],
+ "reverse": [
+  {
+   "ingredient": {
+    "rxcui": "121243",
+    "name": "voriconazole"
+   },
+   "relations": [
+    {
+     "rela": "ci_chemclass",
+     "class_id": "D020123",
+     "class_name": "Sirolimus",
+     "class_type": "CHEM"
+    }
+   ],
+   "own_classes": [
+    {
+     "source": "FDASPL",
+     "rela": "has_moa",
+     "class_id": "N0000182141",
+     "class_name": "Cytochrome P450 3A4 Inhibitors",
+     "class_type": "MOA"
+    }
+   ],
+   "label": {
+    "set_id": "fx-voriconazole",
+    "effective_time": "20260101",
+    "generic": "VORICONAZOLE",
+    "brand": "VORICONAZOLE",
+    "contraindications": "4 CONTRAINDICATIONS Coadministration of sirolimus is contraindicated because voriconazole significantly increases sirolimus concentrations.",
+    "boxed_warning": ""
+   }
+  }
+ ],
+ "mesh_roots": {
+  "D008107": [
+   "D005234",
+   "D008103",
+   "D008107",
+   "D017093",
+   "D017114"
+  ],
+  "D051437": [
+   "D007676",
+   "D051437"
+  ],
+  "D006333": [
+   "D006333"
+  ],
+  "D011247": [
+   "D011247"
+  ],
+  "D006470": [
+   "D006470"
+  ],
+  "D013921": [
+   "D013921"
+  ]
+ },
+ "mesh": {
+  "D008107": {
+   "heading": "Liver Diseases",
+   "tree_numbers": [
+    "C06.552"
+   ],
+   "terms": [
+    "Hepatic Diseases",
+    "Liver Diseases",
+    "Liver Disease"
+   ]
+  },
+  "D005234": {
+   "heading": "Fatty Liver",
+   "tree_numbers": [
+    "C06.552.241"
+   ],
+   "terms": [
+    "Fatty Liver",
+    "Hepatic Steatosis",
+    "Steatohepatitis"
+   ]
+  },
+  "D008103": {
+   "heading": "Liver Cirrhosis",
+   "tree_numbers": [
+    "C06.552.630"
+   ],
+   "terms": [
+    "Liver Cirrhosis",
+    "Hepatic Cirrhosis",
+    "Cirrhosis, Liver"
+   ]
+  },
+  "D017093": {
+   "heading": "Liver Failure",
+   "tree_numbers": [
+    "C06.552.624"
+   ],
+   "terms": [
+    "Liver Failure",
+    "Hepatic Failure"
+   ]
+  },
+  "D017114": {
+   "heading": "Liver Failure, Acute",
+   "tree_numbers": [
+    "C06.552.624.500"
+   ],
+   "terms": [
+    "Liver Failure, Acute",
+    "Acute Liver Failure",
+    "Acute Hepatic Failure"
+   ]
+  },
+  "D051437": {
+   "heading": "Renal Insufficiency",
+   "tree_numbers": [
+    "C12.777.419.780"
+   ],
+   "terms": [
+    "Renal Insufficiency",
+    "Kidney Insufficiency",
+    "Kidney Failure",
+    "Renal Failure",
+    "Renal Impairment"
+   ]
+  },
+  "D007676": {
+   "heading": "Kidney Failure, Chronic",
+   "tree_numbers": [
+    "C12.777.419.780.050"
+   ],
+   "terms": [
+    "Kidney Failure, Chronic",
+    "Chronic Kidney Failure",
+    "End-Stage Renal Disease",
+    "ESRD"
+   ]
+  },
+  "D006333": {
+   "heading": "Heart Failure",
+   "tree_numbers": [
+    "C14.280.434"
+   ],
+   "terms": [
+    "Heart Failure",
+    "Congestive Heart Failure",
+    "Cardiac Failure"
+   ]
+  },
+  "D011247": {
+   "heading": "Pregnancy",
+   "tree_numbers": [
+    "G08.686.784.769"
+   ],
+   "terms": [
+    "Pregnancy",
+    "Gestation"
+   ]
+  },
+  "D006470": {
+   "heading": "Hemorrhage",
+   "tree_numbers": [
+    "C23.550.414"
+   ],
+   "terms": [
+    "Hemorrhage",
+    "Bleeding",
+    "Hemorrhages"
+   ]
+  },
+  "D013921": {
+   "heading": "Thrombocytopenia",
+   "tree_numbers": [
+    "C15.378.140.855.925"
+   ],
+   "terms": [
+    "Thrombocytopenia",
+    "Thrombopenia"
+   ]
+  }
+ },
+ "chem_terms": {
+  "D013449": [
+   "Sulfonamides",
+   "Sulfonamide"
+  ],
+  "D017291": [
+   "Clarithromycin"
+  ],
+  "D020123": [
+   "Sirolimus",
+   "Rapamycin"
+  ]
+ },
+ "drug_names": {
+  "83367": {
+   "name": "atorvastatin",
+   "in": [
+    "atorvastatin"
+   ],
+   "pin": [
+    "atorvastatin calcium"
+   ],
+   "bn": [
+    "Lipitor"
+   ]
+  },
+  "2683": {
+   "name": "colchicine",
+   "in": [
+    "colchicine"
+   ],
+   "pin": [],
+   "bn": [
+    "Colcrys"
+   ]
+  },
+  "6809": {
+   "name": "metformin",
+   "in": [
+    "metformin"
+   ],
+   "pin": [
+    "metformin hydrochloride"
+   ],
+   "bn": [
+    "Glucophage",
+    "Janumet"
+   ]
+  },
+  "999001": {
+   "name": "navitoclax",
+   "in": [
+    "navitoclax"
+   ],
+   "pin": [],
+   "bn": []
+  },
+  "35302": {
+   "name": "sirolimus",
+   "in": [
+    "sirolimus"
+   ],
+   "pin": [],
+   "bn": [
+    "Rapamune"
+   ]
+  },
+  "84108": {
+   "name": "rosiglitazone",
+   "in": [
+    "rosiglitazone"
+   ],
+   "pin": [
+    "rosiglitazone maleate"
+   ],
+   "bn": [
+    "Avandia"
+   ]
+  },
+  "11289": {
+   "name": "warfarin",
+   "in": [
+    "warfarin"
+   ],
+   "pin": [
+    "warfarin sodium"
+   ],
+   "bn": [
+    "Coumadin"
+   ]
+  },
+  "10180": {
+   "name": "sulfamethoxazole",
+   "in": [
+    "sulfamethoxazole"
+   ],
+   "pin": [],
+   "bn": []
+  },
+  "21212": {
+   "name": "clarithromycin",
+   "in": [
+    "clarithromycin"
+   ],
+   "pin": [],
+   "bn": [
+    "Biaxin"
+   ]
+  },
+  "36567": {
+   "name": "simvastatin",
+   "in": [
+    "simvastatin"
+   ],
+   "pin": [],
+   "bn": [
+    "Zocor"
+   ]
+  },
+  "3443": {
+   "name": "diltiazem",
+   "in": [
+    "diltiazem"
+   ],
+   "pin": [
+    "diltiazem hydrochloride"
+   ],
+   "bn": [
+    "Cardizem"
+   ]
+  },
+  "121243": {
+   "name": "voriconazole",
+   "in": [
+    "voriconazole"
+   ],
+   "pin": [],
+   "bn": [
+    "Vfend"
+   ]
+  },
+  "11170": {
+   "name": "verapamil",
+   "in": [
+    "verapamil"
+   ],
+   "pin": [],
+   "bn": []
+  },
+  "36437": {
+   "name": "sitagliptin",
+   "in": [
+    "sitagliptin"
+   ],
+   "pin": [],
+   "bn": [
+    "Januvia",
+    "Janumet"
+   ]
+  }
+ }
+}

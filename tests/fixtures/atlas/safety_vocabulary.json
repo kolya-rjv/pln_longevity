@@ -1,0 +1,1020 @@
+{
+ "classes": {
+  "Chem_D013449": "Sulfonamides",
+  "Chem_D017291": "Clarithromycin",
+  "Chem_D020123": "Sirolimus",
+  "MoA_N0000000121": "Hydroxymethylglutaryl-CoA Reductase Inhibitors",
+  "MoA_N0000182141": "Cytochrome P450 3A4 Inhibitors",
+  "MoA_N0000185503": "P-Glycoprotein Inhibitors"
+ },
+ "condition_terms": {
+  "acute hepatic failure": [
+   "D017114"
+  ],
+  "acute liver failure": [
+   "D017114"
+  ],
+  "bleeding": [
+   "D006470"
+  ],
+  "cardiac failure": [
+   "D006333"
+  ],
+  "chronic kidney failure": [
+   "D007676"
+  ],
+  "cirrhosi liver": [
+   "D008103"
+  ],
+  "congestive heart failure": [
+   "D006333"
+  ],
+  "end stage renal disease": [
+   "D007676"
+  ],
+  "esrd": [
+   "D007676"
+  ],
+  "fatty liver": [
+   "D005234"
+  ],
+  "gestation": [
+   "D011247"
+  ],
+  "heart failure": [
+   "D006333"
+  ],
+  "hemorrhage": [
+   "D006470"
+  ],
+  "hepatic cirrhosi": [
+   "D008103"
+  ],
+  "hepatic disease": [
+   "D008107"
+  ],
+  "hepatic failure": [
+   "D017093"
+  ],
+  "hepatic steatosi": [
+   "D005234"
+  ],
+  "kidney failure": [
+   "D051437"
+  ],
+  "kidney failure chronic": [
+   "D007676"
+  ],
+  "kidney insufficiency": [
+   "D051437"
+  ],
+  "liver cirrhosi": [
+   "D008103"
+  ],
+  "liver disease": [
+   "D008107"
+  ],
+  "liver failure": [
+   "D017093"
+  ],
+  "liver failure acute": [
+   "D017114"
+  ],
+  "pregnancy": [
+   "D011247"
+  ],
+  "renal failure": [
+   "D051437"
+  ],
+  "renal impairment": [
+   "D051437"
+  ],
+  "renal insufficiency": [
+   "D051437"
+  ],
+  "steatohepatiti": [
+   "D005234"
+  ],
+  "thrombocytopenia": [
+   "D013921"
+  ],
+  "thrombopenia": [
+   "D013921"
+  ]
+ },
+ "dropped": [
+  {
+   "candidate": "Atorvastatin",
+   "direction": "candidate_label",
+   "medrt": {
+    "class_id": "N0000000121",
+    "class_name": "Hydroxymethylglutaryl-CoA Reductase Inhibitors",
+    "class_type": "MOA",
+    "drug": "atorvastatin",
+    "rela": "ci_moa"
+   },
+   "reason": "Atorvastatin is itself in Hydroxymethylglutaryl-CoA Reductase Inhibitors: a contraindication with its own chemistry or class is a hypersensitivity, and the patient block carries no allergy list"
+  },
+  {
+   "candidate": "Atorvastatin",
+   "direction": "candidate_label",
+   "medrt": {
+    "class_id": "D004342",
+    "class_name": "Drug Hypersensitivity",
+    "class_type": "DISEASE",
+    "drug": "atorvastatin",
+    "rela": "ci_with"
+   },
+   "reason": "hypersensitivity to the drug itself: the patient block carries no allergy list"
+  },
+  {
+   "candidate": "Metformin",
+   "direction": "candidate_label",
+   "medrt": {
+    "class_id": "D004342",
+    "class_name": "Drug Hypersensitivity",
+    "class_type": "DISEASE",
+    "drug": "metformin",
+    "rela": "ci_with"
+   },
+   "reason": "hypersensitivity to the drug itself: the patient block carries no allergy list"
+  },
+  {
+   "candidate": "Warfarin",
+   "direction": "candidate_label",
+   "medrt": {
+    "class_id": "D013449",
+    "class_name": "Sulfonamides",
+    "class_type": "CHEM",
+    "drug": "warfarin",
+    "rela": "ci_chemclass"
+   },
+   "reason": "the label names Sulfonamides only in a hypersensitivity sentence: Hypersensitivity to warfarin or to sulfonamides."
+  },
+  {
+   "candidate": "Warfarin",
+   "direction": "candidate_label",
+   "medrt": {
+    "class_id": "N0000009065",
+    "class_name": "Hematologic Activity Alteration",
+    "class_type": "PE",
+    "drug": "warfarin",
+    "rela": "ci_pe"
+   },
+   "reason": "physiologic-effect class: it names no co-medication a patient could be matched by"
+  },
+  {
+   "candidate": "Warfarin",
+   "reason": "curated record not verified against its label",
+   "record": "warfarin-unverified"
+  }
+ ],
+ "drugs": {
+  "10180": "sulfamethoxazole",
+  "11170": "verapamil",
+  "11289": "warfarin",
+  "121243": "voriconazole",
+  "21212": "clarithromycin",
+  "2683": "colchicine",
+  "3443": "diltiazem",
+  "35302": "sirolimus",
+  "36437": "sitagliptin",
+  "36567": "simvastatin",
+  "6809": "metformin",
+  "83367": "atorvastatin",
+  "84108": "rosiglitazone",
+  "999001": "navitoclax"
+ },
+ "lab_units": {
+  "U12": [
+   "ALTTimesULN"
+  ],
+  "U14": [
+   "CreatinineClearance"
+  ],
+  "U6": [
+   "EGFR"
+  ]
+ },
+ "medication_names": {
+  "atorvastatin": [
+   "83367"
+  ],
+  "atorvastatin calcium": [
+   "83367"
+  ],
+  "avandia": [
+   "84108"
+  ],
+  "biaxin": [
+   "21212"
+  ],
+  "cardizem": [
+   "3443"
+  ],
+  "clarithromycin": [
+   "21212"
+  ],
+  "colchicine": [
+   "2683"
+  ],
+  "colcry": [
+   "2683"
+  ],
+  "coumadin": [
+   "11289"
+  ],
+  "diltiazem": [
+   "3443"
+  ],
+  "diltiazem hydrochloride": [
+   "3443"
+  ],
+  "glucophage": [
+   "6809"
+  ],
+  "janumet": [
+   "36437",
+   "6809"
+  ],
+  "januvia": [
+   "36437"
+  ],
+  "lipitor": [
+   "83367"
+  ],
+  "metformin": [
+   "6809"
+  ],
+  "metformin hydrochloride": [
+   "6809"
+  ],
+  "navitoclax": [
+   "999001"
+  ],
+  "rapamune": [
+   "35302"
+  ],
+  "rapamycin": [
+   "35302"
+  ],
+  "rosiglitazone": [
+   "84108"
+  ],
+  "rosiglitazone maleate": [
+   "84108"
+  ],
+  "simvastatin": [
+   "36567"
+  ],
+  "sirolimu": [
+   "35302"
+  ],
+  "sitagliptin": [
+   "36437"
+  ],
+  "sorti": [
+   "83367"
+  ],
+  "sulfamethoxazole": [
+   "10180"
+  ],
+  "twinname": [
+   "2683",
+   "6809"
+  ],
+  "verapamil": [
+   "11170"
+  ],
+  "vfend": [
+   "121243"
+  ],
+  "voriconazole": [
+   "121243"
+  ],
+  "warfarin": [
+   "11289"
+  ],
+  "warfarin sodium": [
+   "11289"
+  ],
+  "zocor": [
+   "36567"
+  ]
+ },
+ "mesh": {
+  "D005234": {
+   "heading": "Fatty Liver",
+   "tree_numbers": [
+    "C06.552.241"
+   ]
+  },
+  "D006333": {
+   "heading": "Heart Failure",
+   "tree_numbers": [
+    "C14.280.434"
+   ]
+  },
+  "D006470": {
+   "heading": "Hemorrhage",
+   "tree_numbers": [
+    "C23.550.414"
+   ]
+  },
+  "D007676": {
+   "heading": "Kidney Failure, Chronic",
+   "tree_numbers": [
+    "C12.777.419.780.050"
+   ]
+  },
+  "D008103": {
+   "heading": "Liver Cirrhosis",
+   "tree_numbers": [
+    "C06.552.630"
+   ]
+  },
+  "D008107": {
+   "heading": "Liver Diseases",
+   "tree_numbers": [
+    "C06.552"
+   ]
+  },
+  "D011247": {
+   "heading": "Pregnancy",
+   "tree_numbers": [
+    "G08.686.784.769"
+   ]
+  },
+  "D013921": {
+   "heading": "Thrombocytopenia",
+   "tree_numbers": [
+    "C15.378.140.855.925"
+   ]
+  },
+  "D017093": {
+   "heading": "Liver Failure",
+   "tree_numbers": [
+    "C06.552.624"
+   ]
+  },
+  "D017114": {
+   "heading": "Liver Failure, Acute",
+   "tree_numbers": [
+    "C06.552.624.500"
+   ]
+  },
+  "D051437": {
+   "heading": "Renal Insufficiency",
+   "tree_numbers": [
+    "C12.777.419.780"
+   ]
+  }
+ },
+ "nhanes": {
+  "BPQ020": {
+   "heading": "Hypertension",
+   "mesh": "D006973"
+  },
+  "DIQ010": {
+   "heading": "Diabetes Mellitus",
+   "mesh": "D003920"
+  },
+  "KIQ020": {
+   "heading": "Renal Insufficiency",
+   "mesh": "D051437"
+  },
+  "MCQ010": {
+   "heading": "Asthma",
+   "mesh": "D001249"
+  },
+  "MCQ053": {
+   "heading": "Anemia",
+   "mesh": "D000740"
+  },
+  "MCQ160A": {
+   "heading": "Arthritis",
+   "mesh": "D001168"
+  },
+  "MCQ160B": {
+   "heading": "Heart Failure",
+   "mesh": "D006333"
+  },
+  "MCQ160C": {
+   "heading": "Coronary Disease",
+   "mesh": "D003327"
+  },
+  "MCQ160D": {
+   "heading": "Angina Pectoris",
+   "mesh": "D000787"
+  },
+  "MCQ160E": {
+   "heading": "Myocardial Infarction",
+   "mesh": "D009203"
+  },
+  "MCQ160F": {
+   "heading": "Stroke",
+   "mesh": "D020521"
+  },
+  "MCQ160G": {
+   "heading": "Pulmonary Emphysema",
+   "mesh": "D011656"
+  },
+  "MCQ160I": {
+   "heading": "Thyroid Diseases",
+   "mesh": "D013959"
+  },
+  "MCQ160J": {
+   "heading": "Overweight",
+   "mesh": "D050177"
+  },
+  "MCQ160K": {
+   "heading": "Bronchitis, Chronic",
+   "mesh": "D029481"
+  },
+  "MCQ160L": {
+   "heading": "Liver Diseases",
+   "mesh": "D008107"
+  },
+  "MCQ220": {
+   "heading": "Neoplasms",
+   "mesh": "D009369"
+  },
+  "OSQ010A": {
+   "heading": "Hip Fractures",
+   "mesh": "D006620"
+  },
+  "OSQ010C": {
+   "heading": "Spinal Fractures",
+   "mesh": "D016103"
+  },
+  "OSQ060": {
+   "heading": "Osteoporosis",
+   "mesh": "D010024"
+  },
+  "PFQ056": {
+   "heading": "Cognitive Dysfunction",
+   "mesh": "D060825"
+  }
+ },
+ "retrieved": "2026-12-06",
+ "schema": "atlas-safety-vocabulary/1",
+ "source": "generated by scripts/atlas/build_safety.py render from data/atlas/safety.json and data/atlas/safety_labels.json",
+ "stats": {
+  "age_facts": 1,
+  "candidates": 8,
+  "condition_facts": 9,
+  "dropped": 6,
+  "drug_facts": 4,
+  "lab_facts": 4,
+  "members": 5,
+  "units": 14
+ },
+ "units": {
+  "U1": {
+   "candidate": "Atorvastatin",
+   "direction": "candidate_label",
+   "facts": [
+    {
+     "basis": "medrt_only",
+     "descriptor": "D008107",
+     "heading": "Liver Diseases",
+     "kind": "condition",
+     "label": null,
+     "severity": "Warning",
+     "trigger": "MeSH_D008107"
+    },
+    {
+     "basis": "label_narrower",
+     "descriptor": "D017093",
+     "heading": "Liver Failure",
+     "kind": "condition",
+     "label": {
+      "effective_time": "20260101",
+      "generic": "ATORVASTATIN CALCIUM",
+      "product": "FIXTURE-ATORVA",
+      "quote": "4 CONTRAINDICATIONS Acute liver failure or decompensated cirrhosis.",
+      "section": "contraindications",
+      "set_id": "fx-atorvastatin",
+      "source": "FDALabel",
+      "term": "liver failure"
+     },
+     "severity": "Contraindicated",
+     "trigger": "MeSH_D017093"
+    },
+    {
+     "basis": "label_narrower",
+     "descriptor": "D017114",
+     "heading": "Liver Failure, Acute",
+     "kind": "condition",
+     "label": {
+      "effective_time": "20260101",
+      "generic": "ATORVASTATIN CALCIUM",
+      "product": "FIXTURE-ATORVA",
+      "quote": "4 CONTRAINDICATIONS Acute liver failure or decompensated cirrhosis.",
+      "section": "contraindications",
+      "set_id": "fx-atorvastatin",
+      "source": "FDALabel",
+      "term": "acute liver failure"
+     },
+     "severity": "Contraindicated",
+     "trigger": "MeSH_D017114"
+    }
+   ],
+   "label": {
+    "brand": "FIXTURE-ATORVA",
+    "effective_time": "20260101",
+    "generic": "ATORVASTATIN CALCIUM",
+    "set_id": "fx-atorvastatin"
+   },
+   "medrt": {
+    "class_id": "D008107",
+    "class_name": "Liver Diseases",
+    "class_type": "DISEASE",
+    "drug": "atorvastatin",
+    "rela": "ci_with"
+   }
+  },
+  "U10": {
+   "candidate": "Warfarin",
+   "direction": "candidate_label",
+   "facts": [
+    {
+     "basis": "label",
+     "descriptor": "D011247",
+     "heading": "Pregnancy",
+     "kind": "condition",
+     "label": {
+      "effective_time": "20260101",
+      "generic": "WARFARIN SODIUM",
+      "product": "WARFARIN SODIUM",
+      "quote": "4 CONTRAINDICATIONS Pregnancy, except in pregnant women with mechanical heart valves.",
+      "section": "contraindications",
+      "set_id": "fx-warfarin",
+      "source": "FDALabel",
+      "term": "pregnancy"
+     },
+     "severity": "Contraindicated",
+     "trigger": "MeSH_D011247"
+    }
+   ],
+   "label": {
+    "brand": "WARFARIN SODIUM",
+    "effective_time": "20260101",
+    "generic": "WARFARIN SODIUM",
+    "set_id": "fx-warfarin"
+   },
+   "medrt": {
+    "class_id": "D011247",
+    "class_name": "Pregnancy",
+    "class_type": "DISEASE",
+    "drug": "warfarin",
+    "rela": "ci_with"
+   }
+  },
+  "U11": {
+   "candidate": "Rapamycin",
+   "direction": "medication_label",
+   "facts": [
+    {
+     "basis": "label",
+     "class": "Sirolimus",
+     "drug": "voriconazole",
+     "kind": "drug",
+     "label": {
+      "effective_time": "20260101",
+      "generic": "VORICONAZOLE",
+      "product": "VORICONAZOLE",
+      "quote": "4 CONTRAINDICATIONS Coadministration of sirolimus is contraindicated because voriconazole significantly increases sirolimus concentrations.",
+      "section": "contraindications",
+      "set_id": "fx-voriconazole",
+      "source": "FDALabel",
+      "term": "sirolimu"
+     },
+     "rxcui": "121243",
+     "severity": "Contraindicated",
+     "trigger": "Rx_121243"
+    }
+   ],
+   "label": {
+    "brand": "VORICONAZOLE",
+    "effective_time": "20260101",
+    "generic": "VORICONAZOLE",
+    "set_id": "fx-voriconazole"
+   },
+   "medrt": {
+    "class_id": "D020123",
+    "class_name": "Sirolimus",
+    "class_type": "CHEM",
+    "drug": "voriconazole",
+    "rela": "ci_chemclass"
+   }
+  },
+  "U12": {
+   "candidate": "Atorvastatin",
+   "direction": "curated_label",
+   "facts": [
+    {
+     "basis": "curated_label",
+     "kind": "lab",
+     "label": {
+      "quote": "ALT above 3 times the upper limit of normal.",
+      "section": "warnings_and_cautions",
+      "set_id": "fx-atorvastatin",
+      "source": "FDALabel",
+      "verified": {
+       "effective_time": "20260101",
+       "quote_in_section": true,
+       "retrieved": "fixture"
+      }
+     },
+     "note": null,
+     "record": "atorvastatin-alt-above-3",
+     "severity": "Warning",
+     "trigger": "(Lab ALTTimesULN Above 3)"
+    }
+   ],
+   "label": {
+    "brand": "FIXTURE-ATORVA",
+    "generic": "atorvastatin",
+    "set_id": "fx-atorvastatin"
+   },
+   "record": "atorvastatin-alt-above-3"
+  },
+  "U13": {
+   "candidate": "Rapamycin",
+   "direction": "curated_label",
+   "facts": [
+    {
+     "basis": "curated_label",
+     "kind": "age",
+     "label": {
+      "quote": "Not recommended at 75 years or older.",
+      "section": "use_in_specific_populations",
+      "set_id": "fx-rapamycin",
+      "source": "FDALabel",
+      "verified": {
+       "effective_time": "20260101",
+       "quote_in_section": true,
+       "retrieved": "fixture"
+      }
+     },
+     "note": null,
+     "record": "rapamycin-age-atleast-75",
+     "severity": "Warning",
+     "trigger": "(Age AtLeast 75)"
+    }
+   ],
+   "label": {
+    "brand": null,
+    "generic": "sirolimus",
+    "set_id": "fx-rapamycin"
+   },
+   "record": "rapamycin-age-atleast-75"
+  },
+  "U14": {
+   "candidate": "Colchicine",
+   "direction": "curated_label",
+   "facts": [
+    {
+     "basis": "curated_label",
+     "kind": "lab",
+     "label": {
+      "quote": "Reduce the dose at CrCl 30 mL/min or less.",
+      "section": "dosage_and_administration",
+      "set_id": "fx-colchicine",
+      "source": "FDALabel",
+      "verified": {
+       "effective_time": "20260101",
+       "quote_in_section": true,
+       "retrieved": "fixture"
+      }
+     },
+     "note": null,
+     "record": "colchicine-crcl-atmost-30",
+     "severity": "DoseLimit",
+     "trigger": "(Lab CreatinineClearance AtMost 30)"
+    }
+   ],
+   "label": {
+    "brand": "COLCHICINE",
+    "generic": "colchicine",
+    "set_id": "fx-colchicine"
+   },
+   "record": "colchicine-crcl-atmost-30"
+  },
+  "U2": {
+   "candidate": "Atorvastatin",
+   "direction": "candidate_label",
+   "facts": [
+    {
+     "basis": "medrt_only",
+     "descriptor": "D011247",
+     "heading": "Pregnancy",
+     "kind": "condition",
+     "label": null,
+     "severity": "Warning",
+     "trigger": "MeSH_D011247"
+    }
+   ],
+   "label": {
+    "brand": "FIXTURE-ATORVA",
+    "effective_time": "20260101",
+    "generic": "ATORVASTATIN CALCIUM",
+    "set_id": "fx-atorvastatin"
+   },
+   "medrt": {
+    "class_id": "D011247",
+    "class_name": "Pregnancy",
+    "class_type": "DISEASE",
+    "drug": "atorvastatin",
+    "rela": "ci_with"
+   }
+  },
+  "U3": {
+   "candidate": "Colchicine",
+   "direction": "candidate_label",
+   "facts": [
+    {
+     "basis": "label_conditional",
+     "drug": "clarithromycin",
+     "kind": "drug",
+     "label": {
+      "effective_time": "20260101",
+      "generic": "COLCHICINE",
+      "product": "COLCHICINE",
+      "quote": "4 CONTRAINDICATIONS Concomitant use of strong CYP3A4 inhibitors (for example clarithromycin) in patients with renal or hepatic impairment.",
+      "section": "contraindications",
+      "set_id": "fx-colchicine",
+      "source": "FDALabel",
+      "term": "clarithromycin"
+     },
+     "rxcui": "21212",
+     "severity": "Warning",
+     "trigger": "Rx_21212"
+    }
+   ],
+   "label": {
+    "brand": "COLCHICINE",
+    "effective_time": "20260101",
+    "generic": "COLCHICINE",
+    "set_id": "fx-colchicine"
+   },
+   "medrt": {
+    "class_id": "D017291",
+    "class_name": "Clarithromycin",
+    "class_type": "CHEM",
+    "drug": "colchicine",
+    "rela": "ci_chemclass"
+   }
+  },
+  "U4": {
+   "candidate": "Colchicine",
+   "direction": "candidate_label",
+   "facts": [
+    {
+     "basis": "label_conditional",
+     "class": "Cytochrome P450 3A4 Inhibitors",
+     "class_id": "N0000182141",
+     "kind": "drug",
+     "label": {
+      "effective_time": "20260101",
+      "generic": "COLCHICINE",
+      "product": "COLCHICINE",
+      "quote": "4 CONTRAINDICATIONS Concomitant use of strong CYP3A4 inhibitors (for example clarithromycin) in patients with renal or hepatic impairment.",
+      "section": "contraindications",
+      "set_id": "fx-colchicine",
+      "source": "FDALabel",
+      "term": "cyp3a4 inhibitor"
+     },
+     "members": 3,
+     "severity": "Warning",
+     "trigger": "MoA_N0000182141"
+    }
+   ],
+   "label": {
+    "brand": "COLCHICINE",
+    "effective_time": "20260101",
+    "generic": "COLCHICINE",
+    "set_id": "fx-colchicine"
+   },
+   "medrt": {
+    "class_id": "N0000182141",
+    "class_name": "Cytochrome P450 3A4 Inhibitors",
+    "class_type": "MOA",
+    "drug": "colchicine",
+    "rela": "ci_moa"
+   }
+  },
+  "U5": {
+   "candidate": "Colchicine",
+   "direction": "candidate_label",
+   "facts": [
+    {
+     "basis": "label_conditional",
+     "class": "P-Glycoprotein Inhibitors",
+     "class_id": "N0000185503",
+     "kind": "drug",
+     "label": {
+      "effective_time": "20260101",
+      "generic": "COLCHICINE",
+      "product": "COLCHICINE",
+      "quote": "Concomitant use of P-gp inhibitors in patients with renal or hepatic impairment.",
+      "section": "contraindications",
+      "set_id": "fx-colchicine",
+      "source": "FDALabel",
+      "term": "p gp inhibitor"
+     },
+     "members": 2,
+     "severity": "Warning",
+     "trigger": "MoA_N0000185503"
+    }
+   ],
+   "label": {
+    "brand": "COLCHICINE",
+    "effective_time": "20260101",
+    "generic": "COLCHICINE",
+    "set_id": "fx-colchicine"
+   },
+   "medrt": {
+    "class_id": "N0000185503",
+    "class_name": "P-Glycoprotein Inhibitors",
+    "class_type": "MOA",
+    "drug": "colchicine",
+    "rela": "ci_moa"
+   }
+  },
+  "U6": {
+   "candidate": "Metformin",
+   "direction": "candidate_label",
+   "facts": [
+    {
+     "basis": "label_qualified_condition",
+     "descriptor": "D051437",
+     "heading": "Renal Insufficiency",
+     "kind": "condition",
+     "label": {
+      "effective_time": "20260101",
+      "generic": "METFORMIN HYDROCHLORIDE",
+      "product": "METFORMIN HYDROCHLORIDE",
+      "quote": "Severe renal impairment (eGFR below 30 mL/min/1.73 m 2 ).",
+      "section": "contraindications",
+      "set_id": "fx-metformin",
+      "source": "FDALabel",
+      "term": "renal impairment"
+     },
+     "qualifier": "severe",
+     "severity": "Warning",
+     "trigger": "MeSH_D051437"
+    },
+    {
+     "basis": "curated_label",
+     "kind": "lab",
+     "label": {
+      "quote": "Severe renal impairment (eGFR below 30 mL/min/1.73 m 2 )",
+      "section": "contraindications",
+      "set_id": "fx-metformin",
+      "source": "FDALabel",
+      "verified": {
+       "effective_time": "20260101",
+       "quote_in_section": true,
+       "retrieved": "fixture"
+      }
+     },
+     "note": null,
+     "record": "metformin-egfr-below-30",
+     "severity": "Contraindicated",
+     "trigger": "(Lab EGFR Below 30)"
+    },
+    {
+     "basis": "curated_label",
+     "kind": "lab",
+     "label": {
+      "quote": "Initiation is not recommended in patients with eGFR between 30 to 45.",
+      "section": "warnings_and_cautions",
+      "set_id": "fx-metformin",
+      "source": "FDALabel",
+      "verified": {
+       "effective_time": "20260101",
+       "quote_in_section": true,
+       "retrieved": "fixture"
+      }
+     },
+     "note": null,
+     "record": "metformin-egfr-below-45",
+     "severity": "Warning",
+     "trigger": "(Lab EGFR Below 45)"
+    }
+   ],
+   "label": {
+    "brand": "METFORMIN HYDROCHLORIDE",
+    "effective_time": "20260101",
+    "generic": "METFORMIN HYDROCHLORIDE",
+    "set_id": "fx-metformin"
+   },
+   "medrt": {
+    "class_id": "D051437",
+    "class_name": "Renal Insufficiency",
+    "class_type": "DISEASE",
+    "drug": "metformin",
+    "rela": "ci_with"
+   }
+  },
+  "U7": {
+   "candidate": "Navitoclax",
+   "direction": "candidate_label",
+   "facts": [
+    {
+     "basis": "medrt_only",
+     "descriptor": "D013921",
+     "heading": "Thrombocytopenia",
+     "kind": "condition",
+     "label": null,
+     "severity": "Warning",
+     "trigger": "MeSH_D013921"
+    }
+   ],
+   "label": null,
+   "medrt": {
+    "class_id": "D013921",
+    "class_name": "Thrombocytopenia",
+    "class_type": "DISEASE",
+    "drug": "navitoclax",
+    "rela": "ci_with"
+   }
+  },
+  "U8": {
+   "candidate": "Rosiglitazone",
+   "direction": "candidate_label",
+   "facts": [
+    {
+     "basis": "label",
+     "descriptor": "D006333",
+     "heading": "Heart Failure",
+     "kind": "condition",
+     "label": {
+      "effective_time": "20260101",
+      "generic": "ROSIGLITAZONE MALEATE",
+      "product": "ROSIGLITAZONE MALEATE",
+      "quote": "CONGESTIVE HEART FAILURE.",
+      "section": "boxed_warning",
+      "set_id": "fx-rosiglitazone",
+      "source": "FDALabel",
+      "term": "congestive heart failure"
+     },
+     "severity": "BoxedWarning",
+     "trigger": "MeSH_D006333"
+    }
+   ],
+   "label": {
+    "brand": "ROSIGLITAZONE MALEATE",
+    "effective_time": "20260101",
+    "generic": "ROSIGLITAZONE MALEATE",
+    "set_id": "fx-rosiglitazone"
+   },
+   "medrt": {
+    "class_id": "D006333",
+    "class_name": "Heart Failure",
+    "class_type": "DISEASE",
+    "drug": "rosiglitazone",
+    "rela": "ci_with"
+   }
+  },
+  "U9": {
+   "candidate": "Warfarin",
+   "direction": "candidate_label",
+   "facts": [
+    {
+     "basis": "label",
+     "descriptor": "D006470",
+     "heading": "Hemorrhage",
+     "kind": "condition",
+     "label": {
+      "effective_time": "20260101",
+      "generic": "WARFARIN SODIUM",
+      "product": "WARFARIN SODIUM",
+      "quote": "BLEEDING RISK.",
+      "section": "boxed_warning",
+      "set_id": "fx-warfarin",
+      "source": "FDALabel",
+      "term": "bleeding"
+     },
+     "severity": "BoxedWarning",
+     "trigger": "MeSH_D006470"
+    }
+   ],
+   "label": {
+    "brand": "WARFARIN SODIUM",
+    "effective_time": "20260101",
+    "generic": "WARFARIN SODIUM",
+    "set_id": "fx-warfarin"
+   },
+   "medrt": {
+    "class_id": "D006470",
+    "class_name": "Hemorrhage",
+    "class_type": "DISEASE",
+    "drug": "warfarin",
+    "rela": "ci_with"
+   }
+  }
+ }
+}

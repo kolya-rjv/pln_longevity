@@ -1720,6 +1720,29 @@ The lookups go only to `www.ebi.ac.uk` (ChEMBL), `rest.uniprot.org`, `rxnav.nlm.
 `clinicaltrials.gov`, `id.nlm.nih.gov` and `eutils.ncbi.nlm.nih.gov`, over https, with the candidate name only in a query
 parameter. No key, no paid API, no model.
 
+**Patient safety** (`patient`, optional; docs/atlas_pln/CONTRACT.md, "Patient safety"). The caller-patient object of
+`/metta/run` and My Patient, plus `conditions`, `labs`, `weight_kg`, `pregnant`, `breastfeeding`; `medications` here takes
+any drug name. Each candidate's FDA-label and NLM MED-RT contraindications are matched against the patient's conditions,
+medications (both directions: the candidate's label and the patient's drug's own label), eGFR (given, or by CKD-EPI 2021
+from creatinine), creatinine clearance (Cockcroft-Gault), ALT / AST as multiples of the given ULN, potassium, age, pregnancy
+and breastfeeding. A finding is harmful-side PLN evidence (`safety` per item: severity, the patient fact, the MED-RT
+relation, the label sentence, file:line, trace) revised in by lib_pln's Truth_Revision; the read-out rule is unchanged, so a
+patient can only lower a score. A contraindication moves the item to `blocked` (scored and explained, not in `items`).
+`patient_safety` says what was checked and what was not (an unknown name is never looked up). Without `patient` the answer
+is byte for byte what it was before the layer. List-level checks (a drug contraindicated with the risk area's own disease,
+boxed-warning titles, withdrawn drugs) stay with ALIS. The request log never holds the patient block.
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/atlas/rank -H 'Content-Type: application/json' -H "X-API-Key: $KEY" -d '{
+  "disease": "Diabetes mellitus", "sex": "M", "pc_groups": ["PC1M"], "risk_window": "early",
+  "patient": {"age": 72, "medications": ["Biaxin", "lisinopril"], "conditions": ["heart failure"],
+              "labs": {"creatinine": {"value": 2.1, "unit": "mg/dL"}, "potassium": {"value": 5.7}}}}'
+```
+
+| code | status | meaning |
+|---|---|---|
+| `invalid_patient` | 422 | a patient the layer cannot read: sexes that disagree, pregnancy in a male request, a unit or a value outside its plausible range, an unknown lab |
+
 For the comparison harness only, the Python entry point `core.atlas_ranker.rank(request, tier_overrides={Tier: c})`
 replaces `(evidence-confidence <Tier>)` for that run (the tier table in the loaded text, and the literal confidence of every
 link whose `EffectSource` names the tier); `engine.tier_overrides` says so. The HTTP request has no such field: one sent

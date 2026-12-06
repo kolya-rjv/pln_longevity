@@ -399,7 +399,8 @@ def finish(p: AuditPlan, result: dict, audit: bool = True) -> dict:
         result["candidate_resolution"] = [{kk: v.get(kk) for kk in ("input", "symbol", "match", "matched_name")}
                                           for v in p.verdicts]
         return result
-    items = {it["name"]: it for it in result.get("items", [])}
+    # a blocked item (a patient-safety contraindication, core/atlas_safety.py) is scored too: it is listed apart
+    items = {it["name"]: it for it in list(result.get("items", [])) + list(result.get("blocked") or [])}
     unscored = {n["name"]: n for n in result.get("not_scored", [])}
     status = (result.get("engine") or {}).get("candidates") or {}
     by_symbol: dict[str, list[dict]] = {}
@@ -420,6 +421,8 @@ def finish(p: AuditPlan, result: dict, audit: bool = True) -> dict:
             it = items[sym]
             v.update(status="scored", rank=it["rank"], score=it["score"], section=it["section"],
                      display_name=it.get("display_name", sym))
+            if it.get("blocked"):
+                v["blocked"] = True
             if v["origin"] in ("kb", "drugage_only"):
                 v["origin_note"] = ("scored from what the knowledge base holds about it; it is outside this risk area's "
                                     "curated pool")
