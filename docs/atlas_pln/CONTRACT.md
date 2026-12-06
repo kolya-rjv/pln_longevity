@@ -426,11 +426,19 @@ biomarker links; the mechanism -> disease links are in `atlas_pathways.metta` (`
   retinopathy; SUSTAIN-6 measured retinopathy complications and found more (hazard ratio 1.76). That result is an
   outcome record of `outcomes_risks.json` (a harm on a secondary endpoint: its own Pos link at the floor), so the item's
   score is negative. Metformin's weight effect was sourced, verified and NOT linked: its cardiovascular null is filed
-  at the root, which a subtype request does not see, so the link gave it an unopposed route to heart failure. **Known
-  limit**: the class estimates give DPP-4 inhibitors, sulfonylureas, meglitinides and lixisenatide an HbA1c link, and
-  through glycaemia -> coronary disease a surrogate route (about 0.12), although their cardiovascular outcome trials
-  were neutral; the knowledge base holds no HumanNull for those trials yet (TECOS, SAVOR-TIMI 53, EXAMINE, CARMELINA,
-  ELIXA, ORIGIN). They are in no cardiovascular pool, so only an audit request can show it.
+  at the root, which a subtype request does not see, so the link gave it an unopposed route to heart failure. The class
+  estimates give DPP-4 inhibitors, sulfonylureas, meglitinides and lixisenatide an HbA1c link, and through glycaemia ->
+  coronary disease a surrogate route, although the cardiovascular outcome trials of several were neutral. Five of those
+  trials are therefore `HumanNull` records at the cardiovascular root (TECOS sitagliptin, SAVOR-TIMI 53 saxagliptin,
+  CARMELINA linagliptin, ELIXA lixisenatide, ORIGIN insulin glargine; `outcomes_risks.json` now holds 50 records): at
+  the root the null halves the route (0.143 to 0.072), and insulin glargine, which has no biomarker link, is listed as
+  not scored with its null named. `build_risk_pools.py` files such a study at the root only for a compound the
+  cardiovascular file does not hold; the compound joins the root's pool (five additions) with the study as its reason
+  and gets no approval there. **Known limits**: EXAMINE (alogliptin) states only a one-sided bound in its abstract and
+  is not recorded, so alogliptin's route has no null against it; no outcome trial is recorded for the sulfonylureas
+  and meglitinides; and a null filed at the root is not seen by a request for a cardiovascular subtype (a
+  coronary-disease audit still gives sitagliptin 0.143), which is how the read-out has always treated a parent's null
+  and is pinned by `tests/test_atlas_risk_layers.py` so that a decision about it shows as a change of that test.
 * **What the layers change, and what they cannot.** A two-link biomarker route is worth s * c = 0.25 x 0.47 to 0.57 =
   0.12 to 0.14, a four-link mechanistic route about 0.02; an approval's floor is 0.425, and the read-out rule (the max of
   a side's best route and its revision) never lets a weaker route lower a side. So the PC groups do not reorder an
@@ -452,8 +460,8 @@ biomarker links; the mechanism -> disease links are in `atlas_pathways.metta` (`
   (asthma: both list obesity), or where every compound with the route is approved and its own link outweighs it (hip
   fracture). The relevance rule is the limit for the second kind: a diabetic-retinopathy row does not list diabetes
   mellitus, so glycaemia is never relevant to it. Changing that is a change of the read-out rule.
-* **The cardiovascular root.** The 57 candidates of the cardiovascular build keep their scores to 1e-9 in all 27
-  single-row requests. Two tests of that build changed their assertion because a per-area link ends at a cardiovascular
+* **The cardiovascular root.** The 58 candidates of the cardiovascular file keep their scores to 1e-9 in all 27
+  single-row requests; the root's list gains the five compounds whose neutral outcome trials are recorded (above). Two tests of that build changed their assertion because a per-area link ends at a cardiovascular
   subtype (LDL and glycaemia -> myocardial infarction): a statin now has two LDL routes, and metformin's dropped surrogate
   routes are two (`tests/test_atlas_biomarkers.py`).
 * **Explanations.** `core/atlas_explain.py` words a biomarker route by its two links' signs ("raises bone mineral

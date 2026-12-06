@@ -1702,7 +1702,10 @@ biomarker defines (inclisiran for stroke when the row lists hypercholesterolemia
 approved drug's score does not move: a two-link surrogate route is worth about 0.12 to 0.14, the approval floor 0.425, and
 the read-out rule never lets a weaker route lower a side. A biomarker link may now be protective (`Neg`: a higher bone
 mineral density lowers fracture) and a drug may raise a marker (`Pos`); an item's explanation words each as it is.
-`docs/atlas_pln/pc_sensitivity/REPORT.md` measures the change per area; nobody with clinical training has read the links.
+Where a trial measured the outcome a surrogate route argues for, the trial is recorded and set against the route: five
+neutral cardiovascular outcome trials of glucose-lowering drugs are nulls at the cardiovascular root, and semaglutide's
+retinopathy signal is a harm. `docs/atlas_pln/pc_sensitivity/REPORT.md` measures the change per area; nobody with clinical
+training has read the links.
 
 **Candidate names and audit mode (2026-12-05).** `candidates` is free text: each name is normalised to a KB symbol by
 tables (ChEMBL preferred names, synonyms, salt forms and ids, DrugAge names; no fuzzy match), and `candidate_resolution`

@@ -220,6 +220,34 @@ def test_nulls_and_harms_are_filed_as_such(text):
             ("Ramipril", "DiabetesMellitus"), ("Aspirin", "CognitiveImpairment")} <= nulls
     harm = set(re.findall(r"^\(Effect (\S+) (\S+) Pos \(stv 0\.5 0\.7\)\)$", text, flags=re.M))
     assert {("EstrogensConjugated", "Stroke"), ("EstrogensConjugated", "CognitiveImpairment"), ("Aspirin", "Cancer")} <= harm
+    # 2026-12-06, with the per-area biomarker layer: the results that a glycaemic surrogate route is set against
+    assert ("Semaglutide", "DiabeticRetinopathy") in harm                       # SUSTAIN-6: more retinopathy complications
+    assert {("Sitagliptin", "CardiovascularDisease"), ("SaxagliptinAnhydrous", "CardiovascularDisease"),
+            ("Linagliptin", "CardiovascularDisease"), ("Lixisenatide", "CardiovascularDisease"),
+            ("InsulinGlargine", "CardiovascularDisease")} <= nulls              # the neutral cardiovascular outcome trials
+
+
+def test_a_study_can_be_filed_at_the_cardiovascular_root_only_for_a_compound_outside_its_file(text, outcomes):
+    """The cardiovascular root's pool and approvals are the cardiovascular file's. This builder adds to the root only a
+    human outcome study of a compound that file does not hold; the compound joins the root's pool with the study as its
+    reason, and gets no approval there."""
+    root = {a[2] for a in _atoms(text, "CandidateFor") if a[1] == brp.CVD_ROOT}
+    assert root == {"Sitagliptin", "SaxagliptinAnhydrous", "Linagliptin", "Lixisenatide", "InsulinGlargine"}
+    assert not root & set(brp.cvd_facts()["candidates"])
+    assert not [a for a in _atoms(text, "Approved") if a[2] == brp.CVD_ROOT]
+    reasons = {a[2]: a[3] for a in _atoms(text, "CandidateReason") if a[1] == brp.CVD_ROOT}
+    assert set(reasons) == root and all(r.startswith("HumanEvidence") for r in reasons.values())
+    snapshot, areas_doc, cvd = brp.load(brp.SNAPSHOT), brp.load(brp.AREAS_JSON), brp.cvd_facts()
+    sita = next(r for r in outcomes["records"] if r["compound"] == "Sitagliptin")
+    def build(record: dict) -> None:
+        brp.assemble_all(snapshot, {**outcomes, "records": [record]}, areas_doc, ev.load_confidences(), ev.read_k(), cvd)
+    with pytest.raises(SystemExit, match="belongs in"):                         # metformin is a candidate of that file
+        build({**sita, "compound": "Metformin"})
+    with pytest.raises(SystemExit, match="only a study of its own"):            # no approval grade at the root from here
+        build({**sita, "use": "indication_floor"})
+    # the one trial of the six whose abstract gives no two-sided interval is named as not curated, not bent into a record
+    assert not [r for r in outcomes["records"] if r["pmid"] == "23992602"]
+    assert any("23992602" in x and "one-sided" in x for x in outcomes["not_curated"])
 
 
 # ── on the real knowledge base ──────────────────────────────────────────────────

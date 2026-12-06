@@ -1952,6 +1952,21 @@
 (CandidateFor Cancer Sulindac)
 
 ;; ================================================================
+;; Pool: CardiovascularDisease, additions to the cardiovascular file's pool (5 candidates with a human
+;; outcome study only: a study of a compound that file does not hold, filed at the root)
+;; ================================================================
+(CandidateFor CardiovascularDisease InsulinGlargine)
+(CandidateReason CardiovascularDisease InsulinGlargine HumanEvidence "a human outcome study of it for the risk area (PMID:22686416)")
+(CandidateFor CardiovascularDisease Linagliptin)
+(CandidateReason CardiovascularDisease Linagliptin HumanEvidence "a human outcome study of it for the risk area (PMID:30418475)")
+(CandidateFor CardiovascularDisease Lixisenatide)
+(CandidateReason CardiovascularDisease Lixisenatide HumanEvidence "a human outcome study of it for the risk area (PMID:26630143)")
+(CandidateFor CardiovascularDisease SaxagliptinAnhydrous)
+(CandidateReason CardiovascularDisease SaxagliptinAnhydrous HumanEvidence "a human outcome study of it for the risk area (PMID:23992601)")
+(CandidateFor CardiovascularDisease Sitagliptin)
+(CandidateReason CardiovascularDisease Sitagliptin HumanEvidence "a human outcome study of it for the risk area (PMID:26052984)")
+
+;; ================================================================
 ;; Display names, approvals, links, evidence ids, nulls
 ;; ================================================================
 (DisplayName AlendronicAcid "Alendronic acid")
@@ -5710,8 +5725,13 @@
 (HumanNull Cholecalciferol Fracture "35939577" SingleHumanTrial)
 (HumanNull Cholecalciferol HipFracture "35939577" SingleHumanTrial)
 (HumanNull Donepezil CognitiveImpairment "15829527" SingleHumanTrial)
+(HumanNull InsulinGlargine CardiovascularDisease "22686416" SingleHumanTrial)
+(HumanNull Linagliptin CardiovascularDisease "30418475" SingleHumanTrial)
+(HumanNull Lixisenatide CardiovascularDisease "26630143" SingleHumanTrial)
 (HumanNull Nateglinide DiabetesMellitus "20228402" SingleHumanTrial)
 (HumanNull Ramipril DiabetesMellitus "16980380" SingleHumanTrial)
+(HumanNull SaxagliptinAnhydrous CardiovascularDisease "23992601" SingleHumanTrial)
+(HumanNull Sitagliptin CardiovascularDisease "26052984" SingleHumanTrial)
 (MechanismNotLinked Abciximab "CHEMBL1201584:INHIBITOR:CHEMBL1907598" "target Integrin alpha-V/beta-3 is a PROTEIN COMPLEX of 2 subunits with no curated principal subunit; one link per subunit would count one mechanism 2 times")
 (MechanismNotLinked Abciximab "CHEMBL1201584:INHIBITOR:CHEMBL2093869" "target Integrin alpha-IIb/beta-3 is a PROTEIN COMPLEX of 2 subunits with no curated principal subunit; one link per subunit would count one mechanism 2 times")
 (MechanismNotLinked Aducanumab "CHEMBL3039540:BINDING AGENT:CHEMBL2487" "action type BINDING AGENT is not in the contract's sign table")

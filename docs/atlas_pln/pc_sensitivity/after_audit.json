@@ -6,7 +6,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 204,
@@ -733,10 +733,10 @@
        "Ivabradine": 0.40609090000000003,
        "Labetalol": 0.1434375,
        "Levamlodipine": 0.1434375,
-       "Linagliptin": 0.1434375,
+       "Linagliptin": 0.07191351577188218,
        "Liraglutide": 0.1728817701254882,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Meclizine": 0.061806521739130475,
@@ -783,11 +783,11 @@
        "Rivaroxaban": 0.47473774999999996,
        "Rosuvastatin": 0.61856965,
        "Sacubitril": 0.425,
-       "SaxagliptinAnhydrous": 0.1434375,
+       "SaxagliptinAnhydrous": 0.07191351577188218,
        "Semaglutide": 0.43099845,
        "Sevelamer": 0.063,
        "Simvastatin": 0.52853935,
-       "Sitagliptin": 0.1434375,
+       "Sitagliptin": 0.07191351577188218,
        "Sodium_Nitroprusside": 0.3748493537964459,
        "Sotagliflozin": 0.425,
        "Spermidine": 0.39697028747358004,
@@ -1008,7 +1008,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 204,
@@ -1736,10 +1736,10 @@
        "Ivabradine": 0.40609090000000003,
        "Labetalol": 0.1434375,
        "Levamlodipine": 0.1434375,
-       "Linagliptin": 0.1434375,
+       "Linagliptin": 0.07191351577188218,
        "Liraglutide": 0.1728817701254882,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Meclizine": 0.061806521739130475,
@@ -1786,11 +1786,11 @@
        "Rivaroxaban": 0.47473774999999996,
        "Rosuvastatin": 0.61856965,
        "Sacubitril": 0.425,
-       "SaxagliptinAnhydrous": 0.1434375,
+       "SaxagliptinAnhydrous": 0.07191351577188218,
        "Semaglutide": 0.43099845,
        "Sevelamer": 0.063,
        "Simvastatin": 0.52853935,
-       "Sitagliptin": 0.1434375,
+       "Sitagliptin": 0.07191351577188218,
        "Sodium_Nitroprusside": 0.3748493537964459,
        "Sotagliflozin": 0.425,
        "Spermidine": 0.39697028747358004,
@@ -2011,7 +2011,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 252,
@@ -2715,7 +2715,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 252,
@@ -3421,7 +3421,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 228,
@@ -4054,7 +4054,7 @@
        "Levamlodipine": 0.1434375,
        "Liraglutide": 0.1434375,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Meclizine": 0.061806521739130475,
@@ -4291,7 +4291,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 228,
@@ -4924,7 +4924,7 @@
        "Levamlodipine": 0.1434375,
        "Liraglutide": 0.1434375,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Meclizine": 0.061806521739130475,
@@ -5161,7 +5161,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 270,
@@ -5577,10 +5577,10 @@
        "IsosorbideDinitrate": 0.425,
        "IsosorbideMononitrate": 0.425,
        "Ivabradine": 0.40609090000000003,
-       "Linagliptin": 0.1434375,
+       "Linagliptin": 0.07191351577188218,
        "Liraglutide": 0.1434375,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Metolazone": 0.425,
@@ -5606,10 +5606,10 @@
        "Rivaroxaban": 0.47473774999999996,
        "Rosuvastatin": 0.61856965,
        "Sacubitril": 0.425,
-       "SaxagliptinAnhydrous": 0.1434375,
+       "SaxagliptinAnhydrous": 0.07191351577188218,
        "Semaglutide": 0.43099845,
        "Simvastatin": 0.52853935,
-       "Sitagliptin": 0.1434375,
+       "Sitagliptin": 0.07191351577188218,
        "Sodium_Nitroprusside": 0.425,
        "Sotagliflozin": 0.425,
        "Spermidine": 0.375,
@@ -5760,7 +5760,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 270,
@@ -6176,10 +6176,10 @@
        "IsosorbideDinitrate": 0.425,
        "IsosorbideMononitrate": 0.425,
        "Ivabradine": 0.40609090000000003,
-       "Linagliptin": 0.1434375,
+       "Linagliptin": 0.07191351577188218,
        "Liraglutide": 0.1434375,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Metolazone": 0.425,
@@ -6205,10 +6205,10 @@
        "Rivaroxaban": 0.47473774999999996,
        "Rosuvastatin": 0.61856965,
        "Sacubitril": 0.425,
-       "SaxagliptinAnhydrous": 0.1434375,
+       "SaxagliptinAnhydrous": 0.07191351577188218,
        "Semaglutide": 0.43099845,
        "Simvastatin": 0.52853935,
-       "Sitagliptin": 0.1434375,
+       "Sitagliptin": 0.07191351577188218,
        "Sodium_Nitroprusside": 0.425,
        "Sotagliflozin": 0.425,
        "Spermidine": 0.375,
@@ -6359,7 +6359,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 247,
@@ -6911,7 +6911,7 @@
        "Levamlodipine": 0.1434375,
        "Liraglutide": 0.1728817701254882,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Methyldopa": 0.1434375,
@@ -7115,7 +7115,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 247,
@@ -7667,7 +7667,7 @@
        "Levamlodipine": 0.1434375,
        "Liraglutide": 0.1728817701254882,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Methyldopa": 0.1434375,
@@ -7871,7 +7871,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 234,
@@ -8435,10 +8435,10 @@
        "IsosorbideDinitrate": 0.425,
        "IsosorbideMononitrate": 0.425,
        "Ivabradine": 0.40609090000000003,
-       "Linagliptin": 0.1434375,
+       "Linagliptin": 0.07191351577188218,
        "Liraglutide": 0.1728817701254882,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.34041595449546097,
        "Lovastatin": 0.425,
        "Meclizine": 0.061806521739130475,
@@ -8480,11 +8480,11 @@
        "Rivaroxaban": 0.47473774999999996,
        "Rosuvastatin": 0.61856965,
        "Sacubitril": 0.425,
-       "SaxagliptinAnhydrous": 0.1434375,
+       "SaxagliptinAnhydrous": 0.07191351577188218,
        "Semaglutide": 0.43099845,
        "Sevelamer": 0.063,
        "Simvastatin": 0.52853935,
-       "Sitagliptin": 0.1434375,
+       "Sitagliptin": 0.07191351577188218,
        "Sodium_Nitroprusside": 0.3748493537964459,
        "Sotagliflozin": 0.425,
        "Spermidine": 0.39697028747358004,
@@ -8676,7 +8676,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 234,
@@ -9240,10 +9240,10 @@
        "IsosorbideDinitrate": 0.425,
        "IsosorbideMononitrate": 0.425,
        "Ivabradine": 0.40609090000000003,
-       "Linagliptin": 0.1434375,
+       "Linagliptin": 0.07191351577188218,
        "Liraglutide": 0.1728817701254882,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.34041595449546097,
        "Lovastatin": 0.425,
        "Meclizine": 0.061806521739130475,
@@ -9285,11 +9285,11 @@
        "Rivaroxaban": 0.47473774999999996,
        "Rosuvastatin": 0.61856965,
        "Sacubitril": 0.425,
-       "SaxagliptinAnhydrous": 0.1434375,
+       "SaxagliptinAnhydrous": 0.07191351577188218,
        "Semaglutide": 0.43099845,
        "Sevelamer": 0.063,
        "Simvastatin": 0.52853935,
-       "Sitagliptin": 0.1434375,
+       "Sitagliptin": 0.07191351577188218,
        "Sodium_Nitroprusside": 0.3748493537964459,
        "Sotagliflozin": 0.425,
        "Spermidine": 0.39697028747358004,
@@ -9481,7 +9481,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 204,
@@ -10208,10 +10208,10 @@
        "Ivabradine": 0.40609090000000003,
        "Labetalol": 0.1434375,
        "Levamlodipine": 0.1434375,
-       "Linagliptin": 0.1434375,
+       "Linagliptin": 0.07191351577188218,
        "Liraglutide": 0.1728817701254882,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Meclizine": 0.061806521739130475,
@@ -10258,11 +10258,11 @@
        "Rivaroxaban": 0.47473774999999996,
        "Rosuvastatin": 0.61856965,
        "Sacubitril": 0.425,
-       "SaxagliptinAnhydrous": 0.1434375,
+       "SaxagliptinAnhydrous": 0.07191351577188218,
        "Semaglutide": 0.43099845,
        "Sevelamer": 0.063,
        "Simvastatin": 0.52853935,
-       "Sitagliptin": 0.1434375,
+       "Sitagliptin": 0.07191351577188218,
        "Sodium_Nitroprusside": 0.3748493537964459,
        "Sotagliflozin": 0.425,
        "Spermidine": 0.39697028747358004,
@@ -10483,7 +10483,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 204,
@@ -11211,10 +11211,10 @@
        "Ivabradine": 0.40609090000000003,
        "Labetalol": 0.1434375,
        "Levamlodipine": 0.1434375,
-       "Linagliptin": 0.1434375,
+       "Linagliptin": 0.07191351577188218,
        "Liraglutide": 0.1728817701254882,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Meclizine": 0.061806521739130475,
@@ -11261,11 +11261,11 @@
        "Rivaroxaban": 0.47473774999999996,
        "Rosuvastatin": 0.61856965,
        "Sacubitril": 0.425,
-       "SaxagliptinAnhydrous": 0.1434375,
+       "SaxagliptinAnhydrous": 0.07191351577188218,
        "Semaglutide": 0.43099845,
        "Sevelamer": 0.063,
        "Simvastatin": 0.52853935,
-       "Sitagliptin": 0.1434375,
+       "Sitagliptin": 0.07191351577188218,
        "Sodium_Nitroprusside": 0.3748493537964459,
        "Sotagliflozin": 0.425,
        "Spermidine": 0.39697028747358004,
@@ -11486,7 +11486,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 228,
@@ -12124,7 +12124,7 @@
        "Levamlodipine": 0.1434375,
        "Liraglutide": 0.1434375,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Meclizine": 0.061806521739130475,
@@ -12362,7 +12362,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 228,
@@ -13001,7 +13001,7 @@
        "Levamlodipine": 0.1434375,
        "Liraglutide": 0.1434375,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Meclizine": 0.061806521739130475,
@@ -13239,7 +13239,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 211,
@@ -13928,10 +13928,10 @@
        "Ivabradine": 0.40609090000000003,
        "Labetalol": 0.1434375,
        "Levamlodipine": 0.1434375,
-       "Linagliptin": 0.1434375,
+       "Linagliptin": 0.07191351577188218,
        "Liraglutide": 0.1728817701254882,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Meclizine": 0.061806521739130475,
@@ -13976,11 +13976,11 @@
        "Rivaroxaban": 0.47473774999999996,
        "Rosuvastatin": 0.61856965,
        "Sacubitril": 0.425,
-       "SaxagliptinAnhydrous": 0.1434375,
+       "SaxagliptinAnhydrous": 0.07191351577188218,
        "Semaglutide": 0.43099845,
        "Sevelamer": 0.063,
        "Simvastatin": 0.52853935,
-       "Sitagliptin": 0.1434375,
+       "Sitagliptin": 0.07191351577188218,
        "Sodium_Nitroprusside": 0.3748493537964459,
        "Sotagliflozin": 0.425,
        "Spermidine": 0.39697028747358004,
@@ -14194,7 +14194,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 217,
@@ -14879,7 +14879,7 @@
        "Levamlodipine": 0.1434375,
        "Liraglutide": 0.1728817701254882,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Meclizine": 0.061806521739130475,
@@ -15131,7 +15131,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 217,
@@ -15816,7 +15816,7 @@
        "Levamlodipine": 0.1434375,
        "Liraglutide": 0.1728817701254882,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Meclizine": 0.061806521739130475,
@@ -16068,7 +16068,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 236,
@@ -16664,7 +16664,7 @@
        "Levamlodipine": 0.1434375,
        "Liraglutide": 0.1434375,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Meclizine": 0.061806521739130475,
@@ -16892,7 +16892,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 266,
@@ -17359,7 +17359,7 @@
        "Levamlodipine": 0.1434375,
        "Liraglutide": 0.1434375,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Methyldopa": 0.1434375,
@@ -17540,7 +17540,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 251,
@@ -18259,7 +18259,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 284,
@@ -18790,7 +18790,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 263,
@@ -19267,7 +19267,7 @@
        "Levamlodipine": 0.1434375,
        "Liraglutide": 0.1728817701254882,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Methyldopa": 0.1434375,
@@ -19453,7 +19453,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 263,
@@ -19930,7 +19930,7 @@
        "Levamlodipine": 0.1434375,
        "Liraglutide": 0.1728817701254882,
        "LisinoprilAnhydrous": 0.425,
-       "Lixisenatide": 0.1434375,
+       "Lixisenatide": 0.07191351577188218,
        "Losartan": 0.33232619999999996,
        "Lovastatin": 0.425,
        "Methyldopa": 0.1434375,
@@ -20116,7 +20116,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 251,
@@ -20835,7 +20835,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 251,
@@ -21561,7 +21561,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 297,
@@ -22019,7 +22019,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 297,
@@ -22477,7 +22477,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 286,
@@ -23011,7 +23011,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 286,
@@ -23552,7 +23552,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 344,
@@ -23774,7 +23774,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 344,
@@ -23996,7 +23996,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 344,
@@ -24214,7 +24214,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 344,
@@ -24439,7 +24439,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 367,
@@ -24546,7 +24546,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 367,
@@ -24653,7 +24653,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 367,
@@ -24760,7 +24760,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 367,
@@ -24874,7 +24874,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 298,
@@ -25358,7 +25358,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 298,
@@ -25843,7 +25843,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 339,
@@ -26090,7 +26090,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 339,
@@ -26339,7 +26339,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 298,
@@ -26820,7 +26820,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 298,
@@ -27301,7 +27301,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 298,
@@ -27782,7 +27782,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 298,
@@ -28263,7 +28263,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 325,
@@ -28585,7 +28585,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 325,
@@ -28907,7 +28907,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 298,
@@ -29391,7 +29391,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 298,
@@ -29876,7 +29876,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 302,
@@ -30336,7 +30336,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 302,
@@ -30797,7 +30797,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 298,
@@ -31279,7 +31279,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 294,
@@ -31781,7 +31781,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 294,
@@ -32283,7 +32283,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 302,
@@ -32741,7 +32741,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 302,
@@ -33199,7 +33199,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 339,
@@ -33446,7 +33446,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 339,
@@ -33693,7 +33693,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 298,
@@ -34170,7 +34170,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 298,
@@ -34647,7 +34647,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 339,
@@ -34894,7 +34894,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 339,
@@ -35148,7 +35148,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 376,
@@ -35211,7 +35211,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 379,
@@ -35258,7 +35258,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 379,
@@ -35312,7 +35312,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 244,
@@ -36080,7 +36080,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 244,
@@ -36849,7 +36849,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 294,
@@ -37344,7 +37344,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 294,
@@ -37839,7 +37839,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 281,
@@ -38400,7 +38400,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 281,
@@ -38961,7 +38961,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 244,
@@ -39729,7 +39729,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 244,
@@ -40498,7 +40498,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 251,
@@ -41227,7 +41227,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 251,
@@ -41957,7 +41957,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 296,
@@ -42441,7 +42441,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 303,
@@ -42886,7 +42886,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 303,
@@ -43331,7 +43331,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 298,
@@ -43789,7 +43789,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 348,
@@ -43991,7 +43991,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 333,
@@ -44271,7 +44271,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 333,
@@ -44558,7 +44558,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 299,
@@ -45011,7 +45011,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 299,
@@ -45465,7 +45465,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 312,
@@ -45850,7 +45850,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 312,
@@ -46235,7 +46235,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 312,
@@ -46617,7 +46617,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 299,
@@ -47067,7 +47067,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 299,
@@ -47517,7 +47517,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 312,
@@ -47897,7 +47897,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 299,
@@ -48347,7 +48347,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 299,
@@ -48797,7 +48797,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 299,
@@ -49250,7 +49250,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 299,
@@ -49704,7 +49704,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 312,
@@ -50088,7 +50088,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 312,
@@ -50473,7 +50473,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 312,
@@ -50857,7 +50857,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 299,
@@ -51308,7 +51308,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 299,
@@ -51759,7 +51759,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 299,
@@ -52210,7 +52210,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 312,
@@ -52592,7 +52592,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 312,
@@ -52974,7 +52974,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 299,
@@ -53420,7 +53420,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 299,
@@ -53866,7 +53866,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 312,
@@ -54246,7 +54246,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 312,
@@ -54626,7 +54626,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 299,
@@ -55082,7 +55082,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -55235,7 +55235,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -55389,7 +55389,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -55539,7 +55539,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -55689,7 +55689,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -55842,7 +55842,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -55996,7 +55996,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -56145,7 +56145,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -56295,7 +56295,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -56446,7 +56446,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -56597,7 +56597,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -56744,7 +56744,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -56891,7 +56891,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -57036,7 +57036,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -57181,7 +57181,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -57328,7 +57328,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -57482,7 +57482,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -57632,7 +57632,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -57789,7 +57789,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 291,
@@ -58297,7 +58297,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 291,
@@ -58806,7 +58806,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 292,
@@ -59292,7 +59292,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 345,
@@ -59510,7 +59510,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 344,
@@ -59746,7 +59746,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 344,
@@ -59982,7 +59982,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 292,
@@ -60465,7 +60465,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 344,
@@ -60705,7 +60705,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 291,
@@ -61214,7 +61214,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 345,
@@ -61433,7 +61433,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 344,
@@ -61678,7 +61678,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 294,
@@ -62159,7 +62159,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 294,
@@ -62641,7 +62641,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 294,
@@ -63122,7 +63122,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 294,
@@ -63611,7 +63611,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 381,
@@ -63651,7 +63651,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 381,
@@ -63691,7 +63691,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 381,
@@ -63728,7 +63728,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 381,
@@ -63763,7 +63763,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 351,
@@ -63952,7 +63952,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 350,
@@ -64148,7 +64148,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -64254,7 +64254,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -64360,7 +64360,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 381,
@@ -64397,7 +64397,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 381,
@@ -64434,7 +64434,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -64536,7 +64536,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -64638,7 +64638,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 381,
@@ -64671,7 +64671,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 381,
@@ -64711,7 +64711,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 378,
@@ -64765,7 +64765,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 378,
@@ -64820,7 +64820,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 378,
@@ -64872,7 +64872,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 378,
@@ -64924,7 +64924,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 378,
@@ -64972,7 +64972,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 378,
@@ -65027,7 +65027,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 382,
@@ -65056,7 +65056,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 382,
@@ -65087,7 +65087,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 382,
@@ -65119,7 +65119,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 382,
@@ -65146,7 +65146,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 382,
@@ -65180,7 +65180,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -65253,7 +65253,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -65327,7 +65327,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -65397,7 +65397,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -65467,7 +65467,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -65537,7 +65537,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -65607,7 +65607,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -65676,7 +65676,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -65745,7 +65745,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -65818,7 +65818,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -65892,7 +65892,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -65963,7 +65963,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -66034,7 +66034,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -66105,7 +66105,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -66172,7 +66172,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -66239,7 +66239,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -66305,7 +66305,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -66371,7 +66371,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 375,
@@ -66447,7 +66447,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 289,
@@ -66959,7 +66959,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 350,
@@ -67153,7 +67153,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 353,
@@ -67330,7 +67330,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 342,
@@ -67570,7 +67570,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 342,
@@ -67810,7 +67810,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 289,
@@ -68322,7 +68322,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 338,
@@ -68583,7 +68583,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 338,
@@ -68844,7 +68844,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 357,
@@ -68999,7 +68999,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 357,
@@ -69161,7 +69161,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 265,
@@ -69790,7 +69790,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 277,
@@ -70354,7 +70354,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 265,
@@ -70983,7 +70983,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 316,
@@ -71354,7 +71354,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 347,
@@ -71561,7 +71561,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 334,
@@ -71837,7 +71837,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 334,
@@ -72108,7 +72108,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 334,
@@ -72386,7 +72386,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 370,
@@ -72480,7 +72480,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 370,
@@ -72568,7 +72568,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 370,
@@ -72658,7 +72658,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 370,
@@ -72753,7 +72753,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 370,
@@ -72845,7 +72845,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 370,
@@ -72937,7 +72937,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 370,
@@ -73029,7 +73029,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 370,
@@ -73121,7 +73121,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 370,
@@ -73211,7 +73211,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 370,
@@ -73308,7 +73308,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 360,
@@ -73448,7 +73448,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 360,
@@ -73593,7 +73593,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 360,
@@ -73739,7 +73739,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 360,
@@ -73885,7 +73885,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 360,
@@ -74031,7 +74031,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 360,
@@ -74171,7 +74171,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 360,
@@ -74318,7 +74318,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 295,
@@ -74795,7 +74795,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 295,
@@ -75267,7 +75267,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 295,
@@ -75735,7 +75735,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 295,
@@ -76211,7 +76211,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 295,
@@ -76688,7 +76688,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 295,
@@ -77161,7 +77161,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 295,
@@ -77635,7 +77635,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 295,
@@ -78105,7 +78105,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 295,
@@ -78573,7 +78573,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 295,
@@ -79043,7 +79043,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 295,
@@ -79522,7 +79522,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 367,
@@ -79636,7 +79636,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 367,
@@ -79745,7 +79745,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 363,
@@ -79875,7 +79875,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 370,
@@ -79967,7 +79967,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 367,
@@ -80072,7 +80072,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 367,
@@ -80186,7 +80186,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -80261,7 +80261,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 367,
@@ -80372,7 +80372,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -80444,7 +80444,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -80516,7 +80516,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -80588,7 +80588,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -80660,7 +80660,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -80730,7 +80730,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -80807,7 +80807,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 320,
@@ -81156,7 +81156,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 320,
@@ -81506,7 +81506,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 320,
@@ -81851,7 +81851,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 320,
@@ -82197,7 +82197,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 320,
@@ -82541,7 +82541,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 320,
@@ -82891,7 +82891,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 320,
@@ -83237,7 +83237,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 320,
@@ -83576,7 +83576,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 320,
@@ -83926,7 +83926,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 366,
@@ -84045,7 +84045,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 379,
@@ -84092,7 +84092,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 366,
@@ -84207,7 +84207,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 366,
@@ -84322,7 +84322,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 366,
@@ -84441,7 +84441,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 379,
@@ -84498,7 +84498,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 353,
@@ -84682,7 +84682,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 353,
@@ -84861,7 +84861,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 360,
@@ -85003,7 +85003,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 353,
@@ -85183,7 +85183,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 353,
@@ -85363,7 +85363,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 353,
@@ -85547,7 +85547,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 353,
@@ -85728,7 +85728,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 360,
@@ -85870,7 +85870,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 360,
@@ -86012,7 +86012,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 353,
@@ -86187,7 +86187,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 353,
@@ -86362,7 +86362,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 360,
@@ -86502,7 +86502,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 360,
@@ -86649,7 +86649,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -86728,7 +86728,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -86802,7 +86802,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -86874,7 +86874,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -86947,7 +86947,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -87020,7 +87020,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -87095,7 +87095,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -87171,7 +87171,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 374,
@@ -87254,7 +87254,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 321,
@@ -87598,7 +87598,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 334,
@@ -87872,7 +87872,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 334,
@@ -88147,7 +88147,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 321,
@@ -88491,7 +88491,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 334,
@@ -88766,7 +88766,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 321,
@@ -89107,7 +89107,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 321,
@@ -89448,7 +89448,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 321,
@@ -89789,7 +89789,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 334,
@@ -90061,7 +90061,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 334,
@@ -90333,7 +90333,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 334,
@@ -90603,7 +90603,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 334,
@@ -90873,7 +90873,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 334,
@@ -91143,7 +91143,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 334,
@@ -91413,7 +91413,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 321,
@@ -91759,7 +91759,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -91868,7 +91868,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -91972,7 +91972,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -92081,7 +92081,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -92186,7 +92186,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -92292,7 +92292,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -92398,7 +92398,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -92511,7 +92511,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -92627,7 +92627,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -92744,7 +92744,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -92861,7 +92861,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -92978,7 +92978,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -93078,7 +93078,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -93185,7 +93185,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -93290,7 +93290,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -93395,7 +93395,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -93497,7 +93497,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -93606,7 +93606,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -93711,7 +93711,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 368,
@@ -93829,7 +93829,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -93983,7 +93983,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -94133,7 +94133,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -94283,7 +94283,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -94433,7 +94433,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -94576,7 +94576,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -94721,7 +94721,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -94870,7 +94870,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -95019,7 +95019,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -95173,7 +95173,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -95324,7 +95324,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -95471,7 +95471,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -95618,7 +95618,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -95765,7 +95765,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -95912,7 +95912,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -96057,7 +96057,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 359,
@@ -96209,7 +96209,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 382,
@@ -96245,7 +96245,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 382,
@@ -96277,7 +96277,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 382,
@@ -96317,7 +96317,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 380,
@@ -96361,7 +96361,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 380,
@@ -96405,7 +96405,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 325,
@@ -96730,7 +96730,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": true,
       "not_scored": [],
       "not_scored_count": 325,
@@ -97051,7 +97051,7 @@
     {
      "answer": {
       "complete": true,
-      "kb_version": "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd",
+      "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
       "mortality_in_score": false,
       "not_scored": [],
       "not_scored_count": 380,
@@ -97484,7 +97484,7 @@
   "ZoledronicAcidAnhydrous"
  ],
  "kb_versions": [
-  "a743e91a8cccfd47aed529e2d26bd4183febc14fe9279d16e09f78c6133bf3fd"
+  "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80"
  ],
  "mode": "audit",
  "schema": "atlas-pc-sensitivity/1"

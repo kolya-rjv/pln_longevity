@@ -1638,6 +1638,181 @@
     "date": "2026-12-06",
     "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
    }
+  },
+  {
+   "compound": "Sitagliptin",
+   "diseases": [
+    "CardiovascularDisease"
+   ],
+   "trial": "TECOS",
+   "pmid": "26052984",
+   "year": 2015,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "14,671 patients with type 2 diabetes and established cardiovascular disease, added to usual care",
+   "endpoint": "cardiovascular death, nonfatal myocardial infarction, nonfatal stroke, or hospitalization for unstable angina",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 0.98,
+   "ci95": [
+    0.88,
+    1.09
+   ],
+   "ratio_derivation": null,
+   "direction": "null",
+   "use": "link",
+   "quote": "Sitagliptin was noninferior to placebo for the primary composite cardiovascular outcome (hazard ratio, 0.98; 95% CI, 0.88 to 1.09; P<0.001).",
+   "quote_location": "abstract",
+   "why": "added 2026-12-06 with the per-area biomarker layer: the class estimate gives this compound an HbA1c link and, through glycaemia -> coronary disease, a protective surrogate route; its cardiovascular outcome trial measured the events and found no difference, so the null is recorded and revises that route down",
+   "retrieved": "2026-12-06",
+   "tool": "PubMed MCP search_articles (PMID); NCBI E-utilities efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "SaxagliptinAnhydrous",
+   "diseases": [
+    "CardiovascularDisease"
+   ],
+   "trial": "SAVOR-TIMI 53",
+   "pmid": "23992601",
+   "year": 2013,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "16,492 patients with type 2 diabetes who had a history of, or were at risk for, cardiovascular events",
+   "endpoint": "cardiovascular death, myocardial infarction, or ischemic stroke",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 1.0,
+   "ci95": [
+    0.89,
+    1.12
+   ],
+   "ratio_derivation": null,
+   "direction": "null",
+   "use": "link",
+   "quote": "hazard ratio with saxagliptin, 1.00; 95% confidence interval [CI], 0.89 to 1.12; P=0.99 for superiority; P<0.001 for noninferiority",
+   "quote_location": "abstract",
+   "why": "added 2026-12-06 with the per-area biomarker layer: the class estimate gives this compound an HbA1c link and, through glycaemia -> coronary disease, a protective surrogate route; its cardiovascular outcome trial measured the events and found no difference, so the null is recorded and revises that route down The same abstract reports more hospitalization for heart failure with saxagliptin (hazard ratio 1.27, 1.07 to 1.51), a secondary endpoint not recorded here.",
+   "retrieved": "2026-12-06",
+   "tool": "PubMed MCP search_articles (PMID); NCBI E-utilities efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Linagliptin",
+   "diseases": [
+    "CardiovascularDisease"
+   ],
+   "trial": "CARMELINA",
+   "pmid": "30418475",
+   "year": 2019,
+   "journal": "JAMA",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "6979 adults with type 2 diabetes and high cardiovascular and renal risk, added to usual care",
+   "endpoint": "cardiovascular death, nonfatal myocardial infarction, or nonfatal stroke",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 1.02,
+   "ci95": [
+    0.89,
+    1.17
+   ],
+   "ratio_derivation": null,
+   "direction": "null",
+   "use": "link",
+   "quote": "the primary outcome occurred in 434 of 3494 (12.4%) and 420 of 3485 (12.1%) in the linagliptin and placebo groups, respectively, (absolute incidence rate difference, 0.13 [95% CI, -0.63 to 0.90] per 100 person-years) (HR, 1.02; 95% CI, 0.89-1.17; P < .001 for noninferiority)",
+   "quote_location": "abstract",
+   "why": "added 2026-12-06 with the per-area biomarker layer: the class estimate gives this compound an HbA1c link and, through glycaemia -> coronary disease, a protective surrogate route; its cardiovascular outcome trial measured the events and found no difference, so the null is recorded and revises that route down",
+   "retrieved": "2026-12-06",
+   "tool": "PubMed MCP search_articles (PMID); NCBI E-utilities efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "Lixisenatide",
+   "diseases": [
+    "CardiovascularDisease"
+   ],
+   "trial": "ELIXA",
+   "pmid": "26630143",
+   "year": 2015,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "6068 patients with type 2 diabetes and a recent acute coronary syndrome, added to usual care",
+   "endpoint": "cardiovascular death, myocardial infarction, stroke, or hospitalization for unstable angina",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 1.02,
+   "ci95": [
+    0.89,
+    1.17
+   ],
+   "ratio_derivation": null,
+   "direction": "null",
+   "use": "link",
+   "quote": "A primary end-point event occurred in 406 patients (13.4%) in the lixisenatide group and in 399 (13.2%) in the placebo group (hazard ratio, 1.02; 95% confidence interval [CI], 0.89 to 1.17), which showed the noninferiority of lixisenatide to placebo (P<0.001) but did not show superiority (P=0.81).",
+   "quote_location": "abstract",
+   "why": "added 2026-12-06 with the per-area biomarker layer: the class estimate gives this compound an HbA1c link and, through glycaemia -> coronary disease, a protective surrogate route; its cardiovascular outcome trial measured the events and found no difference, so the null is recorded and revises that route down",
+   "retrieved": "2026-12-06",
+   "tool": "PubMed MCP search_articles (PMID); NCBI E-utilities efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
+  },
+  {
+   "compound": "InsulinGlargine",
+   "diseases": [
+    "CardiovascularDisease"
+   ],
+   "trial": "ORIGIN",
+   "pmid": "22686416",
+   "year": 2012,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "standard care",
+   "population": "12,537 people with cardiovascular risk factors plus impaired fasting glucose, impaired glucose tolerance, or type 2 diabetes",
+   "endpoint": "nonfatal myocardial infarction, nonfatal stroke, or death from cardiovascular causes (the first coprimary outcome)",
+   "endpoint_role": "primary",
+   "measure": "hazard ratio",
+   "hr": 1.02,
+   "ci95": [
+    0.94,
+    1.11
+   ],
+   "ratio_derivation": null,
+   "direction": "null",
+   "use": "link",
+   "quote": "Rates of incident cardiovascular outcomes were similar in the insulin-glargine and standard-care groups: 2.94 and 2.85 per 100 person-years, respectively, for the first coprimary outcome (hazard ratio, 1.02; 95% confidence interval [CI], 0.94 to 1.11; P=0.63)",
+   "quote_location": "abstract",
+   "why": "added 2026-12-06 with the per-area biomarker layer: the class estimate gives this compound an HbA1c link and, through glycaemia -> coronary disease, a protective surrogate route; its cardiovascular outcome trial measured the events and found no difference, so the null is recorded and revises that route down Insulin glargine has no HbA1c link in the knowledge base (no placebo-controlled abstract was found), so this null has no route to revise today; it is recorded so that the question has an answer.",
+   "retrieved": "2026-12-06",
+   "tool": "PubMed MCP search_articles (PMID); NCBI E-utilities efetch (PubMed abstract)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
   }
  ],
  "fda_labels": [
@@ -1675,6 +1850,7 @@
   }
  ],
  "not_curated": [
-  "Hypertension, Hypercholesterolemia / Hyperlipidemia, Obesity, Anemia, Thyroid disease, Arthritis, Chronic liver disease, Visual impairment, Pneumonia, Diabetic peripheral neuropathy, Diabetic foot ulcer, Angina, Acute myocardial infarction: their approved drugs are tested on a measurement (blood pressure, LDL, weight, haemoglobin, TSH, response criteria, visual acuity) or on cure of an infection, not on a ratio of disease events, so every approved link keeps the floor and no record is filed. Falls: no drug evidence."
+  "Hypertension, Hypercholesterolemia / Hyperlipidemia, Obesity, Anemia, Thyroid disease, Arthritis, Chronic liver disease, Visual impairment, Pneumonia, Diabetic peripheral neuropathy, Diabetic foot ulcer, Angina, Acute myocardial infarction: their approved drugs are tested on a measurement (blood pressure, LDL, weight, haemoglobin, TSH, response criteria, visual acuity) or on cure of an infection, not on a ratio of disease events, so every approved link keeps the floor and no record is filed. Falls: no drug evidence.",
+  "EXAMINE (alogliptin after acute coronary syndrome, PMID 23992602): the abstract states the primary result as 'hazard ratio, 0.96; upper boundary of the one-sided repeated confidence interval, 1.16', with no two-sided interval, so the record rules (a ratio with both bounds written in the quote; a null spans 1) cannot be met from the abstract. Not recorded; alogliptin therefore keeps an HbA1c surrogate route with no cardiovascular null set against it (2026-12-06)."
  ]
 }

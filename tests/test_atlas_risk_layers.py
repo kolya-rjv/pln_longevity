@@ -366,6 +366,30 @@ def test_a_measured_harm_outweighs_the_surrogate_route():
 
 
 @real_kb
+def test_a_neutral_outcome_trial_halves_the_surrogate_route_at_the_root_and_is_not_seen_at_a_subtype():
+    """Sitagliptin takes the DPP-4 class's HbA1c link, and glycaemia raises coronary disease; TECOS measured cardiovascular
+    events and found no difference. At the cardiovascular root the null revises the route down. A request for a subtype
+    does not see a null filed at the parent: a known limit of the read-out (CONTRACT.md), pinned here so that a decision
+    about it shows up as a change of this test."""
+    root = _rank("Cardiovascular disease including congestive cardiac failure", "PC1M", "early")
+    sita = _item(root, "Sitagliptin")
+    assert sita["section"] == "investigational" and sita["evidence_kinds"] == ["human_null", "biomarker"]
+    assert sita["protective"]["supportive_value"] == pytest.approx(0.143438, abs=1e-5)
+    assert sita["score"] == pytest.approx(0.0719, abs=1e-4)
+    assert [(n["pmid"], n["applied"]) for n in sita["human_nulls"]] == [("26052984", True)]
+    assert "no-effect finding" in sita["explanation"]["summary"]
+    # insulin glargine has no biomarker link: nothing to revise, and the answer says a null is not an absence
+    glargine = next(n for n in root["not_scored"] if n["name"] == "InsulinGlargine")
+    assert "no-effect finding (PMID 22686416)" in glargine["reason"]
+    # the 58 candidates of the cardiovascular file are untouched by the five additions
+    assert _item(root, "Rosuvastatin")["score"] == pytest.approx(0.619, abs=1e-3)
+    from core.atlas_sources import Fetcher
+    req = ar.AtlasRequest("Ischemic heart disease", "M", ("PC19M",), "early", candidates=("sitagliptin",), audit=True)
+    chd = ar.rank_atlas(req, fetcher=Fetcher("off"))
+    assert _item(chd, "Sitagliptin")["human_nulls"] == [] and _item(chd, "Sitagliptin")["score"] == pytest.approx(0.143438, abs=1e-5)
+
+
+@real_kb
 def test_an_antiplatelets_mechanistic_route_needs_the_smoking_row():
     """Clopidogrel -> P2RY12 -> platelet aggregation -> vascular aging (smoking-related) -> peripheral arterial disease."""
     smoking = _rank("PeripheralArterialDisease", "PC31M", "early")

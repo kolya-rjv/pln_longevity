@@ -17474,8 +17474,15 @@
   },
   {
    "what": "glucose-lowering classes and cardiovascular outcomes",
-   "reason": "KNOWN LIMIT, not a missing link: the class estimates give DPP-4 inhibitors, sulfonylureas, meglitinides and lixisenatide an HbA1c link, and through the glycaemia -> coronary links a surrogate route, although their cardiovascular outcome trials were neutral; the knowledge base holds no HumanNull for those trials yet, so nothing sets the route against them. To curate: TECOS, SAVOR-TIMI 53, EXAMINE, CARMELINA, ELIXA, ORIGIN.",
-   "pmids": []
+   "reason": "KNOWN LIMIT, partly closed 2026-12-06: the class estimates give DPP-4 inhibitors, sulfonylureas, meglitinides and lixisenatide an HbA1c link, and through the glycaemia -> coronary links a surrogate route, although the cardiovascular outcome trials of several were neutral. Five of those trials are now HumanNull records at the cardiovascular root (outcomes_risks.json: TECOS sitagliptin, SAVOR-TIMI 53 saxagliptin, CARMELINA linagliptin, ELIXA lixisenatide, ORIGIN insulin glargine), where they halve the route (0.143 -> 0.072). Still open: EXAMINE (alogliptin) states only a one-sided bound in its abstract and is not recorded; no outcome trial is recorded for the sulfonylureas and meglitinides; and a null at the root is not seen by a request for a cardiovascular subtype.",
+   "pmids": [
+    "26052984",
+    "23992601",
+    "30418475",
+    "26630143",
+    "22686416",
+    "23992602"
+   ]
   },
   {
    "what": "Metformin -> body-mass index",

@@ -469,7 +469,7 @@ def assemble_all(snapshot: dict, outcomes: dict, areas_doc: dict, conf: dict, k:
         labels_by.setdefault(l["compound"], []).append(l)
     gero = sorted(n for n, c in cvd["candidates"].items() if c["part"] in GEROPROTECTOR_PARTS)
 
-    pools: dict[str, list[dict]] = {a: [] for a in order}
+    pools: dict[str, list[dict]] = {a: [] for a in [*order, CVD_ROOT]}
     excluded: dict[str, list[dict]] = {a: [] for a in order}
     out = {"effects": [], "approved": [], "nulls": [], "evidence_ids": [], "not_linked_mech": []}
     display: dict[str, str] = {}
@@ -504,15 +504,32 @@ def assemble_all(snapshot: dict, outcomes: dict, areas_doc: dict, conf: dict, k:
             if (area, sym) not in reasons:
                 cand_areas.setdefault(sym, []).append(area)
                 reasons[(area, sym)] = ("Geroprotector", None)
+    # The cardiovascular root's pool and approvals are the cardiovascular file's. One thing is filed at the root here: a
+    # human outcome study (use 'link') of a compound that file does not hold, such as the neutral cardiovascular outcome
+    # trial of a glucose-lowering drug. The compound joins the root's pool with that study as its reason (2026-12-06).
+    for r in records:
+        if CVD_ROOT in (r.get("diseases") or ()) and not r.get("from_cvd_snapshot"):
+            sym = r["compound"]
+            if r["use"] != "link":
+                raise SystemExit(f"{sym} {ev.study_id(r)}: only a study of its own (use 'link') is filed at {CVD_ROOT} here")
+            if sym in cvd["candidates"]:
+                raise SystemExit(f"{sym}: a candidate of the cardiovascular file; its cardiovascular evidence belongs in "
+                                 f"data/atlas/compounds_cvd.json")
+            if (CVD_ROOT, sym) not in reasons:
+                cand_areas.setdefault(sym, []).append(CVD_ROOT)
+                reasons[(CVD_ROOT, sym)] = ("HumanEvidence", f"a human outcome study of it for the risk area ({ev.study_id(r)})")
     unknown = sorted(s for s in cand_areas if s not in comps and s not in cvd["candidates"])
     if unknown:
         raise SystemExit(f"candidates with no compound record: {', '.join(unknown)} (add them to the fetch)")
     for sym in sorted(cand_areas):
         rec = comps[sym]["chembl"] if sym in comps else None
-        mine = [areas[a] for a in order if a in cand_areas[sym]]
+        mine = [areas[a] for a in [*order, CVD_ROOT] if a in cand_areas[sym]]
         a = ev.assemble_compound(sym, rec, snapshot["targets"], mine, conf, k, outcomes=by_compound.get(sym, ()),
                                  labels=labels_by.get(sym, ()), principal_subunits=cvd["principal"],
                                  gene_links=sym not in cvd["candidates"])
+        if any(x["disease"] == CVD_ROOT for x in a["approved"]):
+            raise SystemExit(f"{sym}: the approval rule holds for {CVD_ROOT}, whose approvals are the cardiovascular file's; "
+                             f"add the compound there instead of filing a study at the root here")
         for key in out:
             out[key] += a[key]
         used.add(sym)
@@ -604,6 +621,15 @@ def render(snapshot: dict, outcomes: dict, areas_doc: dict, conf: dict, k: float
                                   candidates=pool)
         for x in sorted(a["excluded"][area], key=lambda x: x["compound"]):
             out.append(f"(CandidateExcluded {area} {x['compound']} {ev.mstr(x['why'])})")
+        out.append("")
+    root_pool = sorted(a["pools"][CVD_ROOT], key=lambda c: c["name"])
+    if root_pool:
+        out += [";; ================================================================",
+                f";; Pool: {CVD_ROOT}, additions to the cardiovascular file's pool ({len(root_pool)} candidates with a human",
+                ";; outcome study only: a study of a compound that file does not hold, filed at the root)",
+                ";; ================================================================"]
+        out += ev.render_evidence({"approved": [], "effects": [], "evidence_ids": [], "nulls": [], "not_linked_mech": []},
+                                  candidates=root_pool)
         out.append("")
     out += [";; ================================================================",
             ";; Display names, approvals, links, evidence ids, nulls",
