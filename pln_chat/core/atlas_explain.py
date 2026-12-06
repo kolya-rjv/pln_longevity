@@ -232,11 +232,15 @@ def _chain_bullet(route: dict, name: str, relevance: dict, sources: list, others
         verb = "showed" if p1["randomized"] else "suggests"
         c1 = _cite(p1, sources)
         c1 += "," if ", " in c1 else ""
+        # the two links' own signs (2026-12-06): a drug may RAISE a protective marker (bone mineral density), and a higher
+        # marker may LOWER the disease; a missing sign reads as the cardiovascular layer's (the drug lowers, higher raises)
+        moves = "raises" if first.get("sign") == "Pos" else "lowers"
+        effect_of_higher = "lowers" if last.get("sign") == "Neg" else "raises"
         head = (f"Through {plain(marker)}: {c1} {verb} {eff}" if eff else
-                f"Through {plain(marker)}: {c1} {verb} {name} lowers {plain(marker)}")
+                f"Through {plain(marker)}: {c1} {verb} {name} {moves} {plain(marker)}")
         c2 = _cite(p2, sources)
         c2 += "," if ", " in c2 else ""
-        mid = f"; {c2} suggests that higher {plain(marker)} raises the risk of {target}"
+        mid = f"; {c2} suggests that higher {plain(marker)} {effect_of_higher} the risk of {target}"
         why = _relevance_phrase(relevance.get("biomarkers", []), "biomarker", marker)
         text = head + mid + "." + (f" It counts because {why}." if why else "")
     else:

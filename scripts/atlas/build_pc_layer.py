@@ -46,7 +46,13 @@ TIER_FILE = REPO / "epistemic_calibration.metta"
 WINDOW_SYMBOL = {"early": "EarlyWindow", "late": "LateWindow", "unspecified": "UnspecifiedWindow"}
 SEX_SYMBOL = {"M": "Male", "F": "Female"}
 SIGNS = ("Pos", "Neg")
-SOURCE_KINDS = ("ReviewArticle", "MetaAnalysis", "RandomizedTrial")
+#: CohortStudy (one prospective cohort, tier Epidemiological) was added with the per-area links of 2026-12-06
+SOURCE_KINDS = ("ReviewArticle", "MetaAnalysis", "CohortStudy", "RandomizedTrial")
+#: the tier each kind of source gives (pathways.json metadata.tier_policy)
+SOURCE_TIER = {"ReviewArticle": "MechanisticReview", "MetaAnalysis": "Epidemiological", "CohortStudy": "Epidemiological",
+               "RandomizedTrial": "SingleHumanTrial"}
+#: the metrics the strength rule is fed with: a ratio of risks per unit of the exposure (an odds ratio is recorded only)
+RATIO_METRICS = ("hazard_ratio", "relative_risk")
 
 _TOKEN_SPLIT = re.compile(r"[^A-Za-z0-9]+")
 _SYMBOL_OK = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
@@ -107,7 +113,7 @@ def link_strength(link: dict) -> float:
     scale = size.get("scale")
     if scale not in EFFECT_SCALES:
         raise ValueError(f"{link.get('from')} -> {link.get('to')}: effect_size.scale {scale!r} is not one of {EFFECT_SCALES}")
-    if scale != "per_unit":
+    if scale != "per_unit" or size.get("metric") not in RATIO_METRICS:
         return effect_to_strength(1.0)
     value = float(size["value"])
     if size.get("orientation") == "inverse":
@@ -448,15 +454,20 @@ def build_pathways_metta(pc: dict, pw: dict, tiers: Optional[dict[str, float]] =
         f"Naming rule (shared with workstream B): {meta['naming_rule']}",
         "",
         "Signed links (Effect + EffectSource on the next line, contract format). Pathway -> Mechanism and",
-        "Mechanism -> Disease, only for the mechanisms of the PC rows that list a cardiovascular disease, and their",
-        "pathways. Each sign has a PubMed source; pathways.json keeps the PMID, DOI and a short quote of the stated",
-        "direction. A link whose direction is mixed or context-dependent has NO Effect; it is listed at the end of",
-        "this file and in pathways.json (refused_links) with the reason.",
+        "Mechanism -> Disease, for the mechanisms of every PC row and their pathways: first those of the rows that",
+        "list a cardiovascular disease (2026-11-29), then, after the marker line below, the links of the other risk",
+        "areas (2026-12-06; every pair of a mechanism and a risk area that a PC row co-lists was decided). Each sign",
+        "has a PubMed source; pathways.json keeps the PMID, DOI and a quote of the stated direction (verbatim and",
+        "checked against the PubMed record for the links of 2026-12-06). A link whose direction is mixed,",
+        "context-dependent, reverse, definitional, confounded or contradicted by a randomized trial has NO Effect:",
+        "pathways.json (refused_links) gives the reason; the cardiovascular ones are also listed at the end of this file.",
         "  confidence = (evidence-confidence <EvidenceCategory>) of epistemic_calibration.metta, by the kind of source:",
-        "    a review -> MechanisticReview, a meta-analysis of cohorts -> Epidemiological, one RCT -> SingleHumanTrial.",
-        "  strength   = evidence_calibration.metta's effect->strength rule on a cited PER-UNIT ratio (the input the",
-        "    rule is documented for), else that rule's floor (0.50): a stated direction with no magnitude, or a",
-        "    cited size the rule is not defined for (a yes/no exposure, an extreme-category or treatment contrast).",
+        "    a review -> MechanisticReview, a meta-analysis of cohorts or one prospective cohort -> Epidemiological,",
+        "    one RCT -> SingleHumanTrial.",
+        "  strength   = evidence_calibration.metta's effect->strength rule on a cited PER-UNIT hazard ratio or relative",
+        "    risk (the input the rule is documented for), else that rule's floor (0.50): a stated direction with no",
+        "    magnitude, or a cited size the rule is not defined for (a yes/no exposure, an extreme-category or treatment",
+        "    contrast, an odds ratio).",
         "Load after atlas_linage2_pc.metta. Own stack only; never in _INFERENCE_STACK or another existing stack.",
     ])
     L.append(";; ── types ──")
@@ -503,10 +514,23 @@ def build_pathways_metta(pc: dict, pw: dict, tiers: Optional[dict[str, float]] =
     L.append("")
 
     L.append(";; ── signed links ──")
+    marked = False
     for link in pw["signed_links"]:
         cat = link["evidence_category"]
         if cat not in tiers:
             raise ValueError(f"evidence category {cat!r} is not in the tier table")
+        if link.get("added"):
+            # a link of the per-area build: its tier follows its kind of source, and its quote was checked against PubMed
+            if SOURCE_TIER.get(link["source_kind"]) != cat:
+                raise ValueError(f"{link['from']} -> {link['to']}: a {link['source_kind']} does not give tier {cat}")
+            if not (link.get("verified") or {}).get("ok"):
+                raise ValueError(f"{link['from']} -> {link['to']}: PMID {link['pmid']} is not verified against PubMed "
+                                 f"(scripts/atlas/build_risk_layers.py verify)")
+            if not marked:
+                marked = True
+                L.append(";; ── signed links of the other risk areas (2026-12-06) ──")
+        elif marked:
+            raise ValueError("a cardiovascular-scope link follows a per-area link: keep the original links first")
         c = tiers[cat]
         s = link_strength(link)
         if not (0.0 < c < 1.0) or not (0.0 < s < 1.0):
@@ -519,10 +543,16 @@ def build_pathways_metta(pc: dict, pw: dict, tiers: Optional[dict[str, float]] =
                  f"{mstr('PMID:' + link['pmid'])} {cat})")
     L.append("")
     L.append(";; ── refused (no Effect): direction mixed, context-dependent, definitional, or not established ──")
+    later = [r for r in pw["refused_links"] if r.get("added")]
     for r in pw["refused_links"]:
+        if r.get("added"):
+            continue
         L.append(f";; {r['from']} -> {r['to']}: {r['reason_short']}")
         for d in r.get("dead_end", []):
             L.append(f";;   dead end: {d} reaches no disease")
+    if later:
+        # kept out of the loaded text (PeTTa's memory at load grows with the text it parses): the reasons are in the snapshot
+        L.append(f";; and {len(later)} pairs of the other risk areas (2026-12-06): data/atlas/pathways.json, refused_links")
     L.append("")
     return "\n".join(L)
 

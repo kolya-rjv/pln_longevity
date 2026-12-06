@@ -240,8 +240,10 @@ def test_tier_table_reader_agrees_with_the_runtime_adapter():
 
 
 def test_tier_policy_follows_the_kind_of_source():
-    kind_tier = {"ReviewArticle": "MechanisticReview", "MetaAnalysis": "Epidemiological",
+    # CohortStudy (one prospective cohort) came with the per-area links of 2026-12-06
+    kind_tier = {"ReviewArticle": "MechanisticReview", "MetaAnalysis": "Epidemiological", "CohortStudy": "Epidemiological",
                  "RandomizedTrial": "SingleHumanTrial"}
+    assert kind_tier == bpl.SOURCE_TIER
     for link in PW["signed_links"]:
         assert link["evidence_category"] == kind_tier[link["source_kind"]], link["from"]
 
@@ -345,13 +347,70 @@ def test_every_cvd_mechanism_and_its_pathways_are_signed_or_refused():
             assert (bpl.pathway_symbol(row["pathway"]), mech) in decided, (row["pathway"], term)
 
 
-def test_signed_links_stay_in_the_cvd_scope():
-    mechs = {bpl.mech_symbol(t) for t in bpl.cvd_mechanism_terms(PC)}
+def _co_listed() -> set[tuple[str, str]]:
+    """(mechanism symbol, disease symbol) for every pair one PC row lists together: the disease as an associated disease or
+    as a cause of death."""
+    out: set[tuple[str, str]] = set()
+    for r in PC["rows"]:
+        diseases = {s for t in r["diseases"] for s in PC["disease_map"][t].get("diseases", [])}
+        diseases |= {PC["cause_of_death_map"][t] for t in r["causes_of_death"] if PC["cause_of_death_map"][t]}
+        for m in r["mechanisms"]:
+            if m not in PC["unmapped_mechanisms"]:
+                out |= {(bpl.mech_symbol(m), d) for d in diseases}
+    return out
+
+
+def test_signed_links_stay_in_their_scope():
+    """The links of the cardiovascular build (no `added`) stay where they were: the mechanisms of the cardiovascular rows,
+    to CardiovascularDisease. A link of the per-area build (2026-12-06, `added`) joins a pathway to a mechanism ALIS maps it
+    to, or a mechanism to a disease that a PC row lists with it; a co-listing alone signs nothing (each has its source)."""
+    cvd_mechs = {bpl.mech_symbol(t) for t in bpl.cvd_mechanism_terms(PC)}
+    mapped = {(bpl.pathway_symbol(row["pathway"]), bpl.mech_symbol(term)) for term, rows in PW["mapping"].items() for row in rows}
+    co_listed = _co_listed()
+    seen_added = False
     for link in PW["signed_links"]:
-        if link["from"].startswith("Pathway_"):
-            assert link["to"] in mechs
+        pair = (link["from"], link["to"])
+        if link.get("added"):
+            seen_added = True
+            assert pair in (mapped if link["from"].startswith("Pathway_") else co_listed), pair
+            assert link["to"] != "CardiovascularDisease", pair
+            assert link["verified"]["ok"] is True and link["verified"]["date"] >= link["added"], pair
         else:
-            assert link["from"] in mechs and link["to"] == "CardiovascularDisease"
+            assert not seen_added, "the cardiovascular-scope links come first"
+            if link["from"].startswith("Pathway_"):
+                assert link["to"] in cvd_mechs
+            else:
+                assert link["from"] in cvd_mechs and link["to"] == "CardiovascularDisease"
+    assert seen_added
+
+
+def test_every_co_listed_mechanism_and_risk_area_is_signed_or_refused():
+    """Since 2026-12-06 every pair of a mechanism and a disease that one PC row lists together has a decision: a signed
+    link, or a refusal with its reason (definitional, reverse, confounded, contradicted by a randomized trial, no source).
+    And every mapped pathway of every mechanism has one too."""
+    decided = {(l["from"], l["to"]) for l in PW["signed_links"]} | {(r["from"], r["to"]) for r in PW["refused_links"]}
+    missing = sorted(_co_listed() - decided)
+    assert not missing, missing
+    for term, rows in PW["mapping"].items():
+        for row in rows:
+            assert (bpl.pathway_symbol(row["pathway"]), bpl.mech_symbol(term)) in decided, (row["pathway"], term)
+    # a refusal the coordinating session made against a sourcing proposal says so, and names what contradicts the link
+    overruled = [r for r in PW["refused_links"] if r.get("decided_by")]
+    assert len(overruled) == 17 and all(r["pmids"] and r["reason"].strip() for r in overruled)
+    by_pair = {(r["from"], r["to"]): r for r in PW["refused_links"]}
+    for pair, pmid in ((("Mech_Inflammation", "DiabetesMellitus"), "29544870"), (("Mech_Inflammation", "Hypertension"), "31884854"),
+                       (("Mech_Inflammation", "CongestiveHeartFailure"), "12796126")):
+        assert pmid in by_pair[pair]["pmids"], pair       # the randomized trial that was null or harmful
+
+
+def test_a_per_unit_odds_ratio_does_not_grade_a_link():
+    """The strength rule is documented for a hazard ratio or relative risk per unit of the exposure; an odds ratio is
+    recorded and the link keeps the floor."""
+    link = next(l for l in PW["signed_links"] if (l["from"], l["to"]) == ("Mech_Inflammation", "ChronicKidneyDisease"))
+    assert link["effect_size"]["metric"] == "odds_ratio" and link["effect_size"]["scale"] == "per_unit"
+    assert bpl.link_strength(link) == 0.50
+    stroke = next(l for l in PW["signed_links"] if (l["from"], l["to"]) == ("Mech_VascularAging", "Stroke"))
+    assert stroke["effect_size"]["metric"] == "hazard_ratio" and bpl.link_strength(stroke) == 0.60
 
 
 # ═══════════════════════════════ stacks ═══════════════════════════════

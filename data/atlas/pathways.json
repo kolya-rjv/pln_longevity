@@ -14,11 +14,12 @@
   "naming_rule": "Mech_ / Pathway_ + the term split on non-alphanumerics, each token's first character upper-cased and the rest kept as is, concatenated ('mTOR signaling' -> Pathway_MTORSignaling, 'Vascular aging' -> Mech_VascularAging). One function: scripts/atlas/build_pc_layer.py term_symbol.",
   "literature": {
    "searched": "2026-11-29 with the PubMed MCP tools (search_articles, get_article_metadata); quotes are from the PubMed abstracts, shortened with [...] or ... where marked",
-   "rechecked": "2026-11-29, after review: abstracts of PMIDs 15306821, 18719233, 20338492, 20863953, 22461615, 28845751, 30046148, 33793325 re-fetched with the PubMed MCP tool get_article_metadata"
+   "rechecked": "2026-11-29, after review: abstracts of PMIDs 15306821, 18719233, 20338492, 20863953, 22461615, 28845751, 30046148, 33793325 re-fetched with the PubMed MCP tool get_article_metadata",
+   "risk_areas": "searched 2026-12-06 with the PubMed MCP tools by two sourcing agents (every pair of a mechanism and a risk area that a PC row co-lists), each proposal then read by the coordinating session, which refused 17 of the 49 proposed links (refused_links, decided_by); every kept quote is checked verbatim against the PubMed record by scripts/atlas/build_risk_layers.py verify (`verified` per link)"
   },
-  "scope": "signed links only for the mechanisms of the PC rows that list a cardiovascular disease (pc_groups.json metadata.cvd_scope) and for their mapped pathways",
-  "tier_policy": "evidence category by the kind of the cited source: a review -> MechanisticReview (added to epistemic_calibration.metta, 0.55); a meta-analysis of cohort studies -> Epidemiological (0.60); one randomised trial -> SingleHumanTrial (0.70). Confidence is the tier table's number; nothing is 1.0.",
-  "strength_policy": "evidence_calibration.metta's effect->strength rule is documented for a per-unit hazard ratio; it is applied only to a cited ratio recorded with effect_size.scale = per_unit (RR or HR of the harmful direction per unit of the exposure): > 1.5 -> 0.70, > 1.1 -> 0.60, else 0.50. Any other cited size (a yes/no exposure, an extreme-category contrast, a treatment-vs-placebo contrast) is kept for the record and gets the rule's floor, 0.50, as does a source stating a direction with no magnitude."
+  "scope": "signed links for the mechanisms of every PC row and their mapped pathways: until 2026-12-06 only for the PC rows that list a cardiovascular disease (pc_groups.json metadata.cvd_scope); the links of the other risk areas carry `added`",
+  "tier_policy": "evidence category by the kind of the cited source: a review -> MechanisticReview (added to epistemic_calibration.metta, 0.55); a meta-analysis of cohort studies -> Epidemiological (0.60); one randomised trial -> SingleHumanTrial (0.70). Confidence is the tier table's number; nothing is 1.0. Since 2026-12-06 also: one prospective cohort study (source kind CohortStudy) -> Epidemiological.",
+  "strength_policy": "evidence_calibration.metta's effect->strength rule is documented for a per-unit hazard ratio; it is applied only to a cited ratio recorded with effect_size.scale = per_unit (RR or HR of the harmful direction per unit of the exposure): > 1.5 -> 0.70, > 1.1 -> 0.60, else 0.50. Any other cited size (a yes/no exposure, an extreme-category contrast, a treatment-vs-placebo contrast) is kept for the record and gets the rule's floor, 0.50, as does a source stating a direction with no magnitude. Since 2026-12-06 the rule is fed only by a hazard ratio or a relative risk (an odds ratio is recorded and gets the floor)."
  },
  "mapping": {
   "Metabolic aging": [
@@ -652,6 +653,896 @@
     "scale": "categorical"
    },
    "note": "'Metabolic aging' is read as the metabolic-syndrome axis the table's PC1M/PC1F rows describe (obesity, hypertension, hypercholesterolemia, diabetes; the paper's 'cardiometabolic syndrome'). Every link into the node must mean the same axis: the geroscience mTOR link is refused for that reason (refused_links)."
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "Anemia",
+   "from_term": "Inflammation",
+   "to_term": "Anemia",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "30401705",
+   "doi": "10.1182/blood-2018-06-856500",
+   "citation": "Weiss G, Ganz T, Goodnough LT. Anemia of inflammation. Blood 2019;133:40-50",
+   "quote": "Inflammation-inducible cytokines and the master regulator of iron homeostasis, hepcidin, block intestinal iron absorption and cause iron retention in reticuloendothelial cells, resulting in iron-restricted erythropoiesis.",
+   "evidence_category": "MechanisticReview",
+   "note": "Mechanistic review (Blood 2019) of anaemia of inflammation / anaemia of chronic disease: states the causal direction cytokines -> hepcidin -> iron-restricted erythropoiesis. Not an incidence estimate; applies to sustained immune activation, with low-grade inflammageing a weaker case.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "ChronicKidneyDisease",
+   "from_term": "Inflammation",
+   "to_term": "Chronic kidney disease",
+   "sign": "Pos",
+   "source_kind": "CohortStudy",
+   "pmid": "22560844",
+   "doi": "10.1053/j.ajkd.2012.02.335",
+   "citation": "Hiramoto JS, Katz R, Peralta CA, et al. Inflammation and coagulation markers and kidney function decline: the Multi-Ethnic Study of Atherosclerosis (MESA). Am J Kidney Dis 2012;60:225-32",
+   "quote": "Each 1-SD higher concentration of IL-6 (OR, 1.15; 95% CI, 1.07-1.23), factor VIII (OR, 1.11; 95% CI, 1.03-1.18), and CRP (OR, 1.09; 95% CI, 1.02-1.16) at baseline was associated significantly with rapid kidney function decrease.",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "odds_ratio",
+    "value": 1.15,
+    "orientation": "direct",
+    "scale": "per_unit",
+    "unit": "1 SD of IL-6",
+    "what": "OR of rapid kidney function decrease (eGFR decrease >3 mL/min/1.73 m2 per year) per 1-SD higher baseline IL-6, MESA"
+   },
+   "note": "MESA, 4966 participants with eGFRcys >60 and no CVD, median 4.77 y. Outcome in the quote is RAPID eGFR DECREASE, not incident CKD; for incident low eGFR only IL-6 was significant (OR 1.09; 1.00-1.19), CRP was not. A smaller historical cohort (PMID 24981713, 42 cases) reports elevated CRP as an independent risk factor for CKD development. No meta-analysis of cohorts found.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "CognitiveImpairment",
+   "from_term": "Inflammation",
+   "to_term": "Cognitive impairment",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "29605221",
+   "doi": "10.1016/j.jalz.2018.02.014",
+   "citation": "Darweesh SKL, Wolters FJ, Ikram MA, et al. Inflammatory markers and the risk of dementia and Alzheimer's disease: A meta-analysis. Alzheimers Dement 2018;14:1450-1459",
+   "quote": "C-reactive protein (HR = 1.37 [1.05; 1.78]), interleukin-6 (HR = 1.40 [1.13; 1.73]), α1-antichymotrypsin (HR = 1.54 [1.14; 2.80]), lipoprotein-associated phospholipase A2 activity (HR = 1.40 [1.03; 1.90]), and fibrinogen were each associated with all-cause dementia",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "hazard_ratio",
+    "value": 1.37,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "highest vs lowest quantile of CRP",
+    "what": "pooled HR of incident all-cause dementia, prospective population-based studies"
+   },
+   "note": "Outcome is incident all-cause dementia (highest vs lowest quantile), 13 prospective population-based studies. The same sentence says the markers were not significantly associated with Alzheimer's disease specifically (see the refused AlzheimersDisease pair). Kept on the cohort meta-analysis. Randomized anti-inflammatory trials with a dementia endpoint are of cyclooxygenase inhibitors (ADAPT; aspirin in ASPREE, a HumanNull of the knowledge base), not of cytokine inhibition; none is positive. A reviewer may prefer to refuse this link.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "Stroke",
+   "from_term": "Inflammation",
+   "to_term": "Stroke",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "20031199",
+   "doi": "10.1016/S0140-6736(09)61717-7",
+   "citation": "Emerging Risk Factors Collaboration, Kaptoge S, Di Angelantonio E, et al. C-reactive protein concentration and risk of coronary heart disease, stroke, and mortality: an individual participant meta-analysis. Lancet 2010;375:132-40",
+   "quote": "per 1-SD higher log(e) CRP concentration (three-fold higher) were 1.63 (95% CI 1.51-1.76) when initially adjusted for age and sex only, and 1.37 (1.27-1.48) when adjusted further for conventional risk factors; 1.44 (1.32-1.57) and 1.27 (1.15-1.40) for ischaemic stroke",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "relative_risk",
+    "value": 1.27,
+    "orientation": "direct",
+    "scale": "per_unit",
+    "unit": "1 SD of log(e) CRP (three-fold higher)",
+    "what": "RR of ischaemic stroke per 1-SD higher log CRP after adjustment for conventional risk factors, 54 prospective studies"
+   },
+   "note": "Emerging Risk Factors Collaboration individual-participant meta-analysis, 160 309 people without vascular disease. Outcome is ISCHAEMIC stroke. The authors caution that associations 'depend considerably on conventional risk factors and other markers of inflammation'.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "CongestiveHeartFailure",
+   "from_term": "Lung disease-related",
+   "to_term": "Congestive cardiac failure",
+   "sign": "Pos",
+   "source_kind": "CohortStudy",
+   "pmid": "35467708",
+   "doi": "10.1093/eurheartj/ehac205",
+   "citation": "Eckhardt CM, Balte PP, Barr RG, et al. Lung function impairment and risk of incident heart failure: the NHLBI Pooled Cohorts Study. Eur Heart J 2022;43:2196-2208",
+   "quote": "Obstructive [adjusted hazard ratio (HR) 1.17, 95% confidence interval (CI) 1.07-1.27] and restrictive physiology (adjusted HR 1.43, 95% CI 1.27-1.62) were associated with incident HF.",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "hazard_ratio",
+    "value": 1.17,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "obstructive spirometry (FEV1/FVC <0.70) vs normal",
+    "what": "adjusted HR of incident heart failure, NHLBI Pooled Cohorts (restrictive physiology: 1.43)"
+   },
+   "note": "Eight pooled US population-based cohorts, 31 677 adults without CVD, 3344 incident HF over 21 y; models adjusted for sociodemographic factors, SMOKING and cardiovascular risk factors. Association was with HFpEF, not HFrEF.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "Pneumonia",
+   "from_term": "Lung disease-related",
+   "to_term": "Pneumonia",
+   "sign": "Pos",
+   "source_kind": "CohortStudy",
+   "pmid": "28860737",
+   "doi": "10.2147/COPD.S138435",
+   "citation": "Braeken DC, Rohde GG, Franssen FM, et al. Risk of community-acquired pneumonia in chronic obstructive pulmonary disease stratified by smoking status: a population-based cohort study in the United Kingdom. Int J Chron Obstruct Pulmon Dis 2017;12:2425-2432",
+   "quote": "The risk of CAP in COPD patients was higher than in controls (HR 4.51, 95% CI: 4.27-4.77).",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "hazard_ratio",
+    "value": 4.51,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "COPD yes vs no",
+    "what": "HR of community-acquired pneumonia, UK population-based cohort"
+   },
+   "note": "Independent of smoking per the abstract: 'COPD patients have a fourfold increased risk to develop CAP, independent of smoking status' (current-smoking COPD patients HR 0.92 vs never-smoking COPD patients). Health ABC (PMID 16166617) also found FEV1 of 50% or less of predicted gave adjusted OR 3.6 for CAP. Inhaled corticosteroids contribute to pneumonia risk in COPD (not separated here).",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "Cancer",
+   "from_term": "Metabolic aging",
+   "to_term": "Cancer",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "23093685",
+   "doi": "10.2337/dc12-0336",
+   "citation": "Esposito K, Chiodini P, Colao A, et al. Metabolic syndrome and risk of cancer: a systematic review and meta-analysis. Diabetes Care 2012;35:2402-11",
+   "quote": "Metabolic syndrome is associated with increased risk of common cancers; for some cancers, the risk differs betweens sexes, populations, and definitions of metabolic syndrome.",
+   "evidence_category": "Epidemiological",
+   "note": "Esposito 2012, 116 datasets from 43 articles. Site-specific, not a single all-cancer estimate: in cohort studies liver 1.43, colorectal 1.25 (men); endometrial 1.61, pancreatic 1.58, postmenopausal breast 1.56 (women). effect_size null because no overall ratio is given.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "ChronicKidneyDisease",
+   "from_term": "Metabolic aging",
+   "to_term": "Chronic kidney disease",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "21852664",
+   "doi": "10.2215/CJN.02180311",
+   "citation": "Thomas G, Sehgal AR, Kashyap SR, et al. Metabolic syndrome and kidney disease: a systematic review and meta-analysis. Clin J Am Soc Nephrol 2011;6:2364-73",
+   "quote": "MetS was significantly associated with the development of eGFR <60 ml/min per 1.73 m(2) (odds ratio, 1.55; 95% CI, 1.34, 1.80).",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "odds_ratio",
+    "value": 1.55,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "metabolic syndrome yes vs no",
+    "what": "pooled OR of developing eGFR <60 ml/min per 1.73 m2, 11 prospective cohort studies (n = 30,146)"
+   },
+   "note": "Prospective cohort studies only; risk rose with the number of components. A 2021 updated meta-analysis exists (PMID 33469988, abstract not used).",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "ChronicLiverDisease",
+   "from_term": "Metabolic aging",
+   "to_term": "Chronic liver disease",
+   "sign": "Pos",
+   "source_kind": "CohortStudy",
+   "pmid": "16287793",
+   "doi": "10.7326/0003-4819-143-10-200511150-00009",
+   "citation": "Hamaguchi M, Kojima T, Takeda N, et al. The metabolic syndrome as a predictor of nonalcoholic fatty liver disease. Ann Intern Med 2005;143:722-8",
+   "quote": "Men and women who met the criteria for the metabolic syndrome at baseline were more likely to develop the disease during follow-up (adjusted odds ratio, 4.00 [95% CI, 2.63 to 6.08] and 11.20 [CI, 4.85 to 25.87], respectively).",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "odds_ratio",
+    "value": 4.0,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "metabolic syndrome yes vs no, men",
+    "what": "adjusted OR of new nonalcoholic fatty liver disease on ultrasound over a mean 414 days (women: 11.20)"
+   },
+   "note": "'the disease' in the quote is nonalcoholic fatty liver disease (308 new cases among 3147 disease-free Japanese adults). Outcome is ultrasound NAFLD, not cirrhosis; short follow-up; bidirectional relation (NAFLD also predicts incident metabolic syndrome, PMID 26667191).",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "CognitiveImpairment",
+   "from_term": "Metabolic aging",
+   "to_term": "Cognitive impairment",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "40849672",
+   "doi": "10.1186/s13195-025-01825-4",
+   "citation": "Qureshi D, Allen NE, Kuźma E, et al. Metabolic syndrome and risk of incident all-cause dementia, Alzheimer's disease and vascular dementia: a systematic review and meta-analysis of longitudinal studies. Alzheimers Res Ther 2025;17:198",
+   "quote": "compared to participants with no MetS, those with MetS had a significantly greater risk of incident all-cause dementia (4,307,830 participants, 27,708 cases, pHR: 1.12, 95% CI: 1.08-1.15",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "hazard_ratio",
+    "value": 1.12,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "metabolic syndrome yes vs no",
+    "what": "pooled HR of incident all-cause dementia, longitudinal cohort studies"
+   },
+   "note": "Small effect; in those aged 65+ pHR 1.08 (1.00-1.16). No significant association with Alzheimer's disease or vascular dementia in the same meta-analysis (see refused AlzheimersDisease).",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "CongestiveHeartFailure",
+   "from_term": "Metabolic aging",
+   "to_term": "Congestive cardiac failure",
+   "sign": "Pos",
+   "source_kind": "CohortStudy",
+   "pmid": "41049511",
+   "doi": "10.1016/j.ajpc.2025.101279",
+   "citation": "Wei H, Qiu Z, Gao Z, et al. Metabolic syndrome and the risk of incident heart failure: a prospective cohort study. Am J Prev Cardiol 2025;23:101279",
+   "quote": "As compared to individuals without altered component of MetS, the adjusted HRs gradually increased from 1.54, 1.64, 1.86, 2.18 to 2.62 across groups with 1-5 altered components, respectively.",
+   "evidence_category": "Epidemiological",
+   "note": "UK Biobank prospective cohort, 11,875 incident HF over 13.2 y. effect_size null: the abstract gives a gradient by number of components, not a syndrome yes/no ratio. Blood pressure carried most of the risk; raised triglycerides looked protective after adjustment. No meta-analysis of metabolic syndrome and incident HF in the general population was found by title search (PMID 40414765 pools BMI-by-MetS combinations; abstract not read).",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "Stroke",
+   "from_term": "Metabolic aging",
+   "to_term": "Stroke",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "28268148",
+   "doi": "10.1016/j.jocn.2017.01.018",
+   "citation": "Li X, Li X, Lin H, et al. Metabolic syndrome and stroke: A meta-analysis of prospective cohort studies. J Clin Neurosci 2017;40:34-38",
+   "quote": "Comparing the persons without MetS, those with MetS have a significantly higher risk of incident stroke, and the pooled relative risk (RR) was 1.70 (95% confidence interval (CI): 1.49-1.95).",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "relative_risk",
+    "value": 1.7,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "metabolic syndrome yes vs no",
+    "what": "pooled RR of incident stroke, 16 prospective cohort studies, 116,496 participants free of CVD"
+   },
+   "note": "Stronger for ischaemic stroke (RR 2.12) than haemorrhagic (RR 1.48, not significant). Fixed-effects pooling.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "CognitiveImpairment",
+   "from_term": "Neurodegeneration",
+   "to_term": "Cognitive impairment",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "38306045",
+   "doi": "10.3233/JAD-231080",
+   "citation": "Li J, Yang M, Wei R, et al. The Predictive Ability of Blood Neurofilament Light Chain in Predicting Cognitive Decline in the Alzheimer's Disease Continuum: A Systematic Review and Meta-Analysis. J Alzheimers Dis 2024;97:1589-1620",
+   "quote": "baseline blood NfL could predict disease progression (conversion from CU/SCD/MCI to MCI/AD) in the AD continuum [Adjust HR = 1.32, 95% CI (1.12, 1.56)]",
+   "evidence_category": "Epidemiological",
+   "note": "Exposure: baseline blood neurofilament light chain (marker of neuroaxonal loss); outcome: conversion from cognitively unimpaired/SCD/MCI to MCI/AD, plus decline on MMSE and other scales; 26 studies. Populations are AD-continuum cohorts, not the general population. effect_size null: the abstract does not say whether HR 1.32 is per unit or high vs low. Close to definitional (neurodegeneration is the substrate of cognitive decline) but the marker precedes the outcome.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "Falls",
+   "from_term": "Neurodegeneration",
+   "to_term": "Falls",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "22374645",
+   "doi": "10.1093/ageing/afs012",
+   "citation": "Muir SW, Gopaul K, Montero Odasso MM. The role of cognitive impairment in fall risk among older adults: a systematic review and meta-analysis. Age Ageing 2012;41:299-308",
+   "quote": "A diagnosis of dementia, without specification of dementia subtype or disease severity, was associated with risk for any fall but not serious fall injury in institution-dwelling older adults.",
+   "evidence_category": "Epidemiological",
+   "note": "PROXY: exposure is a dementia diagnosis / cognitive impairment (clinical expression of neurodegeneration), not a direct measure of neuronal loss. Meta-analysis of 27 prospective studies; in community-dwelling adults global cognitive impairment gave OR 2.13 (1.56, 2.90) for serious fall injury and executive impairment OR 1.44 (1.20, 1.73) for any fall. No ratio is attached to the dementia sentence, so effect_size is null.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "HipFracture",
+   "from_term": "Neurodegeneration",
+   "to_term": "Hip fracture",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "29767373",
+   "doi": "10.1007/s13760-018-0932-x",
+   "citation": "Hosseinzadeh A, Khalili M, Sedighi B, et al. Parkinson's disease and risk of hip fracture: systematic review and meta-analysis. Acta Neurol Belg 2018;118:201-210",
+   "quote": "The overall results of included studies showed PD to be associated with the risk of hip fracture (HRoverall = 3.13, 95% CI 2.53-3.87)",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "hazard_ratio",
+    "value": 3.13,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "Parkinson's disease yes vs no",
+    "what": "pooled HR of hip fracture, thirteen observational studies, 564,947 participants"
+   },
+   "note": "PROXY: exposure is a diagnosed neurodegenerative disease (Parkinson's disease), acting through falls and low bone density. Observational studies (not all prospective). Concordant: Alzheimer's disease and hip fracture meta-analysis (PMID 22629218), summary OR 1.80 (1.54, 2.11).",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_SmokingRelated",
+   "to": "Cancer",
+   "from_term": "Smoking-related",
+   "to_term": "Cancer",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "17893872",
+   "doi": "10.1002/ijc.23033",
+   "citation": "Gandini S, Botteri E, Iodice S, et al. Tobacco smoking and cancer: a meta-analysis. Int J Cancer 2008;122(1):155-64",
+   "quote": "Lung (RR = 8.96; 95% CI: 6.73-12.11), laryngeal (RR = 6.98; 95% CI: 3.14-15.52) and pharyngeal (RR = 6.76; 95% CI: 2.86-15.98) cancers presented the highest relative risks (RRs) for current smokers",
+   "evidence_category": "Epidemiological",
+   "note": "216 studies (177 case-control, 75 cohort) from the 2004 IARC monograph, 13 smoking-related cancer sites. No all-cancer pooled figure exists in the abstract, only per-site RRs, so effect_size is null rather than assigning the lung-cancer 8.96 to the whole Cancer node. Also read, not carrying the link: PMID 18193270 (one further site, 82 studies).",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_SmokingRelated",
+   "to": "ChronicLungDisease",
+   "from_term": "Smoking-related",
+   "to_term": "Chronic lung disease",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "21672193",
+   "doi": "10.1186/1471-2466-11-36",
+   "citation": "Forey BA, Thornton AJ, Lee PN. Systematic review with meta-analysis of the epidemiological evidence relating smoking to COPD, chronic bronchitis and emphysema. BMC Pulm Med 2011;11:36",
+   "quote": "Based on random-effects meta-analyses of most-adjusted RR/ORs, estimates are elevated for ever smoking (COPD 2.89, CI 2.63-3.17, n = 129 RRs; CB 2.69, 2.50-2.90, n = 114; emphysema 4.51, 3.38-6.02, n = 28)",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "relative_risk",
+    "value": 2.89,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "ever smokers vs never smokers",
+    "what": "pooled most-adjusted RR/OR of COPD, 129 estimates"
+   },
+   "note": "218 studies; pools incidence AND prevalence studies (not purely prospective), markedly heterogeneous; current smoking COPD 3.51. The abstract's conclusion: 'The results confirm and quantify the causal relationships with smoking.' The same paper gives chronic bronchitis 2.69 should a Mech_SmokingRelated -> ChronicBronchitis pair be wanted.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_SmokingRelated",
+   "to": "DiabetesMellitus",
+   "from_term": "Smoking-related",
+   "to_term": "Diabetes mellitus",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "18073361",
+   "doi": "10.1001/jama.298.22.2654",
+   "citation": "Willi C, Bodenmann P, Ghali WA, Faris PD, Cornuz J. Active smoking and the risk of type 2 diabetes: a systematic review and meta-analysis. JAMA 2007;298(22):2654-64",
+   "quote": "Active smoking is associated with an increased risk of type 2 diabetes.",
+   "evidence_category": "Epidemiological",
+   "note": "25 prospective cohorts, 1.2 million people, 45,844 incident cases; pooled adjusted RR 1.44 (1.31-1.58), heavy smokers 1.61. The RR sentence does not name exposure or outcome ('The pooled adjusted RR was 1.44 (95% confidence interval [CI], 1.31-1.58).'), so I quoted the conclusion and left effect_size null; swap the quote if the number matters more. The authors add that causality is not established.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_SmokingRelated",
+   "to": "Emphysema",
+   "from_term": "Smoking-related",
+   "to_term": "Emphysema",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "21672193",
+   "doi": "10.1186/1471-2466-11-36",
+   "citation": "Forey BA, Thornton AJ, Lee PN. Systematic review with meta-analysis of the epidemiological evidence relating smoking to COPD, chronic bronchitis and emphysema. BMC Pulm Med 2011;11:36",
+   "quote": "Based on random-effects meta-analyses of most-adjusted RR/ORs, estimates are elevated for ever smoking (COPD 2.89, CI 2.63-3.17, n = 129 RRs; CB 2.69, 2.50-2.90, n = 114; emphysema 4.51, 3.38-6.02, n = 28)",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "relative_risk",
+    "value": 4.51,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "ever smokers vs never smokers",
+    "what": "pooled most-adjusted RR/OR of emphysema, 28 estimates"
+   },
+   "note": "Same meta-analysis, emphysema estimate (28 studies); current smoking 4.87 (2.83-8.41). Incidence and prevalence studies pooled.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_SmokingRelated",
+   "to": "Pneumonia",
+   "from_term": "Smoking-related",
+   "to_term": "Pneumonia",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "31318967",
+   "doi": "10.1371/journal.pone.0220204",
+   "citation": "Baskaran V, Murray RL, Hunter A, Lim WS, McKeever TM. Effect of tobacco smoking on the risk of developing community acquired pneumonia: A systematic review and meta-analysis. PLoS One 2019;14(7):e0220204",
+   "quote": "Meta-analysis showed that current smokers (pooled OR 2.17, 95% CI 1.70-2.76, n = 13 studies; pooled HR 1.52, 95% CI 1.13-2.04, n = 7 studies)",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "hazard_ratio",
+    "value": 1.52,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "current smokers vs never smokers",
+    "what": "pooled HR of community-acquired pneumonia from the 7 cohort-type studies (pooled OR 2.17 from 13 studies)"
+   },
+   "note": "27 case-control and cohort studies, 460,592 participants; dose-response present. I took the HR (time-to-event studies) as the conservative figure; the OR is 2.17. The quoted sentence ends 'were more likely to develop CAP compared to never smokers' (community-acquired pneumonia); the quote is cut to the current-smoker estimates.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "ChronicKidneyDisease",
+   "from_term": "Vascular aging",
+   "to_term": "Chronic kidney disease",
+   "sign": "Pos",
+   "source_kind": "CohortStudy",
+   "pmid": "35168368",
+   "doi": "10.1161/HYPERTENSIONAHA.121.18776",
+   "citation": "Vasan RS, Pan S, Xanthakis V, et al. Arterial Stiffness and Long-Term Risk of Health Outcomes: The Framingham Heart Study. Hypertension 2022;79(5):1045-1056",
+   "quote": "each SD increment in carotid-femoral pulse wave velocity was associated with increased risk of hypertension (hazard ratio [HR], 1.32 [95% CI, 1.21-1.44]), diabetes (HR, 1.32 [95% CI, 1.11-1.58]), chronic kidney disease (1.19 [95% CI, 1.05-1.34])",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "hazard_ratio",
+    "value": 1.19,
+    "orientation": "direct",
+    "scale": "per_unit",
+    "unit": "1 SD of carotid-femoral PWV",
+    "what": "multivariable-adjusted HR of incident chronic kidney disease per SD higher PWV"
+   },
+   "note": "Framingham, 7283 people, median 15 years, 529 incident CKD events, time-updated PWV. The quoted span also carries the hypertension and diabetes estimates; the CKD number is 1.19. Caveat: CKD also stiffens arteries (reverse arrow exists), but this is incident CKD in a community sample.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "CognitiveImpairment",
+   "from_term": "Vascular aging",
+   "to_term": "Cognitive impairment",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "34248605",
+   "doi": "10.3389/fnagi.2021.680205",
+   "citation": "Liu Q, Fang J, Cui C, et al. Association of Aortic Stiffness and Cognitive Decline: A Systematic Review and Meta-Analysis. Front Aging Neurosci 2021;13:680205",
+   "quote": "In the longitudinal analysis, the high category of aortic PWV was 44% increased risk of cognitive impairment (OR 1.44; 95% CI 1.24-1.85) compared with low PWV",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "odds_ratio",
+    "value": 1.44,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "high vs low aortic PWV category",
+    "what": "pooled longitudinal OR of cognitive impairment, high vs low aortic PWV"
+   },
+   "note": "Meta-analysis (39 studies, longitudinal subset pooled separately). The abstract also gives OR 1.039 per 1 m/s. Note the abstract's CI (1.24-1.85) is not symmetric around 1.44 on the log scale: copied as printed. Also read, not carrying the link: PMID 35168368 (Framingham: incident dementia HR 1.27 (1.06-1.53) per SD of PWV, 235 events).",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "CongestiveHeartFailure",
+   "from_term": "Vascular aging",
+   "to_term": "Congestive cardiac failure",
+   "sign": "Pos",
+   "source_kind": "CohortStudy",
+   "pmid": "26597152",
+   "doi": "10.1161/JAHA.115.002189",
+   "citation": "Tsao CW, Lyass A, Larson MG, et al. Relation of Central Arterial Stiffness to Incident Heart Failure in the Community. J Am Heart Assoc 2015;4(11):e002189",
+   "quote": "iCFPWV was associated with incident HF in a continuous, graded fashion (hazards ratio [HR] per SD unit [SDU] 1.29, 95% confidence interval [CI] 1.02-1.64, P=0.037)",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "hazard_ratio",
+    "value": 1.29,
+    "orientation": "direct",
+    "scale": "per_unit",
+    "unit": "1 SD of (inverse-transformed) carotid-femoral PWV",
+    "what": "multivariable-adjusted HR of incident heart failure per SD higher aortic stiffness"
+   },
+   "note": "Framingham, n=2539, 170 HF events over 10 years. CFPWV was inverse-transformed and sign-restored, so higher iCFPWV = stiffer. Caveat: in the later, longer Framingham analysis (PMID 35168368) the HF association was borderline non-significant (HR 1.21, 0.98-1.51). Also read, not carrying the link: PMID 35168368 (HF HR 1.21 (0.98-1.51), P=0.08: same direction, borderline).",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "CoronaryHeartDisease",
+   "from_term": "Vascular aging",
+   "to_term": "Ischemic heart disease",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "24239664",
+   "doi": "10.1016/j.jacc.2013.09.063",
+   "citation": "Ben-Shlomo Y, Spears M, Boustred C, et al. Aortic pulse wave velocity improves cardiovascular event prediction: an individual participant meta-analysis of prospective observational data from 17,635 subjects. J Am Coll Cardiol 2014;63(7):636-646",
+   "quote": "After adjusting for conventional risk factors, aPWV remained a predictor of coronary heart disease (HR: 1.23 [95% CI: 1.11 to 1.35]; p < 0.001), stroke (HR: 1.28 [95% CI: 1.16 to 1.42]; p < 0.001)",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "hazard_ratio",
+    "value": 1.23,
+    "orientation": "direct",
+    "scale": "per_unit",
+    "unit": "1 SD of log aortic PWV",
+    "what": "risk-factor-adjusted pooled HR of coronary heart disease per 1 SD higher loge aortic PWV"
+   },
+   "note": "Same meta-analysis; outcome incident coronary heart disease events. Age- and sex-adjusted HR 1.35 per 1 SD; unit stated one sentence before the quoted span. Also read, not carrying the link: PMID 35168368 (Framingham: coronary heart disease HR 1.37 per SD of carotid-femoral PWV).",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "DiabetesMellitus",
+   "from_term": "Vascular aging",
+   "to_term": "Diabetes mellitus",
+   "sign": "Pos",
+   "source_kind": "CohortStudy",
+   "pmid": "35168368",
+   "doi": "10.1161/HYPERTENSIONAHA.121.18776",
+   "citation": "Vasan RS, Pan S, Xanthakis V, et al. Arterial Stiffness and Long-Term Risk of Health Outcomes: The Framingham Heart Study. Hypertension 2022;79(5):1045-1056",
+   "quote": "each SD increment in carotid-femoral pulse wave velocity was associated with increased risk of hypertension (hazard ratio [HR], 1.32 [95% CI, 1.21-1.44]), diabetes (HR, 1.32 [95% CI, 1.11-1.58])",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "hazard_ratio",
+    "value": 1.32,
+    "orientation": "direct",
+    "scale": "per_unit",
+    "unit": "1 SD of carotid-femoral PWV",
+    "what": "multivariable-adjusted HR of incident diabetes per SD higher PWV"
+   },
+   "note": "Framingham, 381 incident diabetes events. The quoted span also carries the hypertension estimate; the diabetes number is the second 1.32 (CI 1.11-1.58). Caveat: authors of the supporting Malmo study call stiffness an 'early risk marker', so causality is not claimed; the temporal order is established. Also read, not carrying the link: PMID 28971963 (Malmo Diet and Cancer: HR 3.24 (1.51-6.97) top vs bottom tertile, 68 events).",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "Hypertension",
+   "from_term": "Vascular aging",
+   "to_term": "Hypertension",
+   "sign": "Pos",
+   "source_kind": "CohortStudy",
+   "pmid": "22948697",
+   "doi": "10.1001/2012.jama.10503",
+   "citation": "Kaess BM, Rong J, Larson MG, et al. Aortic stiffness, blood pressure progression, and incident hypertension. JAMA 2012;308(9):875-81",
+   "quote": "In this cohort, higher aortic stiffness, FWA, and augmentation index were associated with higher risk of incident hypertension; however, initial blood pressure was not independently associated with risk of progressive aortic stiffening.",
+   "evidence_category": "Epidemiological",
+   "note": "Framingham Offspring, 1048 normotensive people, 7 years. This is the key temporal-order paper: stiffness precedes hypertension and baseline blood pressure did not predict later stiffening, so the arrow is mechanism -> disease. The abstract gives CFPWV OR 1.3 (1.0-1.6) per 1 SD; I quoted the conclusion because it states both directions, so no effect_size (the number is not in the quote). Also read, not carrying the link: PMID 35168368 (hypertension HR 1.32 (1.21-1.44) per SD of carotid-femoral PWV, 1255 events).",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "Stroke",
+   "from_term": "Vascular aging",
+   "to_term": "Stroke",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "24239664",
+   "doi": "10.1016/j.jacc.2013.09.063",
+   "citation": "Ben-Shlomo Y, Spears M, Boustred C, et al. Aortic pulse wave velocity improves cardiovascular event prediction: an individual participant meta-analysis of prospective observational data from 17,635 subjects. J Am Coll Cardiol 2014;63(7):636-646",
+   "quote": "After adjusting for conventional risk factors, aPWV remained a predictor of coronary heart disease (HR: 1.23 [95% CI: 1.11 to 1.35]; p < 0.001), stroke (HR: 1.28 [95% CI: 1.16 to 1.42]; p < 0.001)",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "hazard_ratio",
+    "value": 1.28,
+    "orientation": "direct",
+    "scale": "per_unit",
+    "unit": "1 SD of log aortic PWV",
+    "what": "risk-factor-adjusted pooled HR of stroke per 1 SD higher loge aortic PWV"
+   },
+   "note": "Individual-participant meta-analysis of 16 prospective studies (17,635 people); exposure aortic PWV, outcome incident stroke. The quoted HR is the fully adjusted one; the abstract states the per-1-SD unit one sentence earlier (age- and sex-adjusted HR 1.54), so the unit is not inside the quote.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "ChronicKidneyDisease",
+   "from_term": "Vascular aging (smoking-related)",
+   "to_term": "Chronic kidney disease",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "28339863",
+   "doi": "10.1093/ndt/gfw452",
+   "citation": "Xia J, Wang L, Ma Z, et al. Cigarette smoking and chronic kidney disease in the general population: a systematic review and meta-analysis of prospective cohort studies. Nephrol Dial Transplant 2017;32(3):475-487",
+   "quote": "Compared with never-smokers, the SRRs of incident CKD were 1.27 (95% CI 1.19-1.35) for ever-smokers, 1.34 (95% CI 1.23-1.47) for current smokers and 1.15 (95% CI 1.08-1.23) for former smokers.",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "relative_risk",
+    "value": 1.34,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "current smokers vs never-smokers",
+    "what": "summary relative risk of incident CKD, 15 prospective cohorts"
+   },
+   "note": "15 prospective cohorts, 65,064 incident CKD cases; ESRD SRR 1.91 for current smokers. NODE CHOICE: the abstract is silent on mechanism. I put the one smoking->CKD link on the vascular smoking node (renal injury from smoking is chiefly vascular/haemodynamic) and refused it on Mech_SmokingRelated so the same evidence is not counted twice. Move it if you read the PC row differently. Node choice: the abstract names no mechanism; smoking's renal injury is read as vascular and the pair is refused on Mech_SmokingRelated so it is not counted twice.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "CognitiveImpairment",
+   "from_term": "Vascular aging (smoking-related)",
+   "to_term": "Cognitive impairment",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "25763939",
+   "doi": "10.1371/journal.pone.0118333",
+   "citation": "Zhong G, Wang Y, Zhang Y, Guo JJ, Zhao Y. Smoking is associated with an increased risk of dementia: a meta-analysis of prospective cohort studies with investigation of potential effect modifiers. PLoS One 2015;10(3):e0118333",
+   "quote": "Compared with never smokers, current smokers showed an increased risk of all-cause dementia (risk ratio (RR) 1.30, 95% confidence interval (CI) 1.18-1.45), AD (RR 1.40, 95% CI 1.13-1.73) and VaD (RR 1.38, 95% CI 1.15-1.66).",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "relative_risk",
+    "value": 1.3,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "current smokers vs never smokers",
+    "what": "pooled RR of incident all-cause dementia, prospective cohorts"
+   },
+   "note": "37 prospective studies; vascular dementia RR 1.38; dose-response RR 1.34 per 20 cigarettes/day; former smokers not at increased risk. Outcome is dementia, not milder cognitive decline. Placing it on the vascular node is a judgement (the abstract does not name a mechanism); the vascular-dementia estimate is the direct support.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "CongestiveHeartFailure",
+   "from_term": "Vascular aging (smoking-related)",
+   "to_term": "Congestive cardiac failure",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "30335502",
+   "doi": "10.1177/2047487318806658",
+   "citation": "Aune D, Schlesinger S, Norat T, Riboli E. Tobacco smoking and the risk of heart failure: A systematic review and meta-analysis of prospective studies. Eur J Prev Cardiol 2019;26(3):279-288",
+   "quote": "Smoking is associated with increased risk of heart failure, but the risk decreases with increasing duration since smoking cessation.",
+   "evidence_category": "Epidemiological",
+   "note": "26 prospective studies. Summary RR 1.75 (1.54-1.99) current vs never smokers, 1.16 former. effect_size left null because the RR sentence carries an 'I^2^' superscript whose rendering differs between PubMed outputs and could fail the substring check; the span is 'The summary RR was 1.75 (95% CI: 1.54-1.99, I^2^ = 81%, n = 10) for current smokers'.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "PeripheralArterialDisease",
+   "from_term": "Vascular aging (smoking-related)",
+   "to_term": "Peripheral arterial disease",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "23922053",
+   "doi": "10.1136/heartjnl-2013-304082",
+   "citation": "Lu L, Mackay DF, Pell JP. Meta-analysis of the association between cigarette smoking and peripheral arterial disease. Heart 2014;100(5):414-23",
+   "quote": "There is now substantial evidence of an association between active smoking and PAD.",
+   "evidence_category": "Epidemiological",
+   "note": "55 studies, but 43 are cross-sectional and only 10 cohort: the pooled figure is not purely prospective. Pooled OR for current smokers 2.71 (2.28-3.21), ex-smokers 1.67 (1.54-1.81); those numbers sit in sentences that do not name the outcome, so I quoted the conclusion and left effect_size null. If you want the number, the span is 'Of the 68 results for current smokers, 59 (86.8%) were statistically significant and the pooled OR was 2.71 (95% CI 2.28 to 3.21).' Not circular here: the mechanism is smoking's vascular injury, the outcome is the arterial disease.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "Stroke",
+   "from_term": "Vascular aging (smoking-related)",
+   "to_term": "Stroke",
+   "sign": "Pos",
+   "source_kind": "MetaAnalysis",
+   "pmid": "2496858",
+   "doi": "10.1136/bmj.298.6676.789",
+   "citation": "Shinton R, Beevers G. Meta-analysis of relation between cigarette smoking and stroke. BMJ 1989;298(6676):789-94",
+   "quote": "The overall relative risk of stroke associated with cigarette smoking was 1.5 (95% confidence interval 1.4 to 1.6).",
+   "evidence_category": "Epidemiological",
+   "effect_size": {
+    "metric": "relative_risk",
+    "value": 1.5,
+    "orientation": "direct",
+    "scale": "categorical",
+    "unit": "cigarette smokers vs non-smokers",
+    "what": "pooled relative risk of stroke in smokers, 32 studies"
+   },
+   "note": "Classic meta-analysis of 32 studies (cohort and case-control mixed); cerebral infarction RR 1.9, subarachnoid haemorrhage 2.9, cerebral haemorrhage 0.7; dose-response present. PubMed does not tag it MetaAnalysis (1989) but the title and method are. Also read, not carrying the link: PMID 30896633 (2019 update, 14 studies, 303134 subjects).",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Pathway_Apoptosis",
+   "to": "Mech_CancerRelated",
+   "from_term": "apoptosis",
+   "to_term": "Cancer-related",
+   "sign": "Neg",
+   "source_kind": "ReviewArticle",
+   "pmid": "21376230",
+   "doi": "10.1016/j.cell.2011.02.013",
+   "citation": "Hanahan D, Weinberg RA. Hallmarks of cancer: the next generation. Cell 2011;144:646-74",
+   "quote": "They include sustaining proliferative signaling, evading growth suppressors, resisting cell death, enabling replicative immortality, inducing angiogenesis, and activating invasion and metastasis.",
+   "evidence_category": "MechanisticReview",
+   "note": "Resisting cell death is one of the acquired capabilities, so more apoptosis counters the mechanism (Neg). A documented dead end: the only link out of Mech_CancerRelated to a disease, to Cancer, is refused as definitional.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
+  },
+  {
+   "from": "Pathway_OxidativeStress",
+   "to": "Mech_SmokingRelated",
+   "from_term": "oxidative stress",
+   "to_term": "Smoking-related",
+   "sign": "Pos",
+   "source_kind": "ReviewArticle",
+   "pmid": "32336666",
+   "doi": "10.1016/j.redox.2020.101544",
+   "citation": "Barnes PJ. Oxidative stress-based therapeutics in COPD. Redox Biol 2020;33:101544",
+   "quote": "There is increased oxidative stress in the lungs of COPD patients due to exogenous oxidants in cigarette smoke and air pollution and due to endogenous generation of reactive oxygen species by inflammatory and structural cells in the lung.",
+   "evidence_category": "MechanisticReview",
+   "note": "The same abstract states the damage: 'Oxidative stress amplifies chronic inflammation, stimulates fibrosis and emphysema, causes corticosteroid resistance, accelerates lung aging, causes DNA damage'. No gene may be signed into Pathway_OxidativeStress (term_id_warnings), so no candidate reaches this link today.",
+   "added": "2026-12-06",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); the numbers of the effect found in the quote"
+   }
   }
  ],
  "refused_links": [
@@ -795,6 +1686,1399 @@
     "26208998",
     "27373322"
    ]
+  },
+  {
+   "from": "Mech_CancerRelated",
+   "to": "Cancer",
+   "kind": "mechanism_disease",
+   "reason_short": "Definitional: the mechanism is cancer biology itself.",
+   "reason": "Definitional: the mechanism is cancer biology itself.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_CancerRelated",
+   "to": "VisualImpairment",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: cancer biology is not a cause of cataract/AMD/glaucoma; no source sought.",
+   "reason": "No stated direction: cancer biology is not a cause of cataract/AMD/glaucoma; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_CardiacDiseaseRelated",
+   "to": "Cancer",
+   "kind": "mechanism_disease",
+   "reason_short": "not established independently: four cohorts, shared risk factors and closer surveillance after a heart-failure diagnosis; the authors say 'may'",
+   "reason": "Zhang 2020 (PMID 31745841) pools four cohorts (RR 1.22 for incident cancer after heart failure). As for Mech_LungDiseaseRelated -> CardiovascularDisease, an association that shared causes explain is not signed; a link here would give every renin-angiotensin blocker a protective route to cancer.",
+   "pmids": [
+    "31745841"
+   ],
+   "quote": "The relative risk (RR) for incident cancer was 1.22 (95% confidence interval (CI), 1.13-1.33) indicating that patients with HF may have a higher risk of developing cancer.",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_CardiacDiseaseRelated",
+   "to": "CongestiveHeartFailure",
+   "kind": "mechanism_disease",
+   "reason_short": "Definitional/circular: congestive heart failure is itself heart disease, so 'cardiac disease raises heart failure' restates the node.",
+   "reason": "Definitional/circular: congestive heart failure is itself heart disease, so 'cardiac disease raises heart failure' restates the node.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_CardiacDiseaseRelated",
+   "to": "DiabetesMellitus",
+   "kind": "mechanism_disease",
+   "reason_short": "confounded and mostly the reverse arrow: severity of heart failure is proxied by loop-diuretic dose, itself diabetogenic",
+   "reason": "Demant 2014 (PMID 24849568) shows a stepwise rise of incident diabetes with loop-diuretic dose WITHIN heart-failure patients; the literature's stronger arrow runs from diabetes to heart disease.",
+   "pmids": [
+    "24849568"
+   ],
+   "quote": "In a nationwide cohort of patients with heart failure, severity of heart failure was associated with a stepwise increased risk of developing diabetes.",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_CardiacDiseaseRelated",
+   "to": "Obesity",
+   "kind": "mechanism_disease",
+   "reason_short": "Reverse arrow: obesity is a cause of heart disease; heart disease is not a stated cause of obesity (advanced heart failure causes weight loss); no source sought.",
+   "reason": "Reverse arrow: obesity is a cause of heart disease; heart disease is not a stated cause of obesity (advanced heart failure causes weight loss); no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_CardiacDiseaseRelated",
+   "to": "VisualImpairment",
+   "kind": "mechanism_disease",
+   "reason_short": "No source sought: no established direction from heart disease to cataract, AMD or glaucoma; reported associations share vascular risk factors.",
+   "reason": "No source sought: no established direction from heart disease to cataract, AMD or glaucoma; reported associations share vascular risk factors.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "AlzheimersDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "Meta-analysis of prospective cohorts: inflammatory markers predict all-cause dementia but are not significantly associated with Alzheimer's disease.",
+   "reason": "The best available pooled prospective evidence (Darweesh 2018) found CRP and IL-6 associated with all-cause dementia but not with AD; the direction inflammation -> incident AD is not supported.",
+   "pmids": [
+    "29605221"
+   ],
+   "quote": "Several inflammatory markers are associated with an increased risk of all-cause dementia; however, these markers are not specific for AD.",
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "Angina",
+   "kind": "mechanism_disease",
+   "reason_short": "No angina-specific source sought; the coronary link is already carried by the existing cardiovascular/CHD evidence (CANTOS).",
+   "reason": "No angina-specific source sought; the coronary link is already carried by the existing cardiovascular/CHD evidence (CANTOS).",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "Arthritis",
+   "kind": "mechanism_disease",
+   "reason_short": "Definitional/circular: arthritis is joint inflammation by name; no independent mechanism -> disease source.",
+   "reason": "Definitional/circular: arthritis is joint inflammation by name; no independent mechanism -> disease source.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "Asthma",
+   "kind": "mechanism_disease",
+   "reason_short": "Asthma is itself an airway inflammatory disease (circular); no evidence sought that systemic CRP/IL-6 inflammageing causes incident asthma.",
+   "reason": "Asthma is itself an airway inflammatory disease (circular); no evidence sought that systemic CRP/IL-6 inflammageing causes incident asthma.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "Cancer",
+   "kind": "mechanism_disease",
+   "reason_short": "weak pooled association (1.10, 1.02-1.18) open to reverse causation by occult tumours; no randomized primary-endpoint evidence",
+   "reason": "Heikkila 2009 (PMID 18704713): elevated CRP and overall cancer risk 1.10; the canakinumab lung-cancer finding in CANTOS (PMID 28855077) was exploratory. Not signed.",
+   "pmids": [
+    "18704713",
+    "28855077"
+   ],
+   "quote": "In our meta-analyses elevated CRP was associated with an increased overall risk of cancer (random effects estimate (RE): 1.10, 95% CI: 1.02, 1.18) and lung cancer (RE: 1.32, 95% CI: 1.08, 1.61).",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "ChronicBronchitis",
+   "kind": "mechanism_disease",
+   "reason_short": "Definitional/circular: bronchitis is airway inflammation by name; no source sought.",
+   "reason": "Definitional/circular: bronchitis is airway inflammation by name; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "ChronicLiverDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "Not sought: liver disease raises CRP/IL-6 (reverse) and both are confounded by obesity; no independent prospective source in hand.",
+   "reason": "Not sought: liver disease raises CRP/IL-6 (reverse) and both are confounded by obesity; no independent prospective source in hand.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "ChronicLungDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "a marker, not a cause: CRP predicts COPD in smokers, but haplotypes that raise CRP do not change COPD risk",
+   "reason": "Lim 2019 (PMID 31564851) finds hsCRP predicts incident COPD in ever smokers only; van Durme 2009 (PMID 19096002): 'haplotypes of the CRP gene, which influence hsCRP levels, are not associated with an altered risk of developing COPD'.",
+   "pmids": [
+    "31564851",
+    "19096002"
+   ],
+   "quote": "The multivariable-adjusted hazard ratio (95% confidence interval) comparing participants in the 90th to those in the 10th percentile of hsCRP was 1.19 (1.08, 1.31).",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "CongestiveHeartFailure",
+   "kind": "mechanism_disease",
+   "reason_short": "randomized anti-TNF therapy did not improve heart failure and worsened it at high dose (ATTACH), and the cohort association disappears after NT-proBNP adjustment",
+   "reason": "McKechnie 2021 (PMID 33709785) finds the top CRP and IL-6 quartiles predict incident heart failure, attenuated to non-significance after NT-proBNP adjustment. The drugs that reach this node are the TNF inhibitors, and ATTACH (Chung 2003, PMID 12796126) concluded that 'Short-term TNFalpha antagonism with infliximab did not improve and high doses (10 mg/kg) adversely affected the clinical condition of patients with moderate-to-severe chronic heart failure'. A link would credit exactly the refuted inference.",
+   "pmids": [
+    "33709785",
+    "12796126"
+   ],
+   "quote": "Those in the highest CRP and IL-6 quartiles had an elevated risk of HF after age and BMI adjustment (HR = 1.42 [1.01-1.98] and 1.71 [1.24-2.37], respectively)",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "DiabetesMellitus",
+   "kind": "mechanism_disease",
+   "reason_short": "the randomized test was null: canakinumab lowered hsCRP and IL-6 but did not reduce new-onset diabetes (CANTOS, HR 1.02, 0.87-1.19)",
+   "reason": "Cohort meta-analysis (Wang 2013, PMID 23264288) finds higher CRP and IL-6 predict type 2 diabetes (RR 1.26 and 1.31), but the cardiovascular link of this node rests on CANTOS, and the same trial's prespecified diabetes analysis (Everett 2018, PMID 29544870) found no reduction: 'Despite large reductions in hsCRP and IL-6, canakinumab did not reduce the incidence of new-onset diabetes'. A marker that predicts and an intervention that does not prevent: not signed (the 2026-11-29 surrogate lesson).",
+   "pmids": [
+    "23264288",
+    "29544870"
+   ],
+   "quote": "For CRP, the meta-analysis involving 22 cohorts, with a total of 40,735 participants and 5,753 cases, showed that elevated CRP levels were significantly associated with increased risk of type 2 diabetes (1.26 [1.16-1.37])",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "DiabeticComplications",
+   "kind": "mechanism_disease",
+   "reason_short": "Not sought: complications are conditional on diabetes and hyperglycaemia; no source for systemic inflammation -> incident complications.",
+   "reason": "Not sought: complications are conditional on diabetes and hyperglycaemia; no source for systemic inflammation -> incident complications.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "DiabeticFootUlcer",
+   "kind": "mechanism_disease",
+   "reason_short": "Not sought: ulcers arise from neuropathy/ischaemia and themselves raise inflammatory markers (reverse arrow).",
+   "reason": "Not sought: ulcers arise from neuropathy/ischaemia and themselves raise inflammatory markers (reverse arrow).",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "DiabeticPeripheralNeuropathy",
+   "kind": "mechanism_disease",
+   "reason_short": "Not sought: no direction established from systemic inflammatory markers to incident neuropathy; low priority.",
+   "reason": "Not sought: no direction established from systemic inflammatory markers to incident neuropathy; low priority.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "Emphysema",
+   "kind": "mechanism_disease",
+   "reason_short": "No emphysema-specific source; the COPD cohort link (weak, smokers only) is under ChronicLungDisease.",
+   "reason": "No emphysema-specific source; the COPD cohort link (weak, smokers only) is under ChronicLungDisease.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "Falls",
+   "kind": "mechanism_disease",
+   "reason_short": "no prospective source: the only directional evidence is a Mendelian randomization of CRP with a cross-sectional arm, a design this layer does not use for a mechanism",
+   "reason": "Fakorede 2025 (PMID 41172260). The MendelianRandomization tier is for a biomarker's effect on an outcome only (epistemic_calibration.metta).",
+   "pmids": [
+    "41172260"
+   ],
+   "quote": "MR analysis confirmed a causal link between elevated CRP and increased fall risk (OR = 1.13, p = 8.96 × 10-8), with no evidence of pleiotropy or heterogeneity.",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "HipFracture",
+   "kind": "mechanism_disease",
+   "reason_short": "Fracture meta-analyses give no hip-specific estimate in the abstract; the any-fracture link is carried by Osteoporosis.",
+   "reason": "Mun 2021 (PMID 32935169) pools osteoporotic fractures of any site; Wu 2015 (PMID 25107320) concludes the CRP-fracture relationship is still inconsistent. No site-specific abstract found.",
+   "pmids": [
+    "32935169",
+    "25107320"
+   ],
+   "quote": "the present analysis showed that the relationship between CRP concentrations and subsequent fracture risk is still inconsistent",
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "Hypercholesterolemia",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: inflammation is not a cause of raised LDL cholesterol (acute inflammation lowers it); no source sought.",
+   "reason": "No stated direction: inflammation is not a cause of raised LDL cholesterol (acute inflammation lowers it); no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "Hyperlipidemia",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: dyslipidaemia and inflammation co-occur through adiposity; no source for inflammation -> incident hyperlipidaemia sought.",
+   "reason": "No stated direction: dyslipidaemia and inflammation co-occur through adiposity; no source for inflammation -> incident hyperlipidaemia sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "Hypertension",
+   "kind": "mechanism_disease",
+   "reason_short": "the randomized test was null: canakinumab did not reduce blood pressure or incident hypertension (CANTOS, HR 0.96, 0.85-1.08)",
+   "reason": "Cohort meta-analysis (Jayedi 2019, PMID 30700522) finds CRP predicts hypertension (RR 1.23, top vs bottom tertile), but in CANTOS (Rothman 2020, PMID 31884854) 'random allocation to canakinumab did not reduce blood pressure (P>0.2) or incident hypertension'. Not signed.",
+   "pmids": [
+    "30700522",
+    "31884854"
+   ],
+   "quote": "The RR for the third versus first tertiles of circulating CRP was 1.23 (95% CI 1.11 to 1.35; I^2^=59%, n=12). The association remained unchanged after adjustment for body mass index.",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "Obesity",
+   "kind": "mechanism_disease",
+   "reason_short": "Reverse arrow: adipose tissue drives systemic inflammation, not the other way round; no source sought.",
+   "reason": "Reverse arrow: adipose tissue drives systemic inflammation, not the other way round; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "Osteoporosis",
+   "kind": "mechanism_disease",
+   "reason_short": "the source's outcome is fracture, not osteoporosis; no estimate for bone density or a diagnosis of osteoporosis",
+   "reason": "Mun 2021 (PMID 32935169): top vs bottom tertile of hs-CRP and any fracture, RR 1.54. A fracture outcome belongs at Fracture, which no PC row lists; it does not carry a link to Osteoporosis.",
+   "pmids": [
+    "32935169"
+   ],
+   "quote": "In the frequentist approach, the RR for fracture in a comparison of the top tertile group to the bottom tertile group of hs-CRP was 1.54 (1.18, 2.01).",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "Pneumonia",
+   "kind": "mechanism_disease",
+   "reason_short": "a marker of comorbidity: the source restricts the association to smokers and people with coexisting conditions",
+   "reason": "Yende 2005 (PMID 16166617): the highest tertiles of TNF and IL-6 predicted hospitalisation for pneumonia (OR 1.6 and 1.7), in smokers and those with coexisting medical conditions. Not shown to be causal, and anti-inflammatory drugs that suppress immunity would be credited with preventing an infection.",
+   "pmids": [
+    "16166617"
+   ],
+   "quote": "The highest tertiles of TNF (> 3.7 pg/ml) and IL-6 (> 2.4 pg/ml) were associated with increased risk of CAP, and the adjusted odds ratios were 1.6 (95% confidence interval [CI], 1.02-2.7) and 1.7 (95% CI, 1.1-2.8), respectively.",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "SpineFracture",
+   "kind": "mechanism_disease",
+   "reason_short": "No spine-specific source; any-site osteoporotic fracture evidence is carried by the Osteoporosis link.",
+   "reason": "No spine-specific source; any-site osteoporotic fracture evidence is carried by the Osteoporosis link.",
+   "pmids": [
+    "32935169"
+   ],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "ThyroidDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: thyroid disease is mainly organ-specific autoimmunity, not CRP/IL-6 inflammageing; no source sought.",
+   "reason": "No stated direction: thyroid disease is mainly organ-specific autoimmunity, not CRP/IL-6 inflammageing; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "VisualImpairment",
+   "kind": "mechanism_disease",
+   "reason_short": "Pooled CRP-AMD evidence is mostly case-control/cross-sectional and Mendelian randomization does not support a causal role of CRP in AMD.",
+   "reason": "Meta-analyses (PMID 21420705, 32937187) pool clinic- and population-based comparisons of CRP in people with vs without late AMD; the genetic study of CRP-raising variants found no association. One small prospective study (PMID 15955978) concerns progression of existing AMD, not incidence. Cataract and glaucoma not sought.",
+   "pmids": [
+    "28750115",
+    "21420705",
+    "32937187",
+    "15955978"
+   ],
+   "quote": "Our results do not support a causal association between CRP concentrations and AMD.",
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Inflammation",
+   "to": "WristFracture",
+   "kind": "mechanism_disease",
+   "reason_short": "No wrist-specific source; any-site osteoporotic fracture evidence is carried by the Osteoporosis link.",
+   "reason": "No wrist-specific source; any-site osteoporotic fracture evidence is carried by the Osteoporosis link.",
+   "pmids": [
+    "32935169"
+   ],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "AlzheimersDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "Meta-analysis: lung disease raised dementia overall but not Alzheimer's disease specifically (RR 1.39, 95% CI 1.00-1.93).",
+   "reason": "Li 2023: the relationship between lung disease and dementia was shown only in total participants, not for AD or vascular dementia.",
+   "pmids": [
+    "36806509"
+   ],
+   "quote": "but not in the participants with Alzheimer's disease (RR = 1.39 [95% CI, 1.00-1.93])",
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "Arthritis",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: chronic lung disease is not a cause of arthritis; no source sought.",
+   "reason": "No stated direction: chronic lung disease is not a cause of arthritis; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "Cancer",
+   "kind": "mechanism_disease",
+   "reason_short": "Not sought (outside the priority list): COPD and lung cancer share smoking; a smoking-independent source would be needed.",
+   "reason": "Not sought (outside the priority list): COPD and lung cancer share smoking; a smoking-independent source would be needed.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "ChronicKidneyDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction from chronic lung disease to incident CKD; shared smoking/vascular risk; no source sought.",
+   "reason": "No stated direction from chronic lung disease to incident CKD; shared smoking/vascular risk; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "ChronicLungDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "Definitional: the mechanism is chronic lung disease itself.",
+   "reason": "Definitional: the mechanism is chronic lung disease itself.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "CognitiveImpairment",
+   "kind": "mechanism_disease",
+   "reason_short": "independence from smoking is not stated: the cardiovascular build refused this node's link to cardiovascular disease for the same confounding",
+   "reason": "Li 2023 (PMID 36806509): lung disease and cognitive impairment, RR 1.37; the abstract does not say the estimates are adjusted for smoking.",
+   "pmids": [
+    "36806509"
+   ],
+   "quote": "Lung disease conferred an elevated risk of cognitive impairment (RR = 1.37 [95% CI, 1.14-1.65]).",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "DiabeticPeripheralNeuropathy",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: chronic lung disease is not a cause of diabetic neuropathy; no source sought.",
+   "reason": "No stated direction: chronic lung disease is not a cause of diabetic neuropathy; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "Hypertension",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction for systemic hypertension (COPD causes pulmonary, not systemic, hypertension); no source sought.",
+   "reason": "No stated direction for systemic hypertension (COPD causes pulmonary, not systemic, hypertension); no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "Obesity",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: obesity causes restrictive lung function (reverse); no source sought.",
+   "reason": "No stated direction: obesity causes restrictive lung function (reverse); no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "SpineFracture",
+   "kind": "mechanism_disease",
+   "reason_short": "Not sought: vertebral fractures in COPD are confounded by corticosteroid use and smoking; no independent source in hand.",
+   "reason": "Not sought: vertebral fractures in COPD are confounded by corticosteroid use and smoking; no independent source in hand.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "Stroke",
+   "kind": "mechanism_disease",
+   "reason_short": "Systematic review: incidence of stroke is raised in COPD but adjustment for smoking reduces it and the evidence does not support COPD as an independent risk factor.",
+   "reason": "Morgan 2017 (30 studies): all 11 incidence studies showed raised stroke risk in COPD, but 'Adjustment for smoking invariably reduced the magnitude of the associations'. Confounded by smoking; refused under the independence rule.",
+   "pmids": [
+    "28459623"
+   ],
+   "quote": "the weight of evidence does not support the hypothesis that COPD is an independent risk factor for stroke",
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_LungDiseaseRelated",
+   "to": "VisualImpairment",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: chronic lung disease is not a cause of cataract/AMD/glaucoma (steroid cataract is a treatment effect); no source sought.",
+   "reason": "No stated direction: chronic lung disease is not a cause of cataract/AMD/glaucoma (steroid cataract is a treatment effect); no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "AlzheimersDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "Meta-analysis of longitudinal cohorts: metabolic syndrome is not associated with incident Alzheimer's disease (pHR 0.91, 0.72-1.15).",
+   "reason": "Qureshi 2025 found an association with all-cause dementia only; the AD-specific pooled estimate is null and below 1.",
+   "pmids": [
+    "40849672"
+   ],
+   "quote": "No significant association was observed for incident Alzheimer's disease (4,109,436 participants, 14,890 cases, pHR: 0.91, 95% CI: 0.72-1.15, I^2^: 41.0%)",
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "Anemia",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: metabolic syndrome is not a cause of anaemia; no source sought.",
+   "reason": "No stated direction: metabolic syndrome is not a cause of anaemia; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "Arthritis",
+   "kind": "mechanism_disease",
+   "reason_short": "gout only, in one cohort of young men; for osteoarthritis the pooled cohorts are null after adjustment for body-mass index",
+   "reason": "Eun 2023 (PMID 36452893): 2.4-fold risk of gout with the metabolic syndrome in young Korean men; a meta-analysis of prospective cohorts of knee osteoarthritis (PMID 33362213) found no association after controlling for body-mass index.",
+   "pmids": [
+    "36452893",
+    "33362213"
+   ],
+   "quote": "The risk of gout in subjects with MetS was 2.4-fold higher than subjects without MetS.",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "ChronicLungDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "Not sought: metabolic syndrome is a COPD comorbidity (mostly cross-sectional); no prospective source for incident COPD in hand.",
+   "reason": "Not sought: metabolic syndrome is a COPD comorbidity (mostly cross-sectional); no prospective source for incident COPD in hand.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "DiabetesMellitus",
+   "kind": "mechanism_disease",
+   "reason_short": "circular: raised fasting glucose is one of the syndrome's components",
+   "reason": "Ford 2008 (PMID 18591398) pools 16 cohorts (RR 3.5 to 5.2 by definition) and notes that fasting glucose alone predicts diabetes as well; a link would restate a component of the node, as for obesity, hypertension and dyslipidaemia.",
+   "pmids": [
+    "18591398"
+   ],
+   "quote": "Based on the results from 16 cohorts, we performed a meta-analysis of estimates of relative risk (RR) and incident diabetes. The random-effects summary RRs were 5.17 (95% CI 3.99-6.69) for the 1999 World Health Organization definition (ten cohorts); 4.45 (2.41-8.22) for the 1999 European Group for the Study of Insulin Resistance definition (four cohorts); 3.53 (2.84-4.39) for the 2001 National Cholesterol Education Program definition (thirteen cohorts)",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "DiabeticComplications",
+   "kind": "mechanism_disease",
+   "reason_short": "Not sought: complications are conditional on diabetes; the syndrome -> diabetes link carries the direction.",
+   "reason": "Not sought: complications are conditional on diabetes; the syndrome -> diabetes link carries the direction.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "Falls",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction from metabolic syndrome to incident falls; no source sought.",
+   "reason": "No stated direction from metabolic syndrome to incident falls; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "Hypercholesterolemia",
+   "kind": "mechanism_disease",
+   "reason_short": "Definitional/overlapping: dyslipidaemia (triglycerides, HDL) is a component of the syndrome; no source that it raises LDL cholesterol.",
+   "reason": "Definitional/overlapping: dyslipidaemia (triglycerides, HDL) is a component of the syndrome; no source that it raises LDL cholesterol.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "Hypertension",
+   "kind": "mechanism_disease",
+   "reason_short": "Definitional: raised blood pressure is a component of the metabolic syndrome.",
+   "reason": "Definitional: raised blood pressure is a component of the metabolic syndrome.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "Obesity",
+   "kind": "mechanism_disease",
+   "reason_short": "Definitional: (abdominal) obesity is a component of the metabolic syndrome.",
+   "reason": "Definitional: (abdominal) obesity is a component of the metabolic syndrome.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "Osteoporosis",
+   "kind": "mechanism_disease",
+   "reason_short": "Not sought: evidence is mixed and obesity is bone-protective at several sites; no clear direction.",
+   "reason": "Not sought: evidence is mixed and obesity is bone-protective at several sites; no clear direction.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "Pneumonia",
+   "kind": "mechanism_disease",
+   "reason_short": "Not sought: no direct source for metabolic syndrome -> incident pneumonia (diabetes would be the mediator).",
+   "reason": "Not sought: no direct source for metabolic syndrome -> incident pneumonia (diabetes would be the mediator).",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "ThyroidDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: hypothyroidism promotes metabolic syndrome (reverse), not the other way; no source sought.",
+   "reason": "No stated direction: hypothyroidism promotes metabolic syndrome (reverse), not the other way; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_MetabolicAging",
+   "to": "VisualImpairment",
+   "kind": "mechanism_disease",
+   "reason_short": "Not sought: no single source for metabolic syndrome -> cataract/AMD/glaucoma; diabetes is the likely mediator.",
+   "reason": "Not sought: no single source for metabolic syndrome -> cataract/AMD/glaucoma; diabetes is the likely mediator.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "AlzheimersDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "Definitional: Alzheimer's disease is a neurodegenerative disease.",
+   "reason": "Definitional: Alzheimer's disease is a neurodegenerative disease.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "Anemia",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: neurodegeneration is not a cause of anaemia; no source sought.",
+   "reason": "No stated direction: neurodegeneration is not a cause of anaemia; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "Arthritis",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: neurodegeneration is not a cause of arthritis; no source sought.",
+   "reason": "No stated direction: neurodegeneration is not a cause of arthritis; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "Cancer",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: neurodegeneration is not a cause of cancer; no source sought.",
+   "reason": "No stated direction: neurodegeneration is not a cause of cancer; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "ChronicBronchitis",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: neurodegeneration is not a cause of chronic bronchitis; no source sought.",
+   "reason": "No stated direction: neurodegeneration is not a cause of chronic bronchitis; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "ChronicKidneyDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: neurodegeneration is not a cause of chronic kidney disease; no source sought.",
+   "reason": "No stated direction: neurodegeneration is not a cause of chronic kidney disease; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "ChronicLiverDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: neurodegeneration is not a cause of chronic liver disease; no source sought.",
+   "reason": "No stated direction: neurodegeneration is not a cause of chronic liver disease; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "ChronicLungDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: neurodegeneration is not a cause of COPD; no source sought.",
+   "reason": "No stated direction: neurodegeneration is not a cause of COPD; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "CongestiveHeartFailure",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: neurodegeneration is not a cause of heart failure; no source sought.",
+   "reason": "No stated direction: neurodegeneration is not a cause of heart failure; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "CoronaryHeartDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: neurodegeneration is not a cause of coronary heart disease; no source sought.",
+   "reason": "No stated direction: neurodegeneration is not a cause of coronary heart disease; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "DiabetesMellitus",
+   "kind": "mechanism_disease",
+   "reason_short": "Reverse arrow if any: diabetes raises dementia risk; neurodegeneration is not a cause of type 2 diabetes.",
+   "reason": "Reverse arrow if any: diabetes raises dementia risk; neurodegeneration is not a cause of type 2 diabetes.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "DiabeticComplications",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: complications are driven by hyperglycaemia; no source sought.",
+   "reason": "No stated direction: complications are driven by hyperglycaemia; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "DiabeticFootUlcer",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: foot ulcers follow diabetic neuropathy and ischaemia, not brain neurodegeneration; no source sought.",
+   "reason": "No stated direction: foot ulcers follow diabetic neuropathy and ischaemia, not brain neurodegeneration; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "DiabeticPeripheralNeuropathy",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: diabetic neuropathy is hyperglycaemic peripheral nerve damage, not a consequence of brain neurodegeneration.",
+   "reason": "No stated direction: diabetic neuropathy is hyperglycaemic peripheral nerve damage, not a consequence of brain neurodegeneration.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "DiabeticRetinopathy",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: retinopathy is a microvascular complication of diabetes; no source sought.",
+   "reason": "No stated direction: retinopathy is a microvascular complication of diabetes; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "Emphysema",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: neurodegeneration is not a cause of emphysema; no source sought.",
+   "reason": "No stated direction: neurodegeneration is not a cause of emphysema; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "Hypercholesterolemia",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: neurodegeneration is not a cause of hypercholesterolaemia; no source sought.",
+   "reason": "No stated direction: neurodegeneration is not a cause of hypercholesterolaemia; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "Hypertension",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: neurodegeneration is not a cause of hypertension; no source sought.",
+   "reason": "No stated direction: neurodegeneration is not a cause of hypertension; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "Obesity",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: neurodegeneration is not a cause of obesity; no source sought.",
+   "reason": "No stated direction: neurodegeneration is not a cause of obesity; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "Osteoporosis",
+   "kind": "mechanism_disease",
+   "reason_short": "Not sought: lower BMD in Alzheimer's disease is cross-sectional (PMID 22629218); the fracture link is under HipFracture.",
+   "reason": "Not sought: lower BMD in Alzheimer's disease is cross-sectional (PMID 22629218); the fracture link is under HipFracture.",
+   "pmids": [
+    "22629218"
+   ],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "Pneumonia",
+   "kind": "mechanism_disease",
+   "reason_short": "Not sought: aspiration pneumonia in advanced dementia/Parkinson's is plausible but no source was fetched; low priority.",
+   "reason": "Not sought: aspiration pneumonia in advanced dementia/Parkinson's is plausible but no source was fetched; low priority.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "SpineFracture",
+   "kind": "mechanism_disease",
+   "reason_short": "No spine-specific source; the fracture evidence found is for hip fracture only.",
+   "reason": "No spine-specific source; the fracture evidence found is for hip fracture only.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "Stroke",
+   "kind": "mechanism_disease",
+   "reason_short": "Reverse arrow: stroke and cerebrovascular disease cause neuronal loss; no source for neurodegeneration -> incident stroke.",
+   "reason": "Reverse arrow: stroke and cerebrovascular disease cause neuronal loss; no source for neurodegeneration -> incident stroke.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "ThyroidDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "No stated direction: neurodegeneration is not a cause of thyroid disease; no source sought.",
+   "reason": "No stated direction: neurodegeneration is not a cause of thyroid disease; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_Neurodegeneration",
+   "to": "VisualImpairment",
+   "kind": "mechanism_disease",
+   "reason_short": "Overlap/definitional for glaucoma (an optic neurodegeneration); no source for brain neurodegeneration -> cataract or AMD.",
+   "reason": "Overlap/definitional for glaucoma (an optic neurodegeneration); no source for brain neurodegeneration -> cataract or AMD.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_SmokingRelated",
+   "to": "ChronicKidneyDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "Same evidence signed once on Mech_VascularAgingSmokingRelated (PMID 28339863); no source separates a non-vascular renal pathway of smoking, so not counted twice.",
+   "reason": "The meta-analysis of 15 prospective cohorts (current smokers SRR 1.34 for incident CKD) names no mechanism. Smoking's renal injury is mainly vascular/haemodynamic, so the link sits on the vascular smoking node. If you prefer it here, move the signed record; do not keep both.",
+   "pmids": [
+    "28339863"
+   ],
+   "quote": "Our meta-analysis suggests evidence for cigarette smoking as an independent risk factor for incident CKD.",
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_SmokingRelated",
+   "to": "Stroke",
+   "kind": "mechanism_disease",
+   "reason_short": "Vascular outcome: smoking -> stroke belongs to Mech_VascularAgingSmokingRelated, where it is signed (PMID 2496858); not repeated here.",
+   "reason": "Vascular outcome: smoking -> stroke belongs to Mech_VascularAgingSmokingRelated, where it is signed (PMID 2496858); not repeated here.",
+   "pmids": [
+    "2496858"
+   ],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "AcuteMyocardialInfarction",
+   "kind": "mechanism_disease",
+   "reason_short": "No source isolates incident myocardial infarction; the PWV meta-analysis reports coronary heart disease as a whole (used for CoronaryHeartDisease).",
+   "reason": "The individual-participant meta-analysis (PMID 24239664) gives a coronary heart disease endpoint, not MI separately, in its abstract. The only MI-titled PWV paper found is prognosis after NSTEMI (patients who already had the infarction), which is not incidence.",
+   "pmids": [
+    "24239664",
+    "28692482"
+   ],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "AlzheimersDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "No prospective source of arterial stiffness predicting incident Alzheimer's disease specifically; evidence is all-cause dementia or an amyloid-PET surrogate.",
+   "reason": "The Framingham dementia estimate (PMID 35168368) and the meta-analysis (PMID 34248605) are for all-cause dementia / cognitive impairment and are used for CognitiveImpairment. The one AD-specific study found (Hughes 2014, n=81) used amyloid deposition as outcome and measured stiffness at the second scan, not at baseline; a 2014 review says very few studies have investigated the risk of developing dementia.",
+   "pmids": [
+    "24687165",
+    "25351110",
+    "21778438"
+   ],
+   "quote": "Arterial stiffness was measured with a noninvasive and automated waveform analyzer at the time closest to the second positron emission tomography scan.",
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "Anemia",
+   "kind": "mechanism_disease",
+   "reason_short": "No plausible direction: arterial stiffness is not a stated cause of anemia; no source sought",
+   "reason": "No plausible direction: arterial stiffness is not a stated cause of anemia; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "Angina",
+   "kind": "mechanism_disease",
+   "reason_short": "No source isolates angina; it is a symptom of coronary heart disease, which has its own signed link. No source sought.",
+   "reason": "No source isolates angina; it is a symptom of coronary heart disease, which has its own signed link. No source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "Arthritis",
+   "kind": "mechanism_disease",
+   "reason_short": "No plausible direction: arthritis (inflammation) is described as raising arterial stiffness, the reverse arrow; no source sought",
+   "reason": "No plausible direction: arthritis (inflammation) is described as raising arterial stiffness, the reverse arrow; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "Asthma",
+   "kind": "mechanism_disease",
+   "reason_short": "No plausible direction: arterial stiffness is not a stated cause of asthma; no source sought",
+   "reason": "No plausible direction: arterial stiffness is not a stated cause of asthma; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "Cancer",
+   "kind": "mechanism_disease",
+   "reason_short": "No plausible direction: arterial stiffness is not a stated cause of cancer; no source sought",
+   "reason": "No plausible direction: arterial stiffness is not a stated cause of cancer; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "ChronicBronchitis",
+   "kind": "mechanism_disease",
+   "reason_short": "No plausible direction: airway disease is not caused by arterial stiffening; reported links are cross-sectional or reverse; no source sought",
+   "reason": "No plausible direction: airway disease is not caused by arterial stiffening; reported links are cross-sectional or reverse; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "ChronicLiverDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "Reverse/shared-cause: fatty liver is reported to precede arterial stiffening; stiffness is not a stated cause of liver disease; no source sought",
+   "reason": "Reverse/shared-cause: fatty liver is reported to precede arterial stiffening; stiffness is not a stated cause of liver disease; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "ChronicLungDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "Reverse/shared-cause: COPD patients have stiffer arteries (systemic inflammation, smoking); stiffness is not a stated cause of COPD; no source sought",
+   "reason": "Reverse/shared-cause: COPD patients have stiffer arteries (systemic inflammation, smoking); stiffness is not a stated cause of COPD; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "DiabeticComplications",
+   "kind": "mechanism_disease",
+   "reason_short": "Same prospective null: baseline PWV did not predict microvascular complication progression in type 2 diabetes; macrovascular complications are covered by the stroke/CHD links.",
+   "reason": "Same prospective null: baseline PWV did not predict microvascular complication progression in type 2 diabetes; macrovascular complications are covered by the stroke/CHD links.",
+   "pmids": [
+    "33368197"
+   ],
+   "quote": "PWV at baseline was not associated with MD progression during follow-up.",
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "DiabeticFootUlcer",
+   "kind": "mechanism_disease",
+   "reason_short": "No source sought: foot ulcer follows neuropathy and occlusive PAD, not arterial stiffness as measured by PWV; any link would run through PAD (refused as circular).",
+   "reason": "No source sought: foot ulcer follows neuropathy and occlusive PAD, not arterial stiffness as measured by PWV; any link would run through PAD (refused as circular).",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "DiabeticPeripheralNeuropathy",
+   "kind": "mechanism_disease",
+   "reason_short": "Same prospective null (neuropathy was part of the microvascular composite that PWV did not predict); remaining literature cross-sectional.",
+   "reason": "Same prospective null (neuropathy was part of the microvascular composite that PWV did not predict); remaining literature cross-sectional.",
+   "pmids": [
+    "33368197"
+   ],
+   "quote": "PWV at baseline was not associated with MD progression during follow-up.",
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "DiabeticRetinopathy",
+   "kind": "mechanism_disease",
+   "reason_short": "Prospective study in type 2 diabetes found baseline PWV did not predict microvascular disease progression; other evidence cross-sectional.",
+   "reason": "In a prospective cohort of 414 people with type 2 diabetes, PWV predicted cardiovascular events but not progression of microvascular disease (retinopathy, nephropathy, neuropathy). The other paper read was cross-sectional and null.",
+   "pmids": [
+    "33368197",
+    "34708782"
+   ],
+   "quote": "PWV at baseline was not associated with MD progression during follow-up.",
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "Emphysema",
+   "kind": "mechanism_disease",
+   "reason_short": "Reverse/shared-cause: emphysema is associated with stiffer arteries, not caused by them; no source sought",
+   "reason": "Reverse/shared-cause: emphysema is associated with stiffer arteries, not caused by them; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "Falls",
+   "kind": "mechanism_disease",
+   "reason_short": "No direct direction: any path runs through orthostatic hypotension or cognitive impairment; no prospective PWV-falls source sought",
+   "reason": "No direct direction: any path runs through orthostatic hypotension or cognitive impairment; no prospective PWV-falls source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "HipFracture",
+   "kind": "mechanism_disease",
+   "reason_short": "Shared-cause only: vascular calcification and bone loss co-occur; arterial stiffness is not a stated cause of fracture; no source sought",
+   "reason": "Shared-cause only: vascular calcification and bone loss co-occur; arterial stiffness is not a stated cause of fracture; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "Hypercholesterolemia",
+   "kind": "mechanism_disease",
+   "reason_short": "Reverse arrow: dyslipidaemia is a cause of vascular damage, not a consequence of arterial stiffness; no source sought",
+   "reason": "Reverse arrow: dyslipidaemia is a cause of vascular damage, not a consequence of arterial stiffness; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "Hyperlipidemia",
+   "kind": "mechanism_disease",
+   "reason_short": "Reverse arrow: dyslipidaemia is a cause of vascular damage, not a consequence of arterial stiffness; no source sought",
+   "reason": "Reverse arrow: dyslipidaemia is a cause of vascular damage, not a consequence of arterial stiffness; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "Obesity",
+   "kind": "mechanism_disease",
+   "reason_short": "Reverse arrow: obesity raises arterial stiffness; stiffness is not a stated cause of obesity; no source sought",
+   "reason": "Reverse arrow: obesity raises arterial stiffness; stiffness is not a stated cause of obesity; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "Osteoporosis",
+   "kind": "mechanism_disease",
+   "reason_short": "Shared-cause only: the bone-vascular axis is an association (calcification with bone loss), not stiffness causing osteoporosis; no source sought",
+   "reason": "Shared-cause only: the bone-vascular axis is an association (calcification with bone loss), not stiffness causing osteoporosis; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "PeripheralArterialDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "Overlap/circular: PAD is itself arterial disease and limb stenosis distorts PWV; no prospective source of PWV predicting incident PAD found.",
+   "reason": "Peripheral arterial disease is a disease of the arterial wall, so 'arterial aging raises arterial disease' is close to definitional, and brachial-ankle PWV is not valid in limbs with arteriosclerosis obliterans (the prognostic review found stresses excluding it). One search found no cohort of aortic PWV and incident PAD.",
+   "pmids": [
+    "30498357"
+   ],
+   "quote": "This study also showed the importance of exclusion criteria of ASO when using these indices.",
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "Pneumonia",
+   "kind": "mechanism_disease",
+   "reason_short": "No plausible direction: arterial stiffness is not a stated cause of pneumonia; no source sought",
+   "reason": "No plausible direction: arterial stiffness is not a stated cause of pneumonia; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "SpineFracture",
+   "kind": "mechanism_disease",
+   "reason_short": "Shared-cause only: vascular calcification and bone loss co-occur; arterial stiffness is not a stated cause of fracture; no source sought",
+   "reason": "Shared-cause only: vascular calcification and bone loss co-occur; arterial stiffness is not a stated cause of fracture; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "ThyroidDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "No plausible direction (if anything reverse: thyroid dysfunction alters arterial stiffness); no source sought",
+   "reason": "No plausible direction (if anything reverse: thyroid dysfunction alters arterial stiffness); no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "VisualImpairment",
+   "kind": "mechanism_disease",
+   "reason_short": "one cohort, one eye disease: incident glaucoma only, oscillometric PWV; nothing for cataract or macular degeneration",
+   "reason": "Beros 2024 (PMID 38754800) reports HR 1.36 per SD of oscillometric aortic PWV for incident glaucoma in one cohort; no source was found for the other causes of visual impairment, so the area-level link is not carried by it.",
+   "pmids": [
+    "38754800"
+   ],
+   "quote": "Arterial stiffness, as measured by aPWV (Hazard ratio (HR) per SD increase, 1.36, 95% CI 1.14-1.62) and ePWV (HR per SD increase, 1.40, 95% CI 1.14-1.71) but not aPP (HR per SD increase, 1.06, 95% CI 0.92-1.23) was associated with incident glaucoma.",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_VascularAging",
+   "to": "WristFracture",
+   "kind": "mechanism_disease",
+   "reason_short": "Shared-cause only: arterial stiffness is not a stated cause of fracture; no source sought",
+   "reason": "Shared-cause only: arterial stiffness is not a stated cause of fracture; no source sought",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "AlzheimersDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "the source does not show the route is vascular: smoking raises Alzheimer's disease (RR 1.40) with no mechanism stated, former smokers null",
+   "reason": "Zhong 2015 (PMID 25763939) pools prospective cohorts of smoking and dementia; the vascular-dementia and all-cause estimates support the CognitiveImpairment link, but for Alzheimer's disease the abstract names no vascular mechanism, the effect is confined to APOE e4 non-carriers and former smokers are not at increased risk.",
+   "pmids": [
+    "25763939"
+   ],
+   "quote": "Compared with never smokers, current smokers showed an increased risk of all-cause dementia (risk ratio (RR) 1.30, 95% confidence interval (CI) 1.18-1.45), AD (RR 1.40, 95% CI 1.13-1.73) and VaD (RR 1.38, 95% CI 1.15-1.66).",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "Anemia",
+   "kind": "mechanism_disease",
+   "reason_short": "No plausible direction: smoking raises haemoglobin (carboxyhaemoglobin polycythaemia) and vascular damage is not a stated cause of anemia; no source sought.",
+   "reason": "No plausible direction: smoking raises haemoglobin (carboxyhaemoglobin polycythaemia) and vascular damage is not a stated cause of anemia; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "Arthritis",
+   "kind": "mechanism_disease",
+   "reason_short": "Not vascular: smoking -> rheumatoid arthritis is an immune (citrullination) effect and would belong to Mech_SmokingRelated; no source sought.",
+   "reason": "Not vascular: smoking -> rheumatoid arthritis is an immune (citrullination) effect and would belong to Mech_SmokingRelated; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "Asthma",
+   "kind": "mechanism_disease",
+   "reason_short": "Belongs to Mech_SmokingRelated: a non-vascular (airway / carcinogen) effect of smoking, not smoking's vascular damage; no source sought for this node.",
+   "reason": "Belongs to Mech_SmokingRelated: a non-vascular (airway / carcinogen) effect of smoking, not smoking's vascular damage; no source sought for this node.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "Cancer",
+   "kind": "mechanism_disease",
+   "reason_short": "Belongs to Mech_SmokingRelated: a non-vascular (airway / carcinogen) effect of smoking, not smoking's vascular damage; no source sought for this node.",
+   "reason": "Belongs to Mech_SmokingRelated: a non-vascular (airway / carcinogen) effect of smoking, not smoking's vascular damage; no source sought for this node.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "ChronicBronchitis",
+   "kind": "mechanism_disease",
+   "reason_short": "Belongs to Mech_SmokingRelated: a non-vascular (airway / carcinogen) effect of smoking, not smoking's vascular damage; no source sought for this node.",
+   "reason": "Belongs to Mech_SmokingRelated: a non-vascular (airway / carcinogen) effect of smoking, not smoking's vascular damage; no source sought for this node.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "ChronicLiverDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "Not vascular: any smoking-liver link is toxic/fibrotic, not through arterial damage; would belong to Mech_SmokingRelated; no source sought.",
+   "reason": "Not vascular: any smoking-liver link is toxic/fibrotic, not through arterial damage; would belong to Mech_SmokingRelated; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "ChronicLungDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "Belongs to Mech_SmokingRelated: a non-vascular (airway / carcinogen) effect of smoking, not smoking's vascular damage; no source sought for this node.",
+   "reason": "Belongs to Mech_SmokingRelated: a non-vascular (airway / carcinogen) effect of smoking, not smoking's vascular damage; no source sought for this node.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "DiabetesMellitus",
+   "kind": "mechanism_disease",
+   "reason_short": "Belongs to Mech_SmokingRelated: smoking -> type 2 diabetes is a metabolic (insulin-resistance) effect, not vascular damage; signed there (PMID 18073361).",
+   "reason": "Belongs to Mech_SmokingRelated: smoking -> type 2 diabetes is a metabolic (insulin-resistance) effect, not vascular damage; signed there (PMID 18073361).",
+   "pmids": [
+    "18073361"
+   ],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "DiabeticFootUlcer",
+   "kind": "mechanism_disease",
+   "reason_short": "No source sought: would run through PAD (signed separately); a direct link would double-count that path and applies only within diabetes.",
+   "reason": "No source sought: would run through PAD (signed separately); a direct link would double-count that path and applies only within diabetes.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "DiabeticPeripheralNeuropathy",
+   "kind": "mechanism_disease",
+   "reason_short": "No source sought: applies only within diabetes and smoking-neuropathy evidence is mixed and largely cross-sectional.",
+   "reason": "No source sought: applies only within diabetes and smoking-neuropathy evidence is mixed and largely cross-sectional.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "HipFracture",
+   "kind": "mechanism_disease",
+   "reason_short": "Not vascular: smoking -> fracture runs through bone loss (non-vascular), would belong to Mech_SmokingRelated; no source sought.",
+   "reason": "Not vascular: smoking -> fracture runs through bone loss (non-vascular), would belong to Mech_SmokingRelated; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "Hypercholesterolemia",
+   "kind": "mechanism_disease",
+   "reason_short": "Reverse/sideways arrow: smoking alters lipids, but lipids are upstream of vascular damage, not caused by it; no source sought.",
+   "reason": "Reverse/sideways arrow: smoking alters lipids, but lipids are upstream of vascular damage, not caused by it; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "Hypertension",
+   "kind": "mechanism_disease",
+   "reason_short": "weak and inconsistent: HR 1.11 only at 15 or more cigarettes a day in one cohort of women; another cohort found the opposite",
+   "reason": "Bowman 2007 (PMID 18021879) calls the association modest; a second cohort (PMID 19039311) found current smoking borderline protective. Not a stated direction strong enough to sign.",
+   "pmids": [
+    "18021879",
+    "19039311"
+   ],
+   "quote": "In this large cohort of women, cigarette smoking was modestly associated with an increased risk of developing hypertension, with an effect that was strongest among women smoking at least 15 cigarettes per day.",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "Obesity",
+   "kind": "mechanism_disease",
+   "reason_short": "No plausible direction: smokers weigh less on average and vascular damage is not a stated cause of obesity; no source sought.",
+   "reason": "No plausible direction: smokers weigh less on average and vascular damage is not a stated cause of obesity; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "Osteoporosis",
+   "kind": "mechanism_disease",
+   "reason_short": "Not vascular: smoking lowers bone density through endocrine/osteoblast effects, would belong to Mech_SmokingRelated; no source sought.",
+   "reason": "Not vascular: smoking lowers bone density through endocrine/osteoblast effects, would belong to Mech_SmokingRelated; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "Pneumonia",
+   "kind": "mechanism_disease",
+   "reason_short": "Belongs to Mech_SmokingRelated: a non-vascular (airway / carcinogen) effect of smoking, not smoking's vascular damage; no source sought for this node.",
+   "reason": "Belongs to Mech_SmokingRelated: a non-vascular (airway / carcinogen) effect of smoking, not smoking's vascular damage; no source sought for this node.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "SpineFracture",
+   "kind": "mechanism_disease",
+   "reason_short": "Not vascular: smoking -> fracture runs through bone loss (non-vascular), would belong to Mech_SmokingRelated; no source sought.",
+   "reason": "Not vascular: smoking -> fracture runs through bone loss (non-vascular), would belong to Mech_SmokingRelated; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "ThyroidDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "Not vascular: smoking -> Graves' disease is an immune effect, not vascular damage; no source sought.",
+   "reason": "Not vascular: smoking -> Graves' disease is an immune effect, not vascular damage; no source sought.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_VascularAgingSmokingRelated",
+   "to": "VisualImpairment",
+   "kind": "mechanism_disease",
+   "reason_short": "macular degeneration only, and the source does not show the route is vascular",
+   "reason": "Neuner 2009 (PMID 19539431) reports that current smoking nearly triples the incidence of age-related macular degeneration; the abstract names no vascular mechanism (oxidative damage to the retinal pigment epithelium is the other stated route), and Mech_SmokingRelated has no row with visual impairment.",
+   "pmids": [
+    "19539431"
+   ],
+   "quote": "Current smoking nearly triples AMD incidence, while smoking cessation lowers AMD incidence in a non-linear fashion even in the elderly.",
+   "added": "2026-12-06",
+   "decided_by": "coordinating session, overruling the sourcing agent's proposal to sign"
+  },
+  {
+   "from": "Pathway_AirwayInflammation",
+   "to": "Mech_SmokingRelated",
+   "kind": "pathway_mechanism",
+   "reason_short": "no source about smoking states the direction: the COPD review (Barnes 2016) carries the Mech_LungDiseaseRelated link, and the smoking review speaks of skewed, not increased, inflammatory responses",
+   "reason": "As for Pathway_ArterialStiffness -> Mech_VascularAgingSmokingRelated, a link into a smoking node needs a source about smoking. Staempfli and Anderson 2009 say cigarette smoke compromises 'the host's ability to mount appropriate immune and inflammatory responses', which is not a statement that more airway inflammation worsens smoking-related damage.",
+   "pmids": [
+    "27373322",
+    "19330016"
+   ],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Pathway_CellCycleRegulation",
+   "to": "Mech_CancerRelated",
+   "kind": "pathway_mechanism",
+   "reason_short": "the term names a homeostatic control (GO regulation of cell cycle), not an activity with a direction",
+   "reason": "As for Pathway_GlucoseRegulation: both proliferative drive and checkpoint arrest are 'cell cycle regulation'.",
+   "pmids": [],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Pathway_DNADamageResponse",
+   "to": "Mech_CancerRelated",
+   "kind": "pathway_mechanism",
+   "reason_short": "direction supported only by a primary study (Bartkova 2005: the response 'delays or prevents cancer'), not by a review that states it; and nothing leaves Mech_CancerRelated",
+   "reason": "The review found (Jackson and Bartek 2009) says DNA-damage responses 'prevent diverse human diseases' without naming cancer in its abstract; the tier policy takes a review, a meta-analysis or a trial. Every link out of Mech_CancerRelated is refused, so the link would reach no disease.",
+   "pmids": [
+    "15829956",
+    "19847258"
+   ],
+   "quote": "human cells activate an ATR/ATM-regulated DNA damage response network that delays or prevents cancer",
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Pathway_XenobioticMetabolism",
+   "to": "Mech_SmokingRelated",
+   "kind": "pathway_mechanism",
+   "reason_short": "mixed: xenobiotic metabolism both activates tobacco procarcinogens and detoxifies them; the term names both arms",
+   "reason": "No direction can be given to the term as a whole. Hecht 2003 (the tobacco-carcinogen review found) states no direction for metabolism in its abstract.",
+   "pmids": [
+    "14570033"
+   ],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_SmokingRelated",
+   "to": "CardiovascularDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "a vascular outcome: smoking's cardiovascular damage is the node Mech_VascularAgingSmokingRelated, where the cardiovascular build signs it (PMID 15145091)",
+   "reason": "The pair is co-listed only through a cause-of-death row. Signing it here too would count one piece of evidence on two nodes.",
+   "pmids": [
+    "15145091"
+   ],
+   "added": "2026-12-06"
+  },
+  {
+   "from": "Mech_CancerRelated",
+   "to": "CardiovascularDisease",
+   "kind": "mechanism_disease",
+   "reason_short": "no source for a direction from cancer biology to cardiovascular disease; the pair is co-listed only through a cause-of-death row",
+   "reason": "No source was sought: cardiovascular harm in cancer patients is an effect of treatment and of shared risk factors, not of the mechanism category.",
+   "pmids": [],
+   "added": "2026-12-06"
   }
  ],
  "sources": {
@@ -917,6 +3201,402 @@
    "citation": "Markus HS, de Leeuw FE. Cerebral small vessel disease: Recent advances and future directions. Int J Stroke 2023;18:4-14",
    "doi": "10.1177/17474930221144911",
    "type": "Review"
+  },
+  "24239664": {
+   "citation": "Ben-Shlomo Y, Spears M, Boustred C, et al. Aortic pulse wave velocity improves cardiovascular event prediction: an individual participant meta-analysis of prospective observational data from 17,635 subjects. J Am Coll Cardiol 2014;63(7):636-646",
+   "doi": "10.1016/j.jacc.2013.09.063",
+   "type": "Meta-Analysis"
+  },
+  "26597152": {
+   "citation": "Tsao CW, Lyass A, Larson MG, et al. Relation of Central Arterial Stiffness to Incident Heart Failure in the Community. J Am Heart Assoc 2015;4(11):e002189",
+   "doi": "10.1161/JAHA.115.002189",
+   "type": "Cohort study"
+  },
+  "22948697": {
+   "citation": "Kaess BM, Rong J, Larson MG, et al. Aortic stiffness, blood pressure progression, and incident hypertension. JAMA 2012;308(9):875-81",
+   "doi": "10.1001/2012.jama.10503",
+   "type": "Cohort study"
+  },
+  "35168368": {
+   "citation": "Vasan RS, Pan S, Xanthakis V, et al. Arterial Stiffness and Long-Term Risk of Health Outcomes: The Framingham Heart Study. Hypertension 2022;79(5):1045-1056",
+   "doi": "10.1161/HYPERTENSIONAHA.121.18776",
+   "type": "Cohort study"
+  },
+  "34248605": {
+   "citation": "Liu Q, Fang J, Cui C, et al. Association of Aortic Stiffness and Cognitive Decline: A Systematic Review and Meta-Analysis. Front Aging Neurosci 2021;13:680205",
+   "doi": "10.3389/fnagi.2021.680205",
+   "type": "Meta-Analysis"
+  },
+  "2496858": {
+   "citation": "Shinton R, Beevers G. Meta-analysis of relation between cigarette smoking and stroke. BMJ 1989;298(6676):789-94",
+   "doi": "10.1136/bmj.298.6676.789",
+   "type": "Meta-Analysis"
+  },
+  "23922053": {
+   "citation": "Lu L, Mackay DF, Pell JP. Meta-analysis of the association between cigarette smoking and peripheral arterial disease. Heart 2014;100(5):414-23",
+   "doi": "10.1136/heartjnl-2013-304082",
+   "type": "Meta-Analysis"
+  },
+  "30335502": {
+   "citation": "Aune D, Schlesinger S, Norat T, Riboli E. Tobacco smoking and the risk of heart failure: A systematic review and meta-analysis of prospective studies. Eur J Prev Cardiol 2019;26(3):279-288",
+   "doi": "10.1177/2047487318806658",
+   "type": "Meta-Analysis"
+  },
+  "28339863": {
+   "citation": "Xia J, Wang L, Ma Z, et al. Cigarette smoking and chronic kidney disease in the general population: a systematic review and meta-analysis of prospective cohort studies. Nephrol Dial Transplant 2017;32(3):475-487",
+   "doi": "10.1093/ndt/gfw452",
+   "type": "Meta-Analysis"
+  },
+  "25763939": {
+   "citation": "Zhong G, Wang Y, Zhang Y, Guo JJ, Zhao Y. Smoking is associated with an increased risk of dementia: a meta-analysis of prospective cohort studies with investigation of potential effect modifiers. PLoS One 2015;10(3):e0118333",
+   "doi": "10.1371/journal.pone.0118333",
+   "type": "Meta-Analysis"
+  },
+  "21672193": {
+   "citation": "Forey BA, Thornton AJ, Lee PN. Systematic review with meta-analysis of the epidemiological evidence relating smoking to COPD, chronic bronchitis and emphysema. BMC Pulm Med 2011;11:36",
+   "doi": "10.1186/1471-2466-11-36",
+   "type": "Meta-Analysis"
+  },
+  "31318967": {
+   "citation": "Baskaran V, Murray RL, Hunter A, Lim WS, McKeever TM. Effect of tobacco smoking on the risk of developing community acquired pneumonia: A systematic review and meta-analysis. PLoS One 2019;14(7):e0220204",
+   "doi": "10.1371/journal.pone.0220204",
+   "type": "Meta-Analysis"
+  },
+  "18073361": {
+   "citation": "Willi C, Bodenmann P, Ghali WA, Faris PD, Cornuz J. Active smoking and the risk of type 2 diabetes: a systematic review and meta-analysis. JAMA 2007;298(22):2654-64",
+   "doi": "10.1001/jama.298.22.2654",
+   "type": "Meta-Analysis"
+  },
+  "17893872": {
+   "citation": "Gandini S, Botteri E, Iodice S, et al. Tobacco smoking and cancer: a meta-analysis. Int J Cancer 2008;122(1):155-64",
+   "doi": "10.1002/ijc.23033",
+   "type": "Meta-Analysis"
+  },
+  "20031199": {
+   "citation": "Emerging Risk Factors Collaboration, Kaptoge S, Di Angelantonio E, et al. C-reactive protein concentration and risk of coronary heart disease, stroke, and mortality: an individual participant meta-analysis. Lancet 2010;375:132-40",
+   "doi": "10.1016/S0140-6736(09)61717-7",
+   "type": "Meta-Analysis"
+  },
+  "29605221": {
+   "citation": "Darweesh SKL, Wolters FJ, Ikram MA, et al. Inflammatory markers and the risk of dementia and Alzheimer's disease: A meta-analysis. Alzheimers Dement 2018;14:1450-1459",
+   "doi": "10.1016/j.jalz.2018.02.014",
+   "type": "Meta-Analysis"
+  },
+  "22560844": {
+   "citation": "Hiramoto JS, Katz R, Peralta CA, et al. Inflammation and coagulation markers and kidney function decline: the Multi-Ethnic Study of Atherosclerosis (MESA). Am J Kidney Dis 2012;60:225-32",
+   "doi": "10.1053/j.ajkd.2012.02.335",
+   "type": "Cohort study"
+  },
+  "30401705": {
+   "citation": "Weiss G, Ganz T, Goodnough LT. Anemia of inflammation. Blood 2019;133:40-50",
+   "doi": "10.1182/blood-2018-06-856500",
+   "type": "Review"
+  },
+  "21852664": {
+   "citation": "Thomas G, Sehgal AR, Kashyap SR, et al. Metabolic syndrome and kidney disease: a systematic review and meta-analysis. Clin J Am Soc Nephrol 2011;6:2364-73",
+   "doi": "10.2215/CJN.02180311",
+   "type": "Meta-Analysis"
+  },
+  "28268148": {
+   "citation": "Li X, Li X, Lin H, et al. Metabolic syndrome and stroke: A meta-analysis of prospective cohort studies. J Clin Neurosci 2017;40:34-38",
+   "doi": "10.1016/j.jocn.2017.01.018",
+   "type": "Meta-Analysis"
+  },
+  "41049511": {
+   "citation": "Wei H, Qiu Z, Gao Z, et al. Metabolic syndrome and the risk of incident heart failure: a prospective cohort study. Am J Prev Cardiol 2025;23:101279",
+   "doi": "10.1016/j.ajpc.2025.101279",
+   "type": "Cohort study"
+  },
+  "16287793": {
+   "citation": "Hamaguchi M, Kojima T, Takeda N, et al. The metabolic syndrome as a predictor of nonalcoholic fatty liver disease. Ann Intern Med 2005;143:722-8",
+   "doi": "10.7326/0003-4819-143-10-200511150-00009",
+   "type": "Cohort study"
+  },
+  "23093685": {
+   "citation": "Esposito K, Chiodini P, Colao A, et al. Metabolic syndrome and risk of cancer: a systematic review and meta-analysis. Diabetes Care 2012;35:2402-11",
+   "doi": "10.2337/dc12-0336",
+   "type": "Meta-Analysis"
+  },
+  "40849672": {
+   "citation": "Qureshi D, Allen NE, Kuźma E, et al. Metabolic syndrome and risk of incident all-cause dementia, Alzheimer's disease and vascular dementia: a systematic review and meta-analysis of longitudinal studies. Alzheimers Res Ther 2025;17:198",
+   "doi": "10.1186/s13195-025-01825-4",
+   "type": "Meta-Analysis"
+  },
+  "38306045": {
+   "citation": "Li J, Yang M, Wei R, et al. The Predictive Ability of Blood Neurofilament Light Chain in Predicting Cognitive Decline in the Alzheimer's Disease Continuum: A Systematic Review and Meta-Analysis. J Alzheimers Dis 2024;97:1589-1620",
+   "doi": "10.3233/JAD-231080",
+   "type": "Meta-Analysis"
+  },
+  "22374645": {
+   "citation": "Muir SW, Gopaul K, Montero Odasso MM. The role of cognitive impairment in fall risk among older adults: a systematic review and meta-analysis. Age Ageing 2012;41:299-308",
+   "doi": "10.1093/ageing/afs012",
+   "type": "Meta-Analysis"
+  },
+  "29767373": {
+   "citation": "Hosseinzadeh A, Khalili M, Sedighi B, et al. Parkinson's disease and risk of hip fracture: systematic review and meta-analysis. Acta Neurol Belg 2018;118:201-210",
+   "doi": "10.1007/s13760-018-0932-x",
+   "type": "Meta-Analysis"
+  },
+  "28860737": {
+   "citation": "Braeken DC, Rohde GG, Franssen FM, et al. Risk of community-acquired pneumonia in chronic obstructive pulmonary disease stratified by smoking status: a population-based cohort study in the United Kingdom. Int J Chron Obstruct Pulmon Dis 2017;12:2425-2432",
+   "doi": "10.2147/COPD.S138435",
+   "type": "Cohort study"
+  },
+  "35467708": {
+   "citation": "Eckhardt CM, Balte PP, Barr RG, et al. Lung function impairment and risk of incident heart failure: the NHLBI Pooled Cohorts Study. Eur Heart J 2022;43:2196-2208",
+   "doi": "10.1093/eurheartj/ehac205",
+   "type": "Cohort study"
+  },
+  "21376230": {
+   "citation": "Hanahan D, Weinberg RA. Hallmarks of cancer: the next generation. Cell 2011;144:646-74",
+   "doi": "10.1016/j.cell.2011.02.013",
+   "type": "Review"
+  },
+  "12796126": {
+   "citation": "Chung ES et al. Randomized, double-blind, placebo-controlled, pilot trial of infliximab, a chimeric monoclonal antibody to tumor necrosis factor-alpha, in patients with moderate-to-severe heart failure: results of the anti-TNF Therapy Against Congestive Heart Failure (ATTACH) trial. Circulation 2003;107:3133-40",
+   "doi": "10.1161/01.CIR.0000077913.60364.D2",
+   "type": "Clinical Trial",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "14570033": {
+   "citation": "Hecht SS. Tobacco carcinogens, their biomarkers and tobacco-induced cancer. Nat Rev Cancer 2003;3:733-44",
+   "doi": "10.1038/nrc1190",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "15829956": {
+   "citation": "Bartkova J et al. DNA damage response as a candidate anti-cancer barrier in early human tumorigenesis. Nature 2005;434:864-70",
+   "doi": "10.1038/nature03482",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "15955978": {
+   "citation": "Seddon JM et al. Progression of age-related macular degeneration: prospective assessment of C-reactive protein, interleukin 6, and other cardiovascular biomarkers. Arch Ophthalmol 2005;123:774-82",
+   "doi": "10.1001/archopht.123.6.774",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "16166617": {
+   "citation": "Yende S et al. Preinfection systemic inflammatory markers and risk of hospitalization due to pneumonia. Am J Respir Crit Care Med 2005;172:1440-6",
+   "doi": "10.1164/rccm.200506-888OC",
+   "type": "Comparative Study",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "18021879": {
+   "citation": "Bowman TS et al. A prospective study of cigarette smoking and risk of incident hypertension in women. J Am Coll Cardiol 2007;50:2085-92",
+   "doi": "10.1016/j.jacc.2007.08.017",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "18591398": {
+   "citation": "Ford ES, Li C, Sattar N. Metabolic syndrome and incident diabetes: current state of the evidence. Diabetes Care 2008;31:1898-904",
+   "doi": "10.2337/dc08-0423",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "18704713": {
+   "citation": "Heikkilä K et al. Associations of circulating C-reactive protein and interleukin-6 with cancer risk: findings from two prospective cohorts and a meta-analysis. Cancer Causes Control 2009;20:15-26",
+   "doi": "10.1007/s10552-008-9212-z",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "19039311": {
+   "citation": "Onat A et al. Lifestyle and metabolic determinants of incident hypertension, with special reference to cigarette smoking: a longitudinal population-based study. Am J Hypertens 2009;22:156-62",
+   "doi": "10.1038/ajh.2008.332",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "19096002": {
+   "citation": "van Durme YM et al. C-reactive protein levels, haplotypes, and the risk of incident chronic obstructive pulmonary disease. Am J Respir Crit Care Med 2009;179:375-82",
+   "doi": "10.1164/rccm.200810-1540OC",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "19330016": {
+   "citation": "Stämpfli MR, Anderson GP. How cigarette smoke skews immune responses to promote infection, lung disease and cancer. Nat Rev Immunol 2009;9:377-84",
+   "doi": "10.1038/nri2530",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "19539431": {
+   "citation": "Neuner B et al. Smoking history and the incidence of age-related macular degeneration--results from the Muenster Aging and Retina Study (MARS) cohort and systematic review and meta-analysis of observational longitudinal studies. Addict Behav 2009;34:938-47",
+   "doi": "10.1016/j.addbeh.2009.05.015",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "19847258": {
+   "citation": "Jackson SP, Bartek J. The DNA-damage response in human biology and disease. Nature 2009;461:1071-8",
+   "doi": "10.1038/nature08467",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "21420705": {
+   "citation": "Hong T et al. A review and meta-analysis of the association between C-reactive protein and age-related macular degeneration. Surv Ophthalmol 2011;56:184-94",
+   "doi": "10.1016/j.survophthal.2010.08.007",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "21778438": {
+   "citation": "Gorelick PB et al. Vascular contributions to cognitive impairment and dementia: a statement for healthcare professionals from the american heart association/american stroke association. Stroke 2011;42:2672-713",
+   "doi": "10.1161/STR.0b013e3182299496",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "22629218": {
+   "citation": "Zhao Y, Shen L, Ji HF. Alzheimer's disease and risk of hip fracture: a meta-analysis study. ScientificWorldJournal 2012;2012:872173",
+   "doi": "10.1100/2012/872173",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "23264288": {
+   "citation": "Wang X et al. Inflammatory markers and risk of type 2 diabetes: a systematic review and meta-analysis. Diabetes Care 2013;36:166-75",
+   "doi": "10.2337/dc12-0702",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "24687165": {
+   "citation": "Hughes TM et al. Arterial stiffness and β-amyloid progression in nondemented elderly adults. JAMA Neurol 2014;71:562-8",
+   "doi": "10.1001/jamaneurol.2014.186",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "24849568": {
+   "citation": "Demant MN et al. Association of heart failure severity with risk of diabetes: a Danish nationwide cohort study. Diabetologia 2014;57:1595-600",
+   "doi": "10.1007/s00125-014-3259-z",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "25107320": {
+   "citation": "Wu ZJ et al. C-reactive protein and risk of fracture: a systematic review and dose-response meta-analysis of prospective cohort studies. Osteoporos Int 2015;26:49-57",
+   "doi": "10.1007/s00198-014-2826-y",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "25351110": {
+   "citation": "Zeki Al Hazzouri A, Yaffe K. Arterial stiffness and cognitive function in the elderly. J Alzheimers Dis 2014;42 Suppl 4:S503-14",
+   "doi": "10.3233/JAD-141563",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "28459623": {
+   "citation": "Morgan AD et al. Chronic Obstructive Pulmonary Disease and the Risk of Stroke. Ann Am Thorac Soc 2017;14:754-765",
+   "doi": "10.1513/AnnalsATS.201611-932SR",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "28692482": {
+   "citation": "Park HW et al. Prognostic value of brachial-ankle pulse wave velocity in patients with non-ST-elevation myocardial infarction. Coron Artery Dis 2017;28:642-648",
+   "doi": "10.1097/MCA.0000000000000529",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "28750115": {
+   "citation": "Cipriani V et al. Association of C-Reactive Protein Genetic Polymorphisms With Late Age-Related Macular Degeneration. JAMA Ophthalmol 2017;135:909-916",
+   "doi": "10.1001/jamaophthalmol.2017.2191",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "28855077": {
+   "citation": "Ridker PM et al. Effect of interleukin-1β inhibition with canakinumab on incident lung cancer in patients with atherosclerosis: exploratory results from a randomised, double-blind, placebo-controlled trial. Lancet 2017;390:1833-1842",
+   "doi": "10.1016/S0140-6736(17)32247-X",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "29544870": {
+   "citation": "Everett BM et al. Anti-Inflammatory Therapy With Canakinumab for the Prevention and Management of Diabetes. J Am Coll Cardiol 2018;71:2392-2401",
+   "doi": "10.1016/j.jacc.2018.03.002",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "30498357": {
+   "citation": "Ato D. Brachial-ankle pulse wave velocity, cardio-ankle vascular index, and prognosis. Vasc Health Risk Manag 2018;14:321-348",
+   "doi": "10.2147/VHRM.S179366",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "30700522": {
+   "citation": "Jayedi A et al. Inflammation markers and risk of developing hypertension: a meta-analysis of cohort studies. Heart 2019;105:686-692",
+   "doi": "10.1136/heartjnl-2018-314216",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "31564851": {
+   "citation": "Lim SY et al. Risk of chronic obstructive pulmonary disease in healthy individuals with high C-reactive protein levels by smoking status: a population-based cohort study in Korea. Int J Chron Obstruct Pulmon Dis 2019;14:2037-2046",
+   "doi": "10.2147/COPD.S213665",
+   "type": "Comparative Study",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "31745841": {
+   "citation": "Zhang H et al. Does heart failure increase the risk of incident cancer? A meta-analysis and systematic review. Heart Fail Rev 2020;25:949-955",
+   "doi": "10.1007/s10741-019-09876-0",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "31884854": {
+   "citation": "Rothman AM et al. Effects of Interleukin-1β Inhibition on Blood Pressure, Incident Hypertension, and Residual Inflammatory Risk: A Secondary Analysis of CANTOS. Hypertension 2020;75:477-482",
+   "doi": "10.1161/HYPERTENSIONAHA.119.13642",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "32935169": {
+   "citation": "Mun H et al. C-reactive protein and fracture risk: an updated systematic review and meta-analysis of cohort studies through the use of both frequentist and Bayesian approaches. Osteoporos Int 2021;32:425-435",
+   "doi": "10.1007/s00198-020-05623-6",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "32937187": {
+   "citation": "Feng C et al. Systemic levels of C-reactive protein in patients with age-related macular degeneration: A systematic review with meta-analyses. Mech Ageing Dev 2020;191:111353",
+   "doi": "10.1016/j.mad.2020.111353",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "33362213": {
+   "citation": "Nie D et al. Metabolic syndrome and the incidence of knee osteoarthritis: A meta-analysis of prospective cohort studies. PLoS One 2020;15:e0243576",
+   "doi": "10.1371/journal.pone.0243576",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "33368197": {
+   "citation": "Antonopoulos AS et al. Arterial stiffness and microvascular disease in type 2 diabetes. Eur J Clin Invest 2021;51:e13380",
+   "doi": "10.1111/eci.13380",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "33709785": {
+   "citation": "McKechnie DG et al. Inflammatory markers and incident heart failure in older men: the role of NT-proBNP. Biomark Med 2021;15:413-425",
+   "doi": "10.2217/bmm-2020-0669",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "34708782": {
+   "citation": "Solanki JD et al. Impact of diabetic retinopathy on pulse wave analysis-derived arterial stiffness and hemodynamic parameters: A cross-sectional study from Gujarat, India. Indian J Ophthalmol 2021;69:3250-3254",
+   "doi": "10.4103/ijo.IJO_3529_20",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "36452893": {
+   "citation": "Eun Y et al. Increased risk of incident gout in young men with metabolic syndrome: A nationwide population-based cohort study of 3.5 million men. Front Med (Lausanne) 2022;9:1010391",
+   "doi": "10.3389/fmed.2022.1010391",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "36806509": {
+   "citation": "Li QY et al. Associations of Lung Function Decline with Risks of Cognitive Impairment and Dementia: A Meta-Analysis and Systematic Review. J Alzheimers Dis 2023;92:853-873",
+   "doi": "10.3233/JAD-221136",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "38754800": {
+   "citation": "Beros AL et al. Arterial Stiffness and Incident Glaucoma: A Large Population-Based Cohort Study. Am J Ophthalmol 2024;266:68-76",
+   "doi": "10.1016/j.ajo.2024.05.015",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
+  },
+  "41172260": {
+   "citation": "Fakorede S et al. Association of systemic inflammation with balance and falls in older adults: National Health and Nutrition Examination Survey and Mendelian randomization study. J Gerontol A Biol Sci Med Sci 2026;81",
+   "doi": "10.1093/gerona/glaf242",
+   "type": "Journal Article",
+   "retrieved": "2026-12-06 (NCBI esummary)"
   }
  }
 }

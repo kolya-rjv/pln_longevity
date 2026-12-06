@@ -1603,6 +1603,41 @@
     "date": "2026-12-06",
     "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
    }
+  },
+  {
+   "compound": "Semaglutide",
+   "diseases": [
+    "DiabeticRetinopathy"
+   ],
+   "trial": "SUSTAIN-6 (retinopathy complications)",
+   "pmid": "27633186",
+   "year": 2016,
+   "journal": "N Engl J Med",
+   "design": "RandomizedControlledTrial",
+   "comparator_kind": "placebo",
+   "population": "3297 patients with type 2 diabetes at high cardiovascular risk on standard care, once-weekly semaglutide 0.5 or 1.0 mg vs placebo for 104 weeks",
+   "endpoint": "retinopathy complications (vitreous hemorrhage, blindness, or conditions requiring treatment with an intravitreal agent or photocoagulation)",
+   "endpoint_role": "secondary",
+   "measure": "hazard ratio",
+   "hr": 1.76,
+   "ci95": [
+    1.11,
+    2.78
+   ],
+   "ratio_derivation": null,
+   "direction": "harm",
+   "use": "link",
+   "quote": "rates of retinopathy complications (vitreous hemorrhage, blindness, or conditions requiring treatment with an intravitreal agent or photocoagulation) were significantly higher (hazard ratio, 1.76; 95% CI, 1.11 to 2.78; P=0.02)",
+   "quote_location": "abstract",
+   "why": "added 2026-12-06 with the per-area biomarker layer: semaglutide lowers HbA1c, and the glycaemia -> diabetic retinopathy link would give it a protective surrogate route; the trial that measured retinopathy found more complications, so the harm is recorded as its own link (a secondary endpoint: direction only) and set against that route",
+   "retrieved": "2026-12-06",
+   "tool": "PubMed MCP get_article_metadata; NCBI E-utilities efetch (quote check)",
+   "verified": {
+    "ok": true,
+    "problems": [],
+    "date": "2026-12-06",
+    "method": "NCBI efetch (db=pubmed, rettype=abstract, retmode=text): quote found verbatim (whitespace collapsed); ratio and interval bounds found in the quote"
+   }
   }
  ],
  "fda_labels": [

@@ -807,7 +807,7 @@
 (CandidateExcluded DiabeticPeripheralNeuropathy Tazobactam "ChEMBL phase 4 (Diabetic Foot), which no second source confirms")
 
 ;; ================================================================
-;; Pool: DiabeticRetinopathy (24 candidates; 2 approved, 1 with a human outcome study only, 21 geroprotectors)
+;; Pool: DiabeticRetinopathy (25 candidates; 2 approved, 2 with a human outcome study only, 21 geroprotectors)
 ;; ================================================================
 (CandidateFor DiabeticRetinopathy Acarbose)
 (CandidateFor DiabeticRetinopathy Aflibercept)
@@ -832,6 +832,8 @@
 (CandidateFor DiabeticRetinopathy Ranibizumab)
 (CandidateFor DiabeticRetinopathy Rapamycin)
 (CandidateFor DiabeticRetinopathy Resveratrol)
+(CandidateFor DiabeticRetinopathy Semaglutide)
+(CandidateReason DiabeticRetinopathy Semaglutide HumanEvidence "a human outcome study of it for the risk area (PMID:27633186)")
 (CandidateFor DiabeticRetinopathy Spermidine)
 (CandidateFor DiabeticRetinopathy Sulindac)
 (CandidateExcluded DiabeticRetinopathy Captopril "ChEMBL phase 4 (Diabetic Retinopathy), which no second source confirms")
@@ -3889,6 +3891,8 @@
 (EffectSource Semaglutide ChronicKidneyDisease PubMedRandomizedControlledTrial "PMID:38785209; FLOW; RCT; hazard ratio 0.76 (0.66-0.88) vs placebo" SingleHumanTrial)
 (Effect Semaglutide DiabetesMellitus Neg (stv 0.5 0.85))
 (EffectSource Semaglutide DiabetesMellitus ChEMBLIndication "CHEMBL2108724:phase4:D003924; FDA set_id:42bdd912-2393-44c4-b7e0-47672ca28991 Ozempic; label: ? as an adjunct to diet and exercise to improve glycemic control in adults with type 2 diabetes mellitus." MultipleHumanTrials)
+(Effect Semaglutide DiabeticRetinopathy Pos (stv 0.5 0.7))
+(EffectSource Semaglutide DiabeticRetinopathy PubMedRandomizedControlledTrial "PMID:27633186; SUSTAIN-6 (retinopathy complications); RCT; hazard ratio 1.76 (1.11-2.78) vs placebo" SingleHumanTrial)
 (Effect Semaglutide Obesity Neg (stv 0.5 0.85))
 (EffectSource Semaglutide Obesity ChEMBLIndication "CHEMBL2108724:phase4:D009765; FDA set_id:f5e548d0-cc79-4c34-a3f5-e20a5b8b6564 WEGOVY; label: ? to reduce the risk of major adverse cardiovascular events (cardiovascular death, non-fatal myocardial infarction, or non-fatal stroke) in adults with establis" MultipleHumanTrials)
 (Effect Sevelamer ChronicKidneyDisease Neg (stv 0.5 0.85))
@@ -5560,6 +5564,7 @@
 (EvidenceId Semaglutide CardiovascularDisease "PMID:37952131")
 (EvidenceId Semaglutide ChronicKidneyDisease "PMID:38785209")
 (EvidenceId Semaglutide DiabetesMellitus "CHEMBL2108724:phase4")
+(EvidenceId Semaglutide DiabeticRetinopathy "PMID:27633186")
 (EvidenceId Semaglutide Obesity "CHEMBL2108724:phase4")
 (EvidenceId Sevelamer ChronicKidneyDisease "CHEMBL1201492:phase4")
 (EvidenceId Sevelamer_CHEMBL5314349 ChronicKidneyDisease "CHEMBL5314349:phase4")

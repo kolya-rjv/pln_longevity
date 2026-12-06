@@ -334,11 +334,17 @@ def test_on_the_real_kb_relevance_follows_the_pc_rows():
     met19 = item(m19, "Metformin")
     dropped = (met19["dropped_routes"] if met19 else
                next(n for n in m19["not_scored"] if n["name"] == "Metformin").get("dropped_routes") or [])
-    assert [d["nodes"][1] for d in dropped] == ["Biomarker_HbA1c"] and dropped[0]["null"] == "28770324"
+    # (two routes since 2026-12-06: glycaemia -> coronary heart disease, and the per-area layer's glycaemia -> myocardial
+    # infarction, a subtype; both rest on UKPDS 34 through metformin's HbA1c link, and both are dropped)
+    assert dropped and {d["nodes"][1] for d in dropped} == {"Biomarker_HbA1c"}
+    assert {d["nodes"][-1] for d in dropped} == {"CoronaryHeartDisease", "AcuteMyocardialInfarction"}
+    assert all(d["null"] == "28770324" for d in dropped)
     assert not _routes_through(met19, "Biomarker_HbA1c")
     assert not _routes_through(item(f2, "Metformin"), "Biomarker_HbA1c")
     # JUPITER behind both rosuvastatin's LDL link and its disease link: one evidence unit
     rosu = item(f2, "Rosuvastatin")
-    (ldl,) = _routes_through(rosu, "Biomarker_LDLCholesterol")
+    # (two LDL routes since 2026-12-06: to coronary heart disease, and the per-area layer's to myocardial infarction)
+    ldl_routes = _routes_through(rosu, "Biomarker_LDLCholesterol")
+    assert {ro["nodes"][-1] for ro in ldl_routes} == {"CoronaryHeartDisease", "AcuteMyocardialInfarction"}
     direct = next(ro for ro in rosu["routes"] if ro["kind"] == "direct")
-    assert set(ldl["units"]) & set(direct["units"]) and ldl["combined"] is False
+    assert all(set(ldl["units"]) & set(direct["units"]) and ldl["combined"] is False for ldl in ldl_routes)

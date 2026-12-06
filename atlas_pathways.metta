@@ -8,15 +8,20 @@
 ;; Naming rule (shared with workstream B): Mech_ / Pathway_ + the term split on non-alphanumerics, each token's first character upper-cased and the rest kept as is, concatenated ('mTOR signaling' -> Pathway_MTORSignaling, 'Vascular aging' -> Mech_VascularAging). One function: scripts/atlas/build_pc_layer.py term_symbol.
 ;;
 ;; Signed links (Effect + EffectSource on the next line, contract format). Pathway -> Mechanism and
-;; Mechanism -> Disease, only for the mechanisms of the PC rows that list a cardiovascular disease, and their
-;; pathways. Each sign has a PubMed source; pathways.json keeps the PMID, DOI and a short quote of the stated
-;; direction. A link whose direction is mixed or context-dependent has NO Effect; it is listed at the end of
-;; this file and in pathways.json (refused_links) with the reason.
+;; Mechanism -> Disease, for the mechanisms of every PC row and their pathways: first those of the rows that
+;; list a cardiovascular disease (2026-11-29), then, after the marker line below, the links of the other risk
+;; areas (2026-12-06; every pair of a mechanism and a risk area that a PC row co-lists was decided). Each sign
+;; has a PubMed source; pathways.json keeps the PMID, DOI and a quote of the stated direction (verbatim and
+;; checked against the PubMed record for the links of 2026-12-06). A link whose direction is mixed,
+;; context-dependent, reverse, definitional, confounded or contradicted by a randomized trial has NO Effect:
+;; pathways.json (refused_links) gives the reason; the cardiovascular ones are also listed at the end of this file.
 ;;   confidence = (evidence-confidence <EvidenceCategory>) of epistemic_calibration.metta, by the kind of source:
-;;     a review -> MechanisticReview, a meta-analysis of cohorts -> Epidemiological, one RCT -> SingleHumanTrial.
-;;   strength   = evidence_calibration.metta's effect->strength rule on a cited PER-UNIT ratio (the input the
-;;     rule is documented for), else that rule's floor (0.50): a stated direction with no magnitude, or a
-;;     cited size the rule is not defined for (a yes/no exposure, an extreme-category or treatment contrast).
+;;     a review -> MechanisticReview, a meta-analysis of cohorts or one prospective cohort -> Epidemiological,
+;;     one RCT -> SingleHumanTrial.
+;;   strength   = evidence_calibration.metta's effect->strength rule on a cited PER-UNIT hazard ratio or relative
+;;     risk (the input the rule is documented for), else that rule's floor (0.50): a stated direction with no
+;;     magnitude, or a cited size the rule is not defined for (a yes/no exposure, an extreme-category or treatment
+;;     contrast, an odds ratio).
 ;; Load after atlas_linage2_pc.metta. Own stack only; never in _INFERENCE_STACK or another existing stack.
 
 ;; ── types ──
@@ -212,6 +217,109 @@
 ;; Metabolic aging -> Cardiovascular disease: Mottillo S et al. The metabolic syndrome and cardiovascular risk: a systematic review and meta-analysis. J Am Coll Cardiol 2010;56:1113-32
 (Effect Mech_MetabolicAging CardiovascularDisease Pos (stv 0.50 0.60))
 (EffectSource Mech_MetabolicAging CardiovascularDisease MetaAnalysis "PMID:20863953" Epidemiological)
+;; ── signed links of the other risk areas (2026-12-06) ──
+;; Inflammation -> Anemia: Weiss G, Ganz T, Goodnough LT. Anemia of inflammation. Blood 2019;133:40-50
+(Effect Mech_Inflammation Anemia Pos (stv 0.50 0.55))
+(EffectSource Mech_Inflammation Anemia ReviewArticle "PMID:30401705" MechanisticReview)
+;; Inflammation -> Chronic kidney disease: Hiramoto JS, Katz R, Peralta CA, et al. Inflammation and coagulation markers and kidney function decline: the Multi-Ethnic Study of Atherosclerosis (MESA). Am J Kidney Dis 2012;60:225-32
+(Effect Mech_Inflammation ChronicKidneyDisease Pos (stv 0.50 0.60))
+(EffectSource Mech_Inflammation ChronicKidneyDisease CohortStudy "PMID:22560844" Epidemiological)
+;; Inflammation -> Cognitive impairment: Darweesh SKL, Wolters FJ, Ikram MA, et al. Inflammatory markers and the risk of dementia and Alzheimer's disease: A meta-analysis. Alzheimers Dement 2018;14:1450-1459
+(Effect Mech_Inflammation CognitiveImpairment Pos (stv 0.50 0.60))
+(EffectSource Mech_Inflammation CognitiveImpairment MetaAnalysis "PMID:29605221" Epidemiological)
+;; Inflammation -> Stroke: Emerging Risk Factors Collaboration, Kaptoge S, Di Angelantonio E, et al. C-reactive protein concentration and risk of coronary heart disease, stroke, and mortality: an individual participant meta-analysis. Lancet 2010;375:132-40
+(Effect Mech_Inflammation Stroke Pos (stv 0.60 0.60))
+(EffectSource Mech_Inflammation Stroke MetaAnalysis "PMID:20031199" Epidemiological)
+;; Lung disease-related -> Congestive cardiac failure: Eckhardt CM, Balte PP, Barr RG, et al. Lung function impairment and risk of incident heart failure: the NHLBI Pooled Cohorts Study. Eur Heart J 2022;43:2196-2208
+(Effect Mech_LungDiseaseRelated CongestiveHeartFailure Pos (stv 0.50 0.60))
+(EffectSource Mech_LungDiseaseRelated CongestiveHeartFailure CohortStudy "PMID:35467708" Epidemiological)
+;; Lung disease-related -> Pneumonia: Braeken DC, Rohde GG, Franssen FM, et al. Risk of community-acquired pneumonia in chronic obstructive pulmonary disease stratified by smoking status: a population-based cohort study in the United Kingdom. Int J Chron Obstruct Pulmon Dis 2017;12:2425-2432
+(Effect Mech_LungDiseaseRelated Pneumonia Pos (stv 0.50 0.60))
+(EffectSource Mech_LungDiseaseRelated Pneumonia CohortStudy "PMID:28860737" Epidemiological)
+;; Metabolic aging -> Cancer: Esposito K, Chiodini P, Colao A, et al. Metabolic syndrome and risk of cancer: a systematic review and meta-analysis. Diabetes Care 2012;35:2402-11
+(Effect Mech_MetabolicAging Cancer Pos (stv 0.50 0.60))
+(EffectSource Mech_MetabolicAging Cancer MetaAnalysis "PMID:23093685" Epidemiological)
+;; Metabolic aging -> Chronic kidney disease: Thomas G, Sehgal AR, Kashyap SR, et al. Metabolic syndrome and kidney disease: a systematic review and meta-analysis. Clin J Am Soc Nephrol 2011;6:2364-73
+(Effect Mech_MetabolicAging ChronicKidneyDisease Pos (stv 0.50 0.60))
+(EffectSource Mech_MetabolicAging ChronicKidneyDisease MetaAnalysis "PMID:21852664" Epidemiological)
+;; Metabolic aging -> Chronic liver disease: Hamaguchi M, Kojima T, Takeda N, et al. The metabolic syndrome as a predictor of nonalcoholic fatty liver disease. Ann Intern Med 2005;143:722-8
+(Effect Mech_MetabolicAging ChronicLiverDisease Pos (stv 0.50 0.60))
+(EffectSource Mech_MetabolicAging ChronicLiverDisease CohortStudy "PMID:16287793" Epidemiological)
+;; Metabolic aging -> Cognitive impairment: Qureshi D, Allen NE, Kuźma E, et al. Metabolic syndrome and risk of incident all-cause dementia, Alzheimer's disease and vascular dementia: a systematic review and meta-analysis of longitudinal studies. Alzheimers Res Ther 2025;17:198
+(Effect Mech_MetabolicAging CognitiveImpairment Pos (stv 0.50 0.60))
+(EffectSource Mech_MetabolicAging CognitiveImpairment MetaAnalysis "PMID:40849672" Epidemiological)
+;; Metabolic aging -> Congestive cardiac failure: Wei H, Qiu Z, Gao Z, et al. Metabolic syndrome and the risk of incident heart failure: a prospective cohort study. Am J Prev Cardiol 2025;23:101279
+(Effect Mech_MetabolicAging CongestiveHeartFailure Pos (stv 0.50 0.60))
+(EffectSource Mech_MetabolicAging CongestiveHeartFailure CohortStudy "PMID:41049511" Epidemiological)
+;; Metabolic aging -> Stroke: Li X, Li X, Lin H, et al. Metabolic syndrome and stroke: A meta-analysis of prospective cohort studies. J Clin Neurosci 2017;40:34-38
+(Effect Mech_MetabolicAging Stroke Pos (stv 0.50 0.60))
+(EffectSource Mech_MetabolicAging Stroke MetaAnalysis "PMID:28268148" Epidemiological)
+;; Neurodegeneration -> Cognitive impairment: Li J, Yang M, Wei R, et al. The Predictive Ability of Blood Neurofilament Light Chain in Predicting Cognitive Decline in the Alzheimer's Disease Continuum: A Systematic Review and Meta-Analysis. J Alzheimers Dis 2024;97:1589-1620
+(Effect Mech_Neurodegeneration CognitiveImpairment Pos (stv 0.50 0.60))
+(EffectSource Mech_Neurodegeneration CognitiveImpairment MetaAnalysis "PMID:38306045" Epidemiological)
+;; Neurodegeneration -> Falls: Muir SW, Gopaul K, Montero Odasso MM. The role of cognitive impairment in fall risk among older adults: a systematic review and meta-analysis. Age Ageing 2012;41:299-308
+(Effect Mech_Neurodegeneration Falls Pos (stv 0.50 0.60))
+(EffectSource Mech_Neurodegeneration Falls MetaAnalysis "PMID:22374645" Epidemiological)
+;; Neurodegeneration -> Hip fracture: Hosseinzadeh A, Khalili M, Sedighi B, et al. Parkinson's disease and risk of hip fracture: systematic review and meta-analysis. Acta Neurol Belg 2018;118:201-210
+(Effect Mech_Neurodegeneration HipFracture Pos (stv 0.50 0.60))
+(EffectSource Mech_Neurodegeneration HipFracture MetaAnalysis "PMID:29767373" Epidemiological)
+;; Smoking-related -> Cancer: Gandini S, Botteri E, Iodice S, et al. Tobacco smoking and cancer: a meta-analysis. Int J Cancer 2008;122(1):155-64
+(Effect Mech_SmokingRelated Cancer Pos (stv 0.50 0.60))
+(EffectSource Mech_SmokingRelated Cancer MetaAnalysis "PMID:17893872" Epidemiological)
+;; Smoking-related -> Chronic lung disease: Forey BA, Thornton AJ, Lee PN. Systematic review with meta-analysis of the epidemiological evidence relating smoking to COPD, chronic bronchitis and emphysema. BMC Pulm Med 2011;11:36
+(Effect Mech_SmokingRelated ChronicLungDisease Pos (stv 0.50 0.60))
+(EffectSource Mech_SmokingRelated ChronicLungDisease MetaAnalysis "PMID:21672193" Epidemiological)
+;; Smoking-related -> Diabetes mellitus: Willi C, Bodenmann P, Ghali WA, Faris PD, Cornuz J. Active smoking and the risk of type 2 diabetes: a systematic review and meta-analysis. JAMA 2007;298(22):2654-64
+(Effect Mech_SmokingRelated DiabetesMellitus Pos (stv 0.50 0.60))
+(EffectSource Mech_SmokingRelated DiabetesMellitus MetaAnalysis "PMID:18073361" Epidemiological)
+;; Smoking-related -> Emphysema: Forey BA, Thornton AJ, Lee PN. Systematic review with meta-analysis of the epidemiological evidence relating smoking to COPD, chronic bronchitis and emphysema. BMC Pulm Med 2011;11:36
+(Effect Mech_SmokingRelated Emphysema Pos (stv 0.50 0.60))
+(EffectSource Mech_SmokingRelated Emphysema MetaAnalysis "PMID:21672193" Epidemiological)
+;; Smoking-related -> Pneumonia: Baskaran V, Murray RL, Hunter A, Lim WS, McKeever TM. Effect of tobacco smoking on the risk of developing community acquired pneumonia: A systematic review and meta-analysis. PLoS One 2019;14(7):e0220204
+(Effect Mech_SmokingRelated Pneumonia Pos (stv 0.50 0.60))
+(EffectSource Mech_SmokingRelated Pneumonia MetaAnalysis "PMID:31318967" Epidemiological)
+;; Vascular aging -> Chronic kidney disease: Vasan RS, Pan S, Xanthakis V, et al. Arterial Stiffness and Long-Term Risk of Health Outcomes: The Framingham Heart Study. Hypertension 2022;79(5):1045-1056
+(Effect Mech_VascularAging ChronicKidneyDisease Pos (stv 0.60 0.60))
+(EffectSource Mech_VascularAging ChronicKidneyDisease CohortStudy "PMID:35168368" Epidemiological)
+;; Vascular aging -> Cognitive impairment: Liu Q, Fang J, Cui C, et al. Association of Aortic Stiffness and Cognitive Decline: A Systematic Review and Meta-Analysis. Front Aging Neurosci 2021;13:680205
+(Effect Mech_VascularAging CognitiveImpairment Pos (stv 0.50 0.60))
+(EffectSource Mech_VascularAging CognitiveImpairment MetaAnalysis "PMID:34248605" Epidemiological)
+;; Vascular aging -> Congestive cardiac failure: Tsao CW, Lyass A, Larson MG, et al. Relation of Central Arterial Stiffness to Incident Heart Failure in the Community. J Am Heart Assoc 2015;4(11):e002189
+(Effect Mech_VascularAging CongestiveHeartFailure Pos (stv 0.60 0.60))
+(EffectSource Mech_VascularAging CongestiveHeartFailure CohortStudy "PMID:26597152" Epidemiological)
+;; Vascular aging -> Ischemic heart disease: Ben-Shlomo Y, Spears M, Boustred C, et al. Aortic pulse wave velocity improves cardiovascular event prediction: an individual participant meta-analysis of prospective observational data from 17,635 subjects. J Am Coll Cardiol 2014;63(7):636-646
+(Effect Mech_VascularAging CoronaryHeartDisease Pos (stv 0.60 0.60))
+(EffectSource Mech_VascularAging CoronaryHeartDisease MetaAnalysis "PMID:24239664" Epidemiological)
+;; Vascular aging -> Diabetes mellitus: Vasan RS, Pan S, Xanthakis V, et al. Arterial Stiffness and Long-Term Risk of Health Outcomes: The Framingham Heart Study. Hypertension 2022;79(5):1045-1056
+(Effect Mech_VascularAging DiabetesMellitus Pos (stv 0.60 0.60))
+(EffectSource Mech_VascularAging DiabetesMellitus CohortStudy "PMID:35168368" Epidemiological)
+;; Vascular aging -> Hypertension: Kaess BM, Rong J, Larson MG, et al. Aortic stiffness, blood pressure progression, and incident hypertension. JAMA 2012;308(9):875-81
+(Effect Mech_VascularAging Hypertension Pos (stv 0.50 0.60))
+(EffectSource Mech_VascularAging Hypertension CohortStudy "PMID:22948697" Epidemiological)
+;; Vascular aging -> Stroke: Ben-Shlomo Y, Spears M, Boustred C, et al. Aortic pulse wave velocity improves cardiovascular event prediction: an individual participant meta-analysis of prospective observational data from 17,635 subjects. J Am Coll Cardiol 2014;63(7):636-646
+(Effect Mech_VascularAging Stroke Pos (stv 0.60 0.60))
+(EffectSource Mech_VascularAging Stroke MetaAnalysis "PMID:24239664" Epidemiological)
+;; Vascular aging (smoking-related) -> Chronic kidney disease: Xia J, Wang L, Ma Z, et al. Cigarette smoking and chronic kidney disease in the general population: a systematic review and meta-analysis of prospective cohort studies. Nephrol Dial Transplant 2017;32(3):475-487
+(Effect Mech_VascularAgingSmokingRelated ChronicKidneyDisease Pos (stv 0.50 0.60))
+(EffectSource Mech_VascularAgingSmokingRelated ChronicKidneyDisease MetaAnalysis "PMID:28339863" Epidemiological)
+;; Vascular aging (smoking-related) -> Cognitive impairment: Zhong G, Wang Y, Zhang Y, Guo JJ, Zhao Y. Smoking is associated with an increased risk of dementia: a meta-analysis of prospective cohort studies with investigation of potential effect modifiers. PLoS One 2015;10(3):e0118333
+(Effect Mech_VascularAgingSmokingRelated CognitiveImpairment Pos (stv 0.50 0.60))
+(EffectSource Mech_VascularAgingSmokingRelated CognitiveImpairment MetaAnalysis "PMID:25763939" Epidemiological)
+;; Vascular aging (smoking-related) -> Congestive cardiac failure: Aune D, Schlesinger S, Norat T, Riboli E. Tobacco smoking and the risk of heart failure: A systematic review and meta-analysis of prospective studies. Eur J Prev Cardiol 2019;26(3):279-288
+(Effect Mech_VascularAgingSmokingRelated CongestiveHeartFailure Pos (stv 0.50 0.60))
+(EffectSource Mech_VascularAgingSmokingRelated CongestiveHeartFailure MetaAnalysis "PMID:30335502" Epidemiological)
+;; Vascular aging (smoking-related) -> Peripheral arterial disease: Lu L, Mackay DF, Pell JP. Meta-analysis of the association between cigarette smoking and peripheral arterial disease. Heart 2014;100(5):414-23
+(Effect Mech_VascularAgingSmokingRelated PeripheralArterialDisease Pos (stv 0.50 0.60))
+(EffectSource Mech_VascularAgingSmokingRelated PeripheralArterialDisease MetaAnalysis "PMID:23922053" Epidemiological)
+;; Vascular aging (smoking-related) -> Stroke: Shinton R, Beevers G. Meta-analysis of relation between cigarette smoking and stroke. BMJ 1989;298(6676):789-94
+(Effect Mech_VascularAgingSmokingRelated Stroke Pos (stv 0.50 0.60))
+(EffectSource Mech_VascularAgingSmokingRelated Stroke MetaAnalysis "PMID:2496858" Epidemiological)
+;; apoptosis -> Cancer-related: Hanahan D, Weinberg RA. Hallmarks of cancer: the next generation. Cell 2011;144:646-74
+(Effect Pathway_Apoptosis Mech_CancerRelated Neg (stv 0.50 0.55))
+(EffectSource Pathway_Apoptosis Mech_CancerRelated ReviewArticle "PMID:21376230" MechanisticReview)
+;; oxidative stress -> Smoking-related: Barnes PJ. Oxidative stress-based therapeutics in COPD. Redox Biol 2020;33:101544
+(Effect Pathway_OxidativeStress Mech_SmokingRelated Pos (stv 0.50 0.55))
+(EffectSource Pathway_OxidativeStress Mech_SmokingRelated ReviewArticle "PMID:32336666" MechanisticReview)
 
 ;; ── refused (no Effect): direction mixed, context-dependent, definitional, or not established ──
 ;; Pathway_InsulinSignaling -> Mech_MetabolicAging: mixed: less insulin/IGF signalling extends lifespan in models, impaired insulin signalling is diabetes
@@ -230,3 +338,4 @@
 ;;   dead end: Pathway_ArterialStiffness -> Mech_CardiacDiseaseRelated reaches no disease
 ;;   dead end: Pathway_ReninAngiotensinSystem -> Mech_CardiacDiseaseRelated reaches no disease
 ;; Mech_LungDiseaseRelated -> CardiovascularDisease: not established independently: the COPD-CVD association is confounded by smoking, and the stated route runs through systemic inflammation (Mech_Inflammation already carries it)
+;; and 139 pairs of the other risk areas (2026-12-06): data/atlas/pathways.json, refused_links

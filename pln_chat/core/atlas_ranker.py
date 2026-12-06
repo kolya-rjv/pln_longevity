@@ -9,7 +9,8 @@ contract:
 * the relevant mechanisms are the `PCMechanism` of the given PC groups in the given window plus `UnspecifiedWindow` (the rows
   whose window ALIS's transcription of the LinAge2 table leaves unspecified; every window when none is given);
 * the relevant biomarkers are those whose defining condition (`BiomarkerRelevance <biomarker> <condition>`,
-  atlas_biomarkers_cvd.metta) the requested PC rows list, as a `PCAssociatedDisease` or a `PCMechanism`;
+  atlas_biomarkers_cvd.metta, and atlas_layers_risks.metta for the other risk areas) the requested PC rows list, as a
+  `PCAssociatedDisease` or a `PCMechanism`;
 * a route counts when it ends at the disease or a subtype (`Inheritance <subtype> <disease>`) and either passes through a
   relevant mechanism or a relevant biomarker, or is a direct compound -> disease link;
 * the routes are conclusions of the existing `pln` chainer (core/pln_chainer.py: patham9's `PLN.Derive` on PeTTa, the same
@@ -106,7 +107,7 @@ HUMAN_TRIAL_CATEGORIES = frozenset({"RCT_Human", "MultipleHumanTrials", "SingleH
 HUMAN_COHORT_CATEGORIES = frozenset({"Epidemiological"})
 LABEL_SOURCES = frozenset({"FDALabel"})
 LIFESPAN, MORTALITY = "Lifespan", "Mortality"
-#: a route through a node with this prefix is a surrogate route (atlas_biomarkers_cvd.metta); one resting on the study of a
+#: a route through a node with this prefix is a surrogate route (atlas_biomarkers_cvd.metta, atlas_layers_risks.metta); one resting on the study of a
 #: human null on the disease is dropped (the direct outcome result supersedes the surrogate inference)
 BIOMARKER_PREFIX = "Biomarker_"
 #: the node a candidate's pooled DrugAge conclusion reaches; the translation hop takes it on to Lifespan (atlas_ranking.metta)

@@ -1607,8 +1607,8 @@ How a score is made (the one read-out rule):
    disease and its subtypes (`Inheritance <subtype> <disease>`; Stroke is not one of CardiovascularDisease's). The
    relevant biomarkers (`relevant_biomarkers`) are those whose defining condition (`BiomarkerRelevance`,
    `atlas_biomarkers_cvd.metta`: LDL -> Hypercholesterolemia/Hyperlipidemia, systolic blood pressure -> Hypertension,
-   BMI -> Obesity, HbA1c -> DiabetesMellitus, IL-6 signalling -> Mech_Inflammation, ...) the same rows list as a
-   `PCAssociatedDisease` or a `PCMechanism`.
+   BMI -> Obesity, HbA1c -> DiabetesMellitus; `atlas_layers_risks.metta`: bone mineral density -> Osteoporosis) the
+   same rows list as a `PCAssociatedDisease` or a `PCMechanism`.
 2. Per candidate, the graph is pre-filtered to the links that can lie on a counted route, and patham9's `PLN.Derive`
    derives the routes (the pln chainer, unchanged: same encoding, same completeness test, same queue schedule).
 3. A route counts when it ends at a target and passes through a relevant mechanism or a relevant biomarker
@@ -1691,6 +1691,18 @@ approval needs ChEMBL phase 4 plus a second structured source (NLM MED-RT, or th
 44 landmark outcome records, each checked against its PubMed abstract, grade the links; nulls revise the protective side
 down. Where an area's approved drugs are tested on a measurement rather than on disease events (hypertension, lipids,
 obesity, anaemia, thyroid, arthritis), every approved link keeps the default strength and the approved drugs tie.
+
+**Layers of the other risk areas (2026-12-06).** The two layers the cardiovascular root had are built for the other 35
+areas (`atlas_layers_risks.metta`, `scripts/atlas/build_risk_layers.py`; the mechanism -> disease links are in
+`atlas_pathways.metta`): 23 biomarker -> disease links from Mendelian randomization (direction only), about 100
+drug -> biomarker links from randomized evidence, 7 signed gene -> pathway roles and 32 mechanism -> disease links, every
+quote checked against its PubMed record. So the PC groups of a request now decide more than whether the disease is a
+cause of death: a compound with no evidence of its own for the area is ranked where the row lists the condition its
+biomarker defines (inclisiran for stroke when the row lists hypercholesterolemia) and is not scored where it does not. An
+approved drug's score does not move: a two-link surrogate route is worth about 0.12 to 0.14, the approval floor 0.425, and
+the read-out rule never lets a weaker route lower a side. A biomarker link may now be protective (`Neg`: a higher bone
+mineral density lowers fracture) and a drug may raise a marker (`Pos`); an item's explanation words each as it is.
+`docs/atlas_pln/pc_sensitivity/REPORT.md` measures the change per area; nobody with clinical training has read the links.
 
 **Candidate names and audit mode (2026-12-05).** `candidates` is free text: each name is normalised to a KB symbol by
 tables (ChEMBL preferred names, synonyms, salt forms and ids, DrugAge names; no fuzzy match), and `candidate_resolution`

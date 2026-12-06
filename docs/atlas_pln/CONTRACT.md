@@ -12,7 +12,8 @@ a service that takes what the ALIS backend already sends for one risk, and retur
 PLN truth values, each with the routes and evidence behind it. Plus a harness that compares it, blind, against the
 atlas v2 ordering on the same candidate pool. Scope at first: **one risk area, cardiovascular disease**, both sexes.
 Since 2026-12-05 (see "Risk areas" and "Audit mode" below): **every LinAge2 risk area of the ALIS risk list**, and an
-audit mode that scores the candidates ALIS's own atlas proposes, by free-text name.
+audit mode that scores the candidates ALIS's own atlas proposes, by free-text name. Since 2026-12-06 ("Layers of the other
+risk areas"): the mechanism and causal biomarker layers, which the cardiovascular root alone had, for the other 35 areas.
 
 Not ours, do not build: the clinician feedback loop (Kedist's `feedback-loop` branch of chatbot-ALIS already has it),
 the atlas UI, the LLM summary, patient medication/contraindication checks (ownership not settled).
@@ -64,7 +65,7 @@ biological mechanisms and recommended interventions.
 | Disease | CamelCase; reuse existing KB symbols where they exist | `CardiovascularDisease`, `CoronaryHeartDisease`, `CongestiveHeartFailure`, `Stroke` |
 | Mechanism (LinAge2 category) | `Mech_<CamelCase>` | `Mech_VascularAging`, `Mech_Inflammation` |
 | Pathway | `Pathway_<CamelCase>` | `Pathway_MTORSignaling` |
-| Biomarker (added 2026-11-29, workstream F) | `Biomarker_<CamelCase>` | `Biomarker_LDLCholesterol`, `Biomarker_SystolicBloodPressure` |
+| Biomarker (added 2026-11-29, workstream F) | `Biomarker_<CamelCase>` | `Biomarker_LDLCholesterol`, `Biomarker_SystolicBloodPressure`, `Biomarker_BoneMineralDensity` (2026-12-06) |
 | Gene / protein target | `Gene_<HGNC symbol>` (existing convention) | `Gene_MTOR`, `Gene_HMGCR` |
 | Compound | the KB's existing name when it has one (see `pln_chat/core/drugage_router.py:resolve_compounds`), else CamelCase of the INN | `Rapamycin`, `Atorvastatin` |
 | Lifestyle intervention | `Lifestyle_<CamelCase>` | `Lifestyle_IncreaseExercise` |
@@ -109,8 +110,8 @@ Allowed link kinds (route shape: compound -> target -> pathway -> mechanism -> d
 | Pathway -> Mechanism | a cited review stating that more pathway activity worsens (Pos) or protects against (Neg) the ageing mechanism | |
 | Mechanism -> Disease | `(PCAssociatedDisease ...)` alone is NOT a sign; a cited source for direction | most are Pos |
 | Compound -> Disease | human evidence: FDA-labelled indication (Neg on the disease), human trials in `human_evidence.metta`, or snapshot PubMed RCT/meta-analysis findings with PMID | strength: see below |
-| Compound -> Biomarker (2026-11-29) | a trial or a meta-analysis of trials stating that the drug lowers the biomarker (Neg); s = the hazard-ratio rule's floor 0.5, tier by design | `atlas_biomarkers_cvd.metta` |
-| Biomarker -> Disease (2026-11-29) | human genetic causal evidence (Mendelian randomization) that a higher biomarker raises the disease (Pos); s = the hazard-ratio rule on the per-unit ratio, tier `MendelianRandomization` | never a pool of drug outcome trials, so it restates no candidate's trial |
+| Compound -> Biomarker (2026-11-29) | a trial or a meta-analysis of trials stating that the drug lowers the biomarker (Neg) or, since 2026-12-06, raises it (Pos: bone mineral density); s = the hazard-ratio rule's floor 0.5, tier by design | `atlas_biomarkers_cvd.metta`, `atlas_layers_risks.metta` |
+| Biomarker -> Disease (2026-11-29) | human genetic causal evidence (Mendelian randomization) that a higher biomarker raises the disease (Pos) or, since 2026-12-06, lowers it (Neg: bone mineral density and fracture); s = the hazard-ratio rule's floor 0.5 (direction only, the coordinator's decision of 2026-11-29; the per-unit estimate is kept as data), tier `MendelianRandomization` | never a pool of drug outcome trials, so it restates no candidate's trial |
 | Compound -> Lifespan / Mortality | the existing DrugAge lift and paper-level fold (`drugage_calibration.metta`, `pln_chat/ontology/drugage_fold.py`) | animal evidence; reaches Mortality, not the disease, through the translation hop below |
 
 **Compound -> Disease strength** (changed 2026-11-29, workstream E; coordinator's decision). A compound -> disease link
@@ -359,9 +360,97 @@ unchanged. The rules are those of the cardiovascular build, in one module both t
   `.metta` file raw into one child now peaks at about 340 MB (117 MB before); no route does that, and
   `tests/test_petta_sandbox.py::test_real_workloads_fit_in_far_less_than_the_default_limit` was changed to check the
   curated files and the atlas stack as loaded, each under half the limit, and the whole root under the limit.
-* **Not built for the new areas**: mechanism -> disease links and the causal biomarker layer exist for
-  CardiovascularDisease only, so in the other areas the counted routes are direct links and (where the disease is a cause
-  of death in the PC row) animal lifespan evidence.
+* **The mechanism and biomarker layers of these areas** were not part of this build; they came on 2026-12-06 ("Layers of
+  the other risk areas", next section). Until then the counted routes outside the cardiovascular root were direct links
+  and (where the disease is a cause of death in the PC row) animal lifespan evidence, so 26 of the 35 areas gave one
+  answer whatever PC group a request named.
+
+## Layers of the other risk areas (added 2026-12-06)
+
+The cardiovascular root had two layers between a candidate and the disease; the other 35 areas now have them too, by the
+same rules. Without them a patient's PC groups changed a non-cardiovascular ranking only by deciding whether the disease is
+a cause of death. `atlas_layers_risks.metta` (generated by `scripts/atlas/build_risk_layers.py` from
+`data/atlas/layers_risks.json`; in `ATLAS_DATA_FILES`, after the compound files) holds the gene -> pathway roles and the
+biomarker links; the mechanism -> disease links are in `atlas_pathways.metta` (`data/atlas/pathways.json`, records with
+`added`). Fracture has no PC row, so no request reaches it; its one link is there for a request by symbol.
+
+* **Sourcing.** PubMed through the session's PubMed MCP tools, by four sourcing agents and the coordinating session; every
+  proposal was then read by the coordinating session, which refused 17 of 49 proposed mechanism links and 8 of 31 proposed
+  biomarker links. Every kept record carries one contiguous abstract quote of at most 40 words; `build_risk_layers.py
+  verify` re-reads each PMID from PubMed (NCBI efetch) and stores whether the quote is in the record and whether the
+  numbers of the record's effect are written in the quote; `render` and `build_pc_layer.py` refuse an unverified record.
+  92 PubMed records carry the 165 links. Gene data: Open Targets (Reactome pathways and GO ids of the 189 target genes),
+  Reactome release 98 (ancestors), UniProt (FUNCTION text). Nobody with clinical training has read the links.
+* **Mechanism -> Disease** (32 signed, plus Pathway_OxidativeStress -> Mech_SmokingRelated and Pathway_Apoptosis ->
+  Mech_CancerRelated; 139 pairs refused). Every pair of a mechanism and a risk area that one PC row lists together (as an
+  associated disease or a cause of death) has a decision. A node means what the cardiovascular build made it mean:
+  vascular aging = arterial stiffness (pulse wave velocity predicting incident disease), inflammation = chronic
+  low-grade systemic inflammation, metabolic aging = the metabolic-syndrome axis, the smoking nodes = smoking's vascular
+  and non-vascular damage. Tiers by the kind of source, with one addition: a single prospective cohort (`CohortStudy`)
+  is Epidemiological. The strength rule is fed only by a hazard ratio or relative risk per unit of the exposure; an
+  odds ratio is recorded and keeps the floor. Refused, with the reason in the snapshot: a definitional pair (a category
+  named for the disease; arthritis and bronchitis are inflammation by name; the metabolic syndrome contains obesity,
+  hypertension, dyslipidaemia and raised glucose), a reverse arrow, a confounded association, a marker that is not a
+  cause, and a link that a RANDOMIZED TRIAL OF THE MECHANISM contradicts: inflammation -> diabetes and -> hypertension
+  (canakinumab lowered hsCRP and IL-6 and prevented neither, CANTOS), inflammation -> heart failure (infliximab did not
+  improve it and worsened it at high dose, ATTACH). That last rule is the 2026-11-29 surrogate lesson applied to a
+  mechanism node: the cardiovascular link of Mech_Inflammation rests on CANTOS, so CANTOS's nulls bound it.
+* **Gene -> Pathway** (7 signed roles: TNF, TLR7 and TLR9 into NF-kB signaling; TLR7, TLR9 and C5 into innate immune
+  activation; P2RY12 into platelet aggregation). A sign only where the gene's UniProt FUNCTION text states its role in the
+  pathway's process (quoted; the builder checks the quote against the snapshot's text), never from membership, never into
+  the three membership-only pathways. 15 recorded decisions NOT to sign say why (neprilysin and amyloid clearance, the
+  glucocorticoid receptor and neuroinflammation, thrombin and platelet aggregation, the VEGF axis and endothelial
+  function). One addition to the membership rule, in this file only: where a pathway's ALIS Reactome id does not hold a
+  gene, one of its ALIS GO ids does (the cardiovascular builder reads GO only when the mapping has no Reactome id, which
+  leaves P2RY12 out of platelet aggregation). So the mechanisms a candidate can reach today are Mech_Inflammation (TNF
+  inhibitors, hydroxychloroquine, the C5 inhibitor) and Mech_VascularAgingSmokingRelated (the P2Y12 antagonists); the
+  links out of the other mechanisms are documented and wait for a signed gene.
+* **Biomarker -> Disease** (23 links, Mendelian randomization only, the floor strength). The exposure must be the
+  biomarker itself: a liability to type 2 diabetes is not HbA1c, and a pair with only that is not linked (the glycaemia
+  links rest on glucose instruments, stated in each reference). A pair whose estimate is null, inconsistent across
+  studies, only "nominally" significant, or gone in a multivariable analysis is in `not_linked` with its PMIDs. Two
+  proposals were refused on trial evidence: systolic pressure -> diabetes (pressure lowering lowers new-onset diabetes
+  overall, but beta blockers and thiazides raise it: a link would credit every antihypertensive) and LDL cholesterol ->
+  diabetes (an inverse effect, kept as data: as a link it would make every LDL-lowering compound harmful for diabetes).
+  One new node, `Biomarker_BoneMineralDensity`, relevant to a row that lists Osteoporosis (the MeSH scope note defines the
+  condition by bone mass): a HIGHER value protects, so its disease links are Neg and its drug links Pos. Every pair of a
+  biomarker and a risk area has a decision in the snapshot (`python scripts/atlas/build_risk_layers.py coverage`).
+* **Drug -> Biomarker** (108 links from 54 records). Randomized evidence only. A class estimate goes to the class's
+  members by a rule the snapshot states and freezes: the compounds the knowledge base links to the class's target gene
+  with the class's sign (or, for a class with no single target gene, files under its ATC subgroup), that it holds as
+  Approved for the condition the class's trials treat, minus the abstract's own exceptions (alogliptin, albiglutide for
+  weight, dulaglutide for pressure). A compound's own record wins over its class's. A link from a secondary report
+  carries its parent trial's study id (liraglutide's 56-week weight report and the 3-year diabetes report that grades
+  its indication are one piece of evidence).
+* **What a measured outcome does to a surrogate route.** Semaglutide lowers HbA1c and glycaemia raises diabetic
+  retinopathy; SUSTAIN-6 measured retinopathy complications and found more (hazard ratio 1.76). That result is an
+  outcome record of `outcomes_risks.json` (a harm on a secondary endpoint: its own Pos link at the floor), so the item's
+  score is negative. Metformin's weight effect was sourced, verified and NOT linked: its cardiovascular null is filed
+  at the root, which a subtype request does not see, so the link gave it an unopposed route to heart failure. **Known
+  limit**: the class estimates give DPP-4 inhibitors, sulfonylureas, meglitinides and lixisenatide an HbA1c link, and
+  through glycaemia -> coronary disease a surrogate route (about 0.12), although their cardiovascular outcome trials
+  were neutral; the knowledge base holds no HumanNull for those trials yet (TECOS, SAVOR-TIMI 53, EXAMINE, CARMELINA,
+  ELIXA, ORIGIN). They are in no cardiovascular pool, so only an audit request can show it.
+* **What the layers change, and what they cannot.** A two-link biomarker route is worth s * c = 0.25 x 0.47 to 0.57 =
+  0.12 to 0.14, a four-link mechanistic route about 0.02; an approval's floor is 0.425, and the read-out rule (the max of
+  a side's best route and its revision) never lets a weaker route lower a side. So the PC groups do not reorder an
+  area's APPROVED drugs, by the rule; they decide which compounds with no evidence of their own for the area are scored
+  (the geroprotector part of a pool, and whatever an audit request names), and in what order. One documented exception:
+  when two or more routes had revised a side above its best route, a further weaker route lowers the revision back to
+  the best route (metolazone at the cardiovascular root, 0.429 to 0.425, where the row lists hypertension).
+  `scripts/atlas/pc_sensitivity.py` measures it: one request per PC row that lists an area, every pair of two different
+  PC groups of one sex; `docs/atlas_pln/pc_sensitivity/REPORT.md` has the table before and after.
+* **The cardiovascular root.** The 57 candidates of the cardiovascular build keep their scores to 1e-9 in all 27
+  single-row requests. Two tests of that build changed their assertion because a per-area link ends at a cardiovascular
+  subtype (LDL and glycaemia -> myocardial infarction): a statin now has two LDL routes, and metformin's dropped surrogate
+  routes are two (`tests/test_atlas_biomarkers.py`).
+* **Explanations.** `core/atlas_explain.py` words a biomarker route by its two links' signs ("raises bone mineral
+  density", "higher bone mineral density lowers the risk of ..."); a missing sign reads as before.
+* **Memory.** The new file's engine text is 27 KB (its provenance lines are not loaded); the refusals of the other areas
+  are counted, not listed, in `atlas_pathways.metta`. Measured on the development Mac: the atlas stack as a request loads
+  it peaks at 110 MB with the new file and without it; every root `.metta` but the generated pools in one child 185 MB,
+  the whole root 335 MB (limit 512 MB; `tests/test_petta_sandbox.py` checks all three). In the container
+  `deploy/linux_memory_test.sh` passes and a ranking answers in about one second.
 
 ## Audit mode (added 2026-12-05)
 
@@ -410,6 +499,7 @@ dropped; no fuzzy match; a name two compounds carry is ambiguous and not resolve
 | D. Blind comparison harness | `atlas-pln-d` | `scripts/atlas/eval/`, `docs/atlas_pln/eval/`, `tests/test_atlas_eval.py` |
 | Risk areas (2026-12-05) | `atlas-pln-audit-risks` | `atlas_compounds_risks.metta`, `data/atlas/risk_areas.json`, `data/atlas/compounds_risks.json`, `data/atlas/outcomes_risks.json`, `data/atlas/compound_names.json`, `scripts/atlas/build_risk_pools.py`, `pln_chat/core/atlas_evidence.py`, `tests/test_atlas_risk_pools.py` |
 | Audit mode (2026-12-05) | `atlas-pln-audit-risks` | `pln_chat/core/atlas_names.py`, `pln_chat/core/atlas_sources.py`, `pln_chat/core/atlas_audit.py`, `tests/test_atlas_audit.py` |
+| Layers of the other risk areas (2026-12-06) | `atlas-pln-risk-layers` | `atlas_layers_risks.metta`, `data/atlas/layers_risks.json`, `scripts/atlas/build_risk_layers.py`, `tests/test_atlas_risk_layers.py`; the records with `added` in `data/atlas/pathways.json`; `scripts/atlas/pc_sensitivity.py`, `docs/atlas_pln/pc_sensitivity/` |
 
 C and D start before A and B exist: they build against a small fixture KB under `tests/fixtures/atlas/` that follows
 this contract (C writes it first and commits it early; D may copy it). Integration (merging A-D into `atlas-pln`,
