@@ -3,8 +3,8 @@ docs/atlas_pln/CONTRACT.md "Patient safety") on the fixture KB tests/fixtures/at
 
 What is pinned:
 
-* a request WITHOUT a patient is answered byte for byte as at c0ac148, before the layer existed (the recorded responses
-  in tests/fixtures/atlas/no_patient_responses_c0ac148.json, timing aside), and loads neither safety file;
+* a request WITHOUT a patient is answered byte for byte as at 4023917, the merged branch without the layer (the recorded responses
+  in tests/fixtures/atlas/no_patient_responses_4023917.json, timing aside), and loads neither safety file;
 * the build rules: a label section sets the severity (contraindications > boxed warning > MED-RT only), a narrower
   descriptor the label names gets its own severity under the same relation, hypersensitivity / own-class / allergy-sentence
   / physiologic-effect relations are left out, a qualified or conditional drug contraindication is a Warning, the reverse
@@ -49,7 +49,7 @@ from core.metta_runtime import PettaRuntime  # noqa: E402
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "atlas"
 ROWS = FIXTURE / "atlas_drugage_rows.metta"
 LABEL = "Cardiovascular disease including congestive cardiac failure"
-GOLDEN = FIXTURE / "no_patient_responses_c0ac148.json"
+GOLDEN = FIXTURE / "no_patient_responses_4023917.json"
 VOCAB = sf.load_vocabulary(FIXTURE / "safety_vocabulary.json")
 
 _spec = importlib.util.spec_from_file_location("build_safety", REPO / "scripts" / "atlas" / "build_safety.py")
@@ -327,7 +327,8 @@ def _post_to(monkeypatch, path: str, body, log: Mock = None, *, app=None):
 
 @real_petta
 def test_a_request_without_a_patient_is_answered_byte_for_byte_as_before_the_layer(monkeypatch):
-    """The four answers recorded at c0ac148 (a ranking, a traced ranking, a second risk area, a candidates filter)."""
+    """The four answers recorded at 4023917, the merged branch without the safety layer (a ranking, a traced ranking, a
+    second risk area, a candidates filter)."""
     golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
     for case in golden["responses"]:
         response = _post(monkeypatch, case["request"])
