@@ -11,7 +11,11 @@ def curated_metta_paths(repo_root: Path) -> list[Path]:
 def selectable_metta_files(repo_root: Path, custom_dir: Path) -> dict[str, Path]:
     """List prompt and browser files by their public basename."""
     files = {path.name: path for path in curated_metta_paths(repo_root)}
-    files.update((path.name, path) for path in sorted(custom_dir.glob("*.metta")) if path.is_file())
+    reserved = {name.lower() for name in files}
+    files.update(
+        (path.name, path) for path in sorted(custom_dir.glob("*.metta"))
+        if path.is_file() and path.name.lower() not in reserved
+    )
     return files
 
 

@@ -6,7 +6,6 @@ measurement_types.metta
 epistemic_calibration.metta
 species_taxonomy.metta
 drugage_entries.metta
-cellage_metadata.metta
 grim_age_core.metta
 grim_age_lu2019_evidence.metta
 evidence_calibration.metta
