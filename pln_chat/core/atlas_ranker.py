@@ -132,6 +132,8 @@ ATLAS_DRUGAGE_SOURCE: Optional[Path] = None
 #: data/atlas/risk_areas.json); the tests point them at their fixtures
 ATLAS_NAMES_PATH: Optional[Path] = None
 ATLAS_RISK_AREAS_PATH: Optional[Path] = None
+#: the request-time safety tables (None: data/atlas/safety_vocabulary.json, or the one beside a test's data directory)
+ATLAS_SAFETY_VOCABULARY_PATH: Optional[Path] = None
 
 SEMANTICS = {
     "sign": "Neg = protective (the intervention lowers the disease), Pos = harmful",
@@ -213,6 +215,9 @@ class AtlasRequest:
     trace_level: int = 0
     #: fail the request when any candidate's derivation is incomplete or refused (the default); False = report it
     require_complete: bool = True
+    #: the patient block (core/atlas_safety.py, docs/atlas_pln/CONTRACT.md "Patient safety"): None = no patient, and the
+    #: request is exactly what it was before the safety layer existed
+    patient: Optional[dict] = dataclasses.field(default=None, compare=False)
 
     @classmethod
     def from_dict(cls, data: dict) -> "AtlasRequest":
@@ -220,7 +225,8 @@ class AtlasRequest:
         return cls(disease=str(data.get("disease") or ""), sex=str(data.get("sex") or ""),
                    pc_groups=tuple(data.get("pc_groups") or ()), risk_window=data.get("risk_window"),
                    candidates=None if cands is None else tuple(cands), trace_level=int(data.get("trace_level") or 0),
-                   require_complete=bool(data.get("require_complete", True)), audit=bool(data.get("audit", False)))
+                   require_complete=bool(data.get("require_complete", True)), audit=bool(data.get("audit", False)),
+                   patient=data.get("patient"))
 
     def validate(self) -> None:
         """Refuse a malformed request (422) before anything runs. No request string ever reaches MeTTa text unless it
@@ -253,6 +259,9 @@ class AtlasRequest:
                                  f"{MAX_CANDIDATE_CHARS} characters)")
         if not 0 <= self.trace_level <= 3:
             raise AtlasError(422, "invalid_trace_level", "trace_level is 0, 1, 2 or 3")
+        if self.patient is not None and not isinstance(self.patient, dict):
+            raise AtlasError(422, "invalid_patient", "patient must be an object (the patient schema of /metta/run and My "
+                                                     "Patient, with the safety fields; see API.md)")
 
 
 def default_settings(trace: bool = False) -> pc.ChainSettings:
@@ -485,8 +494,12 @@ class AtlasStep:
 
     def __init__(self, request: AtlasRequest, blocks: Sequence[tuple[str, str]], settings: pc.ChainSettings,
                  deadline_s: Optional[float] = None, tier_overrides: Optional[dict] = None,
-                 original_tiers: Optional[dict] = None) -> None:
+                 original_tiers: Optional[dict] = None, safety: Optional[dict] = None) -> None:
         self.request = request
+        #: the patient's facts and the lab-relation table (core/atlas_safety.py), None without a patient block
+        self.safety = safety
+        #: candidate -> its safety findings (set in _rank when there is a patient)
+        self._safety: dict[str, list[dict]] = {}
         #: research only (`rank(..., tier_overrides=)`): {EvidenceCategory: confidence}; never set by the HTTP route
         self.tier_overrides = dict(tier_overrides or {})
         self.original_tiers = dict(original_tiers or {})
@@ -822,6 +835,9 @@ class AtlasStep:
                 warnings.append(f"{link.source}: confidence {link.confidence} is not (evidence-confidence {src.category}) = {tier}")
         self._units, self._studies, shared = self._evidence_units(ev, links, sources, warnings)
         self._nulls = self._human_nulls(ev, pool, targets, links, sources, warnings, skipped)
+        safety_table: dict = {}
+        if self.safety is not None:
+            safety_table = self._safety_findings(ev, pool, links)
         t1 = time.perf_counter()
 
         # plan every candidate's derivation before the library is loaded
@@ -909,6 +925,19 @@ class AtlasStep:
                 continue
             items.append(item)
         items.sort(key=lambda it: (-it["score"], it["name"]))
+        blocked: list[dict] = []
+        if self.safety is not None:
+            # a blocked item leaves the ranked list for its own section, scored and explained; `items` is ranked without it
+            blocked = [it for it in items if it["blocked"]]
+            items = [it for it in items if not it["blocked"]]
+            for rank, it in enumerate(blocked, start=1):
+                it["section_if_not_blocked"] = it["section"]
+                it["section"] = "blocked"
+                it["rank"] = it["section_rank"] = rank
+            for entry in not_scored:
+                found = self._safety.get(entry["name"])
+                if found:
+                    entry["safety"] = [self._finding_out(f, None) for f in found]
         within: dict[str, int] = {}
         for rank, it in enumerate(items, start=1):
             it["rank"] = rank
@@ -919,9 +948,9 @@ class AtlasStep:
         complete = all(v["status"] in ("complete", "no_route") for v in status.values())
         translation = {link.detail["candidate"]: link.tier for link in links if link.kind == "translation"}
         names = self._display_names(ev)
-        for entry in items + not_scored:
+        for entry in items + blocked + not_scored:
             entry["display_name"] = names.get(entry["name"], entry["name"])
-        return {
+        out = {
             "disease": req.disease, "disease_symbol": disease, "disease_targets": targets, "sex": req.sex,
             "pc_groups": list(req.pc_groups), "risk_window": req.risk_window, "windows": list(windows),
             "relevant_mechanisms": relevant, "relevant_biomarkers": relevant_biomarkers, "relevance": relevance,
@@ -942,6 +971,47 @@ class AtlasStep:
                              "derive": round(t4 - t3, 4), "readout": round(t5 - t4, 4), "total": round(t5 - t0, 4)},
             },
         }
+        if self.safety is not None:
+            from core.atlas_safety import SEMANTICS as SAFETY_SEMANTICS
+            out["blocked"] = blocked
+            out["semantics"]["patient_safety"] = SAFETY_SEMANTICS
+            out["engine"]["safety"] = {"severity_table": safety_table,
+                                       "findings": sum(len(v) for v in self._safety.values()),
+                                       "candidates_with_findings": sorted(self._safety)}
+        return out
+
+    def _safety_findings(self, ev: Evaluate, pool: Sequence[str], links: list) -> dict:
+        """candidate -> its safety findings (core/atlas_safety.engine_findings: the engine says which candidates each patient
+        fact triggers, and each severity's truth value from atlas-safety-tier), each relation given an evidence unit of its
+        own after every link's and every null's, so a finding is stamp-disjoint from every route and a relation reached
+        twice is one unit. Returns the severity table as the engine gave it."""
+        from core import atlas_safety
+        from core.pln_runner import ATLAS_SAFETY_FACTS_FILE, ATLAS_SAFETY_RULES_FILE
+        texts = dict(self.blocks)
+        found, table = atlas_safety.engine_findings(
+            ev, self.safety["patient"], pool, parse_sexpr=pc.parse_sexpr, serialize=pc.serialize, truth=pc._truth,
+            lab_units=self.safety.get("lab_units") or {}, facts_text=texts.get(ATLAS_SAFETY_FACTS_FILE, ""),
+            rules_text=texts.get(ATLAS_SAFETY_RULES_FILE, ""), symbol_re=SYMBOL_RE)
+        taken = [link.id for link in links] + [u for ns in self._nulls.values() for n in ns for u in n["units"]]
+        next_unit = max(taken, default=0) + 1
+        ids: dict[str, int] = {}
+        for cand in sorted(found):
+            for f in found[cand]:
+                if f["unit"] not in ids:
+                    ids[f["unit"]] = next_unit
+                    next_unit += 1
+                f["units"] = [ids[f["unit"]]]
+        self._safety = found
+        return table
+
+    @staticmethod
+    def _finding_out(f: dict, route: Optional[dict]) -> dict:
+        out = {k: f[k] for k in ("severity", "blocks", "strength", "confidence", "trigger", "patient_fact", "unit", "units",
+                                 "atom", "file", "rule", "truth_rule")}
+        out["superseded"] = f.get("superseded")
+        if route is not None:
+            out["combined"] = bool(route["combined"])
+        return out
 
     @staticmethod
     def _relevance(ev: Evaluate, pc_groups: Sequence[str], windows: Sequence[str], targets: Sequence[str]) -> dict:
@@ -1132,7 +1202,13 @@ class AtlasStep:
             return None
         per_sign = {sg: [r for r in disease_routes + scored_animal if r["sign"] == sg] for sg in ("Neg", "Pos")}
         protective = self._side(ev, per_sign["Neg"], nulls)
-        harmful = self._side(ev, per_sign["Pos"])                # a null is no evidence about harm
+        # a patient-safety finding is one more piece of harmful evidence, with its own evidence unit (core/atlas_safety.py)
+        findings = self._safety.get(cand, []) if self.safety is not None else []
+        safety_routes = [{"nodes": [cand, "PatientSafety"], "sign": "Pos", "strength": f["strength"],
+                          "confidence": f["confidence"], "hops": 1, "kind": "safety", "stamp": list(f["units"]),
+                          "units": list(f["units"]), "combined": False}
+                         for f in findings if not f.get("superseded")]
+        harmful = self._side(ev, per_sign["Pos"] + safety_routes)  # a null is no evidence about harm
         vn = protective["value"] if protective else 0.0
         vp = harmful["value"] if harmful else 0.0
         out = ev(f"(atlas-score {pc.fnum(vn)} {pc.fnum(vp)})")
@@ -1160,6 +1236,10 @@ class AtlasStep:
                 "human_nulls": [_null_out(n, protective) for n in nulls], "dropped_routes": dropped,
                 "evidence_kinds": _evidence_kinds(cand in approved, disease_routes, animal_routes, bool(nulls)),
                 "complete": complete}
+        if self.safety is not None:
+            live = iter(safety_routes)
+            item["safety"] = [self._finding_out(f, None if f.get("superseded") else next(live)) for f in findings]
+            item["blocked"] = any(f["blocks"] and not f.get("superseded") for f in findings)
         if self.request.trace_level > 0 and table.encoding is not None:
             calls = [{"source": cand, "target": t, "answered": True, "expressions": set()}
                      for t in sorted({r["nodes"][-1] for r in disease_routes + scored_animal})]
@@ -1258,6 +1338,22 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
                          "(SWI-Prolog >= 9.3, janus-swi and the PeTTa checkout; see API.md, 'The PeTTa runtime'). There is "
                          "no fallback to the legacy chainer's numbers.")
     files = list(kb_files) if kb_files is not None else pln_runner.atlas_stack(data_dir or ATLAS_DATA_DIR)
+    patient = vocab = None
+    if request.patient is not None:
+        # the patient block: read and resolved here, by tables (no lookup); its facts go to the engine only as the
+        # arguments of the safety calls, never into the loaded text (core/atlas_safety.py)
+        from core import atlas_safety
+        vpath = ATLAS_SAFETY_VOCABULARY_PATH or _beside(data_dir or ATLAS_DATA_DIR, "safety_vocabulary.json")
+        try:
+            vocab = atlas_safety.load_vocabulary(vpath)
+        except (OSError, ValueError):
+            raise AtlasError(503, "atlas_kb_missing", "the patient-safety tables are not on this server "
+                             "(data/atlas/safety_vocabulary.json; scripts/atlas/build_safety.py render)") from None
+        try:
+            patient = atlas_safety.read_patient(request.patient, request.sex, vocab)
+        except atlas_safety.SafetyError as exc:
+            raise AtlasError(422, "invalid_patient", str(exc)) from None
+        files = files + pln_runner.atlas_safety_files(data_dir or ATLAS_DATA_DIR)
     plan = None
     extra: list[tuple[str, str]] = []
     if request.candidates is not None:
@@ -1288,9 +1384,17 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
     if deadline_s is None:
         budget = pc.request_budget_s()
         deadline_s = _DEADLINE_SHARE * budget if budget > 0 else None
+    safety = None
+    engine_blocks = blocks
+    if patient is not None:
+        from core import atlas_safety
+        safety = {"patient": patient, "lab_units": vocab.get("lab_units") or {}}
+        meds = [sym for sym, _ in patient.medication_calls()]
+        engine_blocks = [(n, atlas_safety.prune_facts(t, request.candidates, meds))
+                         if n == pln_runner.ATLAS_SAFETY_FACTS_FILE else (n, t) for n, t in blocks]
     step = AtlasStep(request, blocks, st, deadline_s=deadline_s, tier_overrides=tier_overrides,
-                     original_tiers=original_tiers)
-    kb_text = engine_text(blocks)
+                     original_tiers=original_tiers, safety=safety)
+    kb_text = engine_text(engine_blocks)
     started = time.monotonic()
     try:
         get_runtime("petta").run_program(kb_text, ["!(atlas-disease-target &self Nothing)"], deadline_s=deadline_s,
@@ -1323,6 +1427,10 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
     if plan is not None:
         from core import atlas_audit
         result = atlas_audit.finish(plan, result, audit=request.audit)
+    if patient is not None:
+        from core import atlas_safety
+        atlas_safety.decorate(result, vocab)
+        result["patient_safety"] = atlas_safety.patient_summary(patient, result, vocab, plan)
     from core.atlas_explain import explain_ranking
     return explain_ranking(result)       # additive plain-language `explanation` per item, from the item's own fields
 

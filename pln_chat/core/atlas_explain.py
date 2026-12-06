@@ -360,6 +360,37 @@ def _basis(item: dict, name: str) -> str:
     return "the score rests mainly on a mechanistic route"
 
 
+def _safety_findings(entry: dict) -> list[dict]:
+    """The patient-safety findings that count (not superseded by a lab value), strongest first (core/atlas_safety.py)."""
+    return [f for f in entry.get("safety") or () if not f.get("superseded")]
+
+
+def _safety_bullet(item: dict, name: str) -> list[str]:
+    """One bullet naming every safety finding of the item for this patient: what, with which patient fact, from which
+    source, the label sentence of the strongest, and how it entered the score (the harmful side)."""
+    found = _safety_findings(item)
+    superseded = [f for f in item.get("safety") or () if f.get("superseded")]
+    if not found and not superseded:
+        return []
+    parts = [f.get("finding") or f"{f['severity']} ({f.get('trigger_name') or f['trigger']})" for f in found[:2]]
+    if len(found) > 2:
+        parts.append(f"and {len(found) - 2} more (see `safety`)")
+    if not found:
+        text = (f"For this patient, a label limit on {name} was checked against the patient's own value and does not "
+                f"apply: {superseded[0]['superseded']}.")
+        return [text]
+    head = "Blocked for this patient" if item.get("blocked") else "For this patient"
+    text = f"{head}: {'; '.join(parts)}."
+    quote = (((found[0].get("detail") or {}).get("label") or {}).get("quote") or "").strip()
+    if quote:
+        text += f' The label says: "{quote[:220]}{"..." if len(quote) > 220 else ""}".'
+    harm = (item.get("harmful") or {}).get("value")
+    if harm is not None:
+        text += (f" Each finding is harmful evidence from the label's severity (atlas-safety-tier); with any other harmful "
+                 f"route it gives the harmful side {_num(harm)}.")
+    return [text]
+
+
 def explain_item(item: dict, context: dict) -> dict:
     """The explanation of one ranked item (see the module docstring). `context`: the response's `disease_symbol`,
     `pc_groups` and `relevance`."""
@@ -395,13 +426,15 @@ def explain_item(item: dict, context: dict) -> dict:
         if missing:
             extra_b.append(f"Nothing else counts: the knowledge base holds {_join(missing)} for {name}.")
 
-    groups = [direct_b, chain_b, lower_b, animal_b, extra_b]
+    safety_b = _safety_bullet(item, name)
+    groups = [safety_b, direct_b, chain_b, lower_b, animal_b, extra_b]
 
     def total() -> int:
         return sum(len(g) for g in groups)
 
-    # at most five bullets: merge the least specific groups first, never drop what lowered the score
-    for i in (1, 0, 2, 4):
+    # at most five bullets: merge the least specific groups first, never drop what lowered the score (the safety bullet is
+    # one bullet and comes first)
+    for i in (2, 1, 3, 5):
         if total() <= MAX_BULLETS:
             break
         if len(groups[i]) > 1:
@@ -415,8 +448,19 @@ def explain_item(item: dict, context: dict) -> dict:
     if item.get("dropped_routes"):
         lowered.append("a dropped surrogate route")
     if item.get("harmful"):
-        lowered.append(f"harmful findings ({_num(item['harmful'].get('value'))})")
+        if _safety_findings(item):
+            lowered.append(f"safety findings for this patient (harmful {_num(item['harmful'].get('value'))})")
+        else:
+            lowered.append(f"harmful findings ({_num(item['harmful'].get('value'))})")
     prot_v = (item.get("protective") or {}).get("value")
+    if item.get("section") == "blocked":
+        first = _safety_findings(item)[0] if _safety_findings(item) else {}
+        would = "treatments" if item.get("section_if_not_blocked") == "treatment" else "investigational options"
+        summary = (f"{name} is blocked for this patient and listed apart from the ranking: "
+                   f"{first.get('finding') or 'a contraindication'}. Among {would} it scores {item['score']:.2f} "
+                   f"(protective {_num(prot_v)} minus harmful {_num((item.get('harmful') or {}).get('value'))}); "
+                   f"{_basis(item, name)}.")
+        return {"summary": summary, "bullets": bullets, "sources": sources}
     summary = (f"{name} ranks {_ordinal(int(item.get('section_rank') or item.get('rank') or 0))} among {section} "
                f"(score {item['score']:.2f} = protective {_num(prot_v)} minus harmful "
                f"{_num((item.get('harmful') or {}).get('value'))}); {_basis(item, name)}")
@@ -468,13 +512,18 @@ def explain_not_scored(entry: dict, context: dict) -> str:
 
 
 def explain_ranking(result: dict) -> dict:
-    """Add `explanation` to every item and every `not_scored` entry of a ranking (in place; returns it)."""
+    """Add `explanation` to every item (ranked or blocked) and every `not_scored` entry of a ranking (in place; returns
+    it)."""
     context = {"disease_symbol": result.get("disease_symbol"), "pc_groups": result.get("pc_groups"),
                "relevance": result.get("relevance") or {}}
-    for item in result.get("items", ()):
+    for item in list(result.get("items", ())) + list(result.get("blocked") or ()):
         item["explanation"] = explain_item(item, context)
     for entry in result.get("not_scored", ()):
         entry["explanation"] = explain_not_scored(entry, context)
+        found = _safety_findings(entry)
+        if found:
+            entry["explanation"] += (" For this patient it would also be "
+                                     + "; ".join(f.get("finding") or f["severity"] for f in found[:2]) + ".")
     return result
 
 

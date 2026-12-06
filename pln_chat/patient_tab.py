@@ -474,8 +474,9 @@ def on_show_questions(state: Optional[dict]):
 
 
 def build_tab(patient_state: gr.State, banner: gr.Markdown, question_box: gr.Textbox,
-              tabs: gr.Tabs, query_tab_id: str) -> None:
-    """Lay out the tab inside the caller's `gr.Tabs()` context and wire it."""
+              tabs: gr.Tabs, query_tab_id: str) -> tuple:
+    """Lay out the tab inside the caller's `gr.Tabs()` context and wire it. Returns the tab's inputs whose value is
+    patient data (the text, and the reading kept between Read and Build), for the request log to withhold."""
     gr.Markdown(
         "Describe yourself in your own words — age, sex, height and weight, smoking, any lab "
         "values with their units, diagnoses, medications. **Read** shows what was understood: a "
@@ -521,3 +522,4 @@ def build_tab(patient_state: gr.State, banner: gr.Markdown, question_box: gr.Tex
     for btn in ask_btns:              # the label is the question: it changes with the patient
         btn.click(lambda q: (q, gr.Tabs(selected=query_tab_id)), inputs=btn,
                   outputs=[question_box, tabs])
+    return text, read_state

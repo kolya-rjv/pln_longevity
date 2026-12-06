@@ -361,8 +361,45 @@ OpenAI calls have a 60-second timeout and one SDK retry by default; configure
 each raw chat prompt, and each translated MeTTa query are written to
 `pln_chat/logs/session_*.jsonl`. **Request bodies are logged truncated** to
 `PLN_LOG_BODY_MAX_BYTES` (16 KB) with a note of the full size, and multipart
-uploads to the UI are not logged at all: a body can carry patient data, and a
-whole body in the log made the log grow by the size of the largest request.
+uploads to the UI are not logged at all: a whole body in the log made the log
+grow by the size of the largest request.
+
+**The request log holds no patient data**, on any route: not a patient object,
+not a patient's own words, not a LinAge2 block, not a marker. For each route that
+takes patient data, `api._LOGGED_KEYS` names the top-level keys that are logged as
+sent; every other key keeps its name and its value is replaced by `"<not logged>"`
+(`"<patient block not logged>"` for `patient`), so the log still shows the
+request's shape. A placeholder never gives a size (the size of a short value names
+it: `"Male"` is 6 bytes, `"Female"` 8). A body on one of these routes that is not a
+JSON object is not logged at all; a body with nothing to withhold is logged byte for
+byte.
+
+| Route                 | Logged                                                            | Withheld                                         |
+|-----------------------|-------------------------------------------------------------------|--------------------------------------------------|
+| `/atlas/rank`         | `disease`, `sex`, `pc_groups`, `risk_window`, `candidates`, `audit`, `trace_level`, `require_complete` (the risk area and LinAge2 group every patient of that group shares) | `patient`; `pc_contributions` (this patient's own LinAge2 numbers) |
+| `/query`              | `message`, the questions in `history`, the run's settings         | `patient`; every earlier **reply** in `history`  |
+| `/metta/run`          | `metta_query`, the run's settings                                 | `patient`; `extra_atoms`                         |
+| `/patients/preview`   | nothing (the body is the patient)                                 | every value                                      |
+| `/linage2/analyze`    | `levers`                                                          | every other value (the patient, at the top level)|
+| `/patients/from-text` | `reader`                                                          | `text`, `id`                                     |
+
+Three of these are judgment calls. A **reply** is withheld even when no patient is
+in the request: once a caller's patient has been in a conversation the service's
+replies are about it, and a later turn's body cannot show whether one was.
+**`extra_atoms`** is withheld because hand-written atoms are the documented other
+way to state a patient (the My Patient tab's `.metta` download is one) and the log
+cannot tell them from scratch facts. A **question** (`message`, the questions in
+`history`, the chat box) is logged as typed: put the patient in `patient`, not in
+the question.
+
+The UI (the Gradio mount at `/`) follows the same rule. `app.create_combined_app`
+registers which inputs of the UI's events carry patient data: the My Patient text
+(Read, Build), the session's patient, and the chat history, whose replies are
+withheld and whose questions are kept. An event without such an input is logged as
+sent. A body the log cannot place (an event it was not told about, a call by
+parameter name, a path that is not an API route, such as `/patients/preview/` with
+a trailing slash) keeps only its envelope (`fn_index`, `session_hash`, ...). A UI
+body that is not JSON (the `/login` form) is not logged.
 
 **Request size cap.** An API request body larger than `PLN_MAX_REQUEST_BYTES`
 (2 MB) is refused with **413 `request_too_large`** before it is buffered,
@@ -1734,6 +1771,29 @@ curl -s -X POST http://127.0.0.1:8000/atlas/rank -H 'Content-Type: application/j
 The lookups go only to `www.ebi.ac.uk` (ChEMBL), `rest.uniprot.org`, `rxnav.nlm.nih.gov` (MED-RT), `api.fda.gov`,
 `clinicaltrials.gov`, `id.nlm.nih.gov` and `eutils.ncbi.nlm.nih.gov`, over https, with the candidate name only in a query
 parameter. No key, no paid API, no model.
+
+**Patient safety** (`patient`, optional; docs/atlas_pln/CONTRACT.md, "Patient safety"). The caller-patient object of
+`/metta/run` and My Patient, plus `conditions`, `labs`, `weight_kg`, `pregnant`, `breastfeeding`; `medications` here takes
+any drug name. Each candidate's FDA-label and NLM MED-RT contraindications are matched against the patient's conditions,
+medications (both directions: the candidate's label and the patient's drug's own label), eGFR (given, or by CKD-EPI 2021
+from creatinine), creatinine clearance (Cockcroft-Gault), ALT / AST as multiples of the given ULN, potassium, age, pregnancy
+and breastfeeding. A finding is harmful-side PLN evidence (`safety` per item: severity, the patient fact, the MED-RT
+relation, the label sentence, file:line, trace) revised in by lib_pln's Truth_Revision; the read-out rule is unchanged, so a
+patient can only lower a score. A contraindication moves the item to `blocked` (scored and explained, not in `items`).
+`patient_safety` says what was checked and what was not (an unknown name is never looked up). Without `patient` the answer
+is byte for byte what it was before the layer. List-level checks (a drug contraindicated with the risk area's own disease,
+boxed-warning titles, withdrawn drugs) stay with ALIS. The request log never holds the patient block.
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/atlas/rank -H 'Content-Type: application/json' -H "X-API-Key: $KEY" -d '{
+  "disease": "Diabetes mellitus", "sex": "M", "pc_groups": ["PC1M"], "risk_window": "early",
+  "patient": {"age": 72, "medications": ["Biaxin", "lisinopril"], "conditions": ["heart failure"],
+              "labs": {"creatinine": {"value": 2.1, "unit": "mg/dL"}, "potassium": {"value": 5.7}}}}'
+```
+
+| code | status | meaning |
+|---|---|---|
+| `invalid_patient` | 422 | a patient the layer cannot read: sexes that disagree, pregnancy in a male request, a unit or a value outside its plausible range, an unknown lab |
 
 For the comparison harness only, the Python entry point `core.atlas_ranker.rank(request, tier_overrides={Tier: c})`
 replaces `(evidence-confidence <Tier>)` for that run (the tier table in the loaded text, and the literal confidence of every

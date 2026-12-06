@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import importlib.util
 from functools import lru_cache
+import json
 import math
 import re
 import secrets
@@ -43,7 +44,7 @@ _ROOT = Path(__file__).parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from typing import Callable, Literal, Optional
+from typing import Callable, ClassVar, Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
@@ -54,7 +55,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.routing import APIRoute
 from fastapi.security import APIKeyHeader
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer
 
 from config import (
     AVAILABLE_MODELS,
@@ -952,6 +953,157 @@ def _loggable_body(raw: bytes) -> str:
     return f"{prefix}…<truncated: {len(raw)} bytes in all, {PLN_LOG_BODY_MAX_BYTES} logged>"
 
 
+# ── The request log holds no patient data ─────────────────────────────────────
+# Not a patient object, not a patient's own words, not a LinAge2 block, not a marker, on any route (CONTRACT.md "Patient
+# safety"; API.md "Request log"). For each route that takes patient data, the TOP-LEVEL keys whose values are logged as
+# sent; every other key keeps its name and loses its value, so the log still shows the request's shape. Deny by
+# default: a key a later change adds to one of these routes is withheld until it is named here. A placeholder never
+# says the size of what it replaces: the size of a short value names it ("Male" is 6 bytes, "Female" 8).
+_LOGGED_KEYS: dict[str, frozenset[str]] = {
+    # Withheld: `patient` (conditions, medications, labs, age, pregnancy...) and `pc_contributions` (this patient's own
+    # LinAge2 PC numbers; accepted and unused). Logged: the ranking's question -- a risk area, a sex and the LinAge2 PC
+    # groups, which every patient of that group shares -- the candidates another system proposes, and the switches.
+    "/atlas/rank": frozenset({"disease", "sex", "pc_groups", "risk_window", "candidates", "audit", "trace_level",
+                              "require_complete"}),
+    # Withheld: `patient`, and the service's earlier replies in `history` (_withhold_replies). Logged: the question,
+    # the earlier questions and the run's settings. A question is logged as typed, so a patient belongs in `patient`.
+    "/query": frozenset({"message", "history", "ontology_files", "model", "temperature", "confidence_threshold",
+                         "show_metta", "show_explanation", "show_debug", "trace_level"}),
+    # Withheld: `patient`, and `extra_atoms`: hand-written atoms, which `patient`'s own description names as the other
+    # way to state a patient (the My Patient tab's .metta download is such a block), and which the log cannot tell from
+    # scratch facts. Logged: the program and the run's settings.
+    "/metta/run": frozenset({"metta_query", "ontology_files", "confidence_threshold", "allow_definitions",
+                             "trace_level"}),
+    # The body IS the patient (PatientIn at the top level): every value withheld.
+    "/patients/preview": frozenset(),
+    # The patient at the top level, `linage2` required. Logged: `levers` (knowledge-base symbols), nothing else.
+    "/linage2/analyze": frozenset({"levers"}),
+    # Withheld: `text` (the patient in their own words) and `id` (what they chose to be called). Logged: `reader`.
+    "/patients/from-text": frozenset({"reader"}),
+}
+#: logged keys that hold a conversation history: its questions are logged, its replies withheld
+_HISTORY_KEYS = frozenset({"history"})
+
+_WITHHELD = "<not logged>"
+_WITHHELD_PATIENT = "<patient block not logged>"
+_WITHHELD_REPLY = "<reply not logged>"
+
+
+def _parsed_object(raw: bytes) -> tuple[Optional[dict], str]:
+    """(the body as a JSON object, "") or (None, what the log records instead)."""
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return None, f"<body not logged: {len(raw)} bytes that do not parse as JSON>"
+    if not isinstance(data, dict):
+        return None, f"<body not logged: {len(raw)} bytes of JSON that is not an object>"
+    return data, ""
+
+
+def _withhold_replies(turns: object) -> object:
+    """A conversation history with every reply withheld and every question kept. Once a caller's patient has been in a
+    conversation, the service's replies are about that patient (risks, markers, LinAge2 years), and a later turn's body
+    cannot show whether one was: the UI keeps the patient server-side, and an API caller may stop sending it."""
+    if not isinstance(turns, list):
+        return _WITHHELD
+    out: list = []
+    for turn in turns:
+        if isinstance(turn, dict) and turn.get("role") == "user":
+            out.append(turn)
+        elif isinstance(turn, dict) and turn.get("role") == "assistant":
+            out.append({"role": "assistant", "content": _WITHHELD_REPLY})
+        else:
+            out.append(_WITHHELD)
+    return out
+
+
+def _loggable_api_body(path: str, raw: bytes) -> str:
+    """An API body as the request log records it: unchanged on a route that takes no patient data; on one that does,
+    the values of the keys _LOGGED_KEYS names for it (a history without its replies), every other value withheld. Logged
+    byte for byte when nothing had to be withheld; not at all when it is not a JSON object."""
+    logged = _LOGGED_KEYS.get(path.rstrip("/"))
+    if logged is None or not raw:
+        return _loggable_body(raw)
+    data, refusal = _parsed_object(raw)
+    if data is None:
+        return refusal
+    out: dict = {}
+    for key, value in data.items():
+        if key not in logged:
+            out[key] = _WITHHELD_PATIENT if key == "patient" else _WITHHELD
+        elif key in _HISTORY_KEYS:
+            out[key] = _withhold_replies(value)
+        else:
+            out[key] = value
+    if out == data:
+        return _loggable_body(raw)
+    return _loggable_body(json.dumps(out, ensure_ascii=False).encode("utf-8"))
+
+
+# The UI (the Gradio mount) has no routes of its own to name keys for: every event is a POST of `data`, a list with one
+# value per input of the event. app.create_combined_app tells the log which inputs carry patient data
+# (register_ui_log_redaction); an event without one is logged as sent, an event with one loses those values, and a body
+# the log cannot place (an event it was not told about, a call by parameter name, anything not a JSON object) keeps only
+# its envelope: which event, which session.
+_UI_EVENTS: Optional[dict[int, dict[int, str]]] = None      # event id -> {position in `data`: "patient" | "replies"}
+_UI_API_NAMES: dict[str, int] = {}                          # api_name -> event id
+_UI_ENVELOPE_KEYS = frozenset({"fn_index", "trigger_id", "session_hash", "event_id", "simple_format", "batched",
+                               "component_id", "fn_name"})
+_UI_CALL_PATH = re.compile(r"/gradio_api/(?:run|api|call(?:/v2)?)/([^/]+)/?$")
+
+
+def register_ui_log_redaction(blocks, *, patient=(), replies=()) -> None:
+    """Name the UI's inputs that carry patient data. `patient`: components whose value IS patient data (the My Patient
+    text, the session's patient); `replies`: chat histories, logged with their replies withheld (_withhold_replies).
+    Read once, from `blocks.fns`, after the UI is mounted; calling it again replaces what it recorded."""
+    global _UI_EVENTS, _UI_API_NAMES
+    kinds = {c._id: "patient" for c in patient}
+    kinds.update({c._id: "replies" for c in replies})
+    events: dict[int, dict[int, str]] = {}
+    names: dict[str, int] = {}
+    for fn_id, fn in blocks.fns.items():
+        events[fn_id] = {i: kinds[c._id] for i, c in enumerate(fn.inputs) if c._id in kinds}
+        if isinstance(fn.api_name, str):
+            names[fn.api_name] = fn_id
+    _UI_EVENTS, _UI_API_NAMES = events, names
+
+
+def _ui_event(path: str, data: dict) -> Optional[dict[int, str]]:
+    """The patient inputs of the event a UI body calls ({} when it has none), or None when the log cannot tell which."""
+    if _UI_EVENTS is None:
+        return None
+    fn_index = data.get("fn_index")
+    if fn_index is None:
+        match = _UI_CALL_PATH.search(path)
+        fn_index = _UI_API_NAMES.get(match.group(1)) if match else None
+    if not isinstance(fn_index, int) or isinstance(fn_index, bool):
+        return None
+    return _UI_EVENTS.get(fn_index)
+
+
+def _loggable_ui_body(path: str, raw: bytes) -> str:
+    """A UI body as the request log records it (see _UI_EVENTS)."""
+    if not raw:
+        return _loggable_body(raw)
+    data, refusal = _parsed_object(raw)
+    if data is None:
+        return refusal
+    event = _ui_event(path, data)
+    if event == {}:
+        return _loggable_body(raw)
+    out: dict = {}
+    for key, value in data.items():
+        if key in _UI_ENVELOPE_KEYS:
+            out[key] = value
+        elif key == "data" and event is not None and isinstance(value, list):
+            out[key] = [value[i] if i not in event else
+                        _withhold_replies(value[i]) if event[i] == "replies" else _WITHHELD
+                        for i in range(len(value))]
+        else:
+            out[key] = _WITHHELD
+    return _loggable_body(json.dumps(out, ensure_ascii=False).encode("utf-8"))
+
+
 def _payload_too_large() -> JSONResponse:
     return JSONResponse(
         status_code=413,
@@ -1014,7 +1166,8 @@ async def log_api_request(request: Request, call_next):
     if not _is_api_path(request.url.path):
         # The Gradio mount. Its uploads (a paper PDF for the expander) are
         # multipart and can be large; they are not buffered here a second time,
-        # and never logged. Anything else is read and logged truncated.
+        # and never logged. Anything else is read and logged truncated, without
+        # the inputs that carry patient data (_loggable_ui_body).
         content_type = (request.headers.get("content-type") or "").lower()
         if content_type.startswith("multipart/"):
             raw_body = b""
@@ -1022,7 +1175,7 @@ async def log_api_request(request: Request, call_next):
                     f"{request.headers.get('content-length', 'unknown')} bytes>")
         else:
             raw_body = await request.body()
-            body = _loggable_body(raw_body)
+            body = _loggable_ui_body(request.url.path, raw_body)
     else:
         # A size cap BEFORE the body is buffered or logged: an API body larger
         # than PLN_MAX_REQUEST_BYTES is refused with 413. A 20 MB body used to be
@@ -1049,7 +1202,7 @@ async def log_api_request(request: Request, call_next):
         # route (starlette.middleware.base._CachedRequest.wrapped_receive); this
         # is the cache `request.body()` itself would have filled.
         request._body = raw_body
-        body = _loggable_body(raw_body)
+        body = _loggable_api_body(request.url.path, raw_body)
     status_code = 500
     error: Optional[str] = None
     try:
@@ -1961,6 +2114,45 @@ class DrugAgeRankResponse(BaseModel):
 
 # ── POST /atlas/rank (core/atlas_ranker.py; docs/atlas_pln/CONTRACT.md) ─────────
 
+class AtlasLabIn(BaseModel):
+    """One lab value for the safety layer: the value, its unit, and for ALT / AST the laboratory's upper limit of normal."""
+    model_config = ConfigDict(extra="forbid")
+    value: float
+    unit: Optional[str] = Field(default=None, max_length=30, description="egfr: mL/min/1.73 m2; creatinine_clearance: "
+                                "mL/min; creatinine: mg/dL or umol/L; alt, ast: U/L; potassium: mmol/L or mEq/L. Omitted: "
+                                "the first of these.")
+    uln: Optional[float] = Field(default=None, description="ALT / AST only: the reporting laboratory's upper limit of normal "
+                                 "(U/L). The labels' limits are multiples of it; without it the value is not checked.")
+
+
+class AtlasPatientIn(PatientIn):
+    """The caller's patient (the same schema as /metta/run's and My Patient's `patient`, so their payload posts unchanged)
+    with the fields the safety layer reads. Read: `age`, `sex`, `medications`, `conditions`, `prevalent_chd`, `labs`,
+    `weight_kg`, `pregnant`, `breastfeeding`. Accepted and not read here: `id`, `smoking`, `markers`, `linage2`. Never
+    logged: the request log records a placeholder in its place (CONTRACT.md "Patient safety")."""
+    medications: list[str] = Field(
+        default_factory=list, max_length=40,
+        description="Drugs the person takes NOW, as free text (an ingredient, a salt form or a brand name: 'metformin', "
+                    "'Glucophage', 'sacubitril/valsartan'). Resolved by RxNorm name tables only, never looked up; a name the "
+                    "tables do not know is listed in `patient_safety.not_checked`.",
+    )
+    conditions: list[str] = Field(
+        default_factory=list, max_length=40,
+        description="The person's diagnoses, as a MeSH heading or entry term ('heart failure', 'liver cirrhosis'), a MeSH "
+                    "descriptor id ('D006333') or a My Patient questionnaire item ('MCQ160B'). A contraindication recorded "
+                    "for a descriptor covers every descriptor under it. Resolved by tables only, never looked up.",
+    )
+    labs: dict[str, AtlasLabIn] = Field(
+        default_factory=dict,
+        description="egfr, creatinine_clearance, creatinine (gives eGFR by CKD-EPI 2021 with age and sex, and creatinine "
+                    "clearance by Cockcroft-Gault with weight_kg too), alt and ast (with `uln`), potassium.",
+    )
+    weight_kg: Optional[float] = Field(default=None, ge=2, le=400, description="For creatinine clearance (Cockcroft-Gault).")
+    pregnant: Optional[bool] = Field(default=None, description="Pregnancy (MeSH Pregnancy, D011247). Female requests only.")
+    breastfeeding: Optional[bool] = Field(default=None, description="Breastfeeding (MeSH Lactation, D007774). Female "
+                                                                    "requests only.")
+
+
 class AtlasRankRequest(BaseModel):
     """What the ALIS backend sends for ONE risk area (the contract's input), plus the ranker's own switches."""
     disease: str = Field(
@@ -2007,6 +2199,30 @@ class AtlasRankRequest(BaseModel):
                     "stays in `items` with `complete: false` (scored from the routes it derived), and `engine.complete` is "
                     "false.",
     )
+    patient: Optional[AtlasPatientIn] = Field(
+        default=None,
+        description="Patient-specific safety (CONTRACT.md 'Patient safety'): each candidate's FDA label and NLM MED-RT "
+                    "contraindications against this patient's conditions, medications, labs, age and pregnancy. A finding "
+                    "is harmful-side PLN evidence (`safety` per item, with its source, the patient fact that triggered it "
+                    "and its trace); a contraindication moves the item to `blocked`. Omitted: the response is exactly what "
+                    "it is without the safety layer.",
+    )
+
+
+class _OmitWhenNone(BaseModel):
+    """Fields named in `_omit_when_none` are left out of the JSON when they are None (not written as null): the patient
+    layer's fields exist only in a response to a request with a patient, so a request without one is answered byte for
+    byte as before."""
+    _omit_when_none: ClassVar[frozenset[str]] = frozenset()
+
+    @model_serializer(mode="wrap")
+    def _omit_absent(self, handler):
+        data = handler(self)
+        if isinstance(data, dict):
+            for key in self._omit_when_none:
+                if key in data and data[key] is None:
+                    del data[key]
+        return data
 
 
 class AtlasTruthOut(BaseModel):
@@ -2138,15 +2354,50 @@ class AtlasExplanationOut(BaseModel):
                                                      "is in the item's evidence, human_nulls or dropped_routes.")
 
 
-class AtlasItemOut(BaseModel):
+class AtlasSafetyFindingOut(BaseModel):
+    """One patient-safety finding of a candidate (core/atlas_safety.py): harmful-side PLN evidence."""
     model_config = ConfigDict(extra="allow")
+    severity: Literal["Contraindicated", "BoxedWarning", "Warning", "DoseLimit"]
+    blocks: bool = Field(description="Whether this severity blocks the item (atlas-safety-blocks: Contraindicated).")
+    strength: float = Field(description="From the severity table, atlas-safety-tier in atlas_safety.metta.")
+    confidence: float = Field(description="(evidence-confidence <the table's category>).")
+    finding: Optional[str] = Field(default=None, description="The finding in words: what, with which patient fact, from "
+                                   "which source.")
+    trigger: str = Field(description="The engine's trigger: MeSH_<id>, Rx_<rxcui>, MoA_<id> / Chem_<id> (a class the "
+                                     "patient's drug is in), (Lab <lab> <op> <threshold>) or (Age <op> <years>).")
+    trigger_name: Optional[str] = None
+    patient_fact: dict = Field(description="The patient fact that triggered it, as the caller gave it.")
+    relation: Optional[dict] = Field(default=None, description="The contraindication relation: `medrt` (rela, class), "
+                                     "`label` (FDA set id, product), `record` (a curated label record), `direction`.")
+    detail: Optional[dict] = Field(default=None, description="The label sentence (section, term, quote) or the record behind "
+                                   "this severity, and its `basis`: label | label_narrower | label_class | "
+                                   "label_names_member | label_qualified | label_conditional | medrt_only | "
+                                   "curated_label.")
+    unit: str = Field(description="The relation's evidence unit in the facts (one per relation).")
+    units: list[int] = Field(description="Its evidence unit in the revision: disjoint from every route's.")
+    combined: Optional[bool] = Field(default=None, description="Whether Truth_Revision took it into the harmful side; absent "
+                                     "for a candidate that was not scored.")
+    superseded: Optional[str] = Field(default=None, description="Why it does not count: the label states the relation as a "
+                                      "lab limit and the patient's value decides it.")
+    atom: str
+    file: str = Field(description="file:line of the matched fact (atlas_safety_facts.metta).")
+    rule: str
+    truth_rule: str
+    trace: Optional[dict] = Field(default=None, description="The derivation: conclusion, rule, truth rule, premises (the "
+                                  "fact and the patient fact), sources, and what happened to it.")
+
+
+class AtlasItemOut(_OmitWhenNone):
+    model_config = ConfigDict(extra="allow")
+    _omit_when_none: ClassVar[frozenset[str]] = frozenset({"safety", "blocked", "section_if_not_blocked"})
     name: str
     display_name: Optional[str] = Field(default=None, description="The human name (the KB's DisplayName atom, e.g. Colchine "
                                         "-> Colchicine), else the symbol.")
     explanation: Optional[AtlasExplanationOut] = None
     rank: int = Field(description="The global rank, by score (ties by name).")
-    section: Literal["treatment", "investigational"] = Field(
-        description="treatment when (Approved <candidate> <the disease or a subtype>) holds, else investigational.")
+    section: Literal["treatment", "investigational", "blocked"] = Field(
+        description="treatment when (Approved <candidate> <the disease or a subtype>) holds, else investigational; blocked "
+                    "(in the response's `blocked` list only) when a patient-safety finding contraindicates it.")
     section_rank: int = Field(description="The rank within the section, by the same score.")
     score: float = Field(description="protective.value - harmful.value (a missing side is 0; higher is better).")
     protective: Optional[AtlasSideOut] = None
@@ -2165,9 +2416,15 @@ class AtlasItemOut(BaseModel):
                                                   "evidence; descriptive, not used by the score).")
     complete: bool = Field(description="Whether this candidate's derivation was complete.")
     trace: Optional[dict] = None
+    safety: Optional[list[AtlasSafetyFindingOut]] = Field(
+        default=None, description="With a patient only: the candidate's safety findings for this patient ([] when none).")
+    blocked: Optional[bool] = Field(default=None, description="With a patient only: a finding contraindicates it.")
+    section_if_not_blocked: Optional[str] = Field(default=None, description="A blocked item's section had it not been "
+                                                  "blocked.")
 
 
-class AtlasNotScoredOut(BaseModel):
+class AtlasNotScoredOut(_OmitWhenNone):
+    _omit_when_none: ClassVar[frozenset[str]] = frozenset({"safety"})
     name: str
     reason: str
     display_name: Optional[str] = None
@@ -2181,6 +2438,8 @@ class AtlasNotScoredOut(BaseModel):
                                   "`derivation_failed` (the engine did not finish it).")
     audit_inputs: Optional[list[str]] = Field(default=None, description="Audit mode only: the names the caller sent that "
                                               "resolved to this entry.")
+    safety: Optional[list[AtlasSafetyFindingOut]] = Field(default=None, description="With a patient only: safety findings "
+                                                          "of a candidate that has no counted route (reported, not scored).")
 
 
 class AtlasEngineOut(BaseModel):
@@ -2199,7 +2458,8 @@ class AtlasEngineOut(BaseModel):
     drugage_rows: int = Field(default=0, description="How many DrugAge rows of the pool's compounds the slice holds.")
 
 
-class AtlasRankResponse(BaseModel):
+class AtlasRankResponse(_OmitWhenNone):
+    _omit_when_none: ClassVar[frozenset[str]] = frozenset({"blocked", "patient_safety"})
     disease: str
     disease_symbol: str
     disease_targets: list[str] = Field(description="The disease and its subtypes (Inheritance) whose routes count.")
@@ -2233,6 +2493,14 @@ class AtlasRankResponse(BaseModel):
                                   "score, reason, lookup}. `lookup` (on-the-fly candidates) names the ChEMBL id, what was "
                                   "and was not approved and why, the mechanism links built, registered trials found (reported, "
                                   "never scored), the sources and their retrieval dates.")
+    blocked: Optional[list[AtlasItemOut]] = Field(
+        default=None, description="With a patient only: the items a safety finding contraindicates, scored and explained "
+                                  "like `items` (section `blocked`, ranked among themselves), not in `items`.")
+    patient_safety: Optional[dict] = Field(
+        default=None, description="With a patient only: what was read (`checked`: conditions as MeSH descriptors, "
+                                  "medications as RxNorm ingredients, labs with any derivation), what was `not_checked` "
+                                  "and why, the findings per candidate, the facts' snapshot and the scope (ALIS keeps the "
+                                  "list-level checks).")
 
 
 class ExpandRequest(BaseModel):
@@ -4399,6 +4667,8 @@ def atlas_rank(req: AtlasRankRequest) -> AtlasRankResponse:
         "candidates": None if req.candidates is None else list(req.candidates), "trace_level": req.trace_level,
         "require_complete": req.require_complete, "audit": req.audit,
     }
+    if req.patient is not None:
+        payload["patient"] = req.patient.model_dump(exclude_none=True)
     try:
         AtlasRequest.from_dict(payload).validate()
     except AtlasError as exc:

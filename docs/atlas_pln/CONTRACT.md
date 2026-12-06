@@ -16,7 +16,8 @@ audit mode that scores the candidates ALIS's own atlas proposes, by free-text na
 risk areas"): the mechanism and causal biomarker layers, which the cardiovascular root alone had, for the other 35 areas.
 
 Not ours, do not build: the clinician feedback loop (Kedist's `feedback-loop` branch of chatbot-ALIS already has it),
-the atlas UI, the LLM summary, patient medication/contraindication checks (ownership not settled).
+the atlas UI, the LLM summary, LIST-level safety checks (ALIS's atlas has them). Since 2026-12-06 patient-specific safety
+reasoning is ours, and the split with ALIS is written down: see "Patient safety".
 
 ## Hard rules (every workstream)
 
@@ -508,6 +509,136 @@ dropped; no fuzzy match; a name two compounds carry is ambiguous and not resolve
 * `engine.kb_version` covers the audit block too (it differs per audit request); `engine.curated_kb_version` is the
   hash without it.
 
+## Patient safety (added 2026-12-06)
+
+### Who does what (the split with ALIS)
+
+Read in chatbot-ALIS (main 190d81d, 2026-12-01): `app/services/atlas_v2.py` drops a candidate that NLM MED-RT lists as
+contraindicated with the RISK AREA'S OWN disease (`rxclass_service.get_contraindicated_drugs`, `ci_with` the area's MeSH
+ids), drops withdrawn or unmarketed drugs (`openfda_service.is_marketed`), and shows the title of the FDA boxed warning
+(`openfda_service.boxed_warning_title`). `safety_check.py` (web search + LLM, compound x disease, no patient) is imported by
+the older `atlas_service.py`, not by atlas v2. None of these reads the patient. So:
+
+| Check | Owner |
+|---|---|
+| A drug contraindicated with the risk area's own disease (silently left out of the list) | ALIS (list level) |
+| Withdrawn / unmarketed drugs; the boxed-warning title on a list item | ALIS (list level) |
+| The patient's OTHER conditions, current medications (both directions), kidney and liver labs, potassium, age, pregnancy, breastfeeding, against each ranked or audited candidate, as PLN evidence with a trace and sources | this ranker (`patient` block) |
+
+The two do not duplicate: this layer never looks at the risk area's own disease (a patient's condition list may name it,
+and then it is the patient's fact), and ALIS never sees a patient fact. A bridge that sends a patient gets, per item,
+`safety` and `blocked`; it keeps its own list-level filtering as it is.
+
+### Input
+
+`patient` (optional) on `POST /atlas/rank`: the caller-patient schema of `/metta/run` and My Patient (`PatientIn`, so their
+payload posts unchanged), plus the fields this layer reads: `medications` (free text: an ingredient, a salt form, a brand
+or a written-out combination), `conditions` (a MeSH heading or entry term, a MeSH descriptor id, or a My Patient
+questionnaire item such as `MCQ160B`), `prevalent_chd`, `age`, `sex` (must agree with the request's), `labs` (`egfr`,
+`creatinine_clearance`, `creatinine`, `alt` and `ast` with the laboratory's `uln`, `potassium`; each `{value, unit}`),
+`weight_kg`, `pregnant`, `breastfeeding` (female requests only). `id`, `smoking`, `markers`, `linage2` are accepted and not
+read. Names are resolved by tables only (`data/atlas/safety_vocabulary.json`): no condition and no medication name is ever
+looked up, logged or cached; an unknown one is listed in `patient_safety.not_checked` with the reason. eGFR is derived from
+creatinine, age and sex by the race-free CKD-EPI 2021 equation (PMID 34554658) when not given; creatinine clearance by
+Cockcroft-Gault (PMID 1244564, the equation the labels' renal tables use) when weight is given too. ALT / AST are read as
+multiples of the given ULN; without it they are not checked (no default ULN is invented). A value outside a plausible range
+is refused as a unit mistake (422 `invalid_patient`), never guessed.
+
+### Facts (scripts/atlas/build_safety.py; rules in pln_chat/core/atlas_safety.py)
+
+* **Relations**: NLM MED-RT through RxClass, per candidate of every pool: `ci_with` (a disease, MeSH), `ci_moa` (a
+  mechanism class), `ci_chemclass` (a drug, when RxNorm has an ingredient of that exact name, else a chemical class).
+  `ci_pe` (physiologic effect) is left out: it names no co-medication. Class members: RxClass `has_moa` (MED-RT, FDA SPL,
+  DailyMed) and `has_chemical_structure` / `has_ingredient`. The reverse direction: a drug MED-RT contraindicates with a
+  candidate's own ingredient or class, sourced to THAT drug's label.
+* **Left out, each with the reason** (`dropped` in the vocabulary): hypersensitivity (`Drug Hypersensitivity`,
+  `Hypersensitivity`, a relation with the candidate's own class, a class named only in an allergy sentence): the patient
+  block has no allergy list. A chemical-STRUCTURE class the label does not name ("Amides", 339 drugs; "Pyrimidines";
+  "Piperazines"): MED-RT uses it for an allergy to that chemistry or for the chemistry of an interacting drug a more specific
+  relation names, so it names no co-medication. A reverse relation RxClass lists only transitively (its `classMembers` of a
+  broad class such as "Enzyme Inhibitors" includes drugs contraindicated with any subclass): a reverse relation counts only
+  when it is one of the partner drug's own MED-RT relations, exactly (1842 index hits left out at 2026-12-06).
+* **Severity**, from the candidate's FDA label (openFDA, CONTRAINDICATIONS and BOXED WARNING sections; the matched sentence
+  is quoted): named in the contraindications -> `Contraindicated`; else in the boxed warning -> `BoxedWarning`; else
+  `Warning` (MED-RT lists it, the current label does not name it). A narrower MeSH descriptor the label names gets its own
+  severity under the same relation (MED-RT "Liver Diseases", label "acute liver failure"). A condition the sentence
+  QUALIFIES just before its name ("decompensated heart failure", "overt cardiac failure", "NYHA Class III or IV heart
+  failure", "severe renal impairment", "active liver disease", "uncontrolled hypertension") is a `Warning` naming the
+  qualifier: a diagnosis does not say which part of the condition the patient has (the beta-blockers' labels would
+  otherwise block them for every heart-failure patient); an unqualified sentence of the boxed warning still counts at its own
+  severity (pioglitazone: BoxedWarning for heart failure), and a curated lab record decides where the label gives a number. A
+  drug MED-RT names is Contraindicated also when the contraindications name a class it belongs to ("strong CYP3A4
+  inhibitors"). A drug contraindication the label makes conditional on another patient state ("... in patients with renal
+  or hepatic impairment"), limits to a qualified part of a class ("strong", "moderate") or illustrates with other members
+  ("statins extensively metabolized by CYP3A4 (lovastatin or simvastatin)") is a `Warning` unless the label names the
+  patient's drug: a membership table cannot grade the part, and this rule does not combine two patient facts. "In patients
+  who are taking X" is the interaction itself, not a condition.
+* **Curated label records** (`data/atlas/safety_labels.json`, 19 at 2026-12-06): the numeric limits MED-RT cannot carry
+  (eGFR, creatinine clearance, potassium, ALT / AST x ULN, age), each a verbatim label sentence that `build_safety.py
+  verify` re-reads from the label of its set id; an unverified record is not rendered. A record that states a MED-RT
+  relation as a lab limit (`restates`, e.g. metformin's "severe renal impairment (eGFR below 30)") shares its evidence
+  unit, and when the patient's value is given the value decides that relation: the condition form is `superseded`.
+* `atlas_safety_facts.metta` (generated; loaded only with a patient): `SafetyCondition`, `SafetyDrug`, `SafetyMember`,
+  `SafetyLab`, `SafetyAge`. Provenance per unit is in the vocabulary JSON, never in the engine's text. At 2026-12-06: 382
+  candidates, 864 condition facts, 1546 drug facts, 522 memberships, 18 lab and 1 age facts, 2372 relations (units), 461
+  relations left out with the reason; MeSH terms of 183 chemical classes (`build_safety.py fetch --class-terms cache` reads
+  them from the cache only: the MeSH SPARQL endpoint answered at under ten a minute that day).
+* **Memory and time** (measured on the development Mac): a cardiovascular request with a patient peaks at 195 MB in its
+  PeTTa child (191 MB without; the limit is 512 MB) and takes 1.6 s (1.5 s). The facts are loaded with the lines of other
+  candidates kept when the request names no `candidates`, and the class memberships of drugs the patient does not take left
+  empty (`atlas_safety.prune_facts`; line numbers kept).
+
+### Reasoning (atlas_safety.metta; the read-out rule is unchanged)
+
+* **The one severity table** (`atlas-safety-tier`, defined once; Python reads it from the engine): `Contraindicated` s 1.0
+  (21 CFR 201.57(c)(5): the risk "clearly outweighs any possible therapeutic benefit"; blocks), `BoxedWarning` 0.75,
+  `Warning` 0.5 (the floor: a stated risk with no size, as an unrated approval on the protective side), `DoseLimit` 0.25.
+  Confidence = `(evidence-confidence MultipleHumanTrials)` for all: every finding rests on the drug's label review (or
+  MED-RT, which indexes it), the same source and tier as an approval link. 0.75 and 0.25 are midpoints, an ordinal
+  convention, not a measurement.
+* The patient's facts are passed as arguments of the engine calls (`atlas-safety-condition`, `-medication` (the
+  ingredient, or a class it is in through `SafetyMember`), `-lab`, `-age`), never loaded as text: they are not in the
+  knowledge base, its `kb_version`, a cache or a log. With a patient, `kb_version` covers the two safety files (the same
+  for every patient).
+* A finding is one more piece of HARMFUL evidence: `(stv s c)` from the table, with one evidence unit per relation (fresh,
+  after every link's and null's, so stamp-disjoint from every route; a relation reached twice counts once). It is revised
+  into the harmful side with the routes by lib_pln's `Truth_Revision` (`atlas-combine`), and the side is read out by
+  `atlas-side-value` as before: score = protective - harmful. A patient can only lower a score. With a patient, the harmful
+  side reads "taking it harms this patient", of which worsening the disease is one way.
+* A finding whose severity blocks (`atlas-safety-blocks`: Contraindicated) moves the item to `blocked`: scored, explained,
+  ranked among the blocked, with `section: blocked` and `section_if_not_blocked`; `items` is ranked without it. A
+  candidate with no counted route keeps its findings in `not_scored` (reported, not scored).
+
+### Output (only with a patient; without one the response is byte for byte the pre-layer one)
+
+Per item: `safety` ([] when none): `{severity, blocks, strength, confidence, finding (words), trigger, trigger_name,
+patient_fact, relation {medrt, label, record, direction}, detail {label {set_id, section, quote}, basis}, unit, units,
+combined, superseded, atom, file (facts file:line), rule, truth_rule, trace {conclusion, rule, truth, premises, sources,
+into}}`, and `blocked`. The explanation's first bullet names every finding, its source and the label sentence; a blocked
+item's summary says it is blocked and why. Top level: `blocked` and `patient_safety` (`checked`, `not_checked`, `notes`,
+`findings`, `blocked`, `by_candidate`, `facts`, `scope`); `engine.safety` (the severity table as the engine gave it).
+Audit verdicts carry `blocked: true`. The request log records `<patient block not logged>` for `patient` and
+`<not logged>` for `pc_contributions` (`api._LOGGED_KEYS`; the same rule holds on every route that takes patient data,
+pln_chat/API.md "The request log holds no patient data").
+
+### Limits and decisions for the owner (taken 2026-12-06 without the owner)
+
+1. The severity strengths (1.0 / 0.75 / 0.5 / 0.25) and one confidence tier for all findings.
+2. A contraindication blocks; a boxed warning does not (it lowers the score by 0.64).
+3. A condition is matched by MeSH, not by its severity: a label's "severe renal impairment" or "NYHA class III-IV heart
+   failure" contraindicates any patient with the condition unless a lab record decides it. The sentence is quoted so a
+   clinician sees the qualifier.
+4. Conditional and qualified drug contraindications are Warnings unless the label names the patient's drug.
+5. On-the-fly audit candidates (built at request time) get no safety facts; `patient_safety.not_checked` names them.
+6. No allergy list: hypersensitivity relations are left out by design.
+7. Labs are read once, not as trends ("persistent" ALT elevations, potassium "at initiation" are stated in the record's
+   note and not checked). A lab value is not read as a diagnosis: a label's "hyperkalemia" or "renal insufficiency" is
+   matched against the listed conditions, the values only against limits a label states in numbers (a potassium of 5.7 does
+   not by itself trigger spironolactone's "hyperkalemia" contraindication; `patient_safety.notes` says so).
+8. Matching a label sentence is word matching (MeSH terms, RxNorm names, class names and a short curated list of class
+   short forms and qualifiers), not reading: an unusual phrasing can be missed or misread. Every finding quotes its
+   sentence, so a reviewer sees what it rests on.
+
 ## Files and owners
 
 | Workstream | Branch | Owns |
@@ -520,6 +651,7 @@ dropped; no fuzzy match; a name two compounds carry is ambiguous and not resolve
 | Risk areas (2026-12-05) | `atlas-pln-audit-risks` | `atlas_compounds_risks.metta`, `data/atlas/risk_areas.json`, `data/atlas/compounds_risks.json`, `data/atlas/outcomes_risks.json`, `data/atlas/compound_names.json`, `scripts/atlas/build_risk_pools.py`, `pln_chat/core/atlas_evidence.py`, `tests/test_atlas_risk_pools.py` |
 | Audit mode (2026-12-05) | `atlas-pln-audit-risks` | `pln_chat/core/atlas_names.py`, `pln_chat/core/atlas_sources.py`, `pln_chat/core/atlas_audit.py`, `tests/test_atlas_audit.py` |
 | Layers of the other risk areas (2026-12-06) | `atlas-pln-risk-layers` | `atlas_layers_risks.metta`, `data/atlas/layers_risks.json`, `scripts/atlas/build_risk_layers.py`, `tests/test_atlas_risk_layers.py`; the records with `added` in `data/atlas/pathways.json`; `scripts/atlas/pc_sensitivity.py`, `docs/atlas_pln/pc_sensitivity/` |
+| Patient safety (2026-12-06) | `atlas-pln-patient-safety` | `pln_chat/core/atlas_safety.py`, `atlas_safety.metta`, `atlas_safety_facts.metta`, `scripts/atlas/build_safety.py`, `data/atlas/safety.json`, `data/atlas/safety_labels.json`, `data/atlas/safety_vocabulary.json`, `tests/test_atlas_safety.py`, the `patient` fields of `/atlas/rank` |
 
 C and D start before A and B exist: they build against a small fixture KB under `tests/fixtures/atlas/` that follows
 this contract (C writes it first and commits it early; D may copy it). Integration (merging A-D into `atlas-pln`,
