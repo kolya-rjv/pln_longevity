@@ -912,9 +912,11 @@ two imaginary "unknown symbols".)
 
 The application loads curated sources from `kb/`, generated sources from
 `build/`, custom sources from `pln_chat/ontology/metta_files/`, and legacy
-`.metta` files in the repository root. The curated directories group declarations
-and model vocabulary in `kb/ontology/`, facts and evidence in `kb/evidence/`, and
-calibration and inference rules in `kb/rules/`.
+`.metta` files in the repository root. The curated directories group types, model
+vocabulary, and structural relationships in `kb/ontology/`, study records and
+curated evidence in `kb/evidence/`, and calibration and inference in `kb/rules/`.
+Supporting declarations and accessors stay with the files whose records or
+rules they serve.
 `scripts/run_etl.sh` writes generated files to `build/` by default and refuses
 output into the curated tree.
 
