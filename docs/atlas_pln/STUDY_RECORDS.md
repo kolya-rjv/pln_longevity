@@ -16,7 +16,7 @@ Every link of the atlas carries `(stv strength confidence)`, and the confidence 
 - **Events per group:** 49 of 195 (25%) records state the number with the event in a treated and in a comparison group; 34 of them with both groups' sizes.
 - **Two-sided rules:** 46 links could be stated on both sides with counts today: the abstract gives both groups' event counts and sizes for the outcome the link's note rests on. They rest on 27 results from 27 trials, because several links of one drug share one result, which is often a composite and not the single disease a link names. 16 more links have both event counts but not the group sizes.
 - **Against the knowledge base:** 139 of the 334 paper-link pairs carry an effect with an interval in their note. The record agrees with 136 of them; the other 3 are listed below with what was found.
-- **A second, independent read** of 39 papers (20%), counted where either reader filled the field: the same study size in 32 of 32, the same group sizes in 10 of 10, the same events per group in 20 of 22, the same effect size in 42 of 52 and the same interval in 34 of 41. Every effect size the first read uses for a link was also read by the second reader for some outcome of the paper (49 of 49). Of the 54 differences, 25 come from the two readers resting a link on different outcomes of the same abstract, and 13 were errors or omissions of the first read, now corrected.
+- **A second, independent read** of 39 papers (20%), counted where either reader filled the field: the same study size in 32 of 32, the same group sizes in 10 of 10, the same events per group in 20 of 22, the same effect size in 42 of 52 and the same interval in 34 of 41. Every effect size the first read uses for a link was also read by the second reader for some outcome of the paper (49 of 49). Of the 54 differences, 25 come from the two readers resting a link on different outcomes of the same abstract, and 13 were errors or omissions of the first read (in 9 records), now corrected.
 
 ## What was collected
 
@@ -305,32 +305,32 @@ A `HumanNull` fact says that a trial found no effect. 15 of the 15 such facts re
 
 39 of the 195 papers (20%) were read a second time by claude-fable-5-2, three subagents with a fresh context (13 abstracts each). The sample is the first fifth of the PubMed ids in the order of a hash, so nothing in a record can influence it. Each second reader saw the abstracts as numbered sentences, the two endpoints and the sign of each link, each fact's atom, the format and the reading rules with five worked examples from papers outside the sample. It did not see the first read, the knowledge base's notes, evidence kinds or truth values.
 
-Agreement is counted where at least one reader filled the field. The first column of rates is the first read as it stood when the second read began; the second, after the corrections listed below.
+Agreement is counted where at least one reader filled the field, against the first read as it stood when that second read began. The last column is the first read as it is now, after the corrections listed below.
 
-| Field | Counted | Filled by either | Same | Agreement | After corrections |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Design | per paper | 37 | 36 | 97% | 97% |
-| Species | per paper | 39 | 37 | 95% | 95% |
-| Participants | per paper | 32 | 32 | 100% | 100% |
-| Studies | per paper | 7 | 7 | 100% | 100% |
-| Cases | per paper | 2 | 2 | 100% | 100% |
-| Controls | per paper | 1 | 1 | 100% | 100% |
-| Arm sizes | per paper | 10 | 10 | 100% | 100% |
-| Follow-up (value and unit) | per paper | 27 | 27 | 100% | 100% |
-| Follow-up statistic | per paper | 26 | 26 | 100% | 100% |
-| Population (same sentence quoted) | per paper | 34 | 30 | 88% | 88% |
-| Registry id | per paper | 17 | 16 | 94% | 94% |
-| An outcome named for the link | per link | 56 | 55 | 98% | 98% |
-| Effect measure | per link | 52 | 47 | 90% | 92% |
-| Effect value | per link | 52 | 42 | 81% | 83% |
-| Interval | per link | 41 | 34 | 83% | 83% |
-| Interval level | per link | 41 | 39 | 95% | 95% |
-| P-value | per link | 37 | 26 | 70% | 83% |
-| Events per arm | per link | 22 | 20 | 91% | 91% |
-| Other per-arm figures | per link | 32 | 27 | 84% | 84% |
-| Events in all arms together | per link | 3 | 2 | 67% | 100% |
-| The outcome's own number of participants | per link | 6 | 4 | 67% | 86% |
-| Effect value, stated for any outcome of the paper | per link | 49 | 49 | 100% | 100% |
+| Field | Counted | The sample: same | Rate | All, after corrections |
+| --- | --- | ---: | ---: | ---: |
+| Design | per paper | 36 of 37 | 97% | 97% |
+| Species | per paper | 37 of 39 | 95% | 95% |
+| Participants | per paper | 32 of 32 | 100% | 100% |
+| Studies | per paper | 7 of 7 | 100% | 100% |
+| Cases | per paper | 2 of 2 | 100% | 100% |
+| Controls | per paper | 1 of 1 | 100% | 100% |
+| Arm sizes | per paper | 10 of 10 | 100% | 100% |
+| Follow-up (value and unit) | per paper | 27 of 27 | 100% | 100% |
+| Follow-up statistic | per paper | 26 of 26 | 100% | 100% |
+| Population (same sentence quoted) | per paper | 30 of 34 | 88% | 88% |
+| Registry id | per paper | 16 of 17 | 94% | 94% |
+| An outcome named for the link | per link | 55 of 56 | 98% | 98% |
+| Effect measure | per link | 47 of 52 | 90% | 92% |
+| Effect value | per link | 42 of 52 | 81% | 83% |
+| Interval | per link | 34 of 41 | 83% | 83% |
+| Interval level | per link | 39 of 41 | 95% | 95% |
+| P-value | per link | 26 of 37 | 70% | 83% |
+| Events per arm | per link | 20 of 22 | 91% | 91% |
+| Other per-arm figures | per link | 27 of 32 | 84% | 84% |
+| Events in all arms together | per link | 2 of 3 | 67% | 100% |
+| The outcome's own number of participants | per link | 4 of 6 | 67% | 86% |
+| Effect value, stated for any outcome of the paper | per link | 49 of 49 | 100% | 100% |
 
 The per-link rows compare the outcome each reader rested the link on, so they fall when the two readers chose different outcomes of the same abstract. The last row asks the looser question: was the first read's effect size for the link read by the second reader for any outcome of the paper?
 
@@ -368,7 +368,7 @@ All 54 differences were looked at:
 | 37711902 | the paper | population (same sentence quoted) | judgement | The first read quotes the sentence naming the two biobanks as the population; the second leaves the field empty. |
 | 37721222 | `Pravastatin>Biomarker_LDLCholesterol` | effect measure, effect value | first read corrected | The first read pointed the link at the dose range as a whole. Corrected, both reads rest it on 10 mg/day (-21.7%); the measure still differs, because the sentence does not say whether the reduction is net of placebo (`percent_change` in the first read, `mean_difference` in the second). |
 
-Corrections to the first read that the second read led to (9 of the 39 sampled records):
+Corrections to the first read that the second read led to (9 of the 39 records read twice):
 
 - PMID 8950879: The abstract says that follow-up radiographs were obtained for 1946 of the 2027 women. The first read had not recorded that as the number the vertebral-fracture result is of; it has been added, so the two groups' sizes are no longer taken as its denominators.
 - PMID 16899775: The p-value field held two p-values in one text. It now holds the one printed with the estimate (=0.03); the unadjusted one is in `direction`.

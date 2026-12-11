@@ -1067,9 +1067,9 @@ def first_read_as_compared(doc: dict, second: dict) -> dict[str, dict]:
     return {r["pmid"]: before.get(r["pmid"], r) for r in doc.get("records") or []}
 
 
-def agreement(first: dict[str, dict], second: dict) -> dict:
-    """Field by field, how often the two reads say the same thing, over the papers of the sample (study fields) and
-    over their links and facts (outcome fields).
+def agreement(first: dict[str, dict], second: dict, pmids: Optional[Iterable[str]] = None) -> dict:
+    """Field by field, how often the two reads say the same thing, over the papers read twice (study fields) and
+    over their links and facts (outcome fields). `pmids` keeps the count to those papers.
 
     For each field: `units`, `both_empty`, `same`, `differ` (both filled, not the same), `first_only`, `second_only`.
     `differences` lists every unit that is not `same` or `both_empty`. The last row asks a looser question of the
@@ -1103,9 +1103,10 @@ def agreement(first: dict[str, dict], second: dict) -> dict:
         differences.append({"pmid": pmid, "anchor": anchor, "field": name, "kind": kind,
                             "first": show(a), "second": show(b)})
 
+    only = None if pmids is None else {str(p) for p in pmids}
     for rec2 in second.get("records") or []:
         rec1 = first.get(rec2["pmid"])
-        if rec1 is None:
+        if rec1 is None or (only is not None and rec2["pmid"] not in only):
             continue
         r1, r2 = rec1.get("read") or {}, rec2.get("read") or {}
         for name, get, same in STUDY_FIELDS:
@@ -1405,9 +1406,16 @@ def review_problems(doc: dict, second: dict) -> list[str]:
     return out
 
 
+def second_rounds(second: dict) -> list[tuple[str, list[str]]]:
+    """[(name, pmids)] of the rounds of the second read: the hash sample, then (`rest`) the papers read after it."""
+    rounds = [("sample", list((second.get("sample") or {}).get("pmids") or []))]
+    rest = list((second.get("rest") or {}).get("pmids") or [])
+    return rounds + ([("rest", rest)] if rest else [])
+
+
 def second_read_problems(doc: dict, second: Optional[dict], cache: Optional[dict[str, dict]]) -> list[str]:
-    """The second read covers the sample, points every link of its papers at an outcome (or says why not), and its
-    records pass the same checks as the first read's."""
+    """The second read covers the sample (and the papers it lists as read after it), points every link of its papers
+    at an outcome (or says why not), and its records pass the same checks as the first read's."""
     if second is None:
         return [f"no second read ({_rel(SECOND_READ)})"]
     out: list[str] = []
@@ -1419,10 +1427,20 @@ def second_read_problems(doc: dict, second: Optional[dict], cache: Optional[dict
     for pmid in want:
         if pmid not in got:
             out.append(f"{pmid}: in the sample, not read a second time")
+    rest = list((second.get("rest") or {}).get("pmids") or [])
+    for pmid in rest:
+        if pmid in want:
+            out.append(f"{pmid}: listed under `rest`, but it is in the sample")
+        if pmid not in got:
+            out.append(f"{pmid}: listed under `rest`, not read a second time")
+    if len(set(rest)) != len(rest):
+        out.append("`rest` names a paper twice")
     for pmid, rec2 in got.items():
         if pmid not in records:
             out.append(f"{pmid}: read a second time, no first record")
             continue
+        if pmid not in want and pmid not in rest:
+            out.append(f"{pmid}: read a second time, but in neither the sample nor `rest`")
         keys2 = {key for _, key, _ in _anchors(rec2)}
         for label, key, _ in _anchors(records[pmid]):
             if key not in keys2:
@@ -1430,7 +1448,7 @@ def second_read_problems(doc: dict, second: Optional[dict], cache: Optional[dict
     out += [f"second read {p}" for p in record_problems({"records": list(got.values())}, cache)]
     for c in second.get("corrected_after") or []:
         if c.get("pmid") not in got or not c.get("before") or not str(c.get("what") or "").strip():
-            out.append(f"corrected_after: {c.get('pmid')}: needs a sampled pmid, `before` and `what`")
+            out.append(f"corrected_after: {c.get('pmid')}: needs a pmid that was read twice, `before` and `what`")
     return out + review_problems(doc, second)
 
 
@@ -1456,7 +1474,8 @@ def run_checks(doc: dict, second: Optional[dict], cache: Optional[dict[str, dict
     checks.append(("the observations name cited papers and links", observation_problems(doc)))
     checks.append(("every read effect that points against its link's sign is explained", direction_problems(doc)))
     checks.append(("no null fact is contradicted by the interval read", null_fact_problems(doc)))
-    checks.append(("the second read covers the sample, passes the same checks, and every difference has been looked at",
+    checks.append(("the second read covers the papers it names, passes the same checks, and every difference has been "
+                   "looked at",
                    second_read_problems(doc, second, cache)))
     return checks
 
@@ -1482,13 +1501,15 @@ def cmd_check(args) -> int:
     print(f"\n{len(doc.get('records') or [])} records; {counts['with_kb_effect']} of {counts['pairs']} paper-link pairs "
           f"have an effect with an interval in the knowledge base: {counts['agree']} agree, {counts['differ']} differ")
     if second is not None:
-        result = agreement(first_read_as_compared(doc, second), second)
-        print(f"second read of {len(second.get('records') or [])} papers "
-              f"({second.get('reader', '?')}); agreement where either reader filled the field:")
-        for row in result["fields"]:
-            rate = agreement_rate(row)
-            print(f"  {row['field']:<52} {'-' if rate is None else format(rate, '.0%'):>5}   "
-                  f"{row['same']} of {row['units'] - row['both_empty']}")
+        as_compared = first_read_as_compared(doc, second)
+        for name, pmids in second_rounds(second):
+            result = agreement(as_compared, second, pmids)
+            who = second.get("reader", "?") if name == "sample" else (second.get("rest") or {}).get("reader", "?")
+            print(f"second read, the {name}: {len(pmids)} papers ({who}); agreement where either reader filled the field:")
+            for row in result["fields"]:
+                rate = agreement_rate(row)
+                print(f"  {row['field']:<52} {'-' if rate is None else format(rate, '.0%'):>5}   "
+                      f"{row['same']} of {row['units'] - row['both_empty']}")
     return 1 if bad else 0
 
 
@@ -1820,26 +1841,34 @@ def render(doc: dict, second: Optional[dict]) -> str:
         f"with an interval in their note. The record agrees with {kb['agree']} of them; the other {kb['differ']} are "
         "listed below with what was found.")
     if second:
-        raw = agreement(first_read_as_compared(doc, second), second)
+        as_compared = first_read_as_compared(doc, second)
+        raw = agreement(as_compared, second)
         row_of = {row["field"]: row for row in raw["fields"]}
         loose = raw["fields"][-1]
         causes = defaultdict(int)
         for _, entry in review_units(second):
             causes[entry.get("cause")] += 1
+        rounds = second_rounds(second)
+        twice = len(second.get("records") or [])
 
         def same(field: str) -> str:
             row = row_of[field]
             return f"{row['same']} of {row['units'] - row['both_empty']}"
 
-        add(f"- **A second, independent read** of {len(second.get('records') or [])} papers "
-            f"({len(second.get('records') or []) / len(records):.0%}), counted where either reader filled the field: "
+        scope = (f"every paper (a {len(rounds[0][1])}-paper sample first, then the other {len(rounds[1][1])})"
+                 if len(rounds) > 1 and twice == len(records) else f"{twice} papers ({twice / len(records):.0%})")
+        anywhere = (f"Every effect size the first read uses for a link was also read by the second reader for some "
+                    f"outcome of the paper ({loose['same']} of {loose['units']})" if loose["same"] == loose["units"] else
+                    f"The effect size the first read uses for a link was also read by the second reader, for some "
+                    f"outcome of the paper, in {loose['same']} of {loose['units']} cases")
+        add(f"- **A second, independent read** of {scope}, counted where either reader filled the field: "
             f"the same study size in {same('participants')}, the same group sizes in {same('arm sizes')}, the same "
             f"events per group in {same('events per arm')}, the same effect size in {same('effect value')} and the "
-            f"same interval in {same('interval')}. Every effect size the first read uses for a link was also read by "
-            f"the second reader for some outcome of the paper ({loose['same']} of {loose['units']}). Of the "
+            f"same interval in {same('interval')}. {anywhere}. Of the "
             f"{len(raw['differences'])} differences, {causes.get('link_rests_on_the_notes_outcome', 0)} come from the "
             f"two readers resting a link on different outcomes of the same abstract, and "
-            f"{causes.get('first_read_corrected', 0)} were errors or omissions of the first read, now corrected.")
+            f"{causes.get('first_read_corrected', 0)} were errors or omissions of the first read "
+            f"(in {len(second.get('corrected_after') or [])} records), now corrected.")
     add("")
 
     # ── what was collected
@@ -2001,22 +2030,36 @@ def render(doc: dict, second: Optional[dict]) -> str:
         add("### A second, independent read")
         add("")
         sample = second.get("sample") or {}
+        later = second.get("rest") or {}
         add(f"{len(sample.get('pmids') or [])} of the {len(records)} papers ({sample.get('fraction', 0):.0%}) were read a "
             f"second time by {second.get('reader', '?')}. The sample is the first fifth of the PubMed ids in the order "
             "of a hash, so nothing in a record can influence it. " + second.get("given", ""))
         add("")
-        add("Agreement is counted where at least one reader filled the field. The first column of rates is the first "
-            "read as it stood when the second read began; the second, after the corrections listed below.")
+        if len(rounds) > 1:
+            add(f"The other {len(rounds[1][1])} papers were then read a second time as well, by "
+                f"{later.get('reader', '?')}. " + later.get("given", ""))
+            add("")
+        add("Agreement is counted where at least one reader filled the field, against the first read as it stood when "
+            "that second read began. The last column is the first read as it is now, after the corrections listed "
+            "below.")
         add("")
         now = agreement({r["pmid"]: r for r in records}, second)
+        per_round = [agreement(as_compared, second, pmids)["fields"] for _, pmids in rounds]
+        titles = ["The sample", "The rest"][:len(rounds)]
         rows = []
-        for a, b in zip(raw["fields"], now["fields"]):
-            ra, rb = agreement_rate(a), agreement_rate(b)
-            rows.append([a["field"][0].upper() + a["field"][1:], "per paper" if a["level"] == "paper" else "per link",
-                         a["units"] - a["both_empty"], a["same"], "-" if ra is None else f"{ra:.0%}",
-                         "-" if rb is None else f"{rb:.0%}"])
-        L.extend(_table(["Field", "Counted", "Filled by either", "Same", "Agreement", "After corrections"], rows,
-                        right=[2, 3, 4, 5]))
+        for i, b in enumerate(now["fields"]):
+            a = per_round[0][i]
+            row = [a["field"][0].upper() + a["field"][1:], "per paper" if a["level"] == "paper" else "per link"]
+            for fields in per_round:
+                r = agreement_rate(fields[i])
+                row += [f"{fields[i]['same']} of {fields[i]['units'] - fields[i]['both_empty']}",
+                        "-" if r is None else f"{r:.0%}"]
+            rb = agreement_rate(b)
+            rows.append(row + ["-" if rb is None else f"{rb:.0%}"])
+        header = ["Field", "Counted"]
+        for title in titles:
+            header += [f"{title}: same", "Rate"]
+        L.extend(_table(header + ["All, after corrections"], rows, right=list(range(2, len(header) + 1))))
         add("")
         add("The per-link rows compare the outcome each reader rested the link on, so they fall when the two readers "
             "chose different outcomes of the same abstract. The last row asks the looser question: was the first read's "
@@ -2025,8 +2068,11 @@ def render(doc: dict, second: Optional[dict]) -> str:
         add(f"All {len(raw['differences'])} differences were looked at:")
         add("")
         units = review_units(second)
-        rows = [[text, sum(1 for _, e in units if e.get("cause") == cause)] for cause, text in REVIEW_CAUSES.items()]
-        L.extend(_table(["What the difference is", "Differences"], rows, right=[1]))
+        members = [set(pmids) for _, pmids in rounds]
+        rows = [[text] + [sum(1 for u, e in units if e.get("cause") == cause and u[0] in ids) for ids in members]
+                for cause, text in REVIEW_CAUSES.items()]
+        L.extend(_table(["What the difference is"] + (titles if len(rounds) > 1 else ["Differences"]), rows,
+                        right=list(range(1, len(rounds) + 1))))
         add("")
         rows = []
         for e in second.get("review") or []:
@@ -2039,16 +2085,21 @@ def render(doc: dict, second: Optional[dict]) -> str:
         fixed = second.get("corrected_after") or []
         if fixed:
             add(f"Corrections to the first read that the second read led to ({len(fixed)} of the "
-                f"{len(second.get('records') or [])} sampled records):")
+                f"{twice} records read twice):")
             add("")
             L.extend(f"- PMID {c['pmid']}: {c['what']}" for c in fixed)
             add("")
-            rest = len(records) - len(second.get("records") or [])
-            add(f"The other {rest} records were read once. The p-value rule is now a check on every record, and the "
+        once = len(records) - twice
+        if once:
+            add(f"The other {once} records were read once. The p-value rule is now a check on every record, and the "
                 "search for a stated total of events that a record leaves out was run on all of them. A missed closer "
                 "outcome, or a measure taken for the wrong kind of difference, can only be found by reading again; at "
                 "the rate seen in the sample, a second read of the rest would be expected to find a few more of each.")
-            add("")
+        else:
+            add("Every record has now been read by two readers. What two reads cannot show is an error both readers "
+                "make in the same way, and the outcome a link rests on stays the first read's choice, made with the "
+                "note in view; where the second reader chose another, the table above says so.")
+        add("")
 
     # ── size and confidence
     add("## What a study's size would give as confidence")
