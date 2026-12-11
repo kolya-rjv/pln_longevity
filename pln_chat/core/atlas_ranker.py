@@ -218,6 +218,13 @@ class AtlasRequest:
     #: the patient block (core/atlas_safety.py, docs/atlas_pln/CONTRACT.md "Patient safety"): None = no patient, and the
     #: request is exactly what it was before the safety layer existed
     patient: Optional[dict] = dataclasses.field(default=None, compare=False)
+    #: the truth-value policy (core/tv_policy.py, docs/atlas_pln/CONTRACT.md "Truth-value policies"). `legacy` = the
+    #: default, and the request is exactly what it was before the switch existed; any other one of
+    #: `tv_policy.REQUEST_POLICIES` values the same recorded routes again under that policy and reports the result beside
+    #: the default one (core/atlas_tv.py)
+    tv_policy: str = "legacy"
+    #: the policy's `k` (the count that gives confidence 0.5) where it is a parameter (beta_variance: default 800)
+    tv_k: Optional[float] = None
 
     @classmethod
     def from_dict(cls, data: dict) -> "AtlasRequest":
@@ -226,7 +233,8 @@ class AtlasRequest:
                    pc_groups=tuple(data.get("pc_groups") or ()), risk_window=data.get("risk_window"),
                    candidates=None if cands is None else tuple(cands), trace_level=int(data.get("trace_level") or 0),
                    require_complete=bool(data.get("require_complete", True)), audit=bool(data.get("audit", False)),
-                   patient=data.get("patient"))
+                   patient=data.get("patient"), tv_policy=str(data.get("tv_policy") or "legacy"),
+                   tv_k=data.get("tv_k"))
 
     def validate(self) -> None:
         """Refuse a malformed request (422) before anything runs. No request string ever reaches MeTTa text unless it
@@ -262,6 +270,16 @@ class AtlasRequest:
         if self.patient is not None and not isinstance(self.patient, dict):
             raise AtlasError(422, "invalid_patient", "patient must be an object (the patient schema of /metta/run and My "
                                                      "Patient, with the safety fields; see API.md)")
+        from core import tv_policy as tvp
+        if self.tv_policy not in tvp.REQUEST_POLICIES:
+            raise AtlasError(422, "invalid_tv_policy", f"tv_policy is one of {', '.join(tvp.REQUEST_POLICIES)}; got "
+                                                       f"{self.tv_policy!r}")
+        if self.tv_k is not None and (isinstance(self.tv_k, bool) or not isinstance(self.tv_k, (int, float))):
+            raise AtlasError(422, "invalid_tv_k", f"tv_k must be a positive number; got {self.tv_k!r}")
+        try:
+            tvp.get_policy(self.tv_policy, k=self.tv_k)
+        except tvp.TvPolicyError as exc:
+            raise AtlasError(422, "invalid_tv_k", str(exc)) from None
 
 
 def default_settings(trace: bool = False) -> pc.ChainSettings:
@@ -516,6 +534,8 @@ class AtlasStep:
         self._nulls: dict[str, list[dict]] = {}
         #: candidate -> its dropped surrogate routes, when nothing else of it counted (named in not_scored)
         self._dropped_only: dict[str, list[dict]] = {}
+        #: the request's truth-value policy when it is not the default (set in _rank, once the library's constants are read)
+        self._policy: Any = None
 
     def __call__(self, engine: Any) -> dict:
         try:
@@ -883,6 +903,10 @@ class AtlasStep:
         if plans:
             leak = pc.probe_library(ev)
             discount = pc.read_discount(ev)
+        if req.tv_policy != "legacy":
+            # the same recorded routes are valued again under this policy, in Python, after the default read-out
+            from core import atlas_tv
+            self._policy = atlas_tv.request_policy(req.tv_policy, req.tv_k, leak=leak, hop_discount=discount)
         t3 = time.perf_counter()
         deadline_at = started + 0.85 * budget if budget > 0 else None
         for cand, (sub, plan) in plans.items():
@@ -978,6 +1002,10 @@ class AtlasStep:
             out["engine"]["safety"] = {"severity_table": safety_table,
                                        "findings": sum(len(v) for v in self._safety.values()),
                                        "candidates_with_findings": sorted(self._safety)}
+        if self._policy is not None:
+            # beside the default result, never in place of it: items[].tv_policy, tv_policy, engine.tv_policy
+            from core import atlas_tv
+            atlas_tv.apply(out, self._policy)
         return out
 
     def _safety_findings(self, ev: Evaluate, pool: Sequence[str], links: list) -> dict:
@@ -1245,6 +1273,8 @@ class AtlasStep:
                      for t in sorted({r["nodes"][-1] for r in disease_routes + scored_animal})]
             try:
                 trace = pln_trace.build_trace(table, calls, lambda exprs: [ev(e) for e in exprs])
+                if self._policy is not None:
+                    pln_trace.add_policy(trace, self._policy)
                 item["trace"] = pln_trace.limit_trace(trace, self.request.trace_level)
             except Exception as exc:                   # noqa: BLE001 - a trace never fails an answer
                 item["trace"] = {"chainer": "pln", "error": f"{exc}"[:300], "conclusions": []}

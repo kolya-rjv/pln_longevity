@@ -962,9 +962,10 @@ def _loggable_body(raw: bytes) -> str:
 _LOGGED_KEYS: dict[str, frozenset[str]] = {
     # Withheld: `patient` (conditions, medications, labs, age, pregnancy...) and `pc_contributions` (this patient's own
     # LinAge2 PC numbers; accepted and unused). Logged: the ranking's question -- a risk area, a sex and the LinAge2 PC
-    # groups, which every patient of that group shares -- the candidates another system proposes, and the switches.
+    # groups, which every patient of that group shares -- the candidates another system proposes, and the switches
+    # (among them the truth-value policy and its k: settings of the arithmetic, nothing of a patient).
     "/atlas/rank": frozenset({"disease", "sex", "pc_groups", "risk_window", "candidates", "audit", "trace_level",
-                              "require_complete"}),
+                              "require_complete", "tv_policy", "tv_k"}),
     # Withheld: `patient`, and the service's earlier replies in `history` (_withhold_replies). Logged: the question,
     # the earlier questions and the run's settings. A question is logged as typed, so a patient belongs in `patient`.
     "/query": frozenset({"message", "history", "ontology_files", "model", "temperature", "confidence_threshold",
@@ -2207,6 +2208,23 @@ class AtlasRankRequest(BaseModel):
                     "and its trace); a contraindication moves the item to `blocked`. Omitted: the response is exactly what "
                     "it is without the safety layer.",
     )
+    tv_policy: Literal["legacy", "libpln", "beta_variance", "uptake_v1"] = Field(
+        default="legacy",
+        description="The truth-value policy (CONTRACT.md 'Truth-value policies'; core/tv_policy.py). `legacy` (the "
+                    "default): the response is exactly what it is without this field. Any other: the same recorded routes "
+                    "are valued again under that policy and the contract's read-out rule is applied to the result; it is "
+                    "reported BESIDE the default one (`tv_policy` per item and on the response, the policy's name, version "
+                    "and k in `engine.tv_policy` and in each trace), and every other field stays the default's. `libpln`: "
+                    "lib_pln's Modus Ponens and Revision as written. `beta_variance`: Roman Treutlein's variance "
+                    "propagation (PeTTaChainer 33cca34), the rule's \"without\" side unknown. `uptake_v1`: the deduction "
+                    "policy v1 of 'Confidence at Uptake', the otherwise-rate unknown, so a multi-link strength is a range.",
+    )
+    tv_k: Optional[float] = Field(
+        default=None, gt=0, allow_inf_nan=False,
+        description="The policy's k: the evidence count that gives confidence 0.5. A parameter of `beta_variance` only "
+                    "(omitted: 800, PeTTaChainer's default). `legacy`, `libpln` and `uptake_v1` are defined at k = 1; "
+                    "another value with one of them is refused (422 `invalid_tv_k`), never ignored.",
+    )
 
 
 class _OmitWhenNone(BaseModel):
@@ -2389,7 +2407,7 @@ class AtlasSafetyFindingOut(BaseModel):
 
 class AtlasItemOut(_OmitWhenNone):
     model_config = ConfigDict(extra="allow")
-    _omit_when_none: ClassVar[frozenset[str]] = frozenset({"safety", "blocked", "section_if_not_blocked"})
+    _omit_when_none: ClassVar[frozenset[str]] = frozenset({"safety", "blocked", "section_if_not_blocked", "tv_policy"})
     name: str
     display_name: Optional[str] = Field(default=None, description="The human name (the KB's DisplayName atom, e.g. Colchine "
                                         "-> Colchicine), else the symbol.")
@@ -2421,6 +2439,12 @@ class AtlasItemOut(_OmitWhenNone):
     blocked: Optional[bool] = Field(default=None, description="With a patient only: a finding contraindicates it.")
     section_if_not_blocked: Optional[str] = Field(default=None, description="A blocked item's section had it not been "
                                                   "blocked.")
+    tv_policy: Optional[dict] = Field(
+        default=None, description="With a non-default `tv_policy` only: this item under that policy. `score`, `rank`, "
+                                  "`section_rank`, `protective` and `harmful` (the shape of the default sides), `routes` "
+                                  "(each with its truth value under the policy and `default`, the default one; "
+                                  "`strength_range` when the policy gives a range, `variance` when it has one), "
+                                  "`score_range` when a strength is a range, `default` {score, rank, section_rank}.")
 
 
 class AtlasNotScoredOut(_OmitWhenNone):
@@ -2459,7 +2483,7 @@ class AtlasEngineOut(BaseModel):
 
 
 class AtlasRankResponse(_OmitWhenNone):
-    _omit_when_none: ClassVar[frozenset[str]] = frozenset({"blocked", "patient_safety"})
+    _omit_when_none: ClassVar[frozenset[str]] = frozenset({"blocked", "patient_safety", "tv_policy"})
     disease: str
     disease_symbol: str
     disease_targets: list[str] = Field(description="The disease and its subtypes (Inheritance) whose routes count.")
@@ -2501,6 +2525,12 @@ class AtlasRankResponse(_OmitWhenNone):
                                   "medications as RxNorm ingredients, labs with any derivation), what was `not_checked` "
                                   "and why, the findings per candidate, the facts' snapshot and the scope (ALIS keeps the "
                                   "list-level checks).")
+    tv_policy: Optional[dict] = Field(
+        default=None, description="With a non-default `tv_policy` only: `policy` (name, version, label, k, the \"without\" "
+                                  "side, parameters, source, formulas), `order` (the items by the policy's score), "
+                                  "`default_order`, `comparison` (Kendall tau against the default order, how many items "
+                                  "moved, the largest move, what entered and left the top 10), `blocked_order` (with a "
+                                  "patient), `errors` (items whose record could not be valued again).")
 
 
 class ExpandRequest(BaseModel):
@@ -4666,6 +4696,7 @@ def atlas_rank(req: AtlasRankRequest) -> AtlasRankResponse:
         "disease": req.disease, "sex": req.sex, "pc_groups": list(req.pc_groups), "risk_window": req.risk_window,
         "candidates": None if req.candidates is None else list(req.candidates), "trace_level": req.trace_level,
         "require_complete": req.require_complete, "audit": req.audit,
+        "tv_policy": req.tv_policy, "tv_k": req.tv_k,
     }
     if req.patient is not None:
         payload["patient"] = req.patient.model_dump(exclude_none=True)

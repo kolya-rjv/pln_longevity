@@ -22,6 +22,12 @@ search order (which task was expanded when).
 
 Levels (`limit_trace`, `render_trace`): 0 off, 1 the route, 2 + steps and read-out, 3 + evidence.
 
+Truth-value policies (`add_policy`): the truth values above are the default policy's (`legacy`: the library's rule
+applications and this application's read-out). When a request names another policy (core/tv_policy.py; `tv_policy` on
+`POST /atlas/rank`), the trace says which (`tv_policy`: name, version, `k`, the "without" side) and each conclusion says
+what that policy gives the same route from the same links (`tv_policy` on the conclusion, and on each step the truth
+value after it). The default numbers stay where they were; with the default policy nothing is added.
+
 A trace never changes or fails an answer: whatever goes wrong while it is built is reported in its `error`.
 """
 from __future__ import annotations
@@ -93,6 +99,31 @@ def build_trace(table: Any, calls: Sequence[dict], ev_many: Callable[[Sequence[s
                   "reproduced": sum(1 for a in applications if a["checked"] is True),
                   "mismatched": sum(1 for a in applications if a["checked"] is False)},
     }
+
+
+def add_policy(trace: dict, policy: Any) -> dict:
+    """Name a non-default truth-value policy in a built trace (before `limit_trace`) and value every conclusion's route
+    again under it, from the links the steps already hold. `policy` is a `core.tv_policy.Policy`. The default truth values
+    are not touched; a route the policy cannot value says so in its own entry."""
+    info = policy.describe()
+    trace["tv_policy"] = {"name": info["name"], "version": info["version"], "k": info["k"], "label": info["label"],
+                          "without": info["without"], "parameters": info["parameters"], "source": info["source"],
+                          "default": "legacy",
+                          "note": ("each conclusion's `tv_policy` is the same route valued under this policy from the same "
+                                   "links; `strength` / `confidence`, the rule applications and the read-out are the "
+                                   "default policy's")}
+    for c in trace.get("conclusions") or ():
+        steps = c.get("steps") or []
+        try:
+            value = policy.route([(s["link"]["strength"], s["link"]["confidence"]) for s in steps])
+        except (ValueError, KeyError, TypeError) as exc:
+            c["tv_policy"] = {"policy": info["label"], "error": f"{exc}"[:300]}
+            continue
+        c["tv_policy"] = {k: v for k, v in value.as_dict(steps=False).items() if k != "hops"}
+        for step, record in zip(steps, value.steps):
+            step["tv_policy"] = {k: record[k] for k in ("rule", "strength", "confidence", "strength_range", "variance")
+                                 if k in record}
+    return trace
 
 
 def _beliefs(rows: Iterable[tuple]) -> dict:
@@ -325,6 +356,10 @@ def _render_conclusion(c: dict, level: int) -> list[str]:
     lines = [f"**{_code(c['source'])} → {_code(c['target'])}**{part}: {_code(c['sign'])} "
              f"stv({_num(c['strength'])}, {_num(c['confidence'])})",
              "", " → ".join(_code(n) for n in c["path"])]
+    under = c.get("tv_policy")
+    if under:
+        lines += ["", f"Under {_code(under['policy'])}: " + (f"not valued ({_code(under['error'])})" if under.get("error")
+                                                             else _policy_tv(under))]
     if level < 2:
         return lines
     lines.append("")
@@ -338,6 +373,8 @@ def _render_conclusion(c: dict, level: int) -> list[str]:
                          f"{_tvs(con['level0'])} without {check}")
         so_far = s.get("so_far")
         lines.append("    - chain so far: " + (f"{so_far['sign']} {_tvs([so_far['strength'], so_far['confidence']])}" if so_far else "?"))
+        if s.get("tv_policy"):
+            lines.append(f"    - under the policy ({s['tv_policy']['rule']}): {_policy_tv(s['tv_policy'])}")
         if level >= 3:
             lines.append(f"    - evidence: {_evidence_text(s.get('evidence') or {})}")
     r = c["readout"]
@@ -346,6 +383,14 @@ def _render_conclusion(c: dict, level: int) -> list[str]:
     lines += ["", f"Read-out (this app's, not a PLN rule): strength = {strength} = {_num(c['strength'])}; "
                   f"confidence = {_num(r['library_confidence'])} × {_num(r['confidence_factor'])} = {_num(c['confidence'])}"]
     return lines
+
+
+def _policy_tv(tv: dict) -> str:
+    """A policy's truth value: (s, c), with the strength range when the policy gives one."""
+    text = _tvs([tv["strength"], tv["confidence"]])
+    if tv.get("strength_range"):
+        text += f", strength in [{_num(tv['strength_range'][0])}, {_num(tv['strength_range'][1])}]"
+    return text
 
 
 def render_trace(trace: Optional[dict], level: int, unavailable: str = "") -> str:
@@ -365,6 +410,9 @@ def render_trace(trace: Optional[dict], level: int, unavailable: str = "") -> st
         if check.get("mismatched"):
             head += f", **{check['mismatched']} differ**"
     parts = [head + ("." if trace.get("complete", True) else "; the derivation was cut short (partial).")]
+    if trace.get("tv_policy"):
+        tp = trace["tv_policy"]
+        parts.append(f"Truth-value policy beside the default: {_code(tp['version'])}, k = {_num(tp['k'])}.")
     if not conclusions and not trace.get("no_route") and not trace.get("outside_chainer"):
         parts.append("This program made no PLN inference: it called neither `infer` nor `explain`, so its result is a lookup or "
                      "plain arithmetic.")

@@ -52,7 +52,8 @@ reasoning is ours, and the split with ALIS is written down: see "Patient safety"
 
 `pc_groups` is ordered strongest first (as the ALIS backend lists `contributing_pcs`). `pc_contributions` and
 `risk_window` are optional. Optional too (2026-12-05): `candidates`, a list of free-text compound names, and `audit`
-(see "Audit mode"). `disease` is any risk name of the ALIS list (`DiseaseLabel` atoms; compared the way ALIS normalises a
+(see "Audit mode"); and (2026-12-11) `tv_policy` and `tv_k`, which value the same routes under another set of truth-value
+rules beside the default (see "Truth-value policies"). `disease` is any risk name of the ALIS list (`DiseaseLabel` atoms; compared the way ALIS normalises a
 risk name: lower case, punctuation ignored) or a KB disease symbol. The PC groups are those of Fong et al. 2025 (LinAge2, npj Aging 11:29, PMC12019333),
 Supplementary Table 5: per sex, per PC, an early and a late risk window, with causes of death, associated diseases,
 biological mechanisms and recommended interventions.
@@ -639,6 +640,115 @@ pln_chat/API.md "The request log holds no patient data").
    short forms and qualifiers), not reading: an unusual phrasing can be missed or misread. Every finding quotes its
    sentence, so a reviewer sees what it rests on.
 
+## Truth-value policies (added 2026-12-11)
+
+Why: on the 11 Dec 2026 call the PLN team said our confidences are assumed and our update formulas not grounded. The rule
+sets on the table disagree widely on the same route (rosuvastatin -> LDL cholesterol -> coronary heart disease, links
+(0.5, 0.70) and (0.5, 0.75): confidence 0.47, 0.53, 0.01 or 0.81), so the truth-value rules are switchable and compared on
+real cases, not chosen (`call_transcripts/action_points_2026-12-11.md`, package C).
+
+What is switched and what is not. The chainer finds the routes as before, and the default numbers of a response are the
+engine's, unchanged: with no `tv_policy` (or `"legacy"`) the response is byte for byte the one before this layer. With
+another policy the SAME recorded routes are valued again in Python (`pln_chat/core/tv_policy.py`) and the read-out rule
+above is applied again, unchanged, to the new truth values (`pln_chat/core/atlas_tv.py`): which routes exist, which are
+counted, their evidence units, the nulls, the routes dropped for a null's study, the sections and what is blocked are the
+engine's. "Best first" in the merge is by the policy's own `s * c`, so a policy can take a different route as a side's
+best. The result is reported BESIDE the default, never in its place.
+
+### Input
+
+| Field | Values | Default | Notes |
+|---|---|---|---|
+| `tv_policy` | `legacy`, `libpln`, `beta_variance`, `uptake_v1` | `legacy` | any other name: 422 `invalid_tv_policy` |
+| `tv_k` | a number > 0 | the policy's | the evidence count that gives confidence 0.5. Only `beta_variance` takes one (default 800, PeTTaChainer's; lib_pln and "Confidence at Uptake" use 1). For the other three k is fixed at 1 by their formulas: a different `tv_k` is refused with 422 `invalid_tv_k`, not ignored |
+
+Both are in the request log's allowlist for `/atlas/rank` (they are not patient data).
+
+### The policies
+
+One route is an ordered list of links `(strength, confidence)` from a premise (the candidate, certain: `(1.0, 1.0)`).
+Routes of one sign with disjoint evidence units are combined by the policy's own merge. Every policy states its `k` and,
+where it has one, its "without" side (P(conclusion | the premise does not hold), which our links do not state: unknown,
+`(0.5, confidence 0)`); both are echoed in the output.
+
+| Policy | A route | Combining routes | Source |
+|---|---|---|---|
+| `legacy` | s = product of the links' strengths; c = product of the confidences x 0.9^(hops - 1) | lib_pln `Truth_Revision` | what the service computes today (`pln_chainer.py`, `atlas_ranking.metta`); the port reproduces the engine to float precision |
+| `libpln` | per link `Truth_ModusPonens`: s = s_premise x s_link + 0.02 x (1 - s_premise), c = c_premise x c_link; no per-hop discount | lib_pln `Truth_Revision` | `vendor/pln_fork/lib_pln_fork.metta` |
+| `beta_variance` | per link, with the antecedent (a, Vz), the link as the "with" side (u, Va) and the "without" side (v, Vna): s = u a + v (1 - a); Var = a^2 Va + (1 - a)^2 Vna + (u - v)^2 Vz + Vz (Va + Vna); c from the variance by matching a Beta: nB = s (1 - s) / Var - 1, c = nB / (nB + k) | counts add: n = c k / (1 - c) | PeTTaChainer at `33cca34`, `third_party/pln_formulas/metta/truth_values.metta` (a Python port of the file as read; PeTTaChainer was not installed or run) |
+| `uptake_v1` | s = a r + (1 - a) q0 per link; with the otherwise-rate q0 unknown the strength is the range [a r, a r + 1 - a]; c = c_premise x c_link | pooling by weight w = c / (1 - c), ranges end by end | Khellar Crawford, "Confidence at Uptake", working draft (the copy read on 2026-12-11), sections 3.8 and 9 |
+| `sampled` (library only, not a request value) | Monte Carlo: each link drawn from the Beta its (s, c) implies at k; mean and variance of the result | as `beta_variance` | the check on `beta_variance`'s closed form, not a rule set |
+
+The reference route under each (pinned in `tests/test_tv_policy.py`): `legacy` (0.25, 0.4725); `libpln` (0.26, 0.525);
+`uptake_v1` strength in [0.25, 0.75] at confidence 0.525; `beta_variance` (0.50, 0.0135) at k = 800 and (0.50, 0.8104) at
+k = 1. A route of one link from a certain premise is the link itself under every policy.
+
+`uptake_v1` gives a range, and a ranking needs one number: the score reads the LOWER end (q0 = 0: the conclusion holds
+only through the route), which makes its point values `legacy` without the per-hop discount. The range is reported too
+(`strength_range`, `value_range`, `score_range`), and the choice is stated in the policy's `parameters`.
+
+### Output (only with a non-default policy)
+
+```json
+{"items": [{"name": "Atorvastatin", "score": 0.51, "rank": 1, "...": "every default field, unchanged",
+            "tv_policy": {"policy": "beta_variance(k=800)", "score": 0.5108, "rank": 1, "section_rank": 1,
+                          "default": {"score": 0.51, "rank": 1, "section_rank": 1},
+                          "protective": {"strength": 0.6005, "confidence": 0.8506, "value": 0.5108, "read_out": "revision",
+                                         "best_route": {"...": "..."}, "revision": {"...": "..."},
+                                         "supportive_value": 0.5108, "supportive_read_out": "revision", "null_revision": null},
+                          "harmful": null,
+                          "routes": [{"nodes": ["Atorvastatin", "Gene_HMGCR", "..."], "sign": "Neg", "kind": "mechanistic",
+                                      "hops": 4, "stamp": [2, 8, 18, 23], "units": [2, 8, 18, 23],
+                                      "strength": 0.7016, "confidence": 0.0261, "value": 0.0183, "variance": 0.0093,
+                                      "default": {"strength": 0.4536, "confidence": 0.1201}, "combined": true}]}}],
+ "tv_policy": {"policy": {"name": "beta_variance", "version": "beta_variance/1", "label": "beta_variance(k=800)",
+                          "k": 800.0, "k_is_fixed": false, "source": "...", "formulas": {"route": "...", "combine": "..."},
+                          "without": {"strength": 0.5, "confidence": 0.0, "known": false, "meaning": "..."},
+                          "parameters": {}},
+               "order": ["Atorvastatin", "..."], "default_order": ["Atorvastatin", "..."],
+               "comparison": {"kendall_tau": 1.0, "n": 5, "moved": 0, "max_rank_change": 0, "top10_changed": false,
+                              "top10_entered": [], "top10_left": []},
+               "errors": [], "default": {"name": "legacy", "note": "..."}},
+ "engine": {"...": "...", "tv_policy": {"name": "beta_variance", "version": "beta_variance/1", "k": 800.0, "...": "..."}}}
+```
+
+- Per item, `tv_policy` has the shape of the default read-out: `score`, `rank`, `section_rank`, both sides (the same keys
+  as `protective` / `harmful` above), and each counted route with its truth value under the policy beside the default one
+  (`default`). `combined` marks the routes the policy merged into the side. Only where they apply: `strength_range` (a
+  route), `value_range` (a side) and `score_range` under `uptake_v1`; `variance` under `beta_variance`;
+  `animal_lifespan` (`in_score` and its routes) and, with a patient, `safety` (each finding as a one-link harmful route)
+  and the same block on every `blocked` item, with `tv_policy.blocked_order` at the top.
+- `tv_policy.comparison` is the policy's order against the default order of the same response.
+- An item whose record cannot be valued (a route that does not carry the truth value of each of its links) has
+  `{"policy", "error"}` in place of the block, is listed in `tv_policy.errors` and is in neither order.
+- `engine.tv_policy` is the policy's description: `name`, `version`, `k`, `k_is_fixed`, `without`, `parameters`, `source`
+  and its formulas in words. The reasoning trace (`trace_level`) carries the same name, version and k at its head, and
+  each conclusion and each step of it carries its truth value under the policy beside the default one (`tv_policy`); the
+  rendered trace prints them.
+- A stored response is enough: `atlas_tv.revalue_response(response, policy)` gives the same block offline, without the
+  engine.
+
+### What the comparison showed (2026-12-11)
+
+`scripts/atlas/eval/tv_policy_report.py` ranks the 35 cardiovascular cases once and values the recorded routes under each
+policy; the report is `docs/atlas_pln/eval/TV_POLICY_REPORT.md` (generated; numbers in `tv_policy_report.json`). In short:
+`libpln` and `uptake_v1` (lower end) keep the overall top 10 in all 35 cases (mean Kendall tau 0.992 and 0.997 against
+`legacy`); `beta_variance` at k = 800 gives every multi-link route a confidence of at most 0.0135, so the order becomes
+the order of the direct links (mean tau 0.868; no score depends on multi-link routes by more than 0.008); at k = 1 the
+same formulas let long routes outweigh direct trial links (mean tau 0.594; 216 of 350 top-10 names replaced). The cause
+in both cases is the unknown "without" side. No policy is calibrated against outcomes yet; none is recommended here.
+
+### Limits
+
+1. The policies value recorded routes. They do not change which routes the chainer finds, so a policy under which the
+   chainer itself would search or prune differently is not modelled.
+2. `beta_variance` is a port of the formulas as read; it has not been compared with PeTTaChainer's own output.
+3. Our links are one-sided (no "without" side, no counts). `beta_variance` and `uptake_v1` are run with that side
+   unknown, which is what drives their results; two-sided rules with counts are action point B6.
+4. `libpln` chains `Truth_ModusPonens` over the links' recorded strengths, as the legacy product does; it does not
+   re-derive the strengths from the stored links.
+5. `sampled` is not a request value: it costs seconds per response and is a check, not a rule set.
+
 ## Files and owners
 
 | Workstream | Branch | Owns |
@@ -651,6 +761,7 @@ pln_chat/API.md "The request log holds no patient data").
 | Risk areas (2026-12-05) | `atlas-pln-audit-risks` | `atlas_compounds_risks.metta`, `data/atlas/risk_areas.json`, `data/atlas/compounds_risks.json`, `data/atlas/outcomes_risks.json`, `data/atlas/compound_names.json`, `scripts/atlas/build_risk_pools.py`, `pln_chat/core/atlas_evidence.py`, `tests/test_atlas_risk_pools.py` |
 | Audit mode (2026-12-05) | `atlas-pln-audit-risks` | `pln_chat/core/atlas_names.py`, `pln_chat/core/atlas_sources.py`, `pln_chat/core/atlas_audit.py`, `tests/test_atlas_audit.py` |
 | Layers of the other risk areas (2026-12-06) | `atlas-pln-risk-layers` | `atlas_layers_risks.metta`, `data/atlas/layers_risks.json`, `scripts/atlas/build_risk_layers.py`, `tests/test_atlas_risk_layers.py`; the records with `added` in `data/atlas/pathways.json`; `scripts/atlas/pc_sensitivity.py`, `docs/atlas_pln/pc_sensitivity/` |
+| Truth-value policies (2026-12-11) | `tv-policy-layer` | `pln_chat/core/tv_policy.py`, `pln_chat/core/atlas_tv.py`, `tests/test_tv_policy.py`, `scripts/atlas/eval/tv_policy_report.py`, `docs/atlas_pln/eval/TV_POLICY_REPORT.md`, `docs/atlas_pln/eval/tv_policy_report.json`, the `tv_policy` and `tv_k` fields of `/atlas/rank` |
 | Patient safety (2026-12-06) | `atlas-pln-patient-safety` | `pln_chat/core/atlas_safety.py`, `atlas_safety.metta`, `atlas_safety_facts.metta`, `scripts/atlas/build_safety.py`, `data/atlas/safety.json`, `data/atlas/safety_labels.json`, `data/atlas/safety_vocabulary.json`, `tests/test_atlas_safety.py`, the `patient` fields of `/atlas/rank` |
 
 C and D start before A and B exist: they build against a small fixture KB under `tests/fixtures/atlas/` that follows

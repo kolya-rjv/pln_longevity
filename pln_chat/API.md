@@ -376,7 +376,7 @@ byte.
 
 | Route                 | Logged                                                            | Withheld                                         |
 |-----------------------|-------------------------------------------------------------------|--------------------------------------------------|
-| `/atlas/rank`         | `disease`, `sex`, `pc_groups`, `risk_window`, `candidates`, `audit`, `trace_level`, `require_complete` (the risk area and LinAge2 group every patient of that group shares) | `patient`; `pc_contributions` (this patient's own LinAge2 numbers) |
+| `/atlas/rank`         | `disease`, `sex`, `pc_groups`, `risk_window`, `candidates`, `audit`, `trace_level`, `require_complete`, `tv_policy`, `tv_k` (the risk area and LinAge2 group every patient of that group shares, and the run's settings) | `patient`; `pc_contributions` (this patient's own LinAge2 numbers) |
 | `/query`              | `message`, the questions in `history`, the run's settings         | `patient`; every earlier **reply** in `history`  |
 | `/metta/run`          | `metta_query`, the run's settings                                 | `patient`; `extra_atoms`                         |
 | `/patients/preview`   | nothing (the body is the patient)                                 | every value                                      |
@@ -1799,6 +1799,50 @@ For the comparison harness only, the Python entry point `core.atlas_ranker.rank(
 replaces `(evidence-confidence <Tier>)` for that run (the tier table in the loaded text, and the literal confidence of every
 link whose `EffectSource` names the tier); `engine.tier_overrides` says so. The HTTP request has no such field: one sent
 is ignored.
+
+**Truth-value policies** (`tv_policy`, `tv_k`, optional, added 2026-12-11; docs/atlas_pln/CONTRACT.md, "Truth-value
+policies"). The rules that turn a route's links into one truth value are switchable per request, so rule sets can be
+compared on the same routes. The default is `legacy`, today's numbers: a request without `tv_policy` (or with `"legacy"`)
+returns byte for byte what it returned before the field existed. With another policy the chainer and every default field
+stay as they are, and the same recorded routes are valued again in Python under the policy and read out by the same rule;
+the result stands beside the default one.
+
+```json
+{"disease": "Cardiovascular disease including congestive cardiac failure", "sex": "M", "pc_groups": ["PC1M"],
+ "tv_policy": "beta_variance", "tv_k": 800}
+```
+
+| `tv_policy` | Rules | `tv_k` |
+|---|---|---|
+| `legacy` (default) | product of the strengths; product of the confidences x 0.9 per extra hop; lib_pln revision | fixed at 1 |
+| `libpln` | lib_pln's `Truth_ModusPonens` per link (0.02 leak, no per-hop discount); lib_pln revision | fixed at 1 |
+| `beta_variance` | the variance-based Modus Ponens and count-adding revision of PeTTaChainer (`33cca34`), ported to Python; the "without" side of every link is unknown | any number > 0; default 800 |
+| `uptake_v1` | deduction policy v1 and pooling of "Confidence at Uptake" (working draft); a multi-link strength is a range, scored at its lower end | fixed at 1 |
+
+What comes back with a non-default policy, and only then:
+
+- each item (and, with a patient, each `blocked` item) has `tv_policy`: `score`, `rank`, `section_rank`, both sides in the
+  shape of `protective` / `harmful`, and every counted route with its truth value under the policy beside the default one
+  (`default`); `strength_range` / `value_range` / `score_range` under `uptake_v1`, `variance` under `beta_variance`;
+- the response has `tv_policy`: the policy (`name`, `version`, `label`, `k`, the "without" side, its formulas in words),
+  `order` and `default_order`, and `comparison` (`kendall_tau`, `moved`, `max_rank_change`, `top10_changed`,
+  `top10_entered`, `top10_left`); `errors` lists any item whose record could not be valued;
+- `engine.tv_policy` repeats the policy's name, version, k and parameters, and with `trace_level` the trace names the
+  policy at its head and gives each conclusion and each step its truth value under the policy beside the default one.
+
+`items` stay in the default order: sort by `tv_policy.rank` (or read `tv_policy.order`) for the policy's. The Python side
+is `core/tv_policy.py` (the formulas; no engine import) and `core/atlas_tv.py` (the read-out on a recorded response:
+`atlas_tv.revalue_response(response, policy)` gives the same block from a stored response, offline). How far the orders
+move on the 35 cardiovascular cases is in `docs/atlas_pln/eval/TV_POLICY_REPORT.md`
+(`python -m scripts.atlas.eval.tv_policy_report`).
+
+| code | status | meaning |
+|---|---|---|
+| `invalid_tv_policy` | 422 | `tv_policy` is not one of the four names |
+| `invalid_tv_k` | 422 | `tv_k` is not a number above 0, or the policy's k is fixed and `tv_k` differs from it (refused, not ignored) |
+
+Over HTTP the field itself is validated first, so a wrong name or a `tv_k` of 0 comes back as the framework's 422 with
+the field named; the two codes above are what the Python entry point and a fixed-k mismatch answer.
 
 **Control and completeness.** The planner refuses a candidate whose derivation cannot fit the largest queue, and the whole
 request when the modelled time is over 80 percent of its budget (422 `atlas_refused`). Every derivation reports
