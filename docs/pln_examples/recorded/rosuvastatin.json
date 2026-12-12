@@ -1,0 +1,1566 @@
+{
+ "case": "rosuvastatin",
+ "compound": "Rosuvastatin",
+ "constants": {
+  "drugage": {
+   "chain_discount": 0.9,
+   "clade_categories": {
+    "Fungi": "TraditionalUse",
+    "Invertebrate": "InVitro",
+    "Protozoa": "TraditionalUse",
+    "Vertebrate": "AnimalStudies_Single"
+   },
+   "lifespan_half_saturation": 20.0,
+   "significance_gates": {
+    "NotSignificant": 0.4,
+    "Significant": 1.0,
+    "Unreported": 0.6
+   },
+   "untaxonomised_category": "InVitro"
+  },
+  "hop_discount": 0.9,
+  "leak": 0.02,
+  "lifespan_mortality_bridge": {
+   "file": "drugage_calibration.metta:226",
+   "text": "(Effect Lifespan Mortality Neg (stv 1.0 1.0))"
+  },
+  "outcome_ratio_half_saturation": {
+   "file": "atlas_compounds_cvd.metta:63",
+   "value": 0.216932
+  },
+  "tiers": {
+   "AnimalStudies_Replicated": {
+    "file": "epistemic_calibration.metta:53",
+    "value": 0.65
+   },
+   "AnimalStudies_Single": {
+    "file": "epistemic_calibration.metta:66",
+    "value": 0.5
+   },
+   "Epidemiological": {
+    "file": "epistemic_calibration.metta:54",
+    "value": 0.6
+   },
+   "ITP_Negative": {
+    "file": "epistemic_calibration.metta:32",
+    "value": 0.9
+   },
+   "ITP_Positive": {
+    "file": "epistemic_calibration.metta:31",
+    "value": 0.9
+   },
+   "InVitro": {
+    "file": "epistemic_calibration.metta:68",
+    "value": 0.35
+   },
+   "MechanisticReview": {
+    "file": "epistemic_calibration.metta:65",
+    "value": 0.55
+   },
+   "MendelianRandomization": {
+    "file": "epistemic_calibration.metta:49",
+    "value": 0.75
+   },
+   "MultipleHumanTrials": {
+    "file": "epistemic_calibration.metta:33",
+    "value": 0.85
+   },
+   "Preprint": {
+    "file": "epistemic_calibration.metta:67",
+    "value": 0.4
+   },
+   "RCT_Human": {
+    "file": "epistemic_calibration.metta:30",
+    "value": 1.0
+   },
+   "SingleHumanTrial": {
+    "file": "epistemic_calibration.metta:52",
+    "value": 0.7
+   },
+   "TraditionalUse": {
+    "file": "epistemic_calibration.metta:69",
+    "value": 0.2
+   }
+  }
+ },
+ "context": [
+  {
+   "file": "atlas_compounds_cvd.metta:164",
+   "text": "(CandidateFor CardiovascularDisease Rosuvastatin)"
+  },
+  {
+   "file": "atlas_compounds_cvd.metta:165",
+   "text": "(CandidateReason CardiovascularDisease Rosuvastatin ApprovedCVDDrug \"statin (HMG-CoA reductase inhibitor); ChEMBL phase-4 cardiovascular indications\")"
+  },
+  {
+   "file": "atlas_compounds_cvd.metta:256",
+   "text": "(Approved Rosuvastatin CardiovascularDisease)"
+  },
+  {
+   "file": "atlas_compounds_risks.metta:2609",
+   "text": "(Approved Rosuvastatin CoronaryHeartDisease)"
+  },
+  {
+   "file": "atlas_biomarkers_cvd.metta:154",
+   "text": "(BiomarkerRelevance Biomarker_LDLCholesterol Hypercholesterolemia)"
+  },
+  {
+   "file": "atlas_biomarkers_cvd.metta:156",
+   "text": "(BiomarkerRelevance Biomarker_LDLCholesterol Hyperlipidemia)"
+  },
+  {
+   "file": "atlas_biomarkers_cvd.metta:40",
+   "text": "(BiomarkerName Biomarker_LDLCholesterol \"LDL cholesterol\")"
+  },
+  {
+   "file": "atlas_linage2_pc.metta:213",
+   "text": "(Inheritance CoronaryHeartDisease CardiovascularDisease)"
+  },
+  {
+   "file": "atlas_linage2_pc.metta:219",
+   "text": "(Inheritance AcuteMyocardialInfarction CoronaryHeartDisease)"
+  },
+  {
+   "file": "atlas_linage2_pc.metta:359",
+   "text": "(PCAssociatedDisease PC1M EarlyWindow Hypercholesterolemia)"
+  },
+  {
+   "file": "atlas_linage2_pc.metta:362",
+   "text": "(PCAssociatedDisease PC1M EarlyWindow CardiovascularDisease)"
+  },
+  {
+   "file": "atlas_linage2_pc.metta:367",
+   "text": "(PCCauseOfDeath PC1M EarlyWindow CardiovascularDisease)"
+  }
+ ],
+ "drugage_rows": [],
+ "engine": {
+  "chain_confidence": "legacy",
+  "chainer": "pln",
+  "complete": true,
+  "discount": 0.9,
+  "drugage_rows": 542,
+  "drugage_source": "drugage_etl.metta",
+  "kb_files": [
+   "system_types.metta",
+   "logical_predicates.metta",
+   "epistemic_calibration.metta",
+   "species_taxonomy.metta",
+   "pln_deduction.metta",
+   "drugage_calibration.metta",
+   "atlas_linage2_pc.metta",
+   "atlas_pathways.metta",
+   "atlas_compounds_cvd.metta",
+   "atlas_biomarkers_cvd.metta",
+   "atlas_compounds_risks.metta",
+   "atlas_layers_risks.metta",
+   "atlas_drugage_slice",
+   "lib_pln_restricted.metta",
+   "atlas_ranking.metta"
+  ],
+  "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
+  "leak": 0.02,
+  "mapping": "affine",
+  "mortality_in_score": true,
+  "ranker": "atlas-ranker/1",
+  "ruleset": "restricted",
+  "runtime": "petta",
+  "translation": {
+   "Acarbose": "AnimalStudies_Replicated",
+   "Acetazolamide": "AnimalStudies_Single",
+   "Alpha_ketoglutarate": "AnimalStudies_Replicated",
+   "Aspirin": "AnimalStudies_Replicated",
+   "Bacitracin": "AnimalStudies_Single",
+   "Canagliflozin": "AnimalStudies_Replicated",
+   "Candesartan_cilexetil": "AnimalStudies_Replicated",
+   "Captopril": "AnimalStudies_Replicated",
+   "Carvedilol": "AnimalStudies_Single",
+   "Celecoxib": "AnimalStudies_Single",
+   "Colchine": "AnimalStudies_Single",
+   "Cortisone": "AnimalStudies_Single",
+   "Dexamethasone_sodium_phosphate": "AnimalStudies_Single",
+   "Dimethyl_fumarate": "AnimalStudies_Replicated",
+   "Doxazosin_mesylate": "AnimalStudies_Single",
+   "Enalapril": "AnimalStudies_Replicated",
+   "Everolimus": "AnimalStudies_Single",
+   "Fenofibrate": "AnimalStudies_Single",
+   "Fisetin": "AnimalStudies_Replicated",
+   "Fluvastatin": "AnimalStudies_Single",
+   "Furosemide": "AnimalStudies_Single",
+   "Glycine": "AnimalStudies_Replicated",
+   "Guanfacine_hydrochloride": "AnimalStudies_Single",
+   "Hydralazine": "AnimalStudies_Replicated",
+   "Hydrocortisone": "AnimalStudies_Replicated",
+   "Ibuprofen": "AnimalStudies_Single",
+   "Indomethacin": "AnimalStudies_Single",
+   "Ivabradine": "AnimalStudies_Replicated",
+   "Losartan": "AnimalStudies_Replicated",
+   "Meclizine": "AnimalStudies_Replicated",
+   "Memantine_Hydrochloride": "AnimalStudies_Single",
+   "Metformin": "AnimalStudies_Replicated",
+   "Metolazone": "AnimalStudies_Single",
+   "Metoprolol": "AnimalStudies_Replicated",
+   "Mycophenolic_acid": "AnimalStudies_Replicated",
+   "N_17alphaestradiol": "AnimalStudies_Replicated",
+   "Naproxen": "AnimalStudies_Single",
+   "Nebivolol": "AnimalStudies_Replicated",
+   "Nicardipine_hydrochloride": "AnimalStudies_Single",
+   "Nicotinamide_mononucleotide": "AnimalStudies_Single",
+   "Nicotinamide_riboside": "AnimalStudies_Replicated",
+   "Nisoldipine": "AnimalStudies_Single",
+   "Nordihydroguaiaretic_acid": "AnimalStudies_Replicated",
+   "Pilocarpine": "AnimalStudies_Replicated",
+   "Pravastatin": "AnimalStudies_Single",
+   "Quercetin": "AnimalStudies_Replicated",
+   "Rapamycin": "AnimalStudies_Replicated",
+   "Resveratrol": "AnimalStudies_Replicated",
+   "Sevelamer": "AnimalStudies_Single",
+   "Simvastatin": "AnimalStudies_Replicated",
+   "Sodium_Nitroprusside": "AnimalStudies_Single",
+   "Spermidine": "AnimalStudies_Replicated",
+   "Sulfamethoxazole": "AnimalStudies_Single",
+   "Sulindac": "AnimalStudies_Replicated",
+   "Theophylline": "AnimalStudies_Single",
+   "Verapamil": "AnimalStudies_Single"
+  }
+ },
+ "fold": null,
+ "item": {
+  "animal_lifespan": null,
+  "approved": true,
+  "complete": true,
+  "display_name": "Rosuvastatin",
+  "dropped_routes": [],
+  "evidence_kinds": [
+   "approved",
+   "human_trial",
+   "biomarker"
+  ],
+  "harmful": null,
+  "human_nulls": [],
+  "name": "Rosuvastatin",
+  "origin": "curated",
+  "protective": {
+   "best_route": {
+    "confidence": 0.85,
+    "nodes": [
+     "Rosuvastatin",
+     "CardiovascularDisease"
+    ],
+    "strength": 0.727729,
+    "value": 0.61856965
+   },
+   "confidence": 0.85,
+   "null_revision": null,
+   "read_out": "best_route",
+   "revision": {
+    "confidence": 0.85,
+    "routes": 1,
+    "strength": 0.727729,
+    "value": 0.61856965
+   },
+   "strength": 0.727729,
+   "supportive_read_out": "best_route",
+   "supportive_value": 0.61856965,
+   "value": 0.61856965
+  },
+  "rank": 1,
+  "routes": [
+   {
+    "combined": true,
+    "confidence": 0.85,
+    "evidence": [
+     {
+      "confidence": 0.85,
+      "evidence_id": 1255,
+      "file": "atlas_compounds_cvd.metta:605",
+      "from": "Rosuvastatin",
+      "kind": "curated",
+      "reference": "CHEMBL1496:phase4:D002318,D003324,D050197; PMID:18997196; JUPITER; RCT; hazard ratio 0.56 (0.46-0.69) vs placebo",
+      "sign": "Neg",
+      "source": "ChEMBLIndication",
+      "strength": 0.727729,
+      "study": [
+       "CHEMBL1496:phase4",
+       "PMID:18997196"
+      ],
+      "tier": "MultipleHumanTrials",
+      "to": "CardiovascularDisease"
+     }
+    ],
+    "hops": 1,
+    "kind": "direct",
+    "nodes": [
+     "Rosuvastatin",
+     "CardiovascularDisease"
+    ],
+    "sign": "Neg",
+    "stamp": [
+     1255
+    ],
+    "strength": 0.727729,
+    "through": [],
+    "units": [
+     1254
+    ]
+   },
+   {
+    "combined": false,
+    "confidence": 0.85,
+    "evidence": [
+     {
+      "confidence": 0.85,
+      "evidence_id": 1256,
+      "file": "atlas_compounds_risks.metta:3883",
+      "from": "Rosuvastatin",
+      "kind": "curated",
+      "reference": "CHEMBL1496:phase4:D003324; MED-RT may_prevent:D003324,may_treat:D003324",
+      "sign": "Neg",
+      "source": "ChEMBLIndication",
+      "strength": 0.5,
+      "study": [
+       "CHEMBL1496:phase4"
+      ],
+      "tier": "MultipleHumanTrials",
+      "to": "CoronaryHeartDisease"
+     }
+    ],
+    "hops": 1,
+    "kind": "direct",
+    "nodes": [
+     "Rosuvastatin",
+     "CoronaryHeartDisease"
+    ],
+    "sign": "Neg",
+    "stamp": [
+     1256
+    ],
+    "strength": 0.5,
+    "through": [],
+    "units": [
+     1254
+    ]
+   },
+   {
+    "combined": false,
+    "confidence": 0.4724999999999999,
+    "evidence": [
+     {
+      "confidence": 0.7,
+      "evidence_id": 1254,
+      "file": "atlas_biomarkers_cvd.metta:130",
+      "from": "Rosuvastatin",
+      "kind": "curated",
+      "reference": "PMID:18997196; JUPITER; RandomizedControlledTrial; 50% lower LDL cholesterol vs placebo",
+      "sign": "Neg",
+      "source": "PubMedRandomizedControlledTrial",
+      "strength": 0.5,
+      "study": [
+       "PMID:18997196"
+      ],
+      "tier": "SingleHumanTrial",
+      "to": "Biomarker_LDLCholesterol"
+     },
+     {
+      "confidence": 0.75,
+      "evidence_id": 207,
+      "file": "atlas_layers_risks.metta:313",
+      "from": "Biomarker_LDLCholesterol",
+      "kind": "curated",
+      "reference": "PMID:22607825; MendelianRandomization; odds ratio 2.13 (1.69-2.69) per 1 SD increase in LDL cholesterol; myocardial infarction",
+      "sign": "Pos",
+      "source": "PubMedMendelianRandomization",
+      "strength": 0.5,
+      "study": [
+       "PMID:22607825"
+      ],
+      "tier": "MendelianRandomization",
+      "to": "AcuteMyocardialInfarction"
+     }
+    ],
+    "hops": 2,
+    "kind": "biomarker",
+    "nodes": [
+     "Rosuvastatin",
+     "Biomarker_LDLCholesterol",
+     "AcuteMyocardialInfarction"
+    ],
+    "sign": "Neg",
+    "stamp": [
+     207,
+     1254
+    ],
+    "strength": 0.25,
+    "through": [
+     "Biomarker_LDLCholesterol"
+    ],
+    "units": [
+     207,
+     1254
+    ]
+   },
+   {
+    "combined": false,
+    "confidence": 0.4724999999999999,
+    "evidence": [
+     {
+      "confidence": 0.7,
+      "evidence_id": 1254,
+      "file": "atlas_biomarkers_cvd.metta:130",
+      "from": "Rosuvastatin",
+      "kind": "curated",
+      "reference": "PMID:18997196; JUPITER; RandomizedControlledTrial; 50% lower LDL cholesterol vs placebo",
+      "sign": "Neg",
+      "source": "PubMedRandomizedControlledTrial",
+      "strength": 0.5,
+      "study": [
+       "PMID:18997196"
+      ],
+      "tier": "SingleHumanTrial",
+      "to": "Biomarker_LDLCholesterol"
+     },
+     {
+      "confidence": 0.75,
+      "evidence_id": 208,
+      "file": "atlas_biomarkers_cvd.metta:41",
+      "from": "Biomarker_LDLCholesterol",
+      "kind": "curated",
+      "reference": "PMID:23083789; MendelianRandomizationMetaAnalysis; odds ratio (1 - relative risk reduction) 0.455 (0.405-0.512) per 1 mmol/L (38.7 mg/dL) lower LDL cholesterol; coronary heart disease",
+      "sign": "Pos",
+      "source": "PubMedMendelianRandomization",
+      "strength": 0.5,
+      "study": [
+       "PMID:23083789"
+      ],
+      "tier": "MendelianRandomization",
+      "to": "CoronaryHeartDisease"
+     }
+    ],
+    "hops": 2,
+    "kind": "biomarker",
+    "nodes": [
+     "Rosuvastatin",
+     "Biomarker_LDLCholesterol",
+     "CoronaryHeartDisease"
+    ],
+    "sign": "Neg",
+    "stamp": [
+     208,
+     1254
+    ],
+    "strength": 0.25,
+    "through": [
+     "Biomarker_LDLCholesterol"
+    ],
+    "units": [
+     208,
+     1254
+    ]
+   }
+  ],
+  "score": 0.61856965,
+  "section": "treatment",
+  "section_rank": 1,
+  "trace": {
+   "calls_overflow": false,
+   "chain_confidence": "legacy",
+   "chainer": "pln",
+   "check": {
+    "applications": 10,
+    "mismatched": 0,
+    "reproduced": 10
+   },
+   "complete": true,
+   "conclusions": [
+    {
+     "confidence": 0.4724999999999999,
+     "evidence_ids": [
+      1254,
+      207
+     ],
+     "expressions": [],
+     "path": [
+      "Rosuvastatin",
+      "Biomarker_LDLCholesterol",
+      "AcuteMyocardialInfarction"
+     ],
+     "readout": {
+      "confidence_factor": 0.9,
+      "divisor": 0.9603999999999999,
+      "hops": 2,
+      "level0": 0.5002,
+      "level1": 0.2601,
+      "library_confidence": 0.5249999999999999,
+      "note": "this application's read-out, not a PLN rule",
+      "product_of_link_strengths": 0.25,
+      "strength_equals_product": true
+     },
+     "sign": "Neg",
+     "source": "Rosuvastatin",
+     "steps": [
+      {
+       "evidence": {
+        "kind": "curated",
+        "source": "atlas_biomarkers_cvd.metta:130",
+        "tier": null
+       },
+       "evidence_id": 1254,
+       "from": "Rosuvastatin",
+       "hop": 1,
+       "link": {
+        "confidence": 0.7,
+        "sign": "Neg",
+        "strength": 0.5
+       },
+       "rules": [
+        {
+         "checked": true,
+         "conclusion": {
+          "level0": [
+           0.02,
+           0.7
+          ],
+          "level1": [
+           0.51,
+           0.7
+          ],
+          "stamp": [
+           0,
+           1254
+          ],
+          "term": "(Not (State Biomarker_LDLCholesterol))"
+         },
+         "premises": [
+          {
+           "level0": [
+            0.0,
+            1.0
+           ],
+           "level1": [
+            1.0,
+            1.0
+           ],
+           "term": "(State Rosuvastatin)"
+          },
+          {
+           "level0": [
+            0.51,
+            0.7
+           ],
+           "level1": [
+            0.51,
+            0.7
+           ],
+           "term": "(Implication (State Rosuvastatin) (Not (State Biomarker_LDLCholesterol)))"
+          }
+         ],
+         "rule": "ModusPonens"
+        },
+        {
+         "checked": true,
+         "conclusion": {
+          "level0": [
+           0.98,
+           0.7
+          ],
+          "level1": [
+           0.49,
+           0.7
+          ],
+          "stamp": [
+           0,
+           1254
+          ],
+          "term": "(State Biomarker_LDLCholesterol)"
+         },
+         "premises": [
+          {
+           "level0": [
+            0.02,
+            0.7
+           ],
+           "level1": [
+            0.51,
+            0.7
+           ],
+           "term": "(Not (State Biomarker_LDLCholesterol))"
+          }
+         ],
+         "rule": "NegationElimination"
+        }
+       ],
+       "so_far": {
+        "confidence": 0.7,
+        "sign": "Neg",
+        "strength": 0.5
+       },
+       "to": "Biomarker_LDLCholesterol"
+      },
+      {
+       "evidence": {
+        "kind": "curated",
+        "source": "atlas_layers_risks.metta:313",
+        "tier": null
+       },
+       "evidence_id": 207,
+       "from": "Biomarker_LDLCholesterol",
+       "hop": 2,
+       "link": {
+        "confidence": 0.75,
+        "sign": "Pos",
+        "strength": 0.5
+       },
+       "rules": [
+        {
+         "checked": true,
+         "conclusion": {
+          "level0": [
+           0.5002,
+           0.5249999999999999
+          ],
+          "level1": [
+           0.2601,
+           0.5249999999999999
+          ],
+          "stamp": [
+           0,
+           207,
+           1254
+          ],
+          "term": "(State AcuteMyocardialInfarction)"
+         },
+         "premises": [
+          {
+           "level0": [
+            0.98,
+            0.7
+           ],
+           "level1": [
+            0.49,
+            0.7
+           ],
+           "term": "(State Biomarker_LDLCholesterol)"
+          },
+          {
+           "level0": [
+            0.51,
+            0.75
+           ],
+           "level1": [
+            0.51,
+            0.75
+           ],
+           "term": "(Implication (State Biomarker_LDLCholesterol) (State AcuteMyocardialInfarction))"
+          }
+         ],
+         "rule": "ModusPonens"
+        }
+       ],
+       "so_far": {
+        "confidence": 0.4724999999999999,
+        "sign": "Neg",
+        "strength": 0.25
+       },
+       "to": "AcuteMyocardialInfarction"
+      }
+     ],
+     "strength": 0.25,
+     "target": "AcuteMyocardialInfarction"
+    },
+    {
+     "confidence": 0.85,
+     "evidence_ids": [
+      1255
+     ],
+     "expressions": [],
+     "path": [
+      "Rosuvastatin",
+      "CardiovascularDisease"
+     ],
+     "readout": {
+      "confidence_factor": 1.0,
+      "divisor": 0.98,
+      "hops": 1,
+      "level0": 0.98,
+      "level1": 0.26682558,
+      "library_confidence": 0.85,
+      "note": "this application's read-out, not a PLN rule",
+      "product_of_link_strengths": 0.727729,
+      "strength_equals_product": true
+     },
+     "sign": "Neg",
+     "source": "Rosuvastatin",
+     "steps": [
+      {
+       "evidence": {
+        "kind": "curated",
+        "source": "atlas_compounds_cvd.metta:605",
+        "tier": null
+       },
+       "evidence_id": 1255,
+       "from": "Rosuvastatin",
+       "hop": 1,
+       "link": {
+        "confidence": 0.85,
+        "sign": "Neg",
+        "strength": 0.727729
+       },
+       "rules": [
+        {
+         "checked": true,
+         "conclusion": {
+          "level0": [
+           0.02,
+           0.85
+          ],
+          "level1": [
+           0.73317442,
+           0.85
+          ],
+          "stamp": [
+           0,
+           1255
+          ],
+          "term": "(Not (State CardiovascularDisease))"
+         },
+         "premises": [
+          {
+           "level0": [
+            0.0,
+            1.0
+           ],
+           "level1": [
+            1.0,
+            1.0
+           ],
+           "term": "(State Rosuvastatin)"
+          },
+          {
+           "level0": [
+            0.73317442,
+            0.85
+           ],
+           "level1": [
+            0.73317442,
+            0.85
+           ],
+           "term": "(Implication (State Rosuvastatin) (Not (State CardiovascularDisease)))"
+          }
+         ],
+         "rule": "ModusPonens"
+        },
+        {
+         "checked": true,
+         "conclusion": {
+          "level0": [
+           0.98,
+           0.85
+          ],
+          "level1": [
+           0.26682558,
+           0.85
+          ],
+          "stamp": [
+           0,
+           1255
+          ],
+          "term": "(State CardiovascularDisease)"
+         },
+         "premises": [
+          {
+           "level0": [
+            0.02,
+            0.85
+           ],
+           "level1": [
+            0.73317442,
+            0.85
+           ],
+           "term": "(Not (State CardiovascularDisease))"
+          }
+         ],
+         "rule": "NegationElimination"
+        }
+       ],
+       "so_far": {
+        "confidence": 0.85,
+        "sign": "Neg",
+        "strength": 0.727729
+       },
+       "to": "CardiovascularDisease"
+      }
+     ],
+     "strength": 0.727729,
+     "target": "CardiovascularDisease"
+    },
+    {
+     "confidence": 0.85,
+     "evidence_ids": [
+      1256
+     ],
+     "expressions": [],
+     "path": [
+      "Rosuvastatin",
+      "CoronaryHeartDisease"
+     ],
+     "readout": {
+      "confidence_factor": 1.0,
+      "divisor": 0.98,
+      "hops": 1,
+      "level0": 0.98,
+      "level1": 0.49,
+      "library_confidence": 0.85,
+      "note": "this application's read-out, not a PLN rule",
+      "product_of_link_strengths": 0.5,
+      "strength_equals_product": true
+     },
+     "sign": "Neg",
+     "source": "Rosuvastatin",
+     "steps": [
+      {
+       "evidence": {
+        "kind": "curated",
+        "source": "atlas_compounds_risks.metta:3883",
+        "tier": null
+       },
+       "evidence_id": 1256,
+       "from": "Rosuvastatin",
+       "hop": 1,
+       "link": {
+        "confidence": 0.85,
+        "sign": "Neg",
+        "strength": 0.5
+       },
+       "rules": [
+        {
+         "checked": true,
+         "conclusion": {
+          "level0": [
+           0.02,
+           0.85
+          ],
+          "level1": [
+           0.51,
+           0.85
+          ],
+          "stamp": [
+           0,
+           1256
+          ],
+          "term": "(Not (State CoronaryHeartDisease))"
+         },
+         "premises": [
+          {
+           "level0": [
+            0.0,
+            1.0
+           ],
+           "level1": [
+            1.0,
+            1.0
+           ],
+           "term": "(State Rosuvastatin)"
+          },
+          {
+           "level0": [
+            0.51,
+            0.85
+           ],
+           "level1": [
+            0.51,
+            0.85
+           ],
+           "term": "(Implication (State Rosuvastatin) (Not (State CoronaryHeartDisease)))"
+          }
+         ],
+         "rule": "ModusPonens"
+        },
+        {
+         "checked": true,
+         "conclusion": {
+          "level0": [
+           0.98,
+           0.85
+          ],
+          "level1": [
+           0.49,
+           0.85
+          ],
+          "stamp": [
+           0,
+           1256
+          ],
+          "term": "(State CoronaryHeartDisease)"
+         },
+         "premises": [
+          {
+           "level0": [
+            0.02,
+            0.85
+           ],
+           "level1": [
+            0.51,
+            0.85
+           ],
+           "term": "(Not (State CoronaryHeartDisease))"
+          }
+         ],
+         "rule": "NegationElimination"
+        }
+       ],
+       "so_far": {
+        "confidence": 0.85,
+        "sign": "Neg",
+        "strength": 0.5
+       },
+       "to": "CoronaryHeartDisease"
+      }
+     ],
+     "strength": 0.5,
+     "target": "CoronaryHeartDisease"
+    },
+    {
+     "confidence": 0.4724999999999999,
+     "evidence_ids": [
+      1254,
+      208
+     ],
+     "expressions": [],
+     "path": [
+      "Rosuvastatin",
+      "Biomarker_LDLCholesterol",
+      "CoronaryHeartDisease"
+     ],
+     "readout": {
+      "confidence_factor": 0.9,
+      "divisor": 0.9603999999999999,
+      "hops": 2,
+      "level0": 0.5002,
+      "level1": 0.2601,
+      "library_confidence": 0.5249999999999999,
+      "note": "this application's read-out, not a PLN rule",
+      "product_of_link_strengths": 0.25,
+      "strength_equals_product": true
+     },
+     "sign": "Neg",
+     "source": "Rosuvastatin",
+     "steps": [
+      {
+       "evidence": {
+        "kind": "curated",
+        "source": "atlas_biomarkers_cvd.metta:130",
+        "tier": null
+       },
+       "evidence_id": 1254,
+       "from": "Rosuvastatin",
+       "hop": 1,
+       "link": {
+        "confidence": 0.7,
+        "sign": "Neg",
+        "strength": 0.5
+       },
+       "rules": [
+        {
+         "checked": true,
+         "conclusion": {
+          "level0": [
+           0.02,
+           0.7
+          ],
+          "level1": [
+           0.51,
+           0.7
+          ],
+          "stamp": [
+           0,
+           1254
+          ],
+          "term": "(Not (State Biomarker_LDLCholesterol))"
+         },
+         "premises": [
+          {
+           "level0": [
+            0.0,
+            1.0
+           ],
+           "level1": [
+            1.0,
+            1.0
+           ],
+           "term": "(State Rosuvastatin)"
+          },
+          {
+           "level0": [
+            0.51,
+            0.7
+           ],
+           "level1": [
+            0.51,
+            0.7
+           ],
+           "term": "(Implication (State Rosuvastatin) (Not (State Biomarker_LDLCholesterol)))"
+          }
+         ],
+         "rule": "ModusPonens"
+        },
+        {
+         "checked": true,
+         "conclusion": {
+          "level0": [
+           0.98,
+           0.7
+          ],
+          "level1": [
+           0.49,
+           0.7
+          ],
+          "stamp": [
+           0,
+           1254
+          ],
+          "term": "(State Biomarker_LDLCholesterol)"
+         },
+         "premises": [
+          {
+           "level0": [
+            0.02,
+            0.7
+           ],
+           "level1": [
+            0.51,
+            0.7
+           ],
+           "term": "(Not (State Biomarker_LDLCholesterol))"
+          }
+         ],
+         "rule": "NegationElimination"
+        }
+       ],
+       "so_far": {
+        "confidence": 0.7,
+        "sign": "Neg",
+        "strength": 0.5
+       },
+       "to": "Biomarker_LDLCholesterol"
+      },
+      {
+       "evidence": {
+        "kind": "curated",
+        "source": "atlas_biomarkers_cvd.metta:41",
+        "tier": null
+       },
+       "evidence_id": 208,
+       "from": "Biomarker_LDLCholesterol",
+       "hop": 2,
+       "link": {
+        "confidence": 0.75,
+        "sign": "Pos",
+        "strength": 0.5
+       },
+       "rules": [
+        {
+         "checked": true,
+         "conclusion": {
+          "level0": [
+           0.5002,
+           0.5249999999999999
+          ],
+          "level1": [
+           0.2601,
+           0.5249999999999999
+          ],
+          "stamp": [
+           0,
+           208,
+           1254
+          ],
+          "term": "(State CoronaryHeartDisease)"
+         },
+         "premises": [
+          {
+           "level0": [
+            0.98,
+            0.7
+           ],
+           "level1": [
+            0.49,
+            0.7
+           ],
+           "term": "(State Biomarker_LDLCholesterol)"
+          },
+          {
+           "level0": [
+            0.51,
+            0.75
+           ],
+           "level1": [
+            0.51,
+            0.75
+           ],
+           "term": "(Implication (State Biomarker_LDLCholesterol) (State CoronaryHeartDisease))"
+          }
+         ],
+         "rule": "ModusPonens"
+        }
+       ],
+       "so_far": {
+        "confidence": 0.4724999999999999,
+        "sign": "Neg",
+        "strength": 0.25
+       },
+       "to": "CoronaryHeartDisease"
+      }
+     ],
+     "strength": 0.25,
+     "target": "CoronaryHeartDisease"
+    }
+   ],
+   "discount": 0.9,
+   "leak": 0.02,
+   "level": 3,
+   "library": "patham9's PLN (vendor/pln_fork)",
+   "mapping": "affine",
+   "no_route": [],
+   "no_route_omitted": 0,
+   "omitted": 0,
+   "outside_chainer": [],
+   "ruleset": "restricted",
+   "scope": "Covers the conclusions read through infer/explain. Scoring, sorting and fusion done with them afterwards, and plain lookups, are not PLN inference and are not traced."
+  }
+ },
+ "links": {
+  "Biomarker_LDLCholesterol>AcuteMyocardialInfarction": {
+   "atom": "(Effect Biomarker_LDLCholesterol AcuteMyocardialInfarction Pos (stv 0.5 0.75))",
+   "evidence_ids": [
+    {
+     "file": "atlas_layers_risks.metta:315",
+     "text": "(EvidenceId Biomarker_LDLCholesterol AcuteMyocardialInfarction \"PMID:22607825\")"
+    }
+   ],
+   "file": "atlas_layers_risks.metta:313",
+   "from": "Biomarker_LDLCholesterol",
+   "source": [
+    "(EffectSource Biomarker_LDLCholesterol AcuteMyocardialInfarction PubMedMendelianRandomization \"PMID:22607825; MendelianRandomization; odds ratio 2.13 (1.69-2.69) per 1 SD increase in LDL cholesterol; myocardial infarction\" MendelianRandomization)"
+   ],
+   "source_file": [
+    "atlas_layers_risks.metta:314"
+   ],
+   "to": "AcuteMyocardialInfarction"
+  },
+  "Biomarker_LDLCholesterol>CoronaryHeartDisease": {
+   "atom": "(Effect Biomarker_LDLCholesterol CoronaryHeartDisease Pos (stv 0.5 0.75))",
+   "evidence_ids": [
+    {
+     "file": "atlas_biomarkers_cvd.metta:43",
+     "text": "(EvidenceId Biomarker_LDLCholesterol CoronaryHeartDisease \"PMID:23083789\")"
+    }
+   ],
+   "file": "atlas_biomarkers_cvd.metta:41",
+   "from": "Biomarker_LDLCholesterol",
+   "source": [
+    "(EffectSource Biomarker_LDLCholesterol CoronaryHeartDisease PubMedMendelianRandomization \"PMID:23083789; MendelianRandomizationMetaAnalysis; odds ratio (1 - relative risk reduction) 0.455 (0.405-0.512) per 1 mmol/L (38.7 mg/dL) lower LDL cholesterol; coronary heart disease\" MendelianRandomization)"
+   ],
+   "source_file": [
+    "atlas_biomarkers_cvd.metta:42"
+   ],
+   "to": "CoronaryHeartDisease"
+  },
+  "Rosuvastatin>Biomarker_LDLCholesterol": {
+   "atom": "(Effect Rosuvastatin Biomarker_LDLCholesterol Neg (stv 0.5 0.7))",
+   "evidence_ids": [
+    {
+     "file": "atlas_biomarkers_cvd.metta:132",
+     "text": "(EvidenceId Rosuvastatin Biomarker_LDLCholesterol \"PMID:18997196\")"
+    }
+   ],
+   "file": "atlas_biomarkers_cvd.metta:130",
+   "from": "Rosuvastatin",
+   "source": [
+    "(EffectSource Rosuvastatin Biomarker_LDLCholesterol PubMedRandomizedControlledTrial \"PMID:18997196; JUPITER; RandomizedControlledTrial; 50% lower LDL cholesterol vs placebo\" SingleHumanTrial)"
+   ],
+   "source_file": [
+    "atlas_biomarkers_cvd.metta:131"
+   ],
+   "to": "Biomarker_LDLCholesterol"
+  },
+  "Rosuvastatin>CardiovascularDisease": {
+   "atom": "(Effect Rosuvastatin CardiovascularDisease Neg (stv 0.727729 0.85))",
+   "evidence_ids": [
+    {
+     "file": "atlas_biomarkers_cvd.metta:134",
+     "text": "(EvidenceId Rosuvastatin CardiovascularDisease \"PMID:18997196\")"
+    },
+    {
+     "file": "atlas_compounds_risks.metta:5564",
+     "text": "(EvidenceId Rosuvastatin CardiovascularDisease \"CHEMBL1496:phase4\")"
+    },
+    {
+     "file": "atlas_compounds_risks.metta:5565",
+     "text": "(EvidenceId Rosuvastatin CardiovascularDisease \"PMID:18997196\")"
+    }
+   ],
+   "file": "atlas_compounds_cvd.metta:605",
+   "from": "Rosuvastatin",
+   "source": [
+    "(EffectSource Rosuvastatin CardiovascularDisease ChEMBLIndication \"CHEMBL1496:phase4:D002318,D003324,D050197; PMID:18997196; JUPITER; RCT; hazard ratio 0.56 (0.46-0.69) vs placebo\" MultipleHumanTrials)"
+   ],
+   "source_file": [
+    "atlas_compounds_cvd.metta:606"
+   ],
+   "to": "CardiovascularDisease"
+  },
+  "Rosuvastatin>CoronaryHeartDisease": {
+   "atom": "(Effect Rosuvastatin CoronaryHeartDisease Neg (stv 0.5 0.85))",
+   "evidence_ids": [
+    {
+     "file": "atlas_compounds_risks.metta:5566",
+     "text": "(EvidenceId Rosuvastatin CoronaryHeartDisease \"CHEMBL1496:phase4\")"
+    }
+   ],
+   "file": "atlas_compounds_risks.metta:3883",
+   "from": "Rosuvastatin",
+   "source": [
+    "(EffectSource Rosuvastatin CoronaryHeartDisease ChEMBLIndication \"CHEMBL1496:phase4:D003324; MED-RT may_prevent:D003324,may_treat:D003324\" MultipleHumanTrials)"
+   ],
+   "source_file": [
+    "atlas_compounds_risks.metta:3884"
+   ],
+   "to": "CoronaryHeartDisease"
+  }
+ },
+ "mechanism_walk": {
+  "ends": [
+   "Pathway_LipidMetabolism"
+  ],
+  "links": [
+   {
+    "atom": "(Effect Rosuvastatin Gene_HMGCR Neg (stv 0.9 0.85))",
+    "confidence": 0.85,
+    "evidence_ids": [],
+    "file": "atlas_compounds_cvd.metta:408",
+    "from": "Rosuvastatin",
+    "sign": "Neg",
+    "source": [
+     "(EffectSource Rosuvastatin Gene_HMGCR ChEMBLMechanism \"CHEMBL1496:INHIBITOR:CHEMBL402:HMGCR\" MultipleHumanTrials)"
+    ],
+    "source_file": [
+     "atlas_compounds_cvd.metta:409"
+    ],
+    "strength": 0.9,
+    "to": "Gene_HMGCR"
+   },
+   {
+    "atom": "(Effect Gene_HMGCR Pathway_LipidMetabolism Pos (stv 0.8 0.65))",
+    "confidence": 0.65,
+    "evidence_ids": [],
+    "file": "atlas_compounds_cvd.metta:537",
+    "from": "Gene_HMGCR",
+    "sign": "Pos",
+    "source": [
+     "(EffectSource Gene_HMGCR Pathway_LipidMetabolism UniProtFunction \"UniProt:P04035\" AnimalStudies_Replicated)"
+    ],
+    "source_file": [
+     "atlas_compounds_cvd.metta:538"
+    ],
+    "strength": 0.8,
+    "to": "Pathway_LipidMetabolism"
+   }
+  ],
+  "membership": [],
+  "refused": [
+   {
+    "from": "Pathway_LipidMetabolism",
+    "kind": "pathway_mechanism",
+    "reason": "GO lipid metabolic process / Reactome Metabolism of lipids span fatty-acid oxidation, lipogenesis, cholesterol synthesis and HDL/LDL handling, which move metabolic ageing in opposite directions.",
+    "reason_short": "mixed: the term covers synthesis, oxidation and transport of both atherogenic and protective lipids",
+    "to": "Mech_MetabolicAging"
+   },
+   {
+    "from": "Pathway_LipidMetabolism",
+    "kind": "pathway_mechanism",
+    "reason": "As for Metabolic aging: the term spans processes of opposite effect (LDL-raising synthesis vs myocardial fatty-acid oxidation and reverse cholesterol transport).",
+    "reason_short": "mixed: same term as above; e.g. cholesterol synthesis vs fatty-acid oxidation in the heart",
+    "to": "Mech_CardiacDiseaseRelated"
+   }
+  ]
+ },
+ "parity": {
+  "route": 1.8041124150158794e-16,
+  "score": 1.1102230246251565e-16,
+  "side": 9.020562075079397e-17
+ },
+ "policy_ranks": [
+  {
+   "above": [],
+   "first": "Rosuvastatin",
+   "k": 1.0,
+   "kendall_tau": 1.0,
+   "name": "legacy",
+   "policy": "legacy",
+   "rank": 1,
+   "score": 0.61856965,
+   "score_range": null,
+   "section_rank": 1
+  },
+  {
+   "above": [],
+   "first": "Rosuvastatin",
+   "k": 1.0,
+   "kendall_tau": 0.9883236030025021,
+   "name": "libpln",
+   "policy": "libpln",
+   "rank": 1,
+   "score": 0.61856965,
+   "score_range": null,
+   "section_rank": 1
+  },
+  {
+   "above": [],
+   "first": "Rosuvastatin",
+   "k": 1.0,
+   "kendall_tau": 0.9959966638865722,
+   "name": "uptake_v1",
+   "policy": "uptake_v1",
+   "rank": 1,
+   "score": 0.61856965,
+   "score_range": [
+    0.61856965,
+    0.61856965
+   ],
+   "section_rank": 1
+  },
+  {
+   "above": [],
+   "first": "Rosuvastatin",
+   "k": 800.0,
+   "kendall_tau": 0.8455379482902419,
+   "name": "beta_variance",
+   "policy": "beta_variance(k=800)",
+   "rank": 1,
+   "score": 0.61856965,
+   "score_range": null,
+   "section_rank": 1
+  },
+  {
+   "above": [
+    {
+     "evidence_kinds": [
+      "human_cohort",
+      "drugage"
+     ],
+     "name": "Spermidine",
+     "score": 0.7334176978016012
+    },
+    {
+     "evidence_kinds": [
+      "drugage"
+     ],
+     "name": "N_17alphaestradiol",
+     "score": 0.7294151619817096
+    },
+    {
+     "evidence_kinds": [
+      "drugage"
+     ],
+     "name": "Rapamycin",
+     "score": 0.7218738839295075
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Losartan",
+     "score": 0.6647447751865461
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Metolazone",
+     "score": 0.6482087090328779
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Captopril",
+     "score": 0.643614514950349
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage"
+     ],
+     "name": "Fenofibrate",
+     "score": 0.6313385116814314
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Metoprolol",
+     "score": 0.6296294740742296
+    },
+    {
+     "evidence_kinds": [
+      "drugage"
+     ],
+     "name": "Everolimus",
+     "score": 0.626107627784297
+    }
+   ],
+   "first": "Spermidine",
+   "k": 1.0,
+   "kendall_tau": 0.509257714762302,
+   "name": "beta_variance",
+   "policy": "beta_variance(k=1)",
+   "rank": 10,
+   "score": 0.61856965,
+   "score_range": null,
+   "section_rank": 6
+  }
+ ],
+ "pool": {
+  "in_section": 86,
+  "not_scored": 2,
+  "route_kinds": {
+   "biomarker": 132,
+   "direct": 195
+  },
+  "size": 110,
+  "top": [
+   {
+    "name": "Rosuvastatin",
+    "score": 0.61856965,
+    "section": "treatment"
+   },
+   {
+    "name": "Atorvastatin",
+    "score": 0.57197435,
+    "section": "treatment"
+   },
+   {
+    "name": "Carvedilol",
+    "score": 0.56531885,
+    "section": "treatment"
+   }
+  ],
+  "with_animal_lifespan_in_score": 38
+ },
+ "request": {
+  "disease": "CardiovascularDisease",
+  "pc_groups": [
+   "PC1M"
+  ],
+  "risk_window": "early",
+  "sex": "M"
+ },
+ "response": {
+  "disease": "CardiovascularDisease",
+  "disease_symbol": "CardiovascularDisease",
+  "disease_targets": [
+   "CardiovascularDisease",
+   "CoronaryHeartDisease",
+   "AcuteMyocardialInfarction",
+   "Angina",
+   "CongestiveHeartFailure",
+   "PeripheralArterialDisease"
+  ],
+  "pc_groups": [
+   "PC1M"
+  ],
+  "relevance": {
+   "biomarkers": [
+    {
+     "biomarker": "Biomarker_BodyMassIndex",
+     "condition": "Obesity",
+     "pc_group": "PC1M",
+     "via": "PCAssociatedDisease",
+     "window": "EarlyWindow"
+    },
+    {
+     "biomarker": "Biomarker_HbA1c",
+     "condition": "DiabetesMellitus",
+     "pc_group": "PC1M",
+     "via": "PCAssociatedDisease",
+     "window": "EarlyWindow"
+    },
+    {
+     "biomarker": "Biomarker_LDLCholesterol",
+     "condition": "Hypercholesterolemia",
+     "pc_group": "PC1M",
+     "via": "PCAssociatedDisease",
+     "window": "EarlyWindow"
+    },
+    {
+     "biomarker": "Biomarker_SystolicBloodPressure",
+     "condition": "Hypertension",
+     "pc_group": "PC1M",
+     "via": "PCAssociatedDisease",
+     "window": "EarlyWindow"
+    }
+   ],
+   "cause_of_death": [
+    {
+     "disease": "CardiovascularDisease",
+     "pc_group": "PC1M",
+     "window": "EarlyWindow"
+    }
+   ],
+   "mechanisms": [
+    {
+     "mechanism": "Mech_VascularAging",
+     "pc_group": "PC1M",
+     "window": "EarlyWindow"
+    },
+    {
+     "mechanism": "Mech_MetabolicAging",
+     "pc_group": "PC1M",
+     "window": "EarlyWindow"
+    },
+    {
+     "mechanism": "Mech_Inflammation",
+     "pc_group": "PC1M",
+     "window": "EarlyWindow"
+    },
+    {
+     "mechanism": "Mech_Neurodegeneration",
+     "pc_group": "PC1M",
+     "window": "EarlyWindow"
+    }
+   ]
+  },
+  "relevant_biomarkers": [
+   "Biomarker_BodyMassIndex",
+   "Biomarker_HbA1c",
+   "Biomarker_LDLCholesterol",
+   "Biomarker_SystolicBloodPressure"
+  ],
+  "relevant_mechanisms": [
+   "Mech_VascularAging",
+   "Mech_MetabolicAging",
+   "Mech_Inflammation",
+   "Mech_Neurodegeneration"
+  ],
+  "risk_window": "early",
+  "sex": "M",
+  "windows": [
+   "EarlyWindow",
+   "UnspecifiedWindow"
+  ]
+ },
+ "schema": "pln-example-record/1"
+}

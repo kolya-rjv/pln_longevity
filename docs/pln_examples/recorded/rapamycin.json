@@ -1,0 +1,3051 @@
+{
+ "case": "rapamycin",
+ "compound": "Rapamycin",
+ "constants": {
+  "drugage": {
+   "chain_discount": 0.9,
+   "clade_categories": {
+    "Fungi": "TraditionalUse",
+    "Invertebrate": "InVitro",
+    "Protozoa": "TraditionalUse",
+    "Vertebrate": "AnimalStudies_Single"
+   },
+   "lifespan_half_saturation": 20.0,
+   "significance_gates": {
+    "NotSignificant": 0.4,
+    "Significant": 1.0,
+    "Unreported": 0.6
+   },
+   "untaxonomised_category": "InVitro"
+  },
+  "hop_discount": 0.9,
+  "leak": 0.02,
+  "lifespan_mortality_bridge": {
+   "file": "drugage_calibration.metta:226",
+   "text": "(Effect Lifespan Mortality Neg (stv 1.0 1.0))"
+  },
+  "outcome_ratio_half_saturation": {
+   "file": "atlas_compounds_cvd.metta:63",
+   "value": 0.216932
+  },
+  "tiers": {
+   "AnimalStudies_Replicated": {
+    "file": "epistemic_calibration.metta:53",
+    "value": 0.65
+   },
+   "AnimalStudies_Single": {
+    "file": "epistemic_calibration.metta:66",
+    "value": 0.5
+   },
+   "Epidemiological": {
+    "file": "epistemic_calibration.metta:54",
+    "value": 0.6
+   },
+   "ITP_Negative": {
+    "file": "epistemic_calibration.metta:32",
+    "value": 0.9
+   },
+   "ITP_Positive": {
+    "file": "epistemic_calibration.metta:31",
+    "value": 0.9
+   },
+   "InVitro": {
+    "file": "epistemic_calibration.metta:68",
+    "value": 0.35
+   },
+   "MechanisticReview": {
+    "file": "epistemic_calibration.metta:65",
+    "value": 0.55
+   },
+   "MendelianRandomization": {
+    "file": "epistemic_calibration.metta:49",
+    "value": 0.75
+   },
+   "MultipleHumanTrials": {
+    "file": "epistemic_calibration.metta:33",
+    "value": 0.85
+   },
+   "Preprint": {
+    "file": "epistemic_calibration.metta:67",
+    "value": 0.4
+   },
+   "RCT_Human": {
+    "file": "epistemic_calibration.metta:30",
+    "value": 1.0
+   },
+   "SingleHumanTrial": {
+    "file": "epistemic_calibration.metta:52",
+    "value": 0.7
+   },
+   "TraditionalUse": {
+    "file": "epistemic_calibration.metta:69",
+    "value": 0.2
+   }
+  }
+ },
+ "context": [
+  {
+   "file": "atlas_compounds_cvd.metta:158",
+   "text": "(CandidateFor CardiovascularDisease Rapamycin)"
+  },
+  {
+   "file": "atlas_compounds_cvd.metta:159",
+   "text": "(CandidateReason CardiovascularDisease Rapamycin Geroprotector \"ITP lifespan extension (DrugAge; sirolimus); ChEMBL mechanism target FKBP1A\")"
+  },
+  {
+   "file": "atlas_compounds_cvd.metta:196",
+   "text": "(DisplayName Rapamycin \"Sirolimus\")"
+  },
+  {
+   "file": "atlas_linage2_pc.metta:362",
+   "text": "(PCAssociatedDisease PC1M EarlyWindow CardiovascularDisease)"
+  },
+  {
+   "file": "atlas_linage2_pc.metta:367",
+   "text": "(PCCauseOfDeath PC1M EarlyWindow CardiovascularDisease)"
+  }
+ ],
+ "drugage_rows": [
+  {
+   "age_at_start": [
+    "Measure",
+    "20.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_984 Experiment)",
+    "(UsesIntervention DrugAgeRow_984 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_984 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_984 UM_HET3)",
+    "(HasSex DrugAgeRow_984 Female)",
+    "(ReportedIn DrugAgeRow_984 PMID_19587680)",
+    "(IsITPStudy DrugAgeRow_984)",
+    "(Concentration DrugAgeRow_984 (Measure 14.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_984 food)",
+    "(AgeAtInitiation DrugAgeRow_984 (Measure 20.0 Months))",
+    "(TreatmentDuration DrugAgeRow_984 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_984 13.0)",
+    "(AvgLifespanSignificance DrugAgeRow_984 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_984 14.0)",
+    "(MaxLifespanSignificance DrugAgeRow_984 Significant)",
+    "(WeightChangeSignificance DrugAgeRow_984 Unreported)"
+   ],
+   "change_percent": 13.0,
+   "confidence": 0.9,
+   "dose": [
+    "Measure",
+    "14.0",
+    "ppm"
+   ],
+   "itp": true,
+   "paper": "PMID_19587680",
+   "row": "DrugAgeRow_984",
+   "sex": "Female",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.3939393939393939,
+   "tier": "ITP_Positive"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "20.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_985 Experiment)",
+    "(UsesIntervention DrugAgeRow_985 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_985 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_985 UM_HET3)",
+    "(HasSex DrugAgeRow_985 Male)",
+    "(ReportedIn DrugAgeRow_985 PMID_19587680)",
+    "(IsITPStudy DrugAgeRow_985)",
+    "(Concentration DrugAgeRow_985 (Measure 14.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_985 food)",
+    "(AgeAtInitiation DrugAgeRow_985 (Measure 20.0 Months))",
+    "(TreatmentDuration DrugAgeRow_985 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_985 9.0)",
+    "(AvgLifespanSignificance DrugAgeRow_985 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_985 9.0)",
+    "(MaxLifespanSignificance DrugAgeRow_985 Significant)",
+    "(WeightChangeSignificance DrugAgeRow_985 Unreported)"
+   ],
+   "change_percent": 9.0,
+   "confidence": 0.9,
+   "dose": [
+    "Measure",
+    "14.0",
+    "ppm"
+   ],
+   "itp": true,
+   "paper": "PMID_19587680",
+   "row": "DrugAgeRow_985",
+   "sex": "Male",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.3103448275862069,
+   "tier": "ITP_Positive"
+  },
+  {
+   "age_at_start": null,
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1023 Experiment)",
+    "(UsesIntervention DrugAgeRow_1023 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1023 Drosophila_melanogaster)",
+    "(UsesStrain DrugAgeRow_1023 white_Dahomey)",
+    "(HasSex DrugAgeRow_1023 Female)",
+    "(ReportedIn DrugAgeRow_1023 PMID_20074526)",
+    "(Dosage DrugAgeRow_1023 (Measure 200.0 uM))",
+    "(AvgLifespanChangePercent DrugAgeRow_1023 13.0)",
+    "(AvgLifespanSignificance DrugAgeRow_1023 Significant)",
+    "(MaxLifespanSignificance DrugAgeRow_1023 Unreported)",
+    "(WeightChangeSignificance DrugAgeRow_1023 Unreported)"
+   ],
+   "change_percent": 13.0,
+   "confidence": 0.35,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_20074526",
+   "row": "DrugAgeRow_1023",
+   "sex": "Female",
+   "significance": "Significant",
+   "species": "Drosophila_melanogaster",
+   "strain": "white_Dahomey",
+   "strength": 0.3939393939393939,
+   "tier": "InVitro"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "9.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1091 Experiment)",
+    "(UsesIntervention DrugAgeRow_1091 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1091 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_1091 UM_HET3)",
+    "(HasSex DrugAgeRow_1091 Female)",
+    "(ReportedIn DrugAgeRow_1091 PMID_20974732)",
+    "(IsITPStudy DrugAgeRow_1091)",
+    "(Concentration DrugAgeRow_1091 (Measure 14.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_1091 food)",
+    "(AgeAtInitiation DrugAgeRow_1091 (Measure 9.0 Months))",
+    "(TreatmentDuration DrugAgeRow_1091 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_1091 18.0)",
+    "(AvgLifespanSignificance DrugAgeRow_1091 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_1091 13.0)",
+    "(MaxLifespanSignificance DrugAgeRow_1091 Significant)",
+    "(WeightChangePercent DrugAgeRow_1091 -6.0)",
+    "(WeightChangeSignificance DrugAgeRow_1091 Significant)"
+   ],
+   "change_percent": 18.0,
+   "confidence": 0.9,
+   "dose": [
+    "Measure",
+    "14.0",
+    "ppm"
+   ],
+   "itp": true,
+   "paper": "PMID_20974732",
+   "row": "DrugAgeRow_1091",
+   "sex": "Female",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.47368421052631576,
+   "tier": "ITP_Positive"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "9.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1092 Experiment)",
+    "(UsesIntervention DrugAgeRow_1092 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1092 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_1092 UM_HET3)",
+    "(HasSex DrugAgeRow_1092 Male)",
+    "(ReportedIn DrugAgeRow_1092 PMID_20974732)",
+    "(IsITPStudy DrugAgeRow_1092)",
+    "(Concentration DrugAgeRow_1092 (Measure 14.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_1092 food)",
+    "(AgeAtInitiation DrugAgeRow_1092 (Measure 9.0 Months))",
+    "(TreatmentDuration DrugAgeRow_1092 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_1092 10.0)",
+    "(AvgLifespanSignificance DrugAgeRow_1092 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_1092 16.0)",
+    "(MaxLifespanSignificance DrugAgeRow_1092 Significant)",
+    "(WeightChangePercent DrugAgeRow_1092 -10.0)",
+    "(WeightChangeSignificance DrugAgeRow_1092 Significant)"
+   ],
+   "change_percent": 10.0,
+   "confidence": 0.9,
+   "dose": [
+    "Measure",
+    "14.0",
+    "ppm"
+   ],
+   "itp": true,
+   "paper": "PMID_20974732",
+   "row": "DrugAgeRow_1092",
+   "sex": "Male",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.3333333333333333,
+   "tier": "ITP_Positive"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "2.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1230 Experiment)",
+    "(UsesIntervention DrugAgeRow_1230 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1230 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_1230 N_129_Sv)",
+    "(HasSex DrugAgeRow_1230 Female)",
+    "(ReportedIn DrugAgeRow_1230 PMID_22107964)",
+    "(AgeAtInitiation DrugAgeRow_1230 (Measure 2.0 Months))",
+    "(TreatmentDuration DrugAgeRow_1230 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_1230 10.0)",
+    "(AvgLifespanSignificance DrugAgeRow_1230 NotSignificant)",
+    "(MaxLifespanChangePercent DrugAgeRow_1230 8.0)",
+    "(MaxLifespanSignificance DrugAgeRow_1230 Significant)",
+    "(WeightChangePercent DrugAgeRow_1230 -8.0)",
+    "(WeightChangeSignificance DrugAgeRow_1230 Significant)"
+   ],
+   "change_percent": 10.0,
+   "confidence": 0.2,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_22107964",
+   "row": "DrugAgeRow_1230",
+   "sex": "Female",
+   "significance": "NotSignificant",
+   "species": "Mus_musculus",
+   "strain": "N_129_Sv",
+   "strength": 0.3333333333333333,
+   "tier": "AnimalStudies_Single"
+  },
+  {
+   "age_at_start": null,
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1306 Experiment)",
+    "(UsesIntervention DrugAgeRow_1306 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1306 Caenorhabditis_elegans)",
+    "(UsesStrain DrugAgeRow_1306 N2)",
+    "(HasSex DrugAgeRow_1306 Unknown)",
+    "(ReportedIn DrugAgeRow_1306 PMID_22560223)",
+    "(Dosage DrugAgeRow_1306 (Measure 100.0 uM))",
+    "(AvgLifespanChangePercent DrugAgeRow_1306 19.0)",
+    "(AvgLifespanSignificance DrugAgeRow_1306 Significant)",
+    "(MaxLifespanSignificance DrugAgeRow_1306 Unreported)",
+    "(WeightChangeSignificance DrugAgeRow_1306 Unreported)"
+   ],
+   "change_percent": 19.0,
+   "confidence": 0.35,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_22560223",
+   "row": "DrugAgeRow_1306",
+   "sex": "Unknown",
+   "significance": "Significant",
+   "species": "Caenorhabditis_elegans",
+   "strain": "N2",
+   "strength": 0.48717948717948717,
+   "tier": "InVitro"
+  },
+  {
+   "age_at_start": null,
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1422 Experiment)",
+    "(UsesIntervention DrugAgeRow_1422 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1422 Caenorhabditis_elegans)",
+    "(UsesStrain DrugAgeRow_1422 N2)",
+    "(HasSex DrugAgeRow_1422 Unknown)",
+    "(ReportedIn DrugAgeRow_1422 PMID_23698443)",
+    "(Dosage DrugAgeRow_1422 (Measure 1.0 nM))",
+    "(AvgLifespanChangePercent DrugAgeRow_1422 16.2)",
+    "(AvgLifespanSignificance DrugAgeRow_1422 Significant)",
+    "(MaxLifespanSignificance DrugAgeRow_1422 Unreported)",
+    "(WeightChangeSignificance DrugAgeRow_1422 Unreported)"
+   ],
+   "change_percent": 16.2,
+   "confidence": 0.35,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_23698443",
+   "row": "DrugAgeRow_1422",
+   "sex": "Unknown",
+   "significance": "Significant",
+   "species": "Caenorhabditis_elegans",
+   "strain": "N2",
+   "strength": 0.4475138121546961,
+   "tier": "InVitro"
+  },
+  {
+   "age_at_start": null,
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1423 Experiment)",
+    "(UsesIntervention DrugAgeRow_1423 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1423 Caenorhabditis_elegans)",
+    "(UsesStrain DrugAgeRow_1423 N2)",
+    "(HasSex DrugAgeRow_1423 Unknown)",
+    "(ReportedIn DrugAgeRow_1423 PMID_23698443)",
+    "(Dosage DrugAgeRow_1423 (Measure 1.0 nM))",
+    "(AvgLifespanChangePercent DrugAgeRow_1423 20.6)",
+    "(AvgLifespanSignificance DrugAgeRow_1423 Significant)",
+    "(MaxLifespanSignificance DrugAgeRow_1423 Unreported)",
+    "(WeightChangeSignificance DrugAgeRow_1423 Unreported)"
+   ],
+   "change_percent": 20.6,
+   "confidence": 0.35,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_23698443",
+   "row": "DrugAgeRow_1423",
+   "sex": "Unknown",
+   "significance": "Significant",
+   "species": "Caenorhabditis_elegans",
+   "strain": "N2",
+   "strength": 0.5073891625615764,
+   "tier": "InVitro"
+  },
+  {
+   "age_at_start": null,
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1547 Experiment)",
+    "(UsesIntervention DrugAgeRow_1547 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1547 Caenorhabditis_elegans)",
+    "(UsesStrain DrugAgeRow_1547 N2)",
+    "(HasSex DrugAgeRow_1547 Unknown)",
+    "(ReportedIn DrugAgeRow_1547 PMID_24332851)",
+    "(Dosage DrugAgeRow_1547 (Measure 100.0 uM))",
+    "(AvgLifespanChangePercent DrugAgeRow_1547 26.0)",
+    "(AvgLifespanSignificance DrugAgeRow_1547 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_1547 34.84)",
+    "(MaxLifespanSignificance DrugAgeRow_1547 Unreported)",
+    "(WeightChangeSignificance DrugAgeRow_1547 Unreported)"
+   ],
+   "change_percent": 26.0,
+   "confidence": 0.35,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_24332851",
+   "row": "DrugAgeRow_1547",
+   "sex": "Unknown",
+   "significance": "Significant",
+   "species": "Caenorhabditis_elegans",
+   "strain": "N2",
+   "strength": 0.5652173913043478,
+   "tier": "InVitro"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "9.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1552 Experiment)",
+    "(UsesIntervention DrugAgeRow_1552 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1552 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_1552 UM_HET3)",
+    "(HasSex DrugAgeRow_1552 Female)",
+    "(ReportedIn DrugAgeRow_1552 PMID_24341993)",
+    "(IsITPStudy DrugAgeRow_1552)",
+    "(Concentration DrugAgeRow_1552 (Measure 42.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_1552 food)",
+    "(AgeAtInitiation DrugAgeRow_1552 (Measure 9.0 Months))",
+    "(TreatmentDuration DrugAgeRow_1552 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_1552 26.0)",
+    "(AvgLifespanSignificance DrugAgeRow_1552 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_1552 11.0)",
+    "(MaxLifespanSignificance DrugAgeRow_1552 Significant)",
+    "(WeightChangePercent DrugAgeRow_1552 -20.0)",
+    "(WeightChangeSignificance DrugAgeRow_1552 Unreported)"
+   ],
+   "change_percent": 26.0,
+   "confidence": 0.9,
+   "dose": [
+    "Measure",
+    "42.0",
+    "ppm"
+   ],
+   "itp": true,
+   "paper": "PMID_24341993",
+   "row": "DrugAgeRow_1552",
+   "sex": "Female",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.5652173913043478,
+   "tier": "ITP_Positive"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "9.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1553 Experiment)",
+    "(UsesIntervention DrugAgeRow_1553 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1553 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_1553 UM_HET3)",
+    "(HasSex DrugAgeRow_1553 Male)",
+    "(ReportedIn DrugAgeRow_1553 PMID_24341993)",
+    "(IsITPStudy DrugAgeRow_1553)",
+    "(Concentration DrugAgeRow_1553 (Measure 42.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_1553 food)",
+    "(AgeAtInitiation DrugAgeRow_1553 (Measure 9.0 Months))",
+    "(TreatmentDuration DrugAgeRow_1553 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_1553 23.0)",
+    "(AvgLifespanSignificance DrugAgeRow_1553 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_1553 8.0)",
+    "(MaxLifespanSignificance DrugAgeRow_1553 Significant)",
+    "(WeightChangePercent DrugAgeRow_1553 -19.0)",
+    "(WeightChangeSignificance DrugAgeRow_1553 Unreported)"
+   ],
+   "change_percent": 23.0,
+   "confidence": 0.9,
+   "dose": [
+    "Measure",
+    "42.0",
+    "ppm"
+   ],
+   "itp": true,
+   "paper": "PMID_24341993",
+   "row": "DrugAgeRow_1553",
+   "sex": "Male",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.5348837209302325,
+   "tier": "ITP_Positive"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "9.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1554 Experiment)",
+    "(UsesIntervention DrugAgeRow_1554 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1554 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_1554 UM_HET3)",
+    "(HasSex DrugAgeRow_1554 Female)",
+    "(ReportedIn DrugAgeRow_1554 PMID_24341993)",
+    "(IsITPStudy DrugAgeRow_1554)",
+    "(Concentration DrugAgeRow_1554 (Measure 14.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_1554 food)",
+    "(AgeAtInitiation DrugAgeRow_1554 (Measure 9.0 Months))",
+    "(TreatmentDuration DrugAgeRow_1554 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_1554 21.0)",
+    "(AvgLifespanSignificance DrugAgeRow_1554 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_1554 11.0)",
+    "(MaxLifespanSignificance DrugAgeRow_1554 Significant)",
+    "(WeightChangePercent DrugAgeRow_1554 -4.0)",
+    "(WeightChangeSignificance DrugAgeRow_1554 Unreported)"
+   ],
+   "change_percent": 21.0,
+   "confidence": 0.9,
+   "dose": [
+    "Measure",
+    "14.0",
+    "ppm"
+   ],
+   "itp": true,
+   "paper": "PMID_24341993",
+   "row": "DrugAgeRow_1554",
+   "sex": "Female",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.5121951219512195,
+   "tier": "ITP_Positive"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "9.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1555 Experiment)",
+    "(UsesIntervention DrugAgeRow_1555 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1555 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_1555 UM_HET3)",
+    "(HasSex DrugAgeRow_1555 Male)",
+    "(ReportedIn DrugAgeRow_1555 PMID_24341993)",
+    "(IsITPStudy DrugAgeRow_1555)",
+    "(Concentration DrugAgeRow_1555 (Measure 14.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_1555 food)",
+    "(AgeAtInitiation DrugAgeRow_1555 (Measure 9.0 Months))",
+    "(TreatmentDuration DrugAgeRow_1555 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_1555 13.0)",
+    "(AvgLifespanSignificance DrugAgeRow_1555 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_1555 8.0)",
+    "(MaxLifespanSignificance DrugAgeRow_1555 Significant)",
+    "(WeightChangePercent DrugAgeRow_1555 -11.0)",
+    "(WeightChangeSignificance DrugAgeRow_1555 Unreported)"
+   ],
+   "change_percent": 13.0,
+   "confidence": 0.9,
+   "dose": [
+    "Measure",
+    "14.0",
+    "ppm"
+   ],
+   "itp": true,
+   "paper": "PMID_24341993",
+   "row": "DrugAgeRow_1555",
+   "sex": "Male",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.3939393939393939,
+   "tier": "ITP_Positive"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "9.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1556 Experiment)",
+    "(UsesIntervention DrugAgeRow_1556 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1556 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_1556 UM_HET3)",
+    "(HasSex DrugAgeRow_1556 Female)",
+    "(ReportedIn DrugAgeRow_1556 PMID_24341993)",
+    "(IsITPStudy DrugAgeRow_1556)",
+    "(Concentration DrugAgeRow_1556 (Measure 4.7 ppm))",
+    "(DeliveryMedium DrugAgeRow_1556 food)",
+    "(AgeAtInitiation DrugAgeRow_1556 (Measure 9.0 Months))",
+    "(TreatmentDuration DrugAgeRow_1556 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_1556 16.0)",
+    "(AvgLifespanSignificance DrugAgeRow_1556 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_1556 5.0)",
+    "(MaxLifespanSignificance DrugAgeRow_1556 Significant)",
+    "(WeightChangePercent DrugAgeRow_1556 -4.0)",
+    "(WeightChangeSignificance DrugAgeRow_1556 Unreported)"
+   ],
+   "change_percent": 16.0,
+   "confidence": 0.9,
+   "dose": [
+    "Measure",
+    "4.7",
+    "ppm"
+   ],
+   "itp": true,
+   "paper": "PMID_24341993",
+   "row": "DrugAgeRow_1556",
+   "sex": "Female",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.4444444444444444,
+   "tier": "ITP_Positive"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "9.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1557 Experiment)",
+    "(UsesIntervention DrugAgeRow_1557 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1557 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_1557 UM_HET3)",
+    "(HasSex DrugAgeRow_1557 Male)",
+    "(ReportedIn DrugAgeRow_1557 PMID_24341993)",
+    "(IsITPStudy DrugAgeRow_1557)",
+    "(Concentration DrugAgeRow_1557 (Measure 4.7 ppm))",
+    "(DeliveryMedium DrugAgeRow_1557 food)",
+    "(AgeAtInitiation DrugAgeRow_1557 (Measure 9.0 Months))",
+    "(TreatmentDuration DrugAgeRow_1557 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_1557 3.0)",
+    "(AvgLifespanSignificance DrugAgeRow_1557 NotSignificant)",
+    "(MaxLifespanChangePercent DrugAgeRow_1557 6.0)",
+    "(MaxLifespanSignificance DrugAgeRow_1557 NotSignificant)",
+    "(WeightChangePercent DrugAgeRow_1557 -6.0)",
+    "(WeightChangeSignificance DrugAgeRow_1557 Unreported)"
+   ],
+   "change_percent": 3.0,
+   "confidence": 0.9,
+   "dose": [
+    "Measure",
+    "4.7",
+    "ppm"
+   ],
+   "itp": true,
+   "paper": "PMID_24341993",
+   "row": "DrugAgeRow_1557",
+   "sex": "Male",
+   "significance": "NotSignificant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.13043478260869565,
+   "tier": "ITP_Negative"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "4.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1571 Experiment)",
+    "(UsesIntervention DrugAgeRow_1571 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1571 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_1571 C57BL_6J)",
+    "(HasSex DrugAgeRow_1571 Female)",
+    "(ReportedIn DrugAgeRow_1571 PMID_24409289)",
+    "(Concentration DrugAgeRow_1571 (Measure 14.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_1571 food)",
+    "(AgeAtInitiation DrugAgeRow_1571 (Measure 4.0 Months))",
+    "(TreatmentDuration DrugAgeRow_1571 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_1571 7.0)",
+    "(AvgLifespanSignificance DrugAgeRow_1571 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_1571 19.0)",
+    "(MaxLifespanSignificance DrugAgeRow_1571 Significant)",
+    "(WeightChangePercent DrugAgeRow_1571 -15.0)",
+    "(WeightChangeSignificance DrugAgeRow_1571 Significant)"
+   ],
+   "change_percent": 7.0,
+   "confidence": 0.5,
+   "dose": [
+    "Measure",
+    "14.0",
+    "ppm"
+   ],
+   "itp": false,
+   "paper": "PMID_24409289",
+   "row": "DrugAgeRow_1571",
+   "sex": "Female",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "C57BL_6J",
+   "strength": 0.25925925925925924,
+   "tier": "AnimalStudies_Single"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "4.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1572 Experiment)",
+    "(UsesIntervention DrugAgeRow_1572 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1572 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_1572 C57BL_6J)",
+    "(HasSex DrugAgeRow_1572 Male)",
+    "(ReportedIn DrugAgeRow_1572 PMID_24409289)",
+    "(Concentration DrugAgeRow_1572 (Measure 14.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_1572 food)",
+    "(AgeAtInitiation DrugAgeRow_1572 (Measure 4.0 Months))",
+    "(TreatmentDuration DrugAgeRow_1572 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_1572 14.0)",
+    "(AvgLifespanSignificance DrugAgeRow_1572 NotSignificant)",
+    "(MaxLifespanChangePercent DrugAgeRow_1572 8.0)",
+    "(MaxLifespanSignificance DrugAgeRow_1572 NotSignificant)",
+    "(WeightChangePercent DrugAgeRow_1572 -11.0)",
+    "(WeightChangeSignificance DrugAgeRow_1572 Significant)"
+   ],
+   "change_percent": 14.0,
+   "confidence": 0.2,
+   "dose": [
+    "Measure",
+    "14.0",
+    "ppm"
+   ],
+   "itp": false,
+   "paper": "PMID_24409289",
+   "row": "DrugAgeRow_1572",
+   "sex": "Male",
+   "significance": "NotSignificant",
+   "species": "Mus_musculus",
+   "strain": "C57BL_6J",
+   "strength": 0.4117647058823529,
+   "tier": "AnimalStudies_Single"
+  },
+  {
+   "age_at_start": null,
+   "atoms": [
+    "(InstanceOf DrugAgeRow_1962 Experiment)",
+    "(UsesIntervention DrugAgeRow_1962 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_1962 Caenorhabditis_elegans)",
+    "(UsesStrain DrugAgeRow_1962 N2)",
+    "(HasSex DrugAgeRow_1962 Unknown)",
+    "(ReportedIn DrugAgeRow_1962 PMID_26676933)",
+    "(Dosage DrugAgeRow_1962 (Measure 10.0 uM))",
+    "(AvgLifespanChangePercent DrugAgeRow_1962 18.9)",
+    "(AvgLifespanSignificance DrugAgeRow_1962 Significant)",
+    "(MaxLifespanSignificance DrugAgeRow_1962 Unreported)",
+    "(WeightChangeSignificance DrugAgeRow_1962 Unreported)"
+   ],
+   "change_percent": 18.9,
+   "confidence": 0.35,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_26676933",
+   "row": "DrugAgeRow_1962",
+   "sex": "Unknown",
+   "significance": "Significant",
+   "species": "Caenorhabditis_elegans",
+   "strain": "N2",
+   "strength": 0.4858611825192802,
+   "tier": "InVitro"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "20.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_2026 Experiment)",
+    "(UsesIntervention DrugAgeRow_2026 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_2026 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_2026 C57BL_6JNia)",
+    "(HasSex DrugAgeRow_2026 Female)",
+    "(ReportedIn DrugAgeRow_2026 PMID_27091134)",
+    "(AgeAtInitiation DrugAgeRow_2026 (Measure 20.0 Months))",
+    "(TreatmentDuration DrugAgeRow_2026 (Measure 3.0 Months))",
+    "(AvgLifespanChangePercent DrugAgeRow_2026 7.0)",
+    "(AvgLifespanSignificance DrugAgeRow_2026 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_2026 18.0)",
+    "(MaxLifespanSignificance DrugAgeRow_2026 Significant)",
+    "(WeightChangePercent DrugAgeRow_2026 -7.0)",
+    "(WeightChangeSignificance DrugAgeRow_2026 NotSignificant)"
+   ],
+   "change_percent": 7.0,
+   "confidence": 0.5,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_27091134",
+   "row": "DrugAgeRow_2026",
+   "sex": "Female",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "C57BL_6JNia",
+   "strength": 0.25925925925925924,
+   "tier": "AnimalStudies_Single"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "20.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_2088 Experiment)",
+    "(UsesIntervention DrugAgeRow_2088 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_2088 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_2088 C57BL_6JNia)",
+    "(HasSex DrugAgeRow_2088 Female)",
+    "(ReportedIn DrugAgeRow_2088 PMID_27549339)",
+    "(Concentration DrugAgeRow_2088 (Measure 128.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_2088 food)",
+    "(AgeAtInitiation DrugAgeRow_2088 (Measure 20.0 Months))",
+    "(TreatmentDuration DrugAgeRow_2088 (Measure 3.0 Months))",
+    "(AvgLifespanChangePercent DrugAgeRow_2088 9.0)",
+    "(AvgLifespanSignificance DrugAgeRow_2088 Significant)",
+    "(MaxLifespanSignificance DrugAgeRow_2088 Unreported)",
+    "(WeightChangePercent DrugAgeRow_2088 7.0)",
+    "(WeightChangeSignificance DrugAgeRow_2088 Significant)"
+   ],
+   "change_percent": 9.0,
+   "confidence": 0.5,
+   "dose": [
+    "Measure",
+    "128.0",
+    "ppm"
+   ],
+   "itp": false,
+   "paper": "PMID_27549339",
+   "row": "DrugAgeRow_2088",
+   "sex": "Female",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "C57BL_6JNia",
+   "strength": 0.3103448275862069,
+   "tier": "AnimalStudies_Single"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "20.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_2089 Experiment)",
+    "(UsesIntervention DrugAgeRow_2089 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_2089 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_2089 C57BL_6JNia)",
+    "(HasSex DrugAgeRow_2089 Male)",
+    "(ReportedIn DrugAgeRow_2089 PMID_27549339)",
+    "(Concentration DrugAgeRow_2089 (Measure 128.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_2089 food)",
+    "(AgeAtInitiation DrugAgeRow_2089 (Measure 20.0 Months))",
+    "(TreatmentDuration DrugAgeRow_2089 (Measure 3.0 Months))",
+    "(AvgLifespanChangePercent DrugAgeRow_2089 14.0)",
+    "(AvgLifespanSignificance DrugAgeRow_2089 Significant)",
+    "(MaxLifespanSignificance DrugAgeRow_2089 Unreported)",
+    "(WeightChangePercent DrugAgeRow_2089 -3.0)",
+    "(WeightChangeSignificance DrugAgeRow_2089 NotSignificant)"
+   ],
+   "change_percent": 14.0,
+   "confidence": 0.5,
+   "dose": [
+    "Measure",
+    "128.0",
+    "ppm"
+   ],
+   "itp": false,
+   "paper": "PMID_27549339",
+   "row": "DrugAgeRow_2089",
+   "sex": "Male",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "C57BL_6JNia",
+   "strength": 0.4117647058823529,
+   "tier": "AnimalStudies_Single"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "20.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_2090 Experiment)",
+    "(UsesIntervention DrugAgeRow_2090 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_2090 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_2090 C57BL_6JNia)",
+    "(HasSex DrugAgeRow_2090 Female)",
+    "(ReportedIn DrugAgeRow_2090 PMID_27549339)",
+    "(AgeAtInitiation DrugAgeRow_2090 (Measure 20.0 Months))",
+    "(TreatmentDuration DrugAgeRow_2090 (Measure 3.0 Months))",
+    "(AvgLifespanChangePercent DrugAgeRow_2090 0.0)",
+    "(AvgLifespanSignificance DrugAgeRow_2090 NotSignificant)",
+    "(MaxLifespanSignificance DrugAgeRow_2090 Unreported)",
+    "(WeightChangePercent DrugAgeRow_2090 -13.0)",
+    "(WeightChangeSignificance DrugAgeRow_2090 Significant)"
+   ],
+   "change_percent": 0.0,
+   "confidence": 0.2,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_27549339",
+   "row": "DrugAgeRow_2090",
+   "sex": "Female",
+   "significance": "NotSignificant",
+   "species": "Mus_musculus",
+   "strain": "C57BL_6JNia",
+   "strength": 0.0,
+   "tier": "AnimalStudies_Single"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "20.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_2091 Experiment)",
+    "(UsesIntervention DrugAgeRow_2091 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_2091 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_2091 C57BL_6JNia)",
+    "(HasSex DrugAgeRow_2091 Male)",
+    "(ReportedIn DrugAgeRow_2091 PMID_27549339)",
+    "(AgeAtInitiation DrugAgeRow_2091 (Measure 20.0 Months))",
+    "(TreatmentDuration DrugAgeRow_2091 (Measure 3.0 Months))",
+    "(AvgLifespanChangePercent DrugAgeRow_2091 14.0)",
+    "(AvgLifespanSignificance DrugAgeRow_2091 Significant)",
+    "(MaxLifespanSignificance DrugAgeRow_2091 Unreported)",
+    "(WeightChangePercent DrugAgeRow_2091 -13.0)",
+    "(WeightChangeSignificance DrugAgeRow_2091 Significant)"
+   ],
+   "change_percent": 14.0,
+   "confidence": 0.5,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_27549339",
+   "row": "DrugAgeRow_2091",
+   "sex": "Male",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "C57BL_6JNia",
+   "strength": 0.4117647058823529,
+   "tier": "AnimalStudies_Single"
+  },
+  {
+   "age_at_start": null,
+   "atoms": [
+    "(InstanceOf DrugAgeRow_2141 Experiment)",
+    "(UsesIntervention DrugAgeRow_2141 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_2141 Drosophila_melanogaster)",
+    "(UsesStrain DrugAgeRow_2141 Dahomey)",
+    "(HasSex DrugAgeRow_2141 Unknown)",
+    "(ReportedIn DrugAgeRow_2141 PMID_28025308)",
+    "(Dosage DrugAgeRow_2141 (Measure 10.0 uM))",
+    "(AvgLifespanChangePercent DrugAgeRow_2141 12.98)",
+    "(AvgLifespanSignificance DrugAgeRow_2141 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_2141 -2.89)",
+    "(MaxLifespanSignificance DrugAgeRow_2141 Unreported)",
+    "(WeightChangeSignificance DrugAgeRow_2141 Unreported)"
+   ],
+   "change_percent": 12.98,
+   "confidence": 0.35,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_28025308",
+   "row": "DrugAgeRow_2141",
+   "sex": "Unknown",
+   "significance": "Significant",
+   "species": "Drosophila_melanogaster",
+   "strain": "Dahomey",
+   "strength": 0.39357186173438446,
+   "tier": "InVitro"
+  },
+  {
+   "age_at_start": null,
+   "atoms": [
+    "(InstanceOf DrugAgeRow_2142 Experiment)",
+    "(UsesIntervention DrugAgeRow_2142 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_2142 Drosophila_melanogaster)",
+    "(UsesStrain DrugAgeRow_2142 Dahomey)",
+    "(HasSex DrugAgeRow_2142 Unknown)",
+    "(ReportedIn DrugAgeRow_2142 PMID_28025308)",
+    "(Dosage DrugAgeRow_2142 (Measure 5.0 uM))",
+    "(AvgLifespanChangePercent DrugAgeRow_2142 16.35)",
+    "(AvgLifespanSignificance DrugAgeRow_2142 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_2142 -2.89)",
+    "(MaxLifespanSignificance DrugAgeRow_2142 Unreported)",
+    "(WeightChangeSignificance DrugAgeRow_2142 Unreported)"
+   ],
+   "change_percent": 16.35,
+   "confidence": 0.35,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_28025308",
+   "row": "DrugAgeRow_2142",
+   "sex": "Unknown",
+   "significance": "Significant",
+   "species": "Drosophila_melanogaster",
+   "strain": "Dahomey",
+   "strength": 0.44979367262723524,
+   "tier": "InVitro"
+  },
+  {
+   "age_at_start": null,
+   "atoms": [
+    "(InstanceOf DrugAgeRow_2359 Experiment)",
+    "(UsesIntervention DrugAgeRow_2359 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_2359 Caenorhabditis_elegans)",
+    "(UsesStrain DrugAgeRow_2359 N2)",
+    "(HasSex DrugAgeRow_2359 Unknown)",
+    "(ReportedIn DrugAgeRow_2359 PMID_29874838)",
+    "(Dosage DrugAgeRow_2359 (Measure 100.0 uM))",
+    "(AvgLifespanChangePercent DrugAgeRow_2359 21.3)",
+    "(AvgLifespanSignificance DrugAgeRow_2359 Significant)",
+    "(MaxLifespanSignificance DrugAgeRow_2359 Unreported)",
+    "(WeightChangeSignificance DrugAgeRow_2359 Unreported)"
+   ],
+   "change_percent": 21.3,
+   "confidence": 0.35,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_29874838",
+   "row": "DrugAgeRow_2359",
+   "sex": "Unknown",
+   "significance": "Significant",
+   "species": "Caenorhabditis_elegans",
+   "strain": "N2",
+   "strength": 0.5157384987893463,
+   "tier": "InVitro"
+  },
+  {
+   "age_at_start": null,
+   "atoms": [
+    "(InstanceOf DrugAgeRow_2437 Experiment)",
+    "(UsesIntervention DrugAgeRow_2437 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_2437 Drosophila_melanogaster)",
+    "(UsesStrain DrugAgeRow_2437 Oregon_R)",
+    "(HasSex DrugAgeRow_2437 Male)",
+    "(ReportedIn DrugAgeRow_2437 PMID_30269951)",
+    "(Dosage DrugAgeRow_2437 (Measure 100.0 uM))",
+    "(AvgLifespanChangePercent DrugAgeRow_2437 38.4)",
+    "(AvgLifespanSignificance DrugAgeRow_2437 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_2437 50.0)",
+    "(MaxLifespanSignificance DrugAgeRow_2437 Unreported)",
+    "(WeightChangeSignificance DrugAgeRow_2437 Unreported)"
+   ],
+   "change_percent": 38.4,
+   "confidence": 0.35,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_30269951",
+   "row": "DrugAgeRow_2437",
+   "sex": "Male",
+   "significance": "Significant",
+   "species": "Drosophila_melanogaster",
+   "strain": "Oregon_R",
+   "strength": 0.6575342465753424,
+   "tier": "InVitro"
+  },
+  {
+   "age_at_start": null,
+   "atoms": [
+    "(InstanceOf DrugAgeRow_2441 Experiment)",
+    "(UsesIntervention DrugAgeRow_2441 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_2441 Caenorhabditis_elegans)",
+    "(UsesStrain DrugAgeRow_2441 N2)",
+    "(HasSex DrugAgeRow_2441 Unknown)",
+    "(ReportedIn DrugAgeRow_2441 PMID_30269951)",
+    "(Dosage DrugAgeRow_2441 (Measure 100.0 uM))",
+    "(AvgLifespanChangePercent DrugAgeRow_2441 25.9)",
+    "(AvgLifespanSignificance DrugAgeRow_2441 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_2441 16.38)",
+    "(MaxLifespanSignificance DrugAgeRow_2441 Unreported)",
+    "(WeightChangeSignificance DrugAgeRow_2441 Unreported)"
+   ],
+   "change_percent": 25.9,
+   "confidence": 0.35,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_30269951",
+   "row": "DrugAgeRow_2441",
+   "sex": "Unknown",
+   "significance": "Significant",
+   "species": "Caenorhabditis_elegans",
+   "strain": "N2",
+   "strength": 0.5642701525054467,
+   "tier": "InVitro"
+  },
+  {
+   "age_at_start": null,
+   "atoms": [
+    "(InstanceOf DrugAgeRow_2608 Experiment)",
+    "(UsesIntervention DrugAgeRow_2608 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_2608 Caenorhabditis_elegans)",
+    "(UsesStrain DrugAgeRow_2608 N2)",
+    "(HasSex DrugAgeRow_2608 Unknown)",
+    "(ReportedIn DrugAgeRow_2608 PMID_30970250)",
+    "(Dosage DrugAgeRow_2608 (Measure 50.0 uM))",
+    "(AvgLifespanChangePercent DrugAgeRow_2608 14.14)",
+    "(AvgLifespanSignificance DrugAgeRow_2608 Significant)",
+    "(MaxLifespanSignificance DrugAgeRow_2608 Unreported)",
+    "(WeightChangeSignificance DrugAgeRow_2608 Unreported)"
+   ],
+   "change_percent": 14.14,
+   "confidence": 0.35,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_30970250",
+   "row": "DrugAgeRow_2608",
+   "sex": "Unknown",
+   "significance": "Significant",
+   "species": "Caenorhabditis_elegans",
+   "strain": "N2",
+   "strength": 0.4141769185705917,
+   "tier": "InVitro"
+  },
+  {
+   "age_at_start": null,
+   "atoms": [
+    "(InstanceOf DrugAgeRow_3017 Experiment)",
+    "(UsesIntervention DrugAgeRow_3017 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_3017 Drosophila_melanogaster)",
+    "(UsesStrain DrugAgeRow_3017 Canton_S)",
+    "(HasSex DrugAgeRow_3017 Female)",
+    "(ReportedIn DrugAgeRow_3017 PMID_33008901)",
+    "(Dosage DrugAgeRow_3017 (Measure 20.0 uM))",
+    "(AvgLifespanChangePercent DrugAgeRow_3017 4.29)",
+    "(AvgLifespanSignificance DrugAgeRow_3017 NotSignificant)",
+    "(MaxLifespanSignificance DrugAgeRow_3017 Unreported)",
+    "(WeightChangeSignificance DrugAgeRow_3017 Unreported)"
+   ],
+   "change_percent": 4.29,
+   "confidence": 0.13999999999999999,
+   "dose": null,
+   "itp": false,
+   "paper": "PMID_33008901",
+   "row": "DrugAgeRow_3017",
+   "sex": "Female",
+   "significance": "NotSignificant",
+   "species": "Drosophila_melanogaster",
+   "strain": "Canton_S",
+   "strength": 0.17661589131329766,
+   "tier": "InVitro"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "20.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_3249 Experiment)",
+    "(UsesIntervention DrugAgeRow_3249 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_3249 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_3249 UM_HET3)",
+    "(HasSex DrugAgeRow_3249 Female)",
+    "(ReportedIn DrugAgeRow_3249 PMID_33145977)",
+    "(IsITPStudy DrugAgeRow_3249)",
+    "(Concentration DrugAgeRow_3249 (Measure 42.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_3249 food)",
+    "(AgeAtInitiation DrugAgeRow_3249 (Measure 20.0 Months))",
+    "(TreatmentDuration DrugAgeRow_3249 (Measure 3.0 Months))",
+    "(AvgLifespanChangePercent DrugAgeRow_3249 4.0)",
+    "(AvgLifespanSignificance DrugAgeRow_3249 NotSignificant)",
+    "(MaxLifespanChangePercent DrugAgeRow_3249 4.0)",
+    "(MaxLifespanSignificance DrugAgeRow_3249 NotSignificant)",
+    "(WeightChangePercent DrugAgeRow_3249 -11.0)",
+    "(WeightChangeSignificance DrugAgeRow_3249 Significant)"
+   ],
+   "change_percent": 4.0,
+   "confidence": 0.9,
+   "dose": [
+    "Measure",
+    "42.0",
+    "ppm"
+   ],
+   "itp": true,
+   "paper": "PMID_33145977",
+   "row": "DrugAgeRow_3249",
+   "sex": "Female",
+   "significance": "NotSignificant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.16666666666666666,
+   "tier": "ITP_Negative"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "20.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_3250 Experiment)",
+    "(UsesIntervention DrugAgeRow_3250 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_3250 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_3250 UM_HET3)",
+    "(HasSex DrugAgeRow_3250 Male)",
+    "(ReportedIn DrugAgeRow_3250 PMID_33145977)",
+    "(IsITPStudy DrugAgeRow_3250)",
+    "(Concentration DrugAgeRow_3250 (Measure 42.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_3250 food)",
+    "(AgeAtInitiation DrugAgeRow_3250 (Measure 20.0 Months))",
+    "(TreatmentDuration DrugAgeRow_3250 (Measure 3.0 Months))",
+    "(AvgLifespanChangePercent DrugAgeRow_3250 11.0)",
+    "(AvgLifespanSignificance DrugAgeRow_3250 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_3250 5.0)",
+    "(MaxLifespanSignificance DrugAgeRow_3250 NotSignificant)",
+    "(WeightChangePercent DrugAgeRow_3250 -9.0)",
+    "(WeightChangeSignificance DrugAgeRow_3250 Significant)"
+   ],
+   "change_percent": 11.0,
+   "confidence": 0.9,
+   "dose": [
+    "Measure",
+    "42.0",
+    "ppm"
+   ],
+   "itp": true,
+   "paper": "PMID_33145977",
+   "row": "DrugAgeRow_3250",
+   "sex": "Male",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.3548387096774194,
+   "tier": "ITP_Positive"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "20.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_3251 Experiment)",
+    "(UsesIntervention DrugAgeRow_3251 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_3251 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_3251 UM_HET3)",
+    "(HasSex DrugAgeRow_3251 Female)",
+    "(ReportedIn DrugAgeRow_3251 PMID_33145977)",
+    "(IsITPStudy DrugAgeRow_3251)",
+    "(AgeAtInitiation DrugAgeRow_3251 (Measure 20.0 Months))",
+    "(TreatmentDuration DrugAgeRow_3251 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_3251 8.0)",
+    "(AvgLifespanSignificance DrugAgeRow_3251 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_3251 10.0)",
+    "(MaxLifespanSignificance DrugAgeRow_3251 Significant)",
+    "(WeightChangePercent DrugAgeRow_3251 -8.0)",
+    "(WeightChangeSignificance DrugAgeRow_3251 Significant)"
+   ],
+   "change_percent": 8.0,
+   "confidence": 0.9,
+   "dose": null,
+   "itp": true,
+   "paper": "PMID_33145977",
+   "row": "DrugAgeRow_3251",
+   "sex": "Female",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.2857142857142857,
+   "tier": "ITP_Positive"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "20.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_3252 Experiment)",
+    "(UsesIntervention DrugAgeRow_3252 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_3252 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_3252 UM_HET3)",
+    "(HasSex DrugAgeRow_3252 Male)",
+    "(ReportedIn DrugAgeRow_3252 PMID_33145977)",
+    "(IsITPStudy DrugAgeRow_3252)",
+    "(AgeAtInitiation DrugAgeRow_3252 (Measure 20.0 Months))",
+    "(TreatmentDuration DrugAgeRow_3252 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_3252 9.0)",
+    "(AvgLifespanSignificance DrugAgeRow_3252 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_3252 9.0)",
+    "(MaxLifespanSignificance DrugAgeRow_3252 Significant)",
+    "(WeightChangePercent DrugAgeRow_3252 -10.0)",
+    "(WeightChangeSignificance DrugAgeRow_3252 Significant)"
+   ],
+   "change_percent": 9.0,
+   "confidence": 0.9,
+   "dose": null,
+   "itp": true,
+   "paper": "PMID_33145977",
+   "row": "DrugAgeRow_3252",
+   "sex": "Male",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.3103448275862069,
+   "tier": "ITP_Positive"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "20.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_3253 Experiment)",
+    "(UsesIntervention DrugAgeRow_3253 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_3253 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_3253 UM_HET3)",
+    "(HasSex DrugAgeRow_3253 Female)",
+    "(ReportedIn DrugAgeRow_3253 PMID_33145977)",
+    "(IsITPStudy DrugAgeRow_3253)",
+    "(Concentration DrugAgeRow_3253 (Measure 42.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_3253 food)",
+    "(AgeAtInitiation DrugAgeRow_3253 (Measure 20.0 Months))",
+    "(TreatmentDuration DrugAgeRow_3253 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_3253 15.0)",
+    "(AvgLifespanSignificance DrugAgeRow_3253 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_3253 12.0)",
+    "(MaxLifespanSignificance DrugAgeRow_3253 Significant)",
+    "(WeightChangePercent DrugAgeRow_3253 -13.0)",
+    "(WeightChangeSignificance DrugAgeRow_3253 Significant)"
+   ],
+   "change_percent": 15.0,
+   "confidence": 0.9,
+   "dose": [
+    "Measure",
+    "42.0",
+    "ppm"
+   ],
+   "itp": true,
+   "paper": "PMID_33145977",
+   "row": "DrugAgeRow_3253",
+   "sex": "Female",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.42857142857142855,
+   "tier": "ITP_Positive"
+  },
+  {
+   "age_at_start": [
+    "Measure",
+    "20.0",
+    "Months"
+   ],
+   "atoms": [
+    "(InstanceOf DrugAgeRow_3254 Experiment)",
+    "(UsesIntervention DrugAgeRow_3254 Rapamycin)",
+    "(UsesSpecies DrugAgeRow_3254 Mus_musculus)",
+    "(UsesStrain DrugAgeRow_3254 UM_HET3)",
+    "(HasSex DrugAgeRow_3254 Male)",
+    "(ReportedIn DrugAgeRow_3254 PMID_33145977)",
+    "(IsITPStudy DrugAgeRow_3254)",
+    "(Concentration DrugAgeRow_3254 (Measure 42.0 ppm))",
+    "(DeliveryMedium DrugAgeRow_3254 food)",
+    "(AgeAtInitiation DrugAgeRow_3254 (Measure 20.0 Months))",
+    "(TreatmentDuration DrugAgeRow_3254 UntilDeath)",
+    "(AvgLifespanChangePercent DrugAgeRow_3254 11.0)",
+    "(AvgLifespanSignificance DrugAgeRow_3254 Significant)",
+    "(MaxLifespanChangePercent DrugAgeRow_3254 9.0)",
+    "(MaxLifespanSignificance DrugAgeRow_3254 Significant)",
+    "(WeightChangePercent DrugAgeRow_3254 -12.0)",
+    "(WeightChangeSignificance DrugAgeRow_3254 Significant)"
+   ],
+   "change_percent": 11.0,
+   "confidence": 0.9,
+   "dose": [
+    "Measure",
+    "42.0",
+    "ppm"
+   ],
+   "itp": true,
+   "paper": "PMID_33145977",
+   "row": "DrugAgeRow_3254",
+   "sex": "Male",
+   "significance": "Significant",
+   "species": "Mus_musculus",
+   "strain": "UM_HET3",
+   "strength": 0.3548387096774194,
+   "tier": "ITP_Positive"
+  }
+ ],
+ "engine": {
+  "chain_confidence": "legacy",
+  "chainer": "pln",
+  "complete": true,
+  "discount": 0.9,
+  "drugage_rows": 542,
+  "drugage_source": "drugage_etl.metta",
+  "kb_files": [
+   "system_types.metta",
+   "logical_predicates.metta",
+   "epistemic_calibration.metta",
+   "species_taxonomy.metta",
+   "pln_deduction.metta",
+   "drugage_calibration.metta",
+   "atlas_linage2_pc.metta",
+   "atlas_pathways.metta",
+   "atlas_compounds_cvd.metta",
+   "atlas_biomarkers_cvd.metta",
+   "atlas_compounds_risks.metta",
+   "atlas_layers_risks.metta",
+   "atlas_drugage_slice",
+   "lib_pln_restricted.metta",
+   "atlas_ranking.metta"
+  ],
+  "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
+  "leak": 0.02,
+  "mapping": "affine",
+  "mortality_in_score": true,
+  "ranker": "atlas-ranker/1",
+  "ruleset": "restricted",
+  "runtime": "petta",
+  "translation": {
+   "Acarbose": "AnimalStudies_Replicated",
+   "Acetazolamide": "AnimalStudies_Single",
+   "Alpha_ketoglutarate": "AnimalStudies_Replicated",
+   "Aspirin": "AnimalStudies_Replicated",
+   "Bacitracin": "AnimalStudies_Single",
+   "Canagliflozin": "AnimalStudies_Replicated",
+   "Candesartan_cilexetil": "AnimalStudies_Replicated",
+   "Captopril": "AnimalStudies_Replicated",
+   "Carvedilol": "AnimalStudies_Single",
+   "Celecoxib": "AnimalStudies_Single",
+   "Colchine": "AnimalStudies_Single",
+   "Cortisone": "AnimalStudies_Single",
+   "Dexamethasone_sodium_phosphate": "AnimalStudies_Single",
+   "Dimethyl_fumarate": "AnimalStudies_Replicated",
+   "Doxazosin_mesylate": "AnimalStudies_Single",
+   "Enalapril": "AnimalStudies_Replicated",
+   "Everolimus": "AnimalStudies_Single",
+   "Fenofibrate": "AnimalStudies_Single",
+   "Fisetin": "AnimalStudies_Replicated",
+   "Fluvastatin": "AnimalStudies_Single",
+   "Furosemide": "AnimalStudies_Single",
+   "Glycine": "AnimalStudies_Replicated",
+   "Guanfacine_hydrochloride": "AnimalStudies_Single",
+   "Hydralazine": "AnimalStudies_Replicated",
+   "Hydrocortisone": "AnimalStudies_Replicated",
+   "Ibuprofen": "AnimalStudies_Single",
+   "Indomethacin": "AnimalStudies_Single",
+   "Ivabradine": "AnimalStudies_Replicated",
+   "Losartan": "AnimalStudies_Replicated",
+   "Meclizine": "AnimalStudies_Replicated",
+   "Memantine_Hydrochloride": "AnimalStudies_Single",
+   "Metformin": "AnimalStudies_Replicated",
+   "Metolazone": "AnimalStudies_Single",
+   "Metoprolol": "AnimalStudies_Replicated",
+   "Mycophenolic_acid": "AnimalStudies_Replicated",
+   "N_17alphaestradiol": "AnimalStudies_Replicated",
+   "Naproxen": "AnimalStudies_Single",
+   "Nebivolol": "AnimalStudies_Replicated",
+   "Nicardipine_hydrochloride": "AnimalStudies_Single",
+   "Nicotinamide_mononucleotide": "AnimalStudies_Single",
+   "Nicotinamide_riboside": "AnimalStudies_Replicated",
+   "Nisoldipine": "AnimalStudies_Single",
+   "Nordihydroguaiaretic_acid": "AnimalStudies_Replicated",
+   "Pilocarpine": "AnimalStudies_Replicated",
+   "Pravastatin": "AnimalStudies_Single",
+   "Quercetin": "AnimalStudies_Replicated",
+   "Rapamycin": "AnimalStudies_Replicated",
+   "Resveratrol": "AnimalStudies_Replicated",
+   "Sevelamer": "AnimalStudies_Single",
+   "Simvastatin": "AnimalStudies_Replicated",
+   "Sodium_Nitroprusside": "AnimalStudies_Single",
+   "Spermidine": "AnimalStudies_Replicated",
+   "Sulfamethoxazole": "AnimalStudies_Single",
+   "Sulindac": "AnimalStudies_Replicated",
+   "Theophylline": "AnimalStudies_Single",
+   "Verapamil": "AnimalStudies_Single"
+  }
+ },
+ "fold": {
+  "confidence_cap": 0.999999,
+  "items": [
+   {
+    "confidence": 0.9779049200090909,
+    "confidence_discounted": 0.8801144280081818,
+    "members": [
+     {
+      "change_percent": 9.0,
+      "confidence": 0.9,
+      "gate": 1.0,
+      "itp": true,
+      "paper": "PMID_19587680",
+      "row": "DrugAgeRow_985",
+      "rows_of_paper": 2,
+      "significance": "Significant",
+      "species": "Mus_musculus",
+      "strength": 0.3103448275862069,
+      "tier": "ITP_Positive",
+      "tier_confidence": 0.9
+     },
+     {
+      "change_percent": 13.0,
+      "confidence": 0.35,
+      "gate": 1.0,
+      "itp": false,
+      "paper": "PMID_20074526",
+      "row": "DrugAgeRow_1023",
+      "rows_of_paper": 1,
+      "significance": "Significant",
+      "species": "Drosophila_melanogaster",
+      "strength": 0.3939393939393939,
+      "tier": "InVitro",
+      "tier_confidence": 0.35
+     },
+     {
+      "change_percent": 10.0,
+      "confidence": 0.9,
+      "gate": 1.0,
+      "itp": true,
+      "paper": "PMID_20974732",
+      "row": "DrugAgeRow_1092",
+      "rows_of_paper": 2,
+      "significance": "Significant",
+      "species": "Mus_musculus",
+      "strength": 0.3333333333333333,
+      "tier": "ITP_Positive",
+      "tier_confidence": 0.9
+     },
+     {
+      "change_percent": 10.0,
+      "confidence": 0.2,
+      "gate": 0.4,
+      "itp": false,
+      "paper": "PMID_22107964",
+      "row": "DrugAgeRow_1230",
+      "rows_of_paper": 1,
+      "significance": "NotSignificant",
+      "species": "Mus_musculus",
+      "strength": 0.3333333333333333,
+      "tier": "AnimalStudies_Single",
+      "tier_confidence": 0.5
+     },
+     {
+      "change_percent": 19.0,
+      "confidence": 0.35,
+      "gate": 1.0,
+      "itp": false,
+      "paper": "PMID_22560223",
+      "row": "DrugAgeRow_1306",
+      "rows_of_paper": 1,
+      "significance": "Significant",
+      "species": "Caenorhabditis_elegans",
+      "strength": 0.48717948717948717,
+      "tier": "InVitro",
+      "tier_confidence": 0.35
+     },
+     {
+      "change_percent": 16.2,
+      "confidence": 0.35,
+      "gate": 1.0,
+      "itp": false,
+      "paper": "PMID_23698443",
+      "row": "DrugAgeRow_1422",
+      "rows_of_paper": 2,
+      "significance": "Significant",
+      "species": "Caenorhabditis_elegans",
+      "strength": 0.4475138121546961,
+      "tier": "InVitro",
+      "tier_confidence": 0.35
+     },
+     {
+      "change_percent": 26.0,
+      "confidence": 0.35,
+      "gate": 1.0,
+      "itp": false,
+      "paper": "PMID_24332851",
+      "row": "DrugAgeRow_1547",
+      "rows_of_paper": 1,
+      "significance": "Significant",
+      "species": "Caenorhabditis_elegans",
+      "strength": 0.5652173913043478,
+      "tier": "InVitro",
+      "tier_confidence": 0.35
+     },
+     {
+      "change_percent": 21.0,
+      "confidence": 0.9,
+      "gate": 1.0,
+      "itp": true,
+      "paper": "PMID_24341993",
+      "row": "DrugAgeRow_1554",
+      "rows_of_paper": 6,
+      "significance": "Significant",
+      "species": "Mus_musculus",
+      "strength": 0.5121951219512195,
+      "tier": "ITP_Positive",
+      "tier_confidence": 0.9
+     },
+     {
+      "change_percent": 7.0,
+      "confidence": 0.5,
+      "gate": 1.0,
+      "itp": false,
+      "paper": "PMID_24409289",
+      "row": "DrugAgeRow_1571",
+      "rows_of_paper": 2,
+      "significance": "Significant",
+      "species": "Mus_musculus",
+      "strength": 0.25925925925925924,
+      "tier": "AnimalStudies_Single",
+      "tier_confidence": 0.5
+     },
+     {
+      "change_percent": 18.9,
+      "confidence": 0.35,
+      "gate": 1.0,
+      "itp": false,
+      "paper": "PMID_26676933",
+      "row": "DrugAgeRow_1962",
+      "rows_of_paper": 1,
+      "significance": "Significant",
+      "species": "Caenorhabditis_elegans",
+      "strength": 0.4858611825192802,
+      "tier": "InVitro",
+      "tier_confidence": 0.35
+     },
+     {
+      "change_percent": 7.0,
+      "confidence": 0.5,
+      "gate": 1.0,
+      "itp": false,
+      "paper": "PMID_27091134",
+      "row": "DrugAgeRow_2026",
+      "rows_of_paper": 1,
+      "significance": "Significant",
+      "species": "Mus_musculus",
+      "strength": 0.25925925925925924,
+      "tier": "AnimalStudies_Single",
+      "tier_confidence": 0.5
+     },
+     {
+      "change_percent": 14.0,
+      "confidence": 0.5,
+      "gate": 1.0,
+      "itp": false,
+      "paper": "PMID_27549339",
+      "row": "DrugAgeRow_2089",
+      "rows_of_paper": 4,
+      "significance": "Significant",
+      "species": "Mus_musculus",
+      "strength": 0.4117647058823529,
+      "tier": "AnimalStudies_Single",
+      "tier_confidence": 0.5
+     },
+     {
+      "change_percent": 12.98,
+      "confidence": 0.35,
+      "gate": 1.0,
+      "itp": false,
+      "paper": "PMID_28025308",
+      "row": "DrugAgeRow_2141",
+      "rows_of_paper": 2,
+      "significance": "Significant",
+      "species": "Drosophila_melanogaster",
+      "strength": 0.39357186173438446,
+      "tier": "InVitro",
+      "tier_confidence": 0.35
+     },
+     {
+      "change_percent": 21.3,
+      "confidence": 0.35,
+      "gate": 1.0,
+      "itp": false,
+      "paper": "PMID_29874838",
+      "row": "DrugAgeRow_2359",
+      "rows_of_paper": 1,
+      "significance": "Significant",
+      "species": "Caenorhabditis_elegans",
+      "strength": 0.5157384987893463,
+      "tier": "InVitro",
+      "tier_confidence": 0.35
+     },
+     {
+      "change_percent": 25.9,
+      "confidence": 0.35,
+      "gate": 1.0,
+      "itp": false,
+      "paper": "PMID_30269951",
+      "row": "DrugAgeRow_2441",
+      "rows_of_paper": 2,
+      "significance": "Significant",
+      "species": "Caenorhabditis_elegans",
+      "strength": 0.5642701525054467,
+      "tier": "InVitro",
+      "tier_confidence": 0.35
+     },
+     {
+      "change_percent": 14.14,
+      "confidence": 0.35,
+      "gate": 1.0,
+      "itp": false,
+      "paper": "PMID_30970250",
+      "row": "DrugAgeRow_2608",
+      "rows_of_paper": 1,
+      "significance": "Significant",
+      "species": "Caenorhabditis_elegans",
+      "strength": 0.4141769185705917,
+      "tier": "InVitro",
+      "tier_confidence": 0.35
+     },
+     {
+      "change_percent": 4.29,
+      "confidence": 0.13999999999999999,
+      "gate": 0.4,
+      "itp": false,
+      "paper": "PMID_33008901",
+      "row": "DrugAgeRow_3017",
+      "rows_of_paper": 1,
+      "significance": "NotSignificant",
+      "species": "Drosophila_melanogaster",
+      "strength": 0.17661589131329766,
+      "tier": "InVitro",
+      "tier_confidence": 0.35
+     },
+     {
+      "change_percent": 11.0,
+      "confidence": 0.9,
+      "gate": 1.0,
+      "itp": true,
+      "paper": "PMID_33145977",
+      "row": "DrugAgeRow_3250",
+      "rows_of_paper": 6,
+      "significance": "Significant",
+      "species": "Mus_musculus",
+      "strength": 0.3548387096774194,
+      "tier": "ITP_Positive",
+      "tier_confidence": 0.9
+     }
+    ],
+    "papers": [
+     "PMID_19587680",
+     "PMID_20074526",
+     "PMID_20974732",
+     "PMID_22107964",
+     "PMID_22560223",
+     "PMID_23698443",
+     "PMID_24332851",
+     "PMID_24341993",
+     "PMID_24409289",
+     "PMID_26676933",
+     "PMID_27091134",
+     "PMID_27549339",
+     "PMID_28025308",
+     "PMID_29874838",
+     "PMID_30269951",
+     "PMID_30970250",
+     "PMID_33008901",
+     "PMID_33145977"
+    ],
+    "rows_covered": 37,
+    "sign": "Neg",
+    "strength": 0.38267165767814665
+   }
+  ],
+  "net": {
+   "confidence": 0.8801144280081818,
+   "score": 0.3367948471123448,
+   "sign": "Neg",
+   "strength": 0.38267165767814665
+  },
+  "papers": 18,
+  "rows": 37,
+  "rows_with_a_change": 37,
+  "zero_rows": "both"
+ },
+ "item": {
+  "animal_lifespan": {
+   "harmful": null,
+   "in_score": true,
+   "note": "in the score through Mortality: the disease is a cause of death in a requested PC row",
+   "papers": [
+    "PMID_19587680",
+    "PMID_20074526",
+    "PMID_20974732",
+    "PMID_22107964",
+    "PMID_22560223",
+    "PMID_23698443",
+    "PMID_24332851",
+    "PMID_24341993",
+    "PMID_24409289",
+    "PMID_26676933",
+    "PMID_27091134",
+    "PMID_27549339",
+    "PMID_28025308",
+    "PMID_29874838",
+    "PMID_30269951",
+    "PMID_30970250",
+    "PMID_33008901",
+    "PMID_33145977"
+   ],
+   "protective": {
+    "confidence": 0.5148669403847864,
+    "strength": 0.38267165767814676
+   },
+   "routes": [
+    {
+     "combined": true,
+     "confidence": 0.5148669403847864,
+     "evidence": [
+      {
+       "confidence": 0.9779049200090909,
+       "evidence_id": 1207,
+       "file": null,
+       "from": "Rapamycin",
+       "kind": "drugage",
+       "papers": [
+        "PMID_19587680",
+        "PMID_20074526",
+        "PMID_20974732",
+        "PMID_22107964",
+        "PMID_22560223",
+        "PMID_23698443",
+        "PMID_24332851",
+        "PMID_24341993",
+        "PMID_24409289",
+        "PMID_26676933",
+        "PMID_27091134",
+        "PMID_27549339",
+        "PMID_28025308",
+        "PMID_29874838",
+        "PMID_30269951",
+        "PMID_30970250",
+        "PMID_33008901",
+        "PMID_33145977"
+       ],
+       "reference": "PMID_19587680, PMID_20074526, PMID_20974732, PMID_22107964, PMID_22560223, PMID_23698443, PMID_24332851, PMID_24341993, PMID_24409289, PMID_26676933, PMID_27091134, PMID_27549339, PMID_28025308, PMID_29874838, PMID_30269951, PMID_30970250, PMID_33008901, PMID_33145977",
+       "rows": [
+        "DrugAgeRow_985",
+        "DrugAgeRow_1023",
+        "DrugAgeRow_1092",
+        "DrugAgeRow_1230",
+        "DrugAgeRow_1306",
+        "DrugAgeRow_1422",
+        "DrugAgeRow_1547",
+        "DrugAgeRow_1554",
+        "DrugAgeRow_1571",
+        "DrugAgeRow_1962",
+        "DrugAgeRow_2026",
+        "DrugAgeRow_2089",
+        "DrugAgeRow_2141",
+        "DrugAgeRow_2359",
+        "DrugAgeRow_2441",
+        "DrugAgeRow_2608",
+        "DrugAgeRow_3017",
+        "DrugAgeRow_3250"
+       ],
+       "sign": "Pos",
+       "source": "DrugAge",
+       "strength": 0.38267165767814665,
+       "tier": null,
+       "to": "AnimalLifespan"
+      },
+      {
+       "confidence": 0.65,
+       "evidence_id": 1536,
+       "file": "atlas_ranking.metta:102",
+       "from": "AnimalLifespan",
+       "kind": "translation",
+       "reference": "atlas-translation: the animal -> human hop of Rapamycin",
+       "sign": "Pos",
+       "source": "AnimalToHumanTranslation",
+       "strength": 1.0,
+       "tier": "AnimalStudies_Replicated",
+       "to": "Lifespan"
+      },
+      {
+       "confidence": 1.0,
+       "evidence_id": 845,
+       "file": "drugage_calibration.metta:226",
+       "from": "Lifespan",
+       "kind": "curated",
+       "reference": null,
+       "sign": "Neg",
+       "source": null,
+       "strength": 1.0,
+       "tier": null,
+       "to": "Mortality"
+      }
+     ],
+     "hops": 3,
+     "kind": "animal_lifespan",
+     "nodes": [
+      "Rapamycin",
+      "AnimalLifespan",
+      "Lifespan",
+      "Mortality"
+     ],
+     "sign": "Neg",
+     "stamp": [
+      845,
+      1207,
+      1536
+     ],
+     "strength": 0.38267165767814676,
+     "through": [],
+     "units": [
+      845,
+      1207,
+      1536
+     ]
+    }
+   ],
+   "rows": 18
+  },
+  "approved": false,
+  "complete": true,
+  "display_name": "Sirolimus",
+  "dropped_routes": [],
+  "evidence_kinds": [
+   "drugage"
+  ],
+  "harmful": null,
+  "human_nulls": [],
+  "name": "Rapamycin",
+  "origin": "curated",
+  "protective": {
+   "best_route": {
+    "confidence": 0.5148669403847864,
+    "nodes": [
+     "Rapamycin",
+     "AnimalLifespan",
+     "Lifespan",
+     "Mortality"
+    ],
+    "strength": 0.38267165767814676,
+    "value": 0.1970249855607218
+   },
+   "confidence": 0.5148669403847864,
+   "null_revision": null,
+   "read_out": "best_route",
+   "revision": {
+    "confidence": 0.5148669403847864,
+    "routes": 1,
+    "strength": 0.38267165767814676,
+    "value": 0.1970249855607218
+   },
+   "strength": 0.38267165767814676,
+   "supportive_read_out": "best_route",
+   "supportive_value": 0.1970249855607218,
+   "value": 0.1970249855607218
+  },
+  "rank": 90,
+  "routes": [],
+  "score": 0.1970249855607218,
+  "section": "investigational",
+  "section_rank": 4,
+  "trace": {
+   "calls_overflow": false,
+   "chain_confidence": "legacy",
+   "chainer": "pln",
+   "check": {
+    "applications": 4,
+    "mismatched": 0,
+    "reproduced": 4
+   },
+   "complete": true,
+   "conclusions": [
+    {
+     "confidence": 0.5148669403847864,
+     "evidence_ids": [
+      1207,
+      1536,
+      845
+     ],
+     "expressions": [],
+     "path": [
+      "Rapamycin",
+      "AnimalLifespan",
+      "Lifespan",
+      "Mortality"
+     ],
+     "readout": {
+      "confidence_factor": 0.81,
+      "divisor": 0.9411919999999999,
+      "hops": 3,
+      "level0": 0.941192,
+      "level1": 0.5810244971665898,
+      "library_confidence": 0.6356381980059091,
+      "note": "this application's read-out, not a PLN rule",
+      "product_of_link_strengths": 0.38267165767814665,
+      "strength_equals_product": true
+     },
+     "sign": "Neg",
+     "source": "Rapamycin",
+     "steps": [
+      {
+       "evidence": {
+        "kind": "drugage",
+        "papers": [
+         "PMID_19587680",
+         "PMID_20074526",
+         "PMID_20974732",
+         "PMID_22107964",
+         "PMID_22560223",
+         "PMID_23698443",
+         "PMID_24332851",
+         "PMID_24341993",
+         "PMID_24409289",
+         "PMID_26676933",
+         "PMID_27091134",
+         "PMID_27549339",
+         "PMID_28025308",
+         "PMID_29874838",
+         "PMID_30269951",
+         "PMID_30970250",
+         "PMID_33008901",
+         "PMID_33145977"
+        ],
+        "rows": [
+         "DrugAgeRow_985",
+         "DrugAgeRow_1023",
+         "DrugAgeRow_1092",
+         "DrugAgeRow_1230",
+         "DrugAgeRow_1306",
+         "DrugAgeRow_1422",
+         "DrugAgeRow_1547",
+         "DrugAgeRow_1554",
+         "DrugAgeRow_1571",
+         "DrugAgeRow_1962",
+         "DrugAgeRow_2026",
+         "DrugAgeRow_2089",
+         "DrugAgeRow_2141",
+         "DrugAgeRow_2359",
+         "DrugAgeRow_2441",
+         "DrugAgeRow_2608",
+         "DrugAgeRow_3017",
+         "DrugAgeRow_3250"
+        ],
+        "source": "DrugAgeRow_985, DrugAgeRow_1023, DrugAgeRow_1092, DrugAgeRow_1230, DrugAgeRow_1306, DrugAgeRow_1422, DrugAgeRow_1547, DrugAgeRow_1554, DrugAgeRow_1571, DrugAgeRow_1962, DrugAgeRow_2026, DrugAgeRow_2089, DrugAgeRow_2141, DrugAgeRow_2359, DrugAgeRow_2441, DrugAgeRow_2608, DrugAgeRow_3017, DrugAgeRow_3250 (PMID_19587680, PMID_20074526, PMID_20974732, PMID_22107964, PMID_22560223, PMID_23698443, PMID_24332851, PMID_24341993, PMID_24409289, PMID_26676933, PMID_27091134, PMID_27549339, PMID_28025308, PMID_29874838, PMID_30269951, PMID_30970250, PMID_33008901, PMID_33145977)",
+        "tier": null
+       },
+       "evidence_id": 1207,
+       "from": "Rapamycin",
+       "hop": 1,
+       "link": {
+        "confidence": 0.9779049200090909,
+        "sign": "Pos",
+        "strength": 0.38267165767814665
+       },
+       "rules": [
+        {
+         "checked": true,
+         "conclusion": {
+          "level0": [
+           0.02,
+           0.9779049200090909
+          ],
+          "level1": [
+           0.39501822452458374,
+           0.9779049200090909
+          ],
+          "stamp": [
+           0,
+           1207
+          ],
+          "term": "(State AnimalLifespan)"
+         },
+         "premises": [
+          {
+           "level0": [
+            0.0,
+            1.0
+           ],
+           "level1": [
+            1.0,
+            1.0
+           ],
+           "term": "(State Rapamycin)"
+          },
+          {
+           "level0": [
+            0.39501822452458374,
+            0.9779049200090909
+           ],
+           "level1": [
+            0.39501822452458374,
+            0.9779049200090909
+           ],
+           "term": "(Implication (State Rapamycin) (State AnimalLifespan))"
+          }
+         ],
+         "rule": "ModusPonens"
+        }
+       ],
+       "so_far": {
+        "confidence": 0.9779049200090909,
+        "sign": "Pos",
+        "strength": 0.38267165767814665
+       },
+       "to": "AnimalLifespan"
+      },
+      {
+       "evidence": {
+        "kind": "translation",
+        "source": "atlas_ranking.metta:102",
+        "tier": "AnimalStudies_Replicated"
+       },
+       "evidence_id": 1536,
+       "from": "AnimalLifespan",
+       "hop": 2,
+       "link": {
+        "confidence": 0.65,
+        "sign": "Pos",
+        "strength": 1.0
+       },
+       "rules": [
+        {
+         "checked": true,
+         "conclusion": {
+          "level0": [
+           0.039599999999999996,
+           0.6356381980059091
+          ],
+          "level1": [
+           0.40711786003409206,
+           0.6356381980059091
+          ],
+          "stamp": [
+           0,
+           1207,
+           1536
+          ],
+          "term": "(State Lifespan)"
+         },
+         "premises": [
+          {
+           "level0": [
+            0.02,
+            0.9779049200090909
+           ],
+           "level1": [
+            0.39501822452458374,
+            0.9779049200090909
+           ],
+           "term": "(State AnimalLifespan)"
+          },
+          {
+           "level0": [
+            1.0,
+            0.65
+           ],
+           "level1": [
+            1.0,
+            0.65
+           ],
+           "term": "(Implication (State AnimalLifespan) (State Lifespan))"
+          }
+         ],
+         "rule": "ModusPonens"
+        }
+       ],
+       "so_far": {
+        "confidence": 0.5720743782053183,
+        "sign": "Pos",
+        "strength": 0.38267165767814665
+       },
+       "to": "Lifespan"
+      },
+      {
+       "evidence": {
+        "kind": "curated",
+        "source": "drugage_calibration.metta:226",
+        "tier": null
+       },
+       "evidence_id": 845,
+       "from": "Lifespan",
+       "hop": 3,
+       "link": {
+        "confidence": 1.0,
+        "sign": "Neg",
+        "strength": 1.0
+       },
+       "rules": [
+        {
+         "checked": true,
+         "conclusion": {
+          "level0": [
+           0.058808,
+           0.6356381980059091
+          ],
+          "level1": [
+           0.41897550283341023,
+           0.6356381980059091
+          ],
+          "stamp": [
+           0,
+           845,
+           1207,
+           1536
+          ],
+          "term": "(Not (State Mortality))"
+         },
+         "premises": [
+          {
+           "level0": [
+            0.039599999999999996,
+            0.6356381980059091
+           ],
+           "level1": [
+            0.40711786003409206,
+            0.6356381980059091
+           ],
+           "term": "(State Lifespan)"
+          },
+          {
+           "level0": [
+            1.0,
+            1.0
+           ],
+           "level1": [
+            1.0,
+            1.0
+           ],
+           "term": "(Implication (State Lifespan) (Not (State Mortality)))"
+          }
+         ],
+         "rule": "ModusPonens"
+        },
+        {
+         "checked": true,
+         "conclusion": {
+          "level0": [
+           0.941192,
+           0.6356381980059091
+          ],
+          "level1": [
+           0.5810244971665898,
+           0.6356381980059091
+          ],
+          "stamp": [
+           0,
+           845,
+           1207,
+           1536
+          ],
+          "term": "(State Mortality)"
+         },
+         "premises": [
+          {
+           "level0": [
+            0.058808,
+            0.6356381980059091
+           ],
+           "level1": [
+            0.41897550283341023,
+            0.6356381980059091
+           ],
+           "term": "(Not (State Mortality))"
+          }
+         ],
+         "rule": "NegationElimination"
+        }
+       ],
+       "so_far": {
+        "confidence": 0.5148669403847864,
+        "sign": "Neg",
+        "strength": 0.38267165767814676
+       },
+       "to": "Mortality"
+      }
+     ],
+     "strength": 0.38267165767814676,
+     "target": "Mortality"
+    }
+   ],
+   "discount": 0.9,
+   "leak": 0.02,
+   "level": 3,
+   "library": "patham9's PLN (vendor/pln_fork)",
+   "mapping": "affine",
+   "no_route": [],
+   "no_route_omitted": 0,
+   "omitted": 0,
+   "outside_chainer": [],
+   "ruleset": "restricted",
+   "scope": "Covers the conclusions read through infer/explain. Scoring, sorting and fusion done with them afterwards, and plain lookups, are not PLN inference and are not traced."
+  }
+ },
+ "links": {
+  "AnimalLifespan>Lifespan": {
+   "atom": "(= (atlas-translation $s $c)\n   (let $cat (atlas-translation-category $s $c)\n        (AtlasTranslation $cat (stv 1.0 (evidence-confidence $cat)))))",
+   "evidence_ids": [],
+   "file": "atlas_ranking.metta:102",
+   "from": "AnimalLifespan",
+   "source": [],
+   "source_file": [],
+   "to": "Lifespan"
+  },
+  "Lifespan>Mortality": {
+   "atom": "(Effect Lifespan Mortality Neg (stv 1.0 1.0))",
+   "evidence_ids": [],
+   "file": "drugage_calibration.metta:226",
+   "from": "Lifespan",
+   "source": [],
+   "source_file": [],
+   "to": "Mortality"
+  },
+  "Rapamycin>AnimalLifespan": {
+   "atom": null,
+   "evidence_ids": [],
+   "file": null,
+   "from": "Rapamycin",
+   "source": [],
+   "source_file": [],
+   "to": "AnimalLifespan"
+  }
+ },
+ "mechanism_walk": {
+  "ends": [
+   "Gene_FKBP1A"
+  ],
+  "links": [
+   {
+    "atom": "(Effect Rapamycin Gene_FKBP1A Neg (stv 0.9 0.85))",
+    "confidence": 0.85,
+    "evidence_ids": [],
+    "file": "atlas_compounds_cvd.metta:404",
+    "from": "Rapamycin",
+    "sign": "Neg",
+    "source": [
+     "(EffectSource Rapamycin Gene_FKBP1A ChEMBLMechanism \"CHEMBL413:INHIBITOR:CHEMBL1902:FKBP1A\" MultipleHumanTrials)"
+    ],
+    "source_file": [
+     "atlas_compounds_cvd.metta:405"
+    ],
+    "strength": 0.9,
+    "to": "Gene_FKBP1A"
+   }
+  ],
+  "membership": [
+   {
+    "file": "atlas_compounds_cvd.metta:460",
+    "text": "(GeneInPathway Gene_FKBP1A Pathway_MTORSignaling)"
+   }
+  ],
+  "refused": []
+ },
+ "parity": {
+  "route": 1.8041124150158794e-16,
+  "score": 1.1102230246251565e-16,
+  "side": 9.020562075079397e-17
+ },
+ "policy_ranks": [
+  {
+   "above": [
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Rosuvastatin",
+     "score": 0.61856965
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Atorvastatin",
+     "score": 0.57197435
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Carvedilol",
+     "score": 0.56531885
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Metoprolol",
+     "score": 0.5584466
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Amlodipine",
+     "score": 0.53640525
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage"
+     ],
+     "name": "Colchine",
+     "score": 0.53640525
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Simvastatin",
+     "score": 0.52853935
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Spironolactone",
+     "score": 0.52853935
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Dapagliflozin",
+     "score": 0.49405570000000004
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Empagliflozin",
+     "score": 0.48458755000000003
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial"
+     ],
+     "name": "Rivaroxaban",
+     "score": 0.47473774999999996
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial"
+     ],
+     "name": "Warfarin",
+     "score": 0.47473774999999996
+    }
+   ],
+   "first": "Rosuvastatin",
+   "k": 1.0,
+   "kendall_tau": 1.0,
+   "name": "legacy",
+   "policy": "legacy",
+   "rank": 90,
+   "score": 0.19702498556072173,
+   "score_range": null,
+   "section_rank": 4
+  },
+  {
+   "above": [
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Rosuvastatin",
+     "score": 0.61856965
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Atorvastatin",
+     "score": 0.57197435
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Carvedilol",
+     "score": 0.56531885
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Metoprolol",
+     "score": 0.5584466
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Amlodipine",
+     "score": 0.53640525
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage"
+     ],
+     "name": "Colchine",
+     "score": 0.53640525
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Simvastatin",
+     "score": 0.52853935
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Spironolactone",
+     "score": 0.52853935
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Dapagliflozin",
+     "score": 0.49405570000000004
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Empagliflozin",
+     "score": 0.48458755000000003
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial"
+     ],
+     "name": "Rivaroxaban",
+     "score": 0.47473774999999996
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial"
+     ],
+     "name": "Warfarin",
+     "score": 0.47473774999999996
+    }
+   ],
+   "first": "Rosuvastatin",
+   "k": 1.0,
+   "kendall_tau": 0.9883236030025021,
+   "name": "libpln",
+   "policy": "libpln",
+   "rank": 87,
+   "score": 0.25877966292809224,
+   "score_range": null,
+   "section_rank": 3
+  },
+  {
+   "above": [
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Rosuvastatin",
+     "score": 0.61856965
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Atorvastatin",
+     "score": 0.57197435
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Carvedilol",
+     "score": 0.56531885
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Metoprolol",
+     "score": 0.5584466
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Amlodipine",
+     "score": 0.53640525
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage"
+     ],
+     "name": "Colchine",
+     "score": 0.53640525
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Simvastatin",
+     "score": 0.52853935
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Spironolactone",
+     "score": 0.52853935
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Dapagliflozin",
+     "score": 0.49405570000000004
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Empagliflozin",
+     "score": 0.48458755000000003
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial"
+     ],
+     "name": "Rivaroxaban",
+     "score": 0.47473774999999996
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial"
+     ],
+     "name": "Warfarin",
+     "score": 0.47473774999999996
+    }
+   ],
+   "first": "Rosuvastatin",
+   "k": 1.0,
+   "kendall_tau": 0.9959966638865722,
+   "name": "uptake_v1",
+   "policy": "uptake_v1",
+   "rank": 87,
+   "score": 0.24324072291447127,
+   "score_range": [
+    0.24324072291447127,
+    0.6356381980059091
+   ],
+   "section_rank": 3
+  },
+  {
+   "above": [
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Rosuvastatin",
+     "score": 0.61856965
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Atorvastatin",
+     "score": 0.57197435
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Carvedilol",
+     "score": 0.56531885
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Metoprolol",
+     "score": 0.558605082917173
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage"
+     ],
+     "name": "Colchine",
+     "score": 0.5368224807108427
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Amlodipine",
+     "score": 0.53640525
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "drugage",
+      "biomarker"
+     ],
+     "name": "Simvastatin",
+     "score": 0.5286767298202334
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Spironolactone",
+     "score": 0.52853935
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Dapagliflozin",
+     "score": 0.4940800763884079
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial",
+      "biomarker"
+     ],
+     "name": "Empagliflozin",
+     "score": 0.4846507533826551
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial"
+     ],
+     "name": "Rivaroxaban",
+     "score": 0.47473774999999996
+    },
+    {
+     "evidence_kinds": [
+      "approved",
+      "human_trial"
+     ],
+     "name": "Warfarin",
+     "score": 0.47473774999999996
+    }
+   ],
+   "first": "Rosuvastatin",
+   "k": 800.0,
+   "kendall_tau": 0.8455379482902419,
+   "name": "beta_variance",
+   "policy": "beta_variance(k=800)",
+   "rank": 93,
+   "score": 0.00634198164558646,
+   "score_range": null,
+   "section_rank": 7
+  },
+  {
+   "above": [
+    {
+     "evidence_kinds": [
+      "human_cohort",
+      "drugage"
+     ],
+     "name": "Spermidine",
+     "score": 0.7334176978016012
+    },
+    {
+     "evidence_kinds": [
+      "drugage"
+     ],
+     "name": "N_17alphaestradiol",
+     "score": 0.7294151619817096
+    }
+   ],
+   "first": "Spermidine",
+   "k": 1.0,
+   "kendall_tau": 0.509257714762302,
+   "name": "beta_variance",
+   "policy": "beta_variance(k=1)",
+   "rank": 3,
+   "score": 0.7218738839295075,
+   "score_range": null,
+   "section_rank": 3
+  }
+ ],
+ "pool": {
+  "in_section": 24,
+  "not_scored": 2,
+  "route_kinds": {
+   "biomarker": 132,
+   "direct": 195
+  },
+  "size": 110,
+  "top": [
+   {
+    "name": "Rosuvastatin",
+    "score": 0.61856965,
+    "section": "treatment"
+   },
+   {
+    "name": "Atorvastatin",
+    "score": 0.57197435,
+    "section": "treatment"
+   },
+   {
+    "name": "Carvedilol",
+    "score": 0.56531885,
+    "section": "treatment"
+   }
+  ],
+  "with_animal_lifespan_in_score": 38
+ },
+ "request": {
+  "disease": "CardiovascularDisease",
+  "pc_groups": [
+   "PC1M"
+  ],
+  "risk_window": "early",
+  "sex": "M"
+ },
+ "response": {
+  "disease": "CardiovascularDisease",
+  "disease_symbol": "CardiovascularDisease",
+  "disease_targets": [
+   "CardiovascularDisease",
+   "CoronaryHeartDisease",
+   "AcuteMyocardialInfarction",
+   "Angina",
+   "CongestiveHeartFailure",
+   "PeripheralArterialDisease"
+  ],
+  "pc_groups": [
+   "PC1M"
+  ],
+  "relevance": {
+   "biomarkers": [
+    {
+     "biomarker": "Biomarker_BodyMassIndex",
+     "condition": "Obesity",
+     "pc_group": "PC1M",
+     "via": "PCAssociatedDisease",
+     "window": "EarlyWindow"
+    },
+    {
+     "biomarker": "Biomarker_HbA1c",
+     "condition": "DiabetesMellitus",
+     "pc_group": "PC1M",
+     "via": "PCAssociatedDisease",
+     "window": "EarlyWindow"
+    },
+    {
+     "biomarker": "Biomarker_LDLCholesterol",
+     "condition": "Hypercholesterolemia",
+     "pc_group": "PC1M",
+     "via": "PCAssociatedDisease",
+     "window": "EarlyWindow"
+    },
+    {
+     "biomarker": "Biomarker_SystolicBloodPressure",
+     "condition": "Hypertension",
+     "pc_group": "PC1M",
+     "via": "PCAssociatedDisease",
+     "window": "EarlyWindow"
+    }
+   ],
+   "cause_of_death": [
+    {
+     "disease": "CardiovascularDisease",
+     "pc_group": "PC1M",
+     "window": "EarlyWindow"
+    }
+   ],
+   "mechanisms": [
+    {
+     "mechanism": "Mech_VascularAging",
+     "pc_group": "PC1M",
+     "window": "EarlyWindow"
+    },
+    {
+     "mechanism": "Mech_MetabolicAging",
+     "pc_group": "PC1M",
+     "window": "EarlyWindow"
+    },
+    {
+     "mechanism": "Mech_Inflammation",
+     "pc_group": "PC1M",
+     "window": "EarlyWindow"
+    },
+    {
+     "mechanism": "Mech_Neurodegeneration",
+     "pc_group": "PC1M",
+     "window": "EarlyWindow"
+    }
+   ]
+  },
+  "relevant_biomarkers": [
+   "Biomarker_BodyMassIndex",
+   "Biomarker_HbA1c",
+   "Biomarker_LDLCholesterol",
+   "Biomarker_SystolicBloodPressure"
+  ],
+  "relevant_mechanisms": [
+   "Mech_VascularAging",
+   "Mech_MetabolicAging",
+   "Mech_Inflammation",
+   "Mech_Neurodegeneration"
+  ],
+  "risk_window": "early",
+  "sex": "M",
+  "windows": [
+   "EarlyWindow",
+   "UnspecifiedWindow"
+  ]
+ },
+ "schema": "pln-example-record/1"
+}
