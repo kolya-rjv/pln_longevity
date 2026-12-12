@@ -145,4 +145,4 @@ Decided now, before any result:
 
 ## Changes to the rule
 
-None.
+1. **12 Dec 2026, after the draw and before the first pass** (four records had been printed to check the batch format; none had been screened). Which area an outcome belongs to is decided by the area's own definition in the knowledge base: the MeSH descriptor set of `data/atlas/risk_areas.json`. The bullets under "Screening" are examples of that definition, not a narrower list. For the cardiovascular scope this means CardiovascularDisease is every disease of the heart and blood vessels except the cerebrovascular ones, so atrial fibrillation, venous thromboembolism, pulmonary embolism, aortic disease, pulmonary hypertension and pre-eclampsia are in it when no more specific area covers the outcome; Hypertension is systemic hypertension only; Stroke is stroke of either kind. Reason: the areas are to be listed from the knowledge base, and the first draft of the reading guide had narrowed them by hand.
