@@ -28,9 +28,11 @@ The request names the disease and a risk profile (`PC1M`, early window: one row 
 
 The next two candidates score 0.572 (Atorvastatin) and 0.5653 (Carvedilol).
 
+**What this case shows.** The answer rests on one stored link, L1. All 4 routes include a link that rests on the same study, so they share one evidence unit and nothing is revised: the chains of section 3 are computed and then set aside in favour of the best route. No candidate in this request has a route through a mechanism (the 110 candidates' routes to the disease are 195 direct links and 132 routes through a biomarker). For a case where a chain and a real revision, of 18 papers, decide the score, see the [rapamycin page](rapamycin.md).
+
 ## 2. The starting links
 
-7 stored links matter here. 5 of them lie on routes that reach the disease (L1 to L5). The other 2 start a mechanism route that stops before it reaches the disease (section 3 says why).
+7 stored links matter here. 5 of them lie on routes that reach the disease (L1 to L5). The other 2 start a mechanism route that stops before it reaches the disease (section 3 says why). All 7 were written by what this page calls *the builder*: the scripts that build the knowledge-base files from ChEMBL, PubMed and the other sources.
 
 Truth values are assigned by three conventions:
 
@@ -336,7 +338,7 @@ Where the chainer behaves differently from our ranker:
 2. **A route's confidence.** 0.0135 at k = 800 and 0.8104 at k = 1, against our 0.4725. Ours sits between the two and has no k.
 3. **A direct rule wins over a route.** Given L1 and R3 to the same conclusion, the chainer keeps the direct rule and drops the route (`specializes`): (0.7277, 0.85). It does this whatever studies the two rest on. Our ranker reaches the same number here for a different reason, the shared evidence unit; had the route been independent we would have revised the two (Table 3.7).
 4. **Two direct rules are always revised.** Given L1 and L2 the chainer revises them into (0.6139, 0.9189), the same at both k. We count the approval and its trial as one unit and keep (0.7277, 0.85). The chainer has no notion of two rules sharing a study unless we merge them before it sees them.
-5. **Everything together.** With all four routes the chainer conditions on the middle statement and returns (0.6139, 0.9577) at k = 800 and (0.6137, 0.9473) at k = 1: a lower strength and a higher confidence than our (0.7277, 0.85).
+5. **Everything together.** With all four routes the chainer conditions on the middle statement and returns (0.6139, 0.9577) at k = 800 and (0.6137, 0.9473) at k = 1: a lower strength and a higher confidence than our (0.7277, 0.85). Its proof term shows where the confidence comes from: the same revised pair of direct rules (L1 with L2, case `rosuTrialAndApproval`) is the conclusion of both branches of the condition, and the branches are mixed as two independent estimates. That raises the pair's confidence from 0.9189 to 0.9577 at k = 800 (as counts, about 9,067 to about 18,125) and to 0.9473 at k = 1 (about 11.33 to about 17.97), with no new evidence about those rules.
 6. **Base rates.** Once other individuals are stored, the chainer's answer moves with their rates (`checkD`: strength 0.3612 at k = 800, 0.4107 at k = 1). Our ranker has no population and no base rates.
 
 Where they agree: a single link from a certain premise comes back unchanged, and revision is the same formula (the rapamycin page checks it on 18 papers).
@@ -367,7 +369,7 @@ So our 0.85 stands for about 4,533 observations at k = 800 and about 5.67 at k =
 
 **A link as a two-sided rule with counts.** The chainer can take a trial as one rule with both sides stated: P(event | drug) and P(event | no drug), each with the confidence its group size gives. That needs both groups' events and sizes.
 
-- JUPITER, N Engl J Med 2008, PMID 18997196, the trial behind L1: the abstract gives rates per 100 person-years and the hazard ratio, and no events or group sizes. PubMed lists no PubMed Central copy of the paper, so its full text could not be read for this page. The counts are therefore not shown here. (The spike's case 3 used per-group counts for this trial recalled from memory; they are not repeated.)
+- JUPITER, N Engl J Med 2008, PMID 18997196, the trial behind L1: the abstract gives rates per 100 person-years and the hazard ratio, and no events or group sizes. PubMed lists no PubMed Central copy of the paper, so its full text could not be read for this page. The counts are therefore not shown here. (The spike's case 3 used per-group counts for this trial that have not been verified against the paper, so they are not repeated here.)
 - ASCOT-LLA, Lancet 2003, PMID 12686036, an atorvastatin trial: the abstract gives the events, 100 and 154, among 10,305 people randomised, and not the size of each group. No PubMed Central copy either.
 - ODYSSEY OUTCOMES, N Engl J Med 2018, PMID 30403574, a trial of alirocumab, another LDL-lowering drug (according to PubMed, [doi:10.1056/NEJMoa1801174](https://doi.org/10.1056/NEJMoa1801174)): the abstract states both, so it serves as the illustration.
 
@@ -390,6 +392,7 @@ The chainer returns exactly these: with the premise true, (0.0954, 0.922042) at 
 4. **Where should the reliability of a source live?** Our tiers encode study design as confidence. If confidence becomes a count, should design be a separate rule ("what a Mendelian randomisation study says is true with probability p"), a discount on the count, or something else?
 5. **Dependent evidence.** We keep one route when routes share a study. The chainer drops a route whenever a direct rule exists (`specializes`) and revises two direct rules whatever their provenance. Is merging links by study before the chainer sees them the intended way to express "same study"? And is it intended that a route from independent studies adds nothing once a direct rule exists?
 6. **The unknown "without" side.** With it unknown, every chained conclusion is pulled toward 0.5 and its confidence collapses at k = 800. Declaring conclusions complete restores the product. Which is right for a statement such as "LDL cholesterol is lowered", which plainly has other causes?
+7. **Conditioning on an intermediate statement.** With all four routes the chainer conditions on `(LDLCholesterolLowered)` and the same pair of direct rules is the conclusion of both branches (difference 5 in section 5). Is it intended that conditioning on an intermediate statement counts the same rules once per branch?
 
 ## How this page was made
 

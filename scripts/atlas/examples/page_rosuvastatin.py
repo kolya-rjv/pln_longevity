@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from . import chainer
-from .common import CASES, K_VALUES
+from .common import CASES, K_VALUES, read_atom
 from .render import (PageError, READOUT_HEADER, RULE_HEADER, atoms_block, chainer_cells, chainer_versions, code,
                      conclusion_of, count, doi_link, links_of, link_atoms, num, pmid_of, policies, policy_name,
                      ratio_strength, readout_row, rule_rows, sentence, source_of, study_ids, study_lines, study_link,
@@ -184,13 +184,28 @@ def rosuvastatin_page(inputs: Any, answers: dict, spike: dict) -> str:
     second, third = pool["top"][1], pool["top"][2]
     out += [f"The next two candidates score {num(second['score'])} ({second['name']}) and {num(third['score'])} "
             f"({third['name']}).", ""]
+    unit, members = _shared_unit(links, routes)
+    other = inputs.records["rapamycin"]
+    chain = ((other["item"].get("animal_lifespan") or {}).get("routes") or [{}])[0]
+    if [r["label"] for r in routes if r["combined"]] != [best["label"]] or "mechanistic" in pool["route_kinds"] \
+            or set(pool["route_kinds"]) != {"direct", "biomarker"} or other["item"]["routes"] \
+            or chain.get("hops", 0) < 2 or len(other["fold"]["items"][0]["members"]) != papers:
+        raise PageError("the paragraph on what the case shows no longer matches the recorded runs")
+    out += [f"**What this case shows.** The answer rests on one stored link, {trial['label']}. All {len(routes)} routes "
+            f"include a link that rests on the same study, so they share one evidence unit and nothing is revised: the "
+            f"chains of section 3 are computed and then set aside in favour of the best route. No candidate in this request has a route through a "
+            f"mechanism (the {count(pool['size'])} candidates' routes to the disease are "
+            f"{count(pool['route_kinds']['direct'])} direct links and {count(pool['route_kinds']['biomarker'])} routes "
+            f"through a biomarker). For a case where a chain and a real revision, of {papers} papers, decide the score, see "
+            f"the [rapamycin page](rapamycin.md).", ""]
 
     # ── 2 ──
     out += ["## 2. The starting links", "",
             f"{len(links)} stored links matter here. {sum(1 for l in links if l['on_route'])} of them lie on routes that reach "
             f"the disease ({links[0]['label']} to {[l for l in links if l['on_route']][-1]['label']}). The other "
             f"{sum(1 for l in links if not l['on_route'])} start a mechanism route that stops before it reaches the disease "
-            f"(section 3 says why).", "",
+            f"(section 3 says why). All {len(links)} were written by what this page calls *the builder*: the scripts that "
+            f"build the knowledge-base files from ChEMBL, PubMed and the other sources.", "",
             "Truth values are assigned by three conventions:", "",
             f"- **Confidence is a tier constant.** Every link is filed under one of {len(tiers)} evidence categories, which we call "
             "*tiers* (\"single human trial\", \"Mendelian randomisation\" and so on). Each tier has one confidence, set by "
@@ -287,7 +302,6 @@ def rosuvastatin_page(inputs: Any, answers: dict, spike: dict) -> str:
     out += [f"The recorded trace holds {check['applications']} rule applications for this case. The ranker recomputed each "
             f"from the library's formula and all {check['reproduced']} agree.", ""]
 
-    unit, members = _shared_unit(links, routes)
     subtypes = [c for c in record["context"] if c["text"].startswith("(Inheritance ")]
     out += ["### How the routes combine", "",
             "Two routes may be revised (merged as independent evidence) only if they share no evidence unit. Otherwise the "
@@ -464,6 +478,21 @@ def rosuvastatin_page(inputs: Any, answers: dict, spike: dict) -> str:
                    *[tv(r["strength"], r["confidence"]) for r in check_d]]])
     r800 = {name: chainer.one(answers, K_VALUES[0], name, disease) for name in ("rosuLdl", "rosuTrialAndRoute", "rosuTrialAndApproval", "rosuAll")}
     r1 = {name: chainer.one(answers, K_VALUES[1], name, disease) for name in r800}
+    # the reading of rosuAll's proof term that difference 5 states, checked before it is written
+    twice = []
+    for k, got in zip(K_VALUES, (r800, r1)):
+        proof = read_atom(got["rosuAll"]["proof"])
+        pair, middle = got["rosuTrialAndApproval"], chainer.one(answers, k, "rosuLdl", chainer.statement(ldl_routes[0]["nodes"][1], "Neg"))
+        if proof[0] != "conditioned" or proof[2][0] != "specializes" or proof[2][1] != proof[3] \
+                or proof[3] != read_atom(pair["proof"]) or proof[3][0] != "merge/revision":
+            raise PageError("rosuAll's proof term is not the same revised pair in both branches of a condition")
+        mixed = tvp.beta_modus_ponens((middle["strength"], middle["confidence"]), (pair["strength"], pair["confidence"]),
+                                      (pair["strength"], pair["confidence"]), float(k))
+        if abs(mixed[1] - got["rosuAll"]["confidence"]) > 1e-6:
+            raise PageError("rosuAll's confidence is not the mix of two independent copies of the revised pair")
+        before = tvp.confidence_to_count(pair["confidence"], float(k))
+        after = tvp.confidence_to_count(got["rosuAll"]["confidence"], float(k))
+        twice.append([count(round(n) if n >= 100 else round(n, 2)) for n in (before, after)])
     if not (r800["rosuTrialAndRoute"]["how"] == "specializes" and r800["rosuTrialAndApproval"]["how"] == "merge/revision"
             and abs(r800["rosuTrialAndApproval"]["confidence"] - r1["rosuTrialAndApproval"]["confidence"]) < 1e-9):
         raise PageError("the chainer's proofs are not the ones the page describes")
@@ -487,7 +516,13 @@ def rosuvastatin_page(inputs: Any, answers: dict, spike: dict) -> str:
             f"5. **Everything together.** With all four routes the chainer conditions on the middle statement and returns "
             f"{tv(r800['rosuAll']['strength'], r800['rosuAll']['confidence'])} at k = {K_VALUES[0]} and "
             f"{tv(r1['rosuAll']['strength'], r1['rosuAll']['confidence'])} at k = {K_VALUES[1]}: a lower strength and a "
-            f"higher confidence than our {ours_best}.",
+            f"higher confidence than our {ours_best}. Its proof term shows where the confidence comes from: the same "
+            f"revised pair of direct rules ({links[0]['label']} with {links[1]['label']}, case `rosuTrialAndApproval`) is "
+            f"the conclusion of both branches of the condition, and the branches are mixed as two independent estimates. "
+            f"That raises the pair's confidence from {num(r800['rosuTrialAndApproval']['confidence'])} to "
+            f"{num(r800['rosuAll']['confidence'])} at k = {K_VALUES[0]} (as counts, about {twice[0][0]} to about "
+            f"{twice[0][1]}) and to {num(r1['rosuAll']['confidence'])} at k = {K_VALUES[1]} (about {twice[1][0]} to about "
+            f"{twice[1][1]}), with no new evidence about those rules.",
             f"6. **Base rates.** Once other individuals are stored, the chainer's answer moves with their rates "
             f"(`checkD`: strength {num(check_d[0]['strength'])} at k = {K_VALUES[0]}, {num(check_d[1]['strength'])} at "
             f"k = {K_VALUES[1]}). Our ranker has no population and no base rates.", "",
@@ -539,7 +574,8 @@ def rosuvastatin_page(inputs: Any, answers: dict, spike: dict) -> str:
             f"- {study_name(jupiter['pmid'], jupiter)}, the trial behind {trial['label']}: the abstract gives rates per 100 "
             f"person-years and the hazard ratio, and no events or group sizes. PubMed lists no PubMed Central copy of the "
             f"paper, so its full text could not be read for this page. The counts are therefore not shown here. (The "
-            f"spike's case 3 used per-group counts for this trial recalled from memory; they are not repeated.)",
+            f"spike's case 3 used per-group counts for this trial that have not been verified against the paper, so they "
+            f"are not repeated here.)",
             f"- {study_name(events_only['pmid'], events_only)}, an atorvastatin trial: the abstract gives the events, "
             f"{' and '.join(count(p['events']) for p in eo_primary['per_arm'])}, among "
             f"{count(events_only['read']['participants']['value'])} people randomised, and not the size of each group. No "
@@ -604,7 +640,11 @@ def rosuvastatin_page(inputs: Any, answers: dict, spike: dict) -> str:
             f"route from independent studies adds nothing once a direct rule exists?",
             "6. **The unknown \"without\" side.** With it unknown, every chained conclusion is pulled toward 0.5 and its "
             "confidence collapses at k = 800. Declaring conclusions complete restores the product. Which is right for a "
-            "statement such as \"LDL cholesterol is lowered\", which plainly has other causes?", ""]
+            "statement such as \"LDL cholesterol is lowered\", which plainly has other causes?",
+            "7. **Conditioning on an intermediate statement.** With all four routes the chainer conditions on "
+            f"{code('(' + chainer.statement(ldl_routes[0]['nodes'][1], 'Neg') + ')')} and the same pair of direct rules is the "
+            "conclusion of both branches (difference 5 in section 5). Is it intended that conditioning on an "
+            "intermediate statement counts the same rules once per branch?", ""]
 
     out += ["## How this page was made", "",
             f"- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version "
