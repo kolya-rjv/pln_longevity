@@ -13,6 +13,7 @@ A *unit* is a (compound, disease) pair for which the knowledge base holds a dire
 - **The negative set is not a fair sample.** 5 of those 7 null and harm units are records that `data/atlas/outcomes_risks.json` says were added because the biomarker layer had given the compound a protective surrogate route. They are known mistakes of the routes, entered to correct them, so they overstate how often a route is wrong; the benefit labels, mostly approvals, overstate how often a drug works.
 - **Route patterns: how often a pattern pointed the way the trial went.** compound → biomarker → disease: 130 of 135 (96%); compound → animal lifespan → lifespan → mortality: 29 of 34 (85%); compound → animal lifespan → lifespan → mortality (reported only): 15 of 17 (88%); compound → gene → pathway → mechanism → disease: 4 of 4 (100%). By the node in the middle of a two-link route the share runs from 4 of 9 (44%) (`Biomarker_HbA1c`) to 17 of 17 (100%) (`Biomarker_BoneMineralDensity`). No pattern points the right way more often than calling every one of its units protective would, so these shares measure how the units were collected, not what a pattern knows.
 - **What the numbers can and cannot support.** They support that the harness does what it says (the hold-out and read-out checks at the end pass) and that, on the outcomes this knowledge base holds, no rule set shows a route-only score that separates benefit from null and harm. They do not support the opposite claim, that the routes carry no signal: intervals from 0.24 to 0.80 are compatible with a useful ranker and with a useless one. They cannot rank the rule sets, give a measured replacement for the per-hop discount or the translation constants, or say whether a stated 0.7 is right 70% of the time. Each of those needs a negative set that was not chosen by looking at the routes (see Limits and the candidate negatives).
+- **With the trial outcomes drawn from the registry.** 217 trial results of 205 trials, drawn by a rule that looks at no route (`TRIAL_OUTCOMES.md`): 86 benefit, 129 null, 2 harm among those run. 104 keep a route after the hold-out: 36 benefit against 68 null or harm results from 32 compounds (the target was 40: reached). On these units alone the AUC of `legacy` is 0.58 (0.45 to 0.72) and the rule sets range from 0.55 to 0.59: no rule set separates benefit from null and harm (every interval includes 0.5). No two rule sets are told apart (each of the 21 intervals of a difference includes 0). Of the 12 pairs of rule sets that the knowledge base's own units tell apart, 0 are told apart on the registry-drawn units, and in 3 the difference has the same sign there. With the knowledge base's own units added (181 benefit against 72 null or harm with a route left): no rule set separates benefit from null and harm (every interval includes 0.5); no two rule sets are told apart (each of the 21 intervals of a difference includes 0).
 
 ## Class balance
 
@@ -76,6 +77,150 @@ The same AUC with the comparison changed (AUC, interval, benefit / other units):
 | `beta_variance k=800` | 0.48 (0.24 to 0.72; 150 / 8) | 0.55 (0.38 to 0.80; 150 / 5) | 0.51 (0.02 to 0.99; 150 / 2) |
 | `beta_variance k=1` | 0.47 (0.25 to 0.71; 150 / 8) | 0.54 (0.38 to 0.79; 150 / 5) | 0.55 (0.12 to 0.97; 150 / 2) |
 | `sampled k=800` | 0.48 (0.23 to 0.73; 150 / 8) | 0.55 (0.39 to 0.80; 150 / 5) | 0.51 (0.02 to 0.99; 150 / 2) |
+
+## With the trial outcomes drawn from the registry
+
+`trial_outcomes.json` (sha256 `1b908d42d0cc`) holds trial results drawn from ClinicalTrials.gov by one rule that looks at no route and no stored result (`TRIAL_OUTCOMES.md`, which also gives the screening counts and how each label was read). A record is one trial, one compound, one disease area and the label read from the trial's primary outcome: *benefit*, *null* or *harm*. Each record is a unit here: 217 units from 205 trials, over 114 (compound, disease) pairs. A unit is held out exactly as the knowledge base's own units are, and in addition every link that rests on the trial itself (its NCT id, or a publication the registry links to it) is hidden. Nothing is added to the knowledge base and the label is never shown to the ranker.
+
+### Class balance
+
+| set | units run | benefit | null | harm | mixed | compounds | with a route left: benefit | null | harm | compounds behind the null or harm units with a route left |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| the knowledge base's own units | 749 | 730 | 10 | 4 | 5 | 365 | 150 | 5 | 2 | 7 |
+| the registry-drawn units alone | 217 | 86 | 129 | 2 | 0 | 84 | 36 | 66 | 2 | 32 |
+| both together | 951 | 805 | 135 | 6 | 5 | 365 | 181 | 68 | 4 | 33 |
+
+- The draw aimed at 40 null or harm results that keep a route after the hold-out. It reached **68**, from 32 compounds. About 33 independent ones were expected to give an interval of ±0.10; the interval of `legacy` below is ±0.13, because the results are not independent: they come from 32 compounds, and the 36 benefit results beside them from 17.
+- 113 of 217 (52%) registry-drawn units have no route left once the result is hidden (50 benefit, 63 null, 0 harm): they have no prediction and are in no AUC except the one that says so.
+- 70 of 217 (32%) units are of a compound that is outside the candidate pool of the trial's disease. The ranker answers for such a compound only in an audit request (one named compound, no outside lookup). 79 units with a route left remain when they are set aside; that cut is under "The same on other cuts".
+- For 15 units the knowledge base already holds the trial for the same compound and disease (one of its records cites a publication the registry links to the trial). The label read from the registry and the knowledge base's own label agree in 14 of 15 (93%): the others are Canagliflozin / CardiovascularDisease / NCT01032629 (read null, knowledge base benefit). In "both together" such a trial is counted once, as the knowledge base's unit with the knowledge base's label.
+- 11 times the knowledge base holds a registry-drawn trial under another disease of the same compound. Those are different units and both stay: Alirocumab / CardiovascularDisease / NCT01663402 (benefit) and Alirocumab / CoronaryHeartDisease (benefit); Dapagliflozin / CongestiveHeartFailure / NCT03036124 (benefit) and Dapagliflozin / CardiovascularDisease (benefit); Empagliflozin / CongestiveHeartFailure / NCT03057977 (benefit) and Empagliflozin / CardiovascularDisease (benefit); Ivabradine / CongestiveHeartFailure / NCT02441218 (benefit) and Ivabradine / CardiovascularDisease (benefit); Nateglinide / CardiovascularDisease / NCT00097786 (null) and Nateglinide / DiabetesMellitus (mixed); Raloxifene / CoronaryHeartDisease / NCT00190593 (null) and Raloxifene / Cancer (benefit); Rivaroxaban / CardiovascularDisease / NCT02504216 (benefit) and Rivaroxaban / PeripheralArterialDisease (benefit); Semaglutide / CardiovascularDisease / NCT01720446 (benefit) and Semaglutide / DiabeticRetinopathy (harm); ... (all in the JSON).
+- Units are not independent: several trials test one compound, and one compound's units share its routes. The intervals resample whole compounds, and the cut "a pair at a time" counts each (compound, disease) pair once.
+
+### Each rule set on the three sets
+
+AUC of the route-only score, benefit against null and harm, among the units with a route left; the 95% interval over 2,000 resamples of whole compounds; then the number of benefit and of null or harm units. A rule set *separates* benefit from null and harm when its interval lies wholly above 0.5.
+
+| rule set | the knowledge base's own units | the registry-drawn units alone | both together |
+|---|---|---|---|
+| `legacy` | 0.45 (0.24 to 0.70; 150 / 7) | 0.58 (0.45 to 0.72; 36 / 68) | 0.60 (0.47 to 0.68; 181 / 72) |
+| `libpln` | 0.46 (0.24 to 0.72; 150 / 7) | 0.58 (0.45 to 0.72; 36 / 68) | 0.60 (0.47 to 0.68; 181 / 72) |
+| `uptake_v1` | 0.46 (0.25 to 0.70; 150 / 7) | 0.58 (0.44 to 0.72; 36 / 68) | 0.60 (0.48 to 0.68; 181 / 72) |
+| `uptake_v1 (upper end)` | 0.50 (0.28 to 0.78; 150 / 7) | 0.59 (0.45 to 0.72; 36 / 68) | 0.59 (0.45 to 0.69; 181 / 72) |
+| `beta_variance k=800` | 0.54 (0.30 to 0.80; 150 / 7) | 0.57 (0.43 to 0.71; 36 / 68) | 0.55 (0.41 to 0.68; 181 / 72) |
+| `beta_variance k=1` | 0.54 (0.33 to 0.77; 150 / 7) | 0.55 (0.41 to 0.69; 36 / 68) | 0.53 (0.39 to 0.66; 181 / 72) |
+| `sampled k=800` | 0.54 (0.29 to 0.80; 150 / 7) | 0.57 (0.44 to 0.70; 36 / 68) | 0.55 (0.40 to 0.67; 181 / 72) |
+
+- On the knowledge base's own units: no rule set separates benefit from null and harm (every interval includes 0.5).
+- On the registry-drawn units alone: no rule set separates benefit from null and harm (every interval includes 0.5).
+- On both together: no rule set separates benefit from null and harm (every interval includes 0.5).
+
+### Whether the rule sets are told apart
+
+The difference between two rule sets' AUCs (the first minus the second) with its 95% interval over the same resamples of whole compounds for both. Two rule sets are *told apart* when that interval excludes 0 (marked in bold).
+
+| first | second | the knowledge base's own units | the registry-drawn units alone | both together |
+|---|---|---|---|---|
+| `legacy` | `libpln` | -0.009 (-0.027 to 0.010) | -0.002 (-0.007 to 0.000) | -0.006 (-0.017 to 0.004) |
+| `legacy` | `uptake_v1` | -0.005 (-0.022 to 0.013) | -0.002 (-0.007 to 0.000) | -0.004 (-0.014 to 0.007) |
+| `legacy` | `uptake_v1 (upper end)` | **-0.048 (-0.086 to -0.016)** | -0.006 (-0.089 to 0.075) | +0.002 (-0.028 to 0.043) |
+| `legacy` | `beta_variance k=800` | **-0.082 (-0.143 to -0.030)** | +0.008 (-0.114 to 0.105) | +0.042 (-0.051 to 0.182) |
+| `legacy` | `beta_variance k=1` | **-0.086 (-0.139 to -0.039)** | +0.029 (-0.112 to 0.141) | +0.065 (-0.029 to 0.193) |
+| `legacy` | `sampled k=800` | **-0.082 (-0.144 to -0.030)** | +0.008 (-0.109 to 0.104) | +0.042 (-0.052 to 0.164) |
+| `libpln` | `uptake_v1` | +0.004 (0.000 to 0.013) | +0.000 (0.000 to 0.002) | +0.002 (0.000 to 0.006) |
+| `libpln` | `uptake_v1 (upper end)` | **-0.039 (-0.084 to -0.006)** | -0.004 (-0.085 to 0.082) | +0.008 (-0.028 to 0.053) |
+| `libpln` | `beta_variance k=800` | **-0.073 (-0.138 to -0.018)** | +0.010 (-0.105 to 0.104) | +0.048 (-0.048 to 0.176) |
+| `libpln` | `beta_variance k=1` | **-0.077 (-0.125 to -0.035)** | +0.031 (-0.107 to 0.145) | +0.071 (-0.021 to 0.205) |
+| `libpln` | `sampled k=800` | **-0.073 (-0.139 to -0.018)** | +0.010 (-0.106 to 0.108) | +0.048 (-0.049 to 0.178) |
+| `uptake_v1` | `uptake_v1 (upper end)` | **-0.043 (-0.086 to -0.004)** | -0.004 (-0.084 to 0.075) | +0.006 (-0.025 to 0.048) |
+| `uptake_v1` | `beta_variance k=800` | **-0.077 (-0.142 to -0.024)** | +0.010 (-0.104 to 0.112) | +0.046 (-0.047 to 0.172) |
+| `uptake_v1` | `beta_variance k=1` | **-0.081 (-0.131 to -0.041)** | +0.030 (-0.107 to 0.142) | +0.069 (-0.025 to 0.199) |
+| `uptake_v1` | `sampled k=800` | **-0.077 (-0.142 to -0.026)** | +0.010 (-0.109 to 0.111) | +0.046 (-0.050 to 0.177) |
+| `uptake_v1 (upper end)` | `beta_variance k=800` | -0.034 (-0.097 to 0.016) | +0.014 (-0.062 to 0.083) | +0.040 (-0.054 to 0.167) |
+| `uptake_v1 (upper end)` | `beta_variance k=1` | -0.038 (-0.088 to 0.003) | +0.035 (-0.050 to 0.114) | +0.063 (-0.031 to 0.194) |
+| `uptake_v1 (upper end)` | `sampled k=800` | -0.034 (-0.095 to 0.016) | +0.014 (-0.078 to 0.086) | +0.040 (-0.052 to 0.166) |
+| `beta_variance k=800` | `beta_variance k=1` | -0.004 (-0.061 to 0.056) | +0.020 (-0.028 to 0.073) | +0.023 (-0.013 to 0.065) |
+| `beta_variance k=800` | `sampled k=800` | +0.000 (0.000 to 0.000) | +0.000 (0.000 to 0.000) | -0.000 (-0.001 to 0.001) |
+| `beta_variance k=1` | `sampled k=800` | +0.004 (-0.059 to 0.062) | -0.020 (-0.072 to 0.028) | -0.023 (-0.066 to 0.014) |
+
+- On the knowledge base's own units: 12 of 21 pairs of rule sets are told apart: `legacy` below `uptake_v1 (upper end)` by 0.048; `legacy` below `beta_variance k=800` by 0.082; `legacy` below `beta_variance k=1` by 0.086; `legacy` below `sampled k=800` by 0.082; `libpln` below `uptake_v1 (upper end)` by 0.039; `libpln` below `beta_variance k=800` by 0.073; `libpln` below `beta_variance k=1` by 0.077; `libpln` below `sampled k=800` by 0.073; `uptake_v1` below `uptake_v1 (upper end)` by 0.043; `uptake_v1` below `beta_variance k=800` by 0.077; `uptake_v1` below `beta_variance k=1` by 0.081; `uptake_v1` below `sampled k=800` by 0.077.
+- On the registry-drawn units alone: no two rule sets are told apart (each of the 21 intervals of a difference includes 0).
+- On both together: no two rule sets are told apart (each of the 21 intervals of a difference includes 0).
+- Of the 12 pairs of rule sets that the knowledge base's own units tell apart, 0 are told apart on the registry-drawn units, and in 3 the difference has the same sign there. On the knowledge base's own units every difference rests on the same 7 null or harm units from 7 compounds (see Limits for how they came to be recorded); a difference the registry-drawn units do not show is a statement about those units, not about the rule sets.
+
+### The same on other cuts of the registry-drawn units
+
+AUC (95% interval; benefit / null or harm units). *In the pool*: without the units only an audit request can rank. *A pair at a time*: every drawn trial of a (compound, disease) pair together, as the knowledge base's own units are; a pair whose trials disagree is *mixed* and is left out. *Every unit*: a unit with no route left scored 0. *Against null only*: the harm units left out.
+
+| rule set | in the pool | a pair at a time | every unit (no route left = 0) | benefit against null only |
+|---|---|---|---|---|
+| `legacy` | 0.59 (0.40 to 0.78; 27 / 52) | 0.61 (0.40 to 0.81; 10 / 29) | 0.47 (0.36 to 0.57; 86 / 131) | 0.57 (0.44 to 0.72; 36 / 66) |
+| `libpln` | 0.59 (0.39 to 0.78; 27 / 52) | 0.61 (0.39 to 0.81; 10 / 29) | 0.47 (0.37 to 0.57; 86 / 131) | 0.57 (0.44 to 0.72; 36 / 66) |
+| `uptake_v1` | 0.59 (0.39 to 0.78; 27 / 52) | 0.61 (0.40 to 0.80; 10 / 29) | 0.47 (0.37 to 0.56; 86 / 131) | 0.57 (0.44 to 0.71; 36 / 66) |
+| `uptake_v1 (upper end)` | 0.61 (0.43 to 0.75; 27 / 52) | 0.55 (0.35 to 0.76; 10 / 29) | 0.47 (0.37 to 0.56; 86 / 131) | 0.58 (0.44 to 0.70; 36 / 66) |
+| `beta_variance k=800` | 0.61 (0.43 to 0.77; 27 / 52) | 0.51 (0.27 to 0.75; 10 / 29) | 0.47 (0.37 to 0.56; 86 / 131) | 0.57 (0.44 to 0.71; 36 / 66) |
+| `beta_variance k=1` | 0.59 (0.41 to 0.74; 27 / 52) | 0.45 (0.25 to 0.68; 10 / 29) | 0.46 (0.37 to 0.55; 86 / 131) | 0.55 (0.41 to 0.68; 36 / 66) |
+| `sampled k=800` | 0.61 (0.43 to 0.76; 27 / 52) | 0.51 (0.28 to 0.75; 10 / 29) | 0.47 (0.38 to 0.55; 86 / 131) | 0.57 (0.43 to 0.69; 36 / 66) |
+
+- A pair at a time there are 114 pairs: 31 benefit, 63 null, 0 harm and 20 mixed (trials of one pair that disagree).
+
+### Which routes are left for the registry-drawn units
+
+A pattern's direction for a unit is the sign of the score its own routes give under the default read-out. It pointed the way the trial went when it was protective and the label is benefit, or harmful and the label is harm; a null trial went no way.
+
+| pattern | units where it was left | benefit / null / harm | pointed protective / harmful | pointed the way the trial went | 95% interval | benefit labels among its units | null or harm units it called protective |
+|---|---:|---|---|---|---|---:|---|
+| compound → biomarker → disease | 70 | 28 / 42 / 0 | 70 / 0 | 28 of 70 (40%) | 0.29 to 0.52 | 40.0% | 42 of 42 |
+| compound → animal lifespan → lifespan → mortality | 30 | 5 / 23 / 2 | 30 / 0 | 5 of 30 (17%) | 0.07 to 0.34 | 16.7% | 25 of 25 |
+| compound → gene → pathway → mechanism → disease | 12 | 4 / 8 / 0 | 12 / 0 | 4 of 12 (33%) | 0.14 to 0.61 | 33.3% | 8 of 8 |
+| compound → animal lifespan → lifespan → mortality (reported only) | 2 | 1 / 1 / 0 | 2 / 0 | 1 of 2 (50%) | 0.09 to 0.91 | 50.0% | 1 of 1 |
+
+- Under `legacy`, 68 of 68 (100%) null or harm units with a route left are scored above 0, as are 36 of 36 (100%) benefit units: every unit with a route left is called protective, so the score can separate the classes only by its size.
+- Scores tie heavily: 43 of 104 (41%) units with a route left have the score 0.1434, and the 104 units take 14 distinct scores.
+- Of the 104 units with a route left, 36 of 104 (35%) are benefit (95% interval 0.26 to 0.44); the mean protective strength `legacy` states for them is 0.26, at a mean confidence of 0.45. Unlike the share among the knowledge base's own units, this one was not set by which results were recorded: success and failure entered by the same rule. It is the share of drawn phase 3 trials with a clinical primary outcome that succeeded, among those whose compound still has a route; a strength grades the size of an effect, so the two are not the same quantity.
+
+### The registry-drawn units with a route left, by compound
+
+Compounds with a registry-drawn unit that has a route left: 39. Of them, 32 have a null or harm unit there and are listed. A compound's units share its routes, so their `legacy` scores differ only where the diseases or the hidden studies do.
+
+| compound | benefit | null | harm | `legacy` score, lowest to highest |
+|---|---:|---:|---:|---|
+| Colchine | 4 | 6 | 1 | 0.0252 |
+| Aspirin | 0 | 6 | 1 | 0.0814 |
+| Spironolactone | 0 | 7 | 0 | 0.1181 |
+| Clopidogrel | 4 | 6 | 0 | 0.0239 |
+| Aliskiren | 0 | 4 | 0 | 0.1434 |
+| Atorvastatin | 1 | 3 | 0 | 0.1434 |
+| Candesartan_cilexetil | 0 | 3 | 0 | 0.1434 |
+| Dapagliflozin | 6 | 2 | 0 | 0.1434 to 0.1729 |
+| Irbesartan | 1 | 2 | 0 | 0.1434 |
+| Exenatide | 0 | 2 | 0 | 0.1434 |
+| Metformin | 0 | 2 | 0 | 0.0691 |
+| OlmesartanMedoxomil | 0 | 2 | 0 | 0.1434 |
+| Pravastatin | 0 | 2 | 0 | 0.1519 |
+| Semaglutide | 5 | 1 | 0 | 0.1181 to 0.1604 |
+| Empagliflozin | 4 | 1 | 0 | 0.1434 to 0.1729 |
+| Canagliflozin | 1 | 1 | 0 | 0.0924 to 0.1181 |
+| Ertugliflozin | 1 | 1 | 0 | 0.1434 |
+| Pioglitazone | 1 | 1 | 0 | 0.1434 |
+| Adalimumab | 0 | 1 | 0 | 0.0279 |
+| Alogliptin | 0 | 1 | 0 | 0.1181 |
+| Carvedilol | 0 | 1 | 0 | 0.1434 |
+| Eplerenone | 0 | 1 | 0 | 0.1434 |
+| Fenofibrate | 0 | 1 | 0 | 0.0691 |
+| Hydrochlorothiazide | 0 | 1 | 0 | 0.1434 |
+| Infliximab | 0 | 1 | 0 | 0.0279 |
+| Ivabradine | 0 | 1 | 0 | 0.0607 |
+| Lixisenatide | 0 | 1 | 0 | 0.1434 |
+| Nateglinide | 0 | 1 | 0 | 0.1434 |
+| Ramipril | 0 | 1 | 0 | 0.1434 |
+| Simvastatin | 0 | 1 | 0 | 0.1181 |
+| Sitagliptin | 0 | 1 | 0 | 0.1434 |
+| Valsartan | 0 | 1 | 0 | 0.1434 |
+
+- The other 7 compounds have only benefit units with a route left (8 units).
+
+- Checks on these runs: 434 requests for the registry-drawn units, 0 refused or failed; the hold-out checks and the read-out parity hold. Beyond a unit's direct records, the trial's own identifiers removed 5 further links.
 
 ## The units that are not a plain benefit, one by one
 

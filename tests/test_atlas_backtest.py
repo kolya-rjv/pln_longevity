@@ -861,8 +861,13 @@ def test_the_run_with_trial_outcomes_reports_three_sets_and_changes_nothing_else
     assert len(drawn["knowledge_base_differences"]) == 21
     rows = {r["unit"]: r for r in drawn["unit_rows"]}
     assert rows[TWO]["status"] == "route" and rows["Tocopherol|CardiovascularDisease|NCT00000006"]["status"] == "no_route"
-    assert all("pmids" not in e for e in alone["other_units"])              # a registry unit is named by its trial
-    assert any("pmids" in e for e in both["other_units"]) and all("pmids" in e for e in results["other_units"])
+    # the registry's null and harm units are listed one by one, once; a registry unit is named by its trial
+    assert [e["unit"] for e in alone["other_units"]] == [
+        "Metformin|CardiovascularDisease|NCT00000002", "Tocopherol|CardiovascularDisease|NCT00000006",
+        "Warfarin|CardiovascularDisease|NCT00000004"]
+    assert all("pmids" not in e for e in alone["other_units"]) and alone["other_units"][0]["label"] == "null"
+    assert alone["other_units"][0]["scores"]["legacy"]["benefit_units_below"] == 0.5        # two benefits, both tied
+    assert all("other_units" not in sets[name] for name in ("registry_in_pool", "registry_pairs", "both"))
 
     text = bt.render(results)
     sections = [line for line in text.split("\n") if line.startswith("## ")]

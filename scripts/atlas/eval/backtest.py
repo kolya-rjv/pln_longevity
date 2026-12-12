@@ -1529,9 +1529,10 @@ _SET_PATTERN_KEYS = ("pattern", "units", "labelled", "by_label", "direction", "h
                      "benefit_share", "other", "other_called_protective")
 
 
-def _unit_set(kb: Kb, units: Sequence[Unit], records: dict, *, samples: int, draws: int, valued: dict) -> tuple[dict, list]:
+def _unit_set(kb: Kb, units: Sequence[Unit], records: dict, *, samples: int, draws: int, valued: dict,
+              list_others: bool = False) -> tuple[dict, list]:
     """One set of units analysed as the knowledge base's own are, kept to what the registry section prints, with the
-    differences between the rule sets."""
+    differences between the rule sets. `list_others` keeps the units that are not a plain benefit one by one."""
     full = analyse(kb, units, records, samples=samples, draws=draws, valued=valued)
     rows = full.pop("_rows")
     ids = [p["id"] for p in full["policies"]]
@@ -1539,9 +1540,10 @@ def _unit_set(kb: Kb, units: Sequence[Unit], records: dict, *, samples: int, dra
     out["by_policy"] = {pid: {key: full["by_policy"][pid][key] for key in _SET_POLICY_KEYS} for pid in ids}
     out["differences"] = policy_differences(rows, ids, draws)
     out["patterns"] = [{key: p[key] for key in _SET_PATTERN_KEYS} for p in full["patterns"]]
-    # a registry unit is named by its trial; the publications the registry links to it are in the trial-outcomes file
-    out["other_units"] = [{key: value for key, value in entry.items() if key != "pmids" or entry["unit"].count("|") < 2}
-                          for entry in full["other_units"]]
+    if list_others:
+        # a registry unit is named by its trial; the publications the registry links to it are in the trial-outcomes file
+        out["other_units"] = [{key: value for key, value in entry.items() if key != "pmids"}
+                              for entry in full["other_units"]]
     return out, rows
 
 
@@ -1563,7 +1565,8 @@ def registry_results(kb: Kb, units: Sequence[Unit], records: dict, rows: Sequenc
     kb_units = [u for u in units if u.key in records]
     twins = {u.key: kb_twin(kb, units, u) for u in drawn["units"]}
     sets: dict = {}
-    registry, registry_rows = _unit_set(kb, drawn["units"], everything, samples=samples, draws=draws, valued=valued)
+    registry, registry_rows = _unit_set(kb, drawn["units"], everything, samples=samples, draws=draws, valued=valued,
+                                        list_others=True)
     sets["registry"] = registry
     sets["registry_in_pool"], _ = _unit_set(kb, [u for u in drawn["units"] if not u.audit], everything,
                                             samples=samples, draws=draws, valued=valued)
@@ -2050,6 +2053,25 @@ def render_registry(results: dict) -> list[str]:
             f"{d['harmful']}" + (f" ({d['undecided']} undecided)" if d["undecided"] else "")
             + f" | {_of(p['hits'], p['labelled'])} | {_iv(p['interval'])} | {_pct(p['benefit_share'], 1)} | "
               f"{p['other_called_protective']} of {p['other']} |")
+    add("")
+    legacy = alone["by_policy"]["legacy"]
+    o, b, common, cal = legacy["other_scores"], legacy["benefit_scores"], legacy["most_common_score"], legacy["calibration"]
+    if o["n"]:
+        add(f"- Under `legacy`, {_of(o['above_zero'], o['n'])} null or harm units with a route left are scored above 0, "
+            f"as are {_of(b['above_zero'], b['n'])} benefit units"
+            + (": every unit with a route left is called protective, so the score can separate the classes only by "
+               "its size." if o["above_zero"] == o["n"] and b["above_zero"] == b["n"] else "."))
+    if common and l["units"]:
+        add(f"- Scores tie heavily: {_of(common['units'], l['units'])} units with a route left have the score "
+            f"{_f(common['score'], 4)}, and the {l['units']} units take {legacy['distinct_scores']} distinct scores.")
+    if cal["n"]:
+        add(f"- Of the {cal['n']} units with a route left, {_of(cal['benefit'], cal['n'])} are benefit (95% interval "
+            f"{_iv(cal['interval'])}); the mean protective strength `legacy` states for them is "
+            f"{_f(cal['protective_strength_mean'], 2)}, at a mean confidence of "
+            f"{_f(cal['protective_confidence_mean'], 2)}. Unlike the share among the knowledge base's own units, this "
+            f"one was not set by which results were recorded: success and failure entered by the same rule. It is the "
+            f"share of drawn phase 3 trials with a clinical primary outcome that succeeded, among those whose compound "
+            f"still has a route; a strength grades the size of an effect, so the two are not the same quantity.")
     add("")
     add("### The registry-drawn units with a route left, by compound")
     add("")
