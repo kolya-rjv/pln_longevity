@@ -15,6 +15,11 @@ What is pinned:
 * candidate negatives come from the snapshots' own records and notes, by rule or by a pointer whose text is checked;
 * analysis and report from stored runs: the discount of a request that derived nothing, the class balance first, wording
   that follows the result, a failed check, a dry run, the same bytes from a second run and from `--reuse`;
+* trial outcomes drawn from the registry (`--trial-outcomes`): a record is a unit and a pair of them a pair unit; a
+  compound outside the pool is ranked by an audit request; the hold-out also hides every link on the trial itself (a
+  PMID the registry links to it, or its NCT id, both registrations when there are two); a trial the knowledge base
+  already holds for the same pair is counted once in the combined set; the difference between two rule sets has its
+  own interval; the option changes nothing that is reported of the knowledge base's own units;
 * with PeTTa (marker `petta`): a held-out unit has no direct route and keeps its mechanism route; a link on the hidden
   study does not carry the result back and a hidden null is not seen; the Python read-out equals the engine's and the
   stored routes value as `atlas_tv.revalue_response` values the full response; the whole run twice gives the same results
@@ -341,7 +346,7 @@ def animal_route(compound, first) -> dict:
 
 def stored(kb, u, routes=(), animal=(), in_score=False, discount=0.9) -> dict:
     """A stored run in the shape `run_unit` writes (one male request), the engine's numbers being the default read-out."""
-    held = bt.holdout(kb, u.compound, u.disease)
+    held = bt.holdout(kb, u.compound, u.disease, u.extra_studies)
     counted = list(routes) + (list(animal) if in_score else [])
     run = {"status": "scored" if counted else "not_scored", "targets": list(held.targets), "relevant_mechanisms": [],
            "relevant_biomarkers": [], "mortality_in_score": in_score, "discount": discount if counted else 0.0,
@@ -669,6 +674,265 @@ def test_the_command_writes_nothing_when_no_unit_was_ranked(tmp_path, monkeypatc
 
 # ── candidate negatives ──────────────────────────────────────────────────────────
 
+# ── trial outcomes drawn from the registry ───────────────────────────────────────
+
+TWO = "Atorvastatin|CardiovascularDisease|NCT00000001"
+
+
+def registry_file(tmp_path: Path, records: list | None = None) -> Path:
+    """Trial outcomes over the EXTRA fixture: one trial read in two areas, which the knowledge base already holds for
+    one of them (Atorvastatin and stroke, PMID 16899775); two trials of one pair that disagree (Metformin); a compound
+    outside the disease's pool whose trial was registered twice (Warfarin); a null in the pool with nothing left
+    (Tocopherol); and a disease with no pool."""
+    if records is None:
+        records = [
+            {"nct": "NCT00000001", "compound": "Atorvastatin", "disease": "Stroke", "label": "benefit", "pmids": ["16899775"]},
+            {"nct": "NCT00000001", "compound": "Atorvastatin", "disease": "CardiovascularDisease", "label": "benefit",
+             "pmids": ["16899775"]},
+            {"nct": "NCT00000002", "compound": "Metformin", "disease": "CardiovascularDisease", "label": "null",
+             "pmids": ["700001"]},
+            {"nct": "NCT00000003", "compound": "Metformin", "disease": "CardiovascularDisease", "label": "benefit", "pmids": []},
+            {"nct": "NCT00000004", "compound": "Warfarin", "disease": "CardiovascularDisease", "label": "harm",
+             "pmids": ["700002"], "other_nct": ["NCT00000005"]},
+            {"nct": "NCT00000006", "compound": "Tocopherol", "disease": "CardiovascularDisease", "label": "null",
+             "pmids": ["700003"]},
+            {"nct": "NCT00000007", "compound": "Atorvastatin", "disease": "CongestiveHeartFailure", "label": "null", "pmids": []},
+        ]
+    path = tmp_path / "trial_outcomes.json"
+    path.write_text(json.dumps({"schema": "atlas-trial-outcomes/1", "records": records}), encoding="utf-8")
+    return path
+
+
+def registry_scenario() -> dict:
+    """What the stand-in engine leaves for each registry unit and pair, by unit key."""
+    ldl = dict(routes=[biomarker_route("Atorvastatin", "Biomarker_LDLCholesterol", "CoronaryHeartDisease", 1)])
+    hba1c = dict(routes=[biomarker_route("Metformin", "Biomarker_HbA1c", "CoronaryHeartDisease", 21)])
+    animal = dict(animal=[animal_route("Warfarin", 60)], in_score=True)
+    return {
+        "Atorvastatin|Stroke|NCT00000001": dict(), "Atorvastatin|Stroke|registry-pair": dict(),
+        TWO: ldl, "Atorvastatin|CardiovascularDisease|registry-pair": ldl,
+        "Metformin|CardiovascularDisease|NCT00000002": hba1c, "Metformin|CardiovascularDisease|NCT00000003": hba1c,
+        "Metformin|CardiovascularDisease|registry-pair": hba1c,
+        "Warfarin|CardiovascularDisease|NCT00000004": animal, "Warfarin|CardiovascularDisease|registry-pair": animal,
+        "Tocopherol|CardiovascularDisease|NCT00000006": dict(), "Tocopherol|CardiovascularDisease|registry-pair": dict(),
+    }
+
+
+@pytest.fixture
+def registry_stand_in(monkeypatch):
+    """`run_unit` replaced for the knowledge base's units and the registry's. Yields the keys it was asked for."""
+    asked: list[str] = []
+    plan = {**scenario(), **registry_scenario()}
+
+    def fake(kb, u, *, data_dir=None, drugage_source=None, settings=None):
+        asked.append(u.key)
+        record = stored(kb, u, **plan[u.key])
+        if u.trial:
+            record.update(trial=u.trial, extra_studies=list(u.extra_studies), audit=u.audit)
+        return record
+
+    monkeypatch.setattr(bt, "run_unit", fake)
+    return asked
+
+
+def test_registry_records_become_units_and_pairs(tmp_path):
+    kb = bt.Kb.load(fixture_copy(tmp_path, EXTRA))
+    path = registry_file(tmp_path)
+    drawn = bt.trial_units(kb, path)
+    units = {u.key: u for u in drawn["units"]}
+    assert list(units) == sorted(units) and len(units) == 7
+    assert drawn["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest() and drawn["schema"] == "atlas-trial-outcomes/1"
+    warfarin = units["Warfarin|CardiovascularDisease|NCT00000004"]
+    assert (warfarin.label, warfarin.audit, warfarin.not_runnable) == ("harm", True, None)      # outside the pool
+    assert (warfarin.basis, warfarin.study_cited) == ("registry trial", True)
+    assert warfarin.extra_studies == ("NCT00000004", "NCT00000005", "700002")                  # both registrations
+    assert warfarin.records() == [{"record": "registry trial", "nct": ["NCT00000004", "NCT00000005"], "pmids": ["700002"]}]
+    assert not units["Tocopherol|CardiovascularDisease|NCT00000006"].audit
+    assert "no candidate pool" in units["Atorvastatin|CongestiveHeartFailure|NCT00000007"].not_runnable
+
+    pairs = {u.key: u for u in drawn["pairs"]}
+    assert len(pairs) == 6
+    metformin = pairs["Metformin|CardiovascularDisease|registry-pair"]
+    assert metformin.label == "mixed" and metformin.basis == "registry trials of the pair"   # its two trials disagree
+    assert metformin.extra_studies == ("NCT00000002", "700001", "NCT00000003")
+    assert pairs["Warfarin|CardiovascularDisease|registry-pair"].label == "harm"
+    assert pairs["Warfarin|CardiovascularDisease|registry-pair"].audit
+
+    # a trial the knowledge base already holds: for the same pair it is the same unit, for another disease it is not
+    own = bt.find_units(kb)
+    assert bt.kb_twin(kb, own, units["Atorvastatin|Stroke|NCT00000001"]).key == "Atorvastatin|Stroke"
+    assert bt.kb_twin(kb, own, units[TWO]) is None
+    assert [u.key for u in bt.kb_cousins(kb, own, units[TWO])] == ["Atorvastatin|Stroke"]
+    assert bt.kb_twin(kb, own, units["Tocopherol|CardiovascularDisease|NCT00000006"]) is None
+    assert bt.kb_cousins(kb, own, units["Tocopherol|CardiovascularDisease|NCT00000006"]) == []
+
+    good = {"nct": "NCT00000009", "compound": "Metformin", "disease": "CardiovascularDisease", "label": "null", "pmids": []}
+    for bad in ([{**good, "label": "mixed"}], [{**good, "nct": "NCT9"}], [good, good]):
+        with pytest.raises(bt.BacktestError):
+            bt.trial_units(kb, registry_file(tmp_path / "bad", bad) if (tmp_path / "bad").mkdir(exist_ok=True) is None else None)
+
+
+def test_a_registry_unit_hides_every_link_that_rests_on_its_trial(tmp_path):
+    more = dict(SAME_STUDY)
+    more[BIOMARKERS] = SAME_STUDY[BIOMARKERS] + [
+        '(Effect Metformin Biomarker_HbA1c Neg (stv 0.5 0.7))',
+        '(EffectSource Metformin Biomarker_HbA1c PubMedRandomizedControlledTrial "PMID:700001; the trial itself" '
+        'SingleHumanTrial)',
+        '(Effect Metformin Biomarker_CRP Neg (stv 0.5 0.7))',
+        '(EffectSource Metformin Biomarker_CRP PubMedRandomizedControlledTrial "NCT00000005; named by its registry id" '
+        'SingleHumanTrial)']
+    kb = bt.Kb.load(fixture_copy(tmp_path, more))
+    plain = bt.holdout(kb, "Metformin", "CardiovascularDisease")
+    by_pmid = bt.holdout(kb, "Metformin", "CardiovascularDisease", ("NCT00000002", "700001"))
+    by_second_registration = bt.holdout(kb, "Metformin", "CardiovascularDisease", ("NCT00000004", "NCT00000005"))
+    assert plain.same_study == ()
+    assert [l.dst for l in by_pmid.same_study] == ["Biomarker_HbA1c"]
+    assert [l.dst for l in by_second_registration.same_study] == ["Biomarker_CRP"]
+    assert "700001" in by_pmid.studies and by_pmid.blanked[BIOMARKERS] and BIOMARKERS not in plain.blanked
+    # the trial's identifiers hide the same thing whichever compound's link rests on them
+    assert [l.src for l in bt.holdout(kb, "Tocopherol", "CardiovascularDisease", ("700001",)).same_study] == ["Metformin"]
+
+
+def _difference_rows(pairs: list) -> list[dict]:
+    return [{"unit": f"C{i}|D", "compound": f"C{i}", "status": "route", "label": label, "study_cited": True,
+             "scores": {"one": {"score": a}, "two": {"score": b}}} for i, (label, a, b) in enumerate(pairs)]
+
+
+def test_the_difference_between_two_rule_sets_has_its_own_interval():
+    # the same order under both rule sets: no difference, and an interval of exactly 0 does not tell them apart
+    same = _difference_rows([("benefit", 0.3, 0.6), ("benefit", 0.2, 0.4), ("null", 0.1, 0.2), ("harm", 0.05, 0.1)] * 3)
+    d, = bt.policy_differences(same, ["one", "two"], 200)
+    assert (d["first"], d["second"], d["difference"], d["told_apart"]) == ("one", "two", 0.0, False)
+    assert (d["interval"]["low"], d["interval"]["high"]) == (0.0, 0.0)
+    # one orders every benefit above every null, the other the reverse: told apart, and seeded
+    apart = _difference_rows([("benefit", 0.9, 0.1)] * 6 + [("null", 0.1, 0.9)] * 6)
+    d, = bt.policy_differences(apart, ["one", "two"], 200)
+    assert d["difference"] == 1.0 and d["told_apart"] and d["interval"]["low"] > 0
+    assert bt.policy_differences(apart, ["one", "two"], 200) == [d]
+    # one class missing: nothing to compare
+    d, = bt.policy_differences(_difference_rows([("benefit", 0.9, 0.1)] * 3), ["one", "two"], 50)
+    assert d["difference"] is None and d["interval"] is None and not d["told_apart"]
+    assert [(d["first"], d["second"]) for d in bt.policy_differences(same, ["one", "two", "one"], 20)][0] == ("one", "two")
+
+
+def test_the_run_with_trial_outcomes_reports_three_sets_and_changes_nothing_else(tmp_path, registry_stand_in):
+    data = fixture_copy(tmp_path, EXTRA)
+    path = registry_file(tmp_path)
+    without = offline(tmp_path / "plain", data)
+    asked_before = len(registry_stand_in)
+    results = offline(tmp_path, data, trial_outcomes=path)
+    assert {k: v for k, v in results.items() if k != "trial_outcomes"} == without
+    assert len(registry_stand_in) - asked_before == 5 + 6 + 5          # the units, the registry units, their pairs
+    drawn = results["trial_outcomes"]
+    assert (drawn["records"], drawn["trials"], drawn["pairs"], drawn["audit_units"]) == (7, 6, 6, 1)
+    assert drawn["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    assert (drawn["target_null_or_harm_with_a_route"], drawn["null_or_harm_with_a_route"]) == (40, 2)
+    assert drawn["already_in_the_knowledge_base"] == [{
+        "unit": "Atorvastatin|Stroke|NCT00000001", "label": "benefit", "knowledge_base_unit": "Atorvastatin|Stroke",
+        "knowledge_base_label": "benefit", "agree": True, "knowledge_base_unit_ranked": True, "route_left": False}]
+    assert drawn["same_trial_under_another_disease"] == [{
+        "unit": TWO, "label": "benefit", "knowledge_base_unit": "Atorvastatin|Stroke", "knowledge_base_label": "benefit"}]
+
+    sets = drawn["sets"]
+    alone = sets["registry"]
+    assert [u["unit"] for u in alone["units"]["not_runnable"]] == ["Atorvastatin|CongestiveHeartFailure|NCT00000007"]
+    assert {k: alone["coverage"]["ranked"][k] for k in ("units", "benefit", "null", "harm")} == {
+        "units": 6, "benefit": 3, "null": 2, "harm": 1}
+    assert {k: alone["coverage"]["route_left"][k] for k in ("benefit", "null", "harm", "other_compounds")} == {
+        "benefit": 2, "null": 1, "harm": 1, "other_compounds": 2}
+    main = alone["by_policy"]["legacy"]["comparisons"]["route_left"]
+    # two benefits at 0.1434 against a null at 0.1434 (two ties) and a harm at 0.0948 (two wins)
+    assert main["auc"] == 0.75 and (main["benefit"], main["other"]) == (2, 2)
+    assert alone["checks"]["ok"] and alone["parity"]["ok"]
+    # without the compound only an audit request can rank
+    pool = sets["registry_in_pool"]["by_policy"]["legacy"]["comparisons"]["route_left"]
+    assert pool["auc"] == 0.5 and (pool["benefit"], pool["other"]) == (2, 1)
+    # a pair at a time: the pair whose trials disagree is mixed and left out
+    pairs = sets["registry_pairs"]
+    assert {k: pairs["coverage"]["route_left"][k] for k in ("benefit", "null", "harm", "mixed")} == {
+        "benefit": 1, "null": 0, "harm": 1, "mixed": 1}
+    assert pairs["by_policy"]["legacy"]["comparisons"]["route_left"]["auc"] == 1.0
+    # both: the trial the knowledge base already holds is its unit, once
+    both = sets["both"]
+    assert both["coverage"]["ranked"]["units"] == 5 + 5 and both["units"]["total"] == 6 + 6
+    together = both["by_policy"]["legacy"]["comparisons"]["route_left"]
+    assert (together["benefit"], together["other"]) == (4, 3) and together["auc"] == pytest.approx(6.5 / 12)
+    assert len(alone["differences"]) == 21 and all(not d["told_apart"] for d in alone["differences"][:1])
+    assert len(drawn["knowledge_base_differences"]) == 21
+    rows = {r["unit"]: r for r in drawn["unit_rows"]}
+    assert rows[TWO]["status"] == "route" and rows["Tocopherol|CardiovascularDisease|NCT00000006"]["status"] == "no_route"
+    assert all("pmids" not in e for e in alone["other_units"])              # a registry unit is named by its trial
+    assert any("pmids" in e for e in both["other_units"]) and all("pmids" in e for e in results["other_units"])
+
+    text = bt.render(results)
+    sections = [line for line in text.split("\n") if line.startswith("## ")]
+    at = sections.index("## With the trial outcomes drawn from the registry")
+    assert sections[at - 1] == "## Headline per rule set"
+    assert sections[at + 1] == "## The units that are not a plain benefit, one by one"
+    assert [s for s in sections if s != sections[at]] == [l for l in bt.render(without).split("\n") if l.startswith("## ")]
+    part = text[text.index(sections[at]):text.index(sections[at + 1])]
+    assert part.index("### Class balance") < part.index("### Each rule set on the three sets")
+    assert "| the registry-drawn units alone | 6 | 3 | 2 | 1 | 0 | 4 | 2 | 1 | 1 | 2 |" in part
+    assert "It reached **2**, from 2 compounds" in part
+    assert "| `legacy` | 0.25 (" in part and "; 2 / 1) | 0.75 (" in part and "; 4 / 3) |" in part
+    assert "own label agree in 1 of 1 (100%)" in part and "removed 1 further link." in part
+    assert "Atorvastatin / CardiovascularDisease / NCT00000001 (benefit) and Atorvastatin / Stroke (benefit)" in part
+    assert "1 of 7 (14%) units are of a compound that is outside the candidate pool" in part
+    assert "Atorvastatin / CongestiveHeartFailure / NCT00000007 (CongestiveHeartFailure has no candidate pool" in part
+    assert "| Warfarin | 0 | 0 | 1 | 0.0948 |" in part and "| Metformin | 1 | 1 | 0 | 0.1434 |" in part
+    summary = bt.findings(results)
+    assert summary[:-1] == bt.findings(without)
+    assert summary[-1].startswith("**With the trial outcomes drawn from the registry.** 7 trial results of 6 trials")
+    assert "against 2 null or harm results from 2 compounds (the target was 40: not reached)" in summary[-1]
+    assert bt.render(json.loads(json.dumps(results))) == text and json.loads(json.dumps(results)) == results
+    assert "With the trial outcomes drawn" not in bt.render(without)
+
+
+def test_the_wording_of_the_registry_section_follows_the_result():
+    def by(low, high):
+        return {"p": {"comparisons": {"route_left": {"interval": {"low": low, "high": high}}}}}
+    assert bt._verdict(by(0.55, 0.7), ["p"]) == "`p` separates benefit from null and harm (the interval lies wholly above 0.5)"
+    assert "orders benefit BELOW null and harm" in bt._verdict(by(0.2, 0.45), ["p"])
+    assert bt._verdict(by(0.4, 0.6), ["p"]).startswith("no rule set separates benefit from null and harm")
+    assert bt._verdict(by(0.5, 0.6), ["p"]).startswith("no rule set separates")          # 0.5 itself is not above 0.5
+    assert bt._verdict({"p": {"comparisons": {"route_left": {"interval": None}}}}, ["p"]).startswith("no AUC")
+    one = {"first": "a", "second": "b", "difference": -0.1, "interval": {"low": -0.2, "high": -0.01}, "told_apart": True}
+    two = {"first": "a", "second": "c", "difference": 0.0, "interval": {"low": -0.1, "high": 0.1}, "told_apart": False}
+    assert bt._apart([one, two]) == "1 of 2 pairs of rule sets are told apart: `a` below `b` by 0.100"
+    assert bt._apart([two]) == "no two rule sets are told apart (each of the 1 intervals of a difference includes 0)"
+    # what the registry-drawn units make of a pair the knowledge base's own units tell apart
+    there = [{**one, "difference": 0.02, "told_apart": False}, two]
+    assert bt._not_repeated([one, two], there) == (
+        "of the 1 pair of rule sets that the knowledge base's own units tell apart, 0 are told apart on the "
+        "registry-drawn units, and in 0 the difference has the same sign there")
+    assert bt._not_repeated([two], there) is None
+    assert bt.registry_finding({"policies": []}) is None and bt.render_registry({"policies": []}) == []
+
+
+def test_the_command_with_trial_outcomes_writes_the_same_bytes_twice(tmp_path, registry_stand_in):
+    data = fixture_copy(tmp_path, EXTRA)
+    path = registry_file(tmp_path)
+    one = _command(tmp_path, data, "one", "--trial-outcomes", str(path))
+    two = _command(tmp_path, data, "two", "--trial-outcomes", str(path))
+    asked = len(registry_stand_in)
+    three = _command(tmp_path, data, "three", "--trial-outcomes", str(path), "--reuse")
+    assert one[0] == two[0] == three[0] == 0 and len(registry_stand_in) == asked == 32
+    assert one[1].read_bytes() == two[1].read_bytes() == three[1].read_bytes()
+    assert one[2].read_bytes() == two[2].read_bytes() == three[2].read_bytes()
+    assert "## With the trial outcomes drawn from the registry" in one[1].read_text(encoding="utf-8")
+    plain = _command(tmp_path, data, "plain", "--reuse")
+    assert plain[0] == 0 and "With the trial outcomes drawn" not in plain[1].read_text(encoding="utf-8")
+    stored_files = sorted(p.name for p in (tmp_path / "runs" / "t" / "units").iterdir())
+    assert "Warfarin__CardiovascularDisease__NCT00000004.json" in stored_files
+    assert "Warfarin__CardiovascularDisease__registry-pair.json" in stored_files and len(stored_files) == 16
+
+    # stored runs of another set of trial outcomes are refused, not mixed in
+    records = json.loads(path.read_text(encoding="utf-8"))["records"]
+    records[4]["pmids"] = ["700009"]
+    with pytest.raises(bt.BacktestError, match="another set of trial outcomes"):
+        _command(tmp_path, data, "four", "--trial-outcomes", str(registry_file(tmp_path, records)), "--reuse")
+
+
 def _snapshots(folder: Path) -> Path:
     folder.mkdir()
     (folder / "compounds_cvd.json").write_text(json.dumps({
@@ -895,3 +1159,32 @@ def test_the_whole_run_is_repeatable_and_leaves_the_knowledge_base_alone(tmp_pat
 
     monkeypatch.setattr(bt, "run_unit", unreachable)
     assert offline(tmp_path, data, label="a", reuse=True) == first
+
+
+@real_petta
+def test_a_registry_unit_is_ranked_as_the_knowledge_bases_own_and_outside_the_pool_by_an_audit_request(tmp_path):
+    data = fixture_copy(tmp_path, EXTRA)
+    before = digest(data)
+    kb = bt.Kb.load(data)
+    units = {u.key: u for u in bt.trial_units(kb, registry_file(tmp_path))["units"]}
+
+    # in the pool: the same request as the knowledge base's own unit, with the trial's other link hidden as well
+    own = bt.run_unit(kb, unit(kb, "Atorvastatin|CardiovascularDisease"), data_dir=data, drugage_source=ROWS)
+    drawn = bt.run_unit(kb, units[TWO], data_dir=data, drugage_source=ROWS)
+    assert (drawn["trial"], drawn["audit"], drawn["extra_studies"]) == ("NCT00000001", False, ["NCT00000001", "16899775"])
+    assert any(text.startswith("Atorvastatin -> Stroke") for text in drawn["holdout"]["same_study_links"])
+    assert drawn["runs"]["M"]["status"] == "scored"
+    assert [r["nodes"] for r in drawn["runs"]["M"]["routes"]] == [r["nodes"] for r in own["runs"]["M"]["routes"]]
+    assert drawn["runs"]["M"]["score"] == pytest.approx(own["runs"]["M"]["score"], abs=1e-12)
+    row, _, checks = bt.value_unit(units[TWO], drawn, {"legacy": LEGACY}, LEGACY, kb.diseases)
+    assert all(checks[key] == 0 for key in bt._CHECKS_ZERO) and checks["parity"] <= 1e-12
+    assert (row["label"], row["basis"], row["status"]) == ("benefit", "registry trial", "route")
+
+    # outside the pool: a plain request would refuse the compound; the audit request answers, and looks nothing up
+    warfarin = units["Warfarin|CardiovascularDisease|NCT00000004"]
+    record = bt.run_unit(kb, warfarin, data_dir=data, drugage_source=ROWS)
+    assert record["audit"] is True and record["runs"]["M"]["status"] in ("scored", "not_scored")
+    assert record["runs"]["M"].get("resolved_as") == ["Warfarin"]
+    _, _, checks = bt.value_unit(warfarin, record, {"legacy": LEGACY}, LEGACY, kb.diseases)
+    assert all(checks[key] == 0 for key in bt._CHECKS_ZERO) and not checks["errors"]
+    assert digest(data) == before

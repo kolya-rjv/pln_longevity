@@ -3,6 +3,7 @@
     PETTA_HOME=<PeTTa checkout> ../pln_longevity/.venv/bin/python -m scripts.atlas.eval.backtest           # hold out, rank, report
     ../pln_longevity/.venv/bin/python -m scripts.atlas.eval.backtest --reuse                               # re-value the stored runs
     ../pln_longevity/.venv/bin/python -m scripts.atlas.eval.backtest --limit 20 --label dry --report /tmp/r.md --json /tmp/r.json
+    PETTA_HOME=<PeTTa checkout> ../pln_longevity/.venv/bin/python -m scripts.atlas.eval.backtest --trial-outcomes   # with the registry-drawn set
 
 What it does (package D of call_transcripts/action_points_2026-12-11.md)
 -----------------------------------------------------------------------
@@ -26,6 +27,14 @@ only outcomes the knowledge base holds to check them against are its own direct 
   (the kinds of node along a route), lists every non-benefit unit one by one, and lists trials the repository's own
   source notes describe as failed but the knowledge base does not hold as a null.
 
+With `--trial-outcomes [FILE]` (item D1; default data/atlas/trial_outcomes.json, drawn from ClinicalTrials.gov by the
+rule of docs/atlas_pln/eval/TRIAL_OUTCOMES.md) each record of that file, a trial's result for one compound and one
+disease, is a further unit. It is held out as the others are, and the trial's own identifiers (its NCT id and the PMIDs
+the registry links to it) are hidden with it; a compound outside the disease's pool is ranked by an audit request with
+the outside lookup off. Nothing is added to the knowledge base. The report gains one section: the class balance, then
+each rule set on the knowledge base's own units, on the registry-drawn units alone and on both, the differences between
+rule sets with their own intervals, and the same on other cuts. Without the option the report is what it was.
+
 Timing (measured 2026-12-12 on the development machine): one held-out request takes about 1.1 s, 0.15 s of it in the
 engine and the rest starting the PeTTa child and loading the knowledge base. 749 units x 2 sexes is about 1,500 requests,
 28 minutes one after another, so the loop runs `--workers` requests at a time (default 6: 311 s for all of them when
@@ -39,6 +48,7 @@ rules are fixed in this file and a figure that looks bad is reported as it is.
 from __future__ import annotations
 
 import argparse
+import bisect
 import collections
 import concurrent.futures
 import hashlib
@@ -88,6 +98,12 @@ NODE_PREFIXES = (("Gene_", "gene"), ("Pathway_", "pathway"), ("Mech_", "mechanis
                  ("Lifestyle_", "lifestyle"))
 SPECIAL_NODES = {"AnimalLifespan": "animal lifespan", "Lifespan": "lifespan", "Mortality": "mortality"}
 ANIMAL_PATTERN = ("compound", "animal lifespan", "lifespan", "mortality")
+#: the trial outcomes drawn from the registry by one rule (docs/atlas_pln/eval/TRIAL_OUTCOMES.md); read with
+#: `--trial-outcomes`, never by default
+TRIAL_OUTCOMES = ATLAS_DATA / "trial_outcomes.json"
+#: the `trial` of a pair-level registry unit (every drawn trial of one compound and disease together)
+REGISTRY_PAIR = "registry-pair"
+TRIAL_LABELS = ("benefit", "null", "harm")
 
 
 class BacktestError(RuntimeError):
@@ -335,28 +351,44 @@ class Unit:
     nulls: tuple[Null, ...]
     #: None when the ranker can be asked about the pair; else why not
     not_runnable: Optional[str] = None
+    #: a unit drawn from the registry (`trial_units`): the trial's NCT id (or `REGISTRY_PAIR` for the pair-level unit of
+    #: several trials), the label read from the trial, the identifiers hidden with the unit's own studies (NCT ids and
+    #: the PMIDs the registry links to the trial), and whether the compound is outside the disease's pool, so that only
+    #: an audit request can rank it
+    trial: Optional[str] = None
+    trial_label: Optional[str] = None
+    extra_studies: tuple[str, ...] = ()
+    audit: bool = False
 
     @property
     def key(self) -> str:
-        return f"{self.compound}|{self.disease}"
+        return f"{self.compound}|{self.disease}" + (f"|{self.trial}" if self.trial else "")
 
     @property
     def label(self) -> str:
+        if self.trial:
+            return str(self.trial_label)
         return label_of([link.sign for link in self.links], bool(self.nulls))
 
     @property
     def study_cited(self) -> bool:
         """Whether a record of the unit names an outcome study (a PMID): a null always does; a link does when its
-        reference cites one. A link that cites none is an approval with no outcome study recorded."""
-        return bool(self.nulls) or any(link.pmids for link in self.links)
+        reference cites one. A link that cites none is an approval with no outcome study recorded. A registry unit is
+        an outcome study."""
+        return bool(self.trial) or bool(self.nulls) or any(link.pmids for link in self.links)
 
     @property
     def basis(self) -> str:
+        if self.trial:
+            return "registry trial" if self.trial != REGISTRY_PAIR else "registry trials of the pair"
         if self.label in ("null", "mixed"):
             return "null study" if self.label == "null" else "records disagree"
         return "outcome study cited" if self.study_cited else "approval only"
 
     def records(self) -> list[dict]:
+        if self.trial:
+            return [{"record": "registry trial", "nct": [s for s in self.extra_studies if s.startswith("NCT")],
+                     "pmids": [s for s in self.extra_studies if s.isdigit()]}]
         out = [{"record": "link", "sign": link.sign, "tier": link.tier, "source": link.kind, "strength": link.strength,
                 "confidence": link.confidence, "at": link.where, "pmids": list(link.pmids)} for link in self.links]
         out += [{"record": "null", "tier": null.tier, "at": null.where, "pmids": [null.pmid]} for null in self.nulls]
@@ -391,6 +423,81 @@ def find_units(kb: Kb) -> list[Unit]:
     return out
 
 
+# ── units drawn from the registry ────────────────────────────────────────────────
+
+def trial_units(kb: Kb, path: Path = TRIAL_OUTCOMES) -> dict:
+    """The registry-drawn trial outcomes as units: `units` (one per record: a trial, a compound, a disease and the label
+    read from the trial's primary outcome) and `pairs` (one per compound and disease, every drawn trial of the pair
+    together: its label is theirs when they agree and `mixed` when they do not, the rule the knowledge base's own units
+    follow). A unit's `extra_studies` are the trial's NCT id (both, when it was registered twice) and the PMIDs the
+    registry links to it; the hold-out hides
+    the links that rest on them. Nothing is added to the knowledge base, and the label is never shown to the ranker."""
+    path = Path(path)
+    text = path.read_text(encoding="utf-8")
+    data = json.loads(text)
+    units: list[Unit] = []
+    members: dict[tuple[str, str], list[Unit]] = collections.defaultdict(list)
+    for record in data.get("records") or ():
+        compound, disease, nct, label = (record.get(k) for k in ("compound", "disease", "nct", "label"))
+        if label not in TRIAL_LABELS or not re.fullmatch(r"NCT[0-9]{8}", str(nct)):
+            raise BacktestError(f"{path.name}: a record the backtest cannot use: {json.dumps(record)[:160]}")
+        pmids = sorted({str(p) for p in record.get("pmids") or ()}, key=int)
+        reason = None
+        if disease not in kb.pools:
+            reason = f"{disease} has no candidate pool, so the ranker refuses the request"
+        elif compound not in kb.compounds:
+            reason = f"{compound} is not a compound of the knowledge base"
+        pool = set().union(*(kb.pools.get(target, set()) for target in kb.disease_targets(disease)))
+        # a trial registered twice is one record; the hold-out hides the identifiers of both registrations
+        others = sorted({str(n) for n in record.get("other_nct") or ()} - {nct})
+        unit = Unit(compound, disease, (), (), reason, trial=nct, trial_label=label,
+                    extra_studies=(nct, *others, *pmids), audit=reason is None and compound not in pool)
+        if any(u.key == unit.key for u in members[(compound, disease)]):
+            raise BacktestError(f"{path.name}: {unit.key} is recorded twice")
+        units.append(unit)
+        members[(compound, disease)].append(unit)
+    units.sort(key=lambda u: u.key)
+    pairs = []
+    for (compound, disease), group in sorted(members.items()):
+        labels = sorted({u.label for u in group})
+        ids = tuple(dict.fromkeys(s for u in sorted(group, key=lambda u: u.key) for s in u.extra_studies))
+        pairs.append(Unit(compound, disease, (), (), group[0].not_runnable, trial=REGISTRY_PAIR,
+                          trial_label=labels[0] if len(labels) == 1 else "mixed", extra_studies=ids, audit=group[0].audit))
+    return {"units": units, "pairs": pairs, "file": path.name, "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "schema": data.get("schema")}
+
+
+def kb_twin(kb: Kb, kb_units: Sequence[Unit], unit: Unit) -> Optional[Unit]:
+    """The knowledge base's own unit of the same compound and disease that already holds this registry unit's trial: one
+    of its records cites a PMID the registry links to the trial, or names the trial's NCT id. None when there is none."""
+    ids = {study_id(s) for s in unit.extra_studies}
+    registry_ids = [s for s in unit.extra_studies if s.startswith("NCT")]
+    for other in kb_units:
+        if other.trial or (other.compound, other.disease) != (unit.compound, unit.disease):
+            continue
+        cited = {null.pmid for null in other.nulls}
+        for link in other.links:
+            cited |= kb.study_ids(link)
+        if cited & ids or any(nct in link.reference for link in other.links for nct in registry_ids):
+            return other
+    return None
+
+
+def kb_cousins(kb: Kb, kb_units: Sequence[Unit], unit: Unit) -> list[Unit]:
+    """The knowledge base's own units of the same compound and ANOTHER disease that hold this registry unit's trial (one
+    of their records cites a PMID the registry links to the trial, or names its NCT id). They are not the same unit:
+    both stay, and the report lists them."""
+    out = []
+    for other in kb_units:
+        if other.trial or other.compound != unit.compound or other.disease == unit.disease:
+            continue
+        probe = Unit(unit.compound, other.disease, (), (), trial=unit.trial, trial_label=unit.trial_label,
+                     extra_studies=unit.extra_studies)
+        if kb_twin(kb, [other], probe) is not None:
+            out.append(other)
+    return out
+
+
 # ── the hold-out ─────────────────────────────────────────────────────────────────
 
 @dataclass(frozen=True)
@@ -412,10 +519,14 @@ class Holdout:
                 "lines_blanked": {name: len(lines) for name, lines in self.blanked.items()}}
 
 
-def holdout(kb: Kb, compound: str, disease: str) -> Holdout:
+def holdout(kb: Kb, compound: str, disease: str, extra_studies: Sequence[str] = ()) -> Holdout:
     """What is hidden for one unit: every direct link from the compound to the disease or a subtype (any tier: each
     would be a direct route of the request), its human nulls there, and every other link of the knowledge base that
-    rests on a study one of those records rests on. An `EvidenceId` row goes with the link it names."""
+    rests on a study one of those records rests on. An `EvidenceId` row goes with the link it names.
+
+    `extra_studies` are further study identifiers to hide with them (a registry unit's trial: its NCT id and the PMIDs
+    the registry links to it). A PMID is compared as every other study id is; an NCT id also hides a link whose
+    reference names it."""
     targets = kb.disease_targets(disease)
     tset = set(targets)
     hidden_links = [l for l in kb.links if l.src == compound and l.dst in tset]
@@ -423,8 +534,11 @@ def holdout(kb: Kb, compound: str, disease: str) -> Holdout:
     studies: set[str] = {n.pmid for n in hidden_nulls}
     for link in hidden_links:
         studies |= kb.study_ids(link)
+    studies |= {study_id(s) for s in extra_studies}
+    registry_ids = [s for s in extra_studies if s.startswith("NCT")]
     hidden = set(hidden_links)
-    same_study = [l for l in kb.links if l not in hidden and kb.study_ids(l) & studies]
+    same_study = [l for l in kb.links if l not in hidden
+                  and (kb.study_ids(l) & studies or any(nct in l.reference for nct in registry_ids))]
     removed = hidden | set(same_study)
     blank: dict[str, set[int]] = collections.defaultdict(set)
     for link in removed:
@@ -489,7 +603,10 @@ def _compact(response: dict, compound: str, studies: Sequence[str]) -> dict:
                  "discount": engine.get("discount"), "chain_confidence": engine.get("chain_confidence"),
                  "leak": engine.get("leak"), "complete": engine.get("complete"),
                  "warnings": [str(w)[:300] for w in engine.get("warnings") or ()],
-                 "resolved_as": [r.get("symbol") for r in response.get("candidate_resolution") or ()],
+                 # a plain request reports how it resolved the name under `candidate_resolution`, an audit request
+                 # under `audit.candidates`
+                 "resolved_as": [r.get("symbol") for r in response.get("candidate_resolution")
+                                 or (response.get("audit") or {}).get("candidates") or ()],
                  "engine_routes": ((engine.get("candidates") or {}).get(compound) or {}).get("routes")}
     source = item if item is not None else (entry or {})
     block = source.get("animal_lifespan") or {}
@@ -518,9 +635,17 @@ def run_unit(kb: Kb, unit: Unit, *, data_dir: Optional[Path] = None, drugage_sou
     group of that sex and every window, restricted to the unit's compound, on the filtered copy of the stack. Returns the
     stored record: the unit, what was hidden, and per sex the compact response (or the ranker's refusal)."""
     from core import atlas_ranker as ar
-    held = holdout(kb, unit.compound, unit.disease)
+    held = holdout(kb, unit.compound, unit.disease, unit.extra_studies)
     record: dict = {"compound": unit.compound, "disease": unit.disease, "stack_sha256": kb.stack_sha256,
                     "holdout": held.summary(), "runs": {}}
+    fetcher = None
+    if unit.trial:
+        record.update(trial=unit.trial, extra_studies=list(unit.extra_studies), audit=unit.audit)
+    if unit.audit:
+        # a knowledge-base compound outside the disease's pool: an audit request ranks it from what the knowledge base
+        # holds, and with the fetcher off nothing is looked up outside
+        from core.atlas_sources import Fetcher
+        fetcher = Fetcher("off")
     with tempfile.TemporaryDirectory(prefix="atlas-backtest-") as tmp:
         files = write_holdout(kb, held, Path(tmp))
         for sex in SEXES:
@@ -528,10 +653,10 @@ def run_unit(kb: Kb, unit: Unit, *, data_dir: Optional[Path] = None, drugage_sou
             if not groups:
                 continue
             request = ar.AtlasRequest(disease=unit.disease, sex=sex, pc_groups=tuple(groups), risk_window=None,
-                                      candidates=(unit.compound,))
+                                      candidates=(unit.compound,), audit=unit.audit)
             try:
                 response = ar.rank_atlas(request, kb_files=files, data_dir=data_dir, drugage_source=drugage_source,
-                                         settings=settings)
+                                         settings=settings, fetcher=fetcher)
             except ar.AtlasError as exc:
                 record["runs"][sex] = {"status": "error", "error": {"status": exc.status, "code": exc.code,
                                                                     "message": str(exc.message)[:300]}}
@@ -545,9 +670,13 @@ def run_unit(kb: Kb, unit: Unit, *, data_dir: Optional[Path] = None, drugage_sou
 _WORKER: dict = {}
 
 
-def _worker_init(data_dir: Optional[str], drugage_source: Optional[str]) -> None:
+def _worker_init(data_dir: Optional[str], drugage_source: Optional[str], trial_outcomes: Optional[str] = None) -> None:
     kb = Kb.load(Path(data_dir) if data_dir else None)
-    _WORKER.update(kb=kb, units={u.key: u for u in find_units(kb)}, data_dir=Path(data_dir) if data_dir else None,
+    units = {u.key: u for u in find_units(kb)}
+    if trial_outcomes:
+        drawn = trial_units(kb, Path(trial_outcomes))
+        units.update({u.key: u for u in drawn["units"] + drawn["pairs"]})
+    _WORKER.update(kb=kb, units=units, data_dir=Path(data_dir) if data_dir else None,
                    drugage_source=Path(drugage_source) if drugage_source else None)
 
 
@@ -557,12 +686,12 @@ def _worker_run(key: str) -> dict:
 
 
 def unit_file(store: Path, unit: Unit) -> Path:
-    return Path(store) / f"{unit.compound}__{unit.disease}.json"
+    return Path(store) / (f"{unit.compound}__{unit.disease}" + (f"__{unit.trial}" if unit.trial else "") + ".json")
 
 
 def run_units(kb: Kb, units: Sequence[Unit], store: Path, *, data_dir: Optional[Path] = None,
               drugage_source: Optional[Path] = None, workers: int = DEFAULT_WORKERS, reuse: bool = False,
-              progress: Callable[[str], None] = print) -> dict[str, dict]:
+              progress: Callable[[str], None] = print, trial_outcomes: Optional[Path] = None) -> dict[str, dict]:
     """{unit key: stored record} for the units, each held out and ranked (`run_unit`), `workers` at a time, and written
     to `store` as it finishes. With `reuse`, a record already in `store` is read instead, and one made from another
     knowledge base is refused."""
@@ -576,6 +705,8 @@ def run_units(kb: Kb, units: Sequence[Unit], store: Path, *, data_dir: Optional[
             record = json.loads(path.read_text(encoding="utf-8"))
             if record.get("stack_sha256") != kb.stack_sha256:
                 raise BacktestError(f"{path} was made from another knowledge base; run again without --reuse")
+            if unit.trial and (record.get("extra_studies") != list(unit.extra_studies) or record.get("audit") != unit.audit):
+                raise BacktestError(f"{path} was made from another set of trial outcomes; run again without --reuse")
             records[unit.key] = record
         else:
             todo.append(unit)
@@ -593,7 +724,8 @@ def run_units(kb: Kb, units: Sequence[Unit], store: Path, *, data_dir: Optional[
             keep(unit, run_unit(kb, unit, data_dir=data_dir, drugage_source=drugage_source))
     elif todo:
         context = multiprocessing.get_context("spawn")
-        args = (str(data_dir) if data_dir else None, str(drugage_source) if drugage_source else None)
+        args = (str(data_dir) if data_dir else None, str(drugage_source) if drugage_source else None,
+                str(trial_outcomes) if trial_outcomes else None)
         with concurrent.futures.ProcessPoolExecutor(max_workers=workers, mp_context=context, initializer=_worker_init,
                                                     initargs=args) as pool:
             for unit, record in zip(todo, pool.map(_worker_run, [u.key for u in todo], chunksize=2)):
@@ -701,6 +833,8 @@ def value_unit(unit: Unit, record: dict, policies: dict, legacy: tvp.Policy, dis
     under each policy (zero when no route is left in the score), its route patterns, and the checks on its runs."""
     row: dict = {"unit": unit.key, "compound": unit.compound, "disease": unit.disease, "label": unit.label,
                  "basis": unit.basis, "study_cited": unit.study_cited, "pmids": sorted({p for r in unit.records() for p in r["pmids"]}, key=int)}
+    if unit.trial:
+        row.update(trial=unit.trial, audit=unit.audit)
     checks = {"errors": [], "direct_routes_left": 0, "nulls_left": 0, "dropped_routes": 0, "targets_differ": 0,
               "unresolved": 0, "evidence_id_warnings": 0, "animal_papers_of_hidden_studies": 0, "parity": 0.0,
               "requests": 0, "sex_specific_routes": 0}
@@ -758,9 +892,12 @@ def auc(positives: Sequence[float], negatives: Sequence[float]) -> Optional[floa
     number of pairs). None when either side is empty."""
     if not positives or not negatives:
         return None
+    # counted against the sorted negatives; the sum is of whole and half pairs, so it is exact in any order
+    ordered = sorted(negatives)
     total = 0.0
     for x in positives:
-        total += sum(1.0 if x > y else 0.5 if x == y else 0.0 for y in negatives)
+        below = bisect.bisect_left(ordered, x)
+        total += below + 0.5 * (bisect.bisect_right(ordered, x) - below)
     return total / (len(positives) * len(negatives))
 
 
@@ -907,6 +1044,31 @@ def summarise_policy(rows: Sequence[dict], pid: str, draws: int = BOOTSTRAP_DRAW
         "interval": wilson(hits, len(stated)),
         "protective_strength_mean": statistics.fmean(row["scores"][pid]["protective_strength"] for row in stated) if stated else None,
         "protective_confidence_mean": statistics.fmean(row["scores"][pid]["protective_confidence"] for row in stated) if stated else None}
+    return out
+
+
+def policy_differences(rows: Sequence[dict], policy_ids: Sequence[str], draws: int = BOOTSTRAP_DRAWS) -> list[dict]:
+    """For every two policies: the difference between their AUCs (the first minus the second) on the units with a route
+    left, benefit against null and harm, with a percentile interval over the SAME resamples of whole compounds for both.
+    Two rule sets are told apart when that interval excludes 0."""
+    used = _classes(rows, "route_left")
+    out = []
+    for i, first in enumerate(policy_ids):
+        for second in policy_ids[i + 1:]:
+            sample = [(row["scores"][first]["score"], row["scores"][second]["score"], positive, row["compound"])
+                      for row, positive in used]
+
+            def statistic(chosen: Sequence[tuple]) -> Optional[float]:
+                a = auc([x for x, _, positive, _c in chosen if positive], [x for x, _, positive, _c in chosen if not positive])
+                b = auc([y for _, y, positive, _c in chosen if positive], [y for _, y, positive, _c in chosen if not positive])
+                return None if a is None or b is None else a - b
+
+            value = statistic(sample)
+            interval = (bootstrap_interval(sample, statistic, cluster=lambda t: t[3], draws=draws,
+                                           seed=stable_int(DEFAULT_SEED, "backtest-difference", first, second))
+                        if value is not None else None)
+            apart = bool(interval and interval["low"] is not None and (interval["low"] > 0 or interval["high"] < 0))
+            out.append({"first": first, "second": second, "difference": value, "interval": interval, "told_apart": apart})
     return out
 
 
@@ -1224,7 +1386,7 @@ def _count(values: Iterable[Any]) -> dict:
 
 
 def analyse(kb: Kb, units: Sequence[Unit], records: dict, *, samples: int = DEFAULT_SAMPLES,
-            draws: int = BOOTSTRAP_DRAWS) -> dict:
+            draws: int = BOOTSTRAP_DRAWS, valued: Optional[dict] = None) -> dict:
     """Everything the report states, from the stored runs: the class balance, what each hold-out removed and left, the
     checks, each policy against the labels, the route patterns and the units that are not a plain benefit."""
     ranked = [unit for unit in units if unit.key in records]
@@ -1251,7 +1413,13 @@ def analyse(kb: Kb, units: Sequence[Unit], records: dict, *, samples: int = DEFA
                   "same_study_indirect_links": 0, "units_with_same_study_indirect_links": 0,
                   "of_those_no_route_left": 0, "lines_blanked": 0}
     for unit in ranked:
-        row, detail, unit_checks = value_unit(unit, records[unit.key], policies, legacy, kb.diseases)
+        # `valued` keeps a unit's valuation between calls that analyse overlapping sets of units
+        if valued is not None and unit.key in valued:
+            row, detail, unit_checks = valued[unit.key]
+        else:
+            row, detail, unit_checks = value_unit(unit, records[unit.key], policies, legacy, kb.diseases)
+            if valued is not None:
+                valued[unit.key] = (row, detail, unit_checks)
         rows.append(row)
         for name, routes in detail.items():
             pattern_routes[name].extend(routes)
@@ -1259,7 +1427,7 @@ def analyse(kb: Kb, units: Sequence[Unit], records: dict, *, samples: int = DEFA
             checks[key] += unit_checks[key]
         checks["errors"].extend(unit_checks["errors"])
         parity = max(parity, unit_checks["parity"])
-        held = holdout(kb, unit.compound, unit.disease)
+        held = holdout(kb, unit.compound, unit.disease, unit.extra_studies)
         indirect = [link for link in held.same_study if node_kind(link.dst) is not None]
         held_stats["links_hidden"] += len(held.hidden_links)
         held_stats["nulls_hidden"] += len(held.hidden_nulls)
@@ -1269,6 +1437,11 @@ def analyse(kb: Kb, units: Sequence[Unit], records: dict, *, samples: int = DEFA
         held_stats["same_study_indirect_links"] += len(indirect)
         held_stats["units_with_same_study_indirect_links"] += int(bool(indirect))
         held_stats["of_those_no_route_left"] += int(bool(indirect) and row["status"] == "no_route")
+        if unit.trial:
+            # what the trial's own identifiers removed beyond the unit's direct records
+            mine = set(holdout(kb, unit.compound, unit.disease).same_study)
+            held_stats["links_on_the_trial_itself"] = held_stats.get("links_on_the_trial_itself", 0) + \
+                sum(1 for link in held.same_study if link not in mine)
         held_stats["lines_blanked"] += sum(len(lines) for lines in held.blanked.values())
     checks["ok"] = not checks["errors"] and all(checks[key] == 0 for key in _CHECKS_ZERO)
 
@@ -1347,13 +1520,89 @@ def _rounded(value: Any, digits: int = 9) -> Any:
     return value
 
 
+#: how many null or harm results with a route left the registry draw aimed for (docs/atlas_pln/eval/TRIAL_OUTCOMES.md)
+REGISTRY_TARGET = 40
+_SET_KEYS = ("units", "holdout", "requests", "checks", "parity", "coverage")
+_SET_POLICY_KEYS = ("comparisons", "benefit_scores", "other_scores", "sign_agreement", "calibration", "distinct_scores",
+                    "most_common_score")
+_SET_PATTERN_KEYS = ("pattern", "units", "labelled", "by_label", "direction", "hits", "hit_share", "interval",
+                     "benefit_share", "other", "other_called_protective")
+
+
+def _unit_set(kb: Kb, units: Sequence[Unit], records: dict, *, samples: int, draws: int, valued: dict) -> tuple[dict, list]:
+    """One set of units analysed as the knowledge base's own are, kept to what the registry section prints, with the
+    differences between the rule sets."""
+    full = analyse(kb, units, records, samples=samples, draws=draws, valued=valued)
+    rows = full.pop("_rows")
+    ids = [p["id"] for p in full["policies"]]
+    out = {key: full[key] for key in _SET_KEYS}
+    out["by_policy"] = {pid: {key: full["by_policy"][pid][key] for key in _SET_POLICY_KEYS} for pid in ids}
+    out["differences"] = policy_differences(rows, ids, draws)
+    out["patterns"] = [{key: p[key] for key in _SET_PATTERN_KEYS} for p in full["patterns"]]
+    # a registry unit is named by its trial; the publications the registry links to it are in the trial-outcomes file
+    out["other_units"] = [{key: value for key, value in entry.items() if key != "pmids" or entry["unit"].count("|") < 2}
+                          for entry in full["other_units"]]
+    return out, rows
+
+
+def registry_results(kb: Kb, units: Sequence[Unit], records: dict, rows: Sequence[dict], path: Path, store: Path, *,
+                     samples: int, draws: int, workers: int, reuse: bool, data_dir: Optional[Path],
+                     drugage_source: Optional[Path], progress: Callable[[str], None]) -> dict:
+    """The trial outcomes drawn from the registry, as extra units: each held out and ranked as the knowledge base's own
+    units are, then three sets side by side: the knowledge base's own units, the registry units alone, and both (a
+    registry unit whose trial the knowledge base already holds for the same compound and disease is the knowledge base's
+    unit there, with the knowledge base's label). Beside them: the registry units without those only an audit request
+    could rank, and the registry units taken a pair at a time, as the knowledge base's own are."""
+    drawn = trial_units(kb, path)
+    extra = [u for u in drawn["units"] + drawn["pairs"] if not u.not_runnable]
+    progress(f"{len(drawn['units'])} registry units and {len(drawn['pairs'])} pairs; ranking {len(extra)}")
+    more = run_units(kb, extra, store, data_dir=data_dir, drugage_source=drugage_source, workers=workers, reuse=reuse,
+                     progress=progress, trial_outcomes=path)
+    everything = {**records, **more}
+    valued: dict = {}
+    kb_units = [u for u in units if u.key in records]
+    twins = {u.key: kb_twin(kb, units, u) for u in drawn["units"]}
+    sets: dict = {}
+    registry, registry_rows = _unit_set(kb, drawn["units"], everything, samples=samples, draws=draws, valued=valued)
+    sets["registry"] = registry
+    sets["registry_in_pool"], _ = _unit_set(kb, [u for u in drawn["units"] if not u.audit], everything,
+                                            samples=samples, draws=draws, valued=valued)
+    sets["registry_pairs"], _ = _unit_set(kb, drawn["pairs"], everything, samples=samples, draws=draws, valued=valued)
+    both = list(units) + [u for u in drawn["units"] if twins[u.key] is None]
+    sets["both"], _ = _unit_set(kb, both, everything, samples=samples, draws=draws, valued=valued)
+    ids = list(next(iter(sets.values()))["by_policy"])
+    status = {row["unit"]: row["status"] for row in list(rows) + registry_rows}
+    held = []
+    for u in drawn["units"]:
+        twin = twins[u.key]
+        if twin is not None:
+            held.append({"unit": u.key, "label": u.label, "knowledge_base_unit": twin.key,
+                         "knowledge_base_label": twin.label, "agree": twin.label == u.label,
+                         "knowledge_base_unit_ranked": twin.key in records, "route_left": status.get(u.key) == "route"})
+    elsewhere = [{"unit": u.key, "label": u.label, "knowledge_base_unit": other.key, "knowledge_base_label": other.label}
+                 for u in drawn["units"] for other in kb_cousins(kb, units, u)]
+    left = registry["coverage"]["route_left"]
+    return {
+        "file": drawn["file"], "sha256": drawn["sha256"], "schema": drawn["schema"],
+        "records": len(drawn["units"]), "trials": len({u.trial for u in drawn["units"]}), "pairs": len(drawn["pairs"]),
+        "audit_units": sum(1 for u in drawn["units"] if u.audit),
+        "target_null_or_harm_with_a_route": REGISTRY_TARGET, "null_or_harm_with_a_route": left["null"] + left["harm"],
+        "knowledge_base_differences": policy_differences(rows, ids, draws),
+        "already_in_the_knowledge_base": held, "same_trial_under_another_disease": elsewhere,
+        "sets": sets, "unit_rows": [_compact_row(row) for row in registry_rows],
+        "_knowledge_base_units_ranked": len(kb_units),
+    }
+
+
 def run(label: str = DEFAULT_LABEL, *, reuse: bool = False, workers: int = DEFAULT_WORKERS,
         samples: int = DEFAULT_SAMPLES, runs_dir: Path = RUNS_DIR, limit: Optional[int] = None,
         data_dir: Optional[Path] = None, drugage_source: Optional[Path] = None, draws: int = BOOTSTRAP_DRAWS,
         atlas_data: Path = ATLAS_DATA, human_evidence: Path = HUMAN_EVIDENCE,
-        progress: Callable[[str], None] = print) -> dict:
+        progress: Callable[[str], None] = print, trial_outcomes: Optional[Path] = None) -> dict:
     """Hold out and rank every unit (or read the stored runs), value the result under each policy and return the
-    results the report is rendered from. `limit` takes only the first N units by name: a dry run, marked as such."""
+    results the report is rendered from. `limit` takes only the first N units by name: a dry run, marked as such.
+    `trial_outcomes` adds the registry-drawn trial outcomes of that file as extra units (`registry_results`); what is
+    reported of the knowledge base's own units does not change."""
     kb = Kb.load(data_dir)
     units = find_units(kb)
     selected = [unit for unit in units if not unit.not_runnable]
@@ -1372,6 +1621,12 @@ def run(label: str = DEFAULT_LABEL, *, reuse: bool = False, workers: int = DEFAU
         "units_with_a_route_left": sorted(row["unit"] for row in rows if row["unit"] in marked_units
                                           and row["status"] == "route" and row["label"] in ("null", "harm"))}
     results["unit_rows"] = [_compact_row(row) for row in rows]
+    if trial_outcomes is not None:
+        drawn = registry_results(kb, units, records, rows, Path(trial_outcomes), Path(runs_dir) / label / "units",
+                                 samples=samples, draws=draws, workers=workers, reuse=reuse, data_dir=data_dir,
+                                 drugage_source=drugage_source, progress=progress)
+        drawn.pop("_knowledge_base_units_ranked")
+        results["trial_outcomes"] = drawn
     head = {"generated_by": "scripts/atlas/eval/backtest.py", "label": label, "limited_to_first_units": limit or None,
             "score_bins": score_bin_labels(), "bootstrap_draws": draws}
     return _rounded({**head, **results})
@@ -1535,7 +1790,305 @@ def findings(results: dict) -> list[str]:
                f"below null and harm. " if lower else "")
             + f"With {_plural(other, 'null or harm unit')} from {_plural(left['other_compounds'], 'compound')} the sample "
               f"is small; see Limits for how it was collected.")
+    registry = registry_finding(results)
+    if registry:
+        out.append(registry)
     return out
+
+
+def _sides(by_policy: dict, ids: Sequence[str]) -> tuple[list[str], list[str], list[str]]:
+    """The rule sets whose interval of the primary comparison lies wholly above 0.5, wholly below it, and neither."""
+    above, below, neither = [], [], []
+    for pid in ids:
+        interval = by_policy[pid]["comparisons"]["route_left"]["interval"]
+        if not interval or interval["low"] is None:
+            continue
+        (above if interval["low"] > 0.5 else below if interval["high"] < 0.5 else neither).append(pid)
+    return above, below, neither
+
+
+def _verdict(by_policy: dict, ids: Sequence[str]) -> str:
+    """Whether a rule set separates benefit from null and harm, in the rule's own terms (TRIAL_OUTCOMES.md): its
+    interval lies wholly above 0.5."""
+    above, below, neither = _sides(by_policy, ids)
+    if not (above or below or neither):
+        return "no AUC can be computed (one of the two classes is empty)"
+    parts = []
+    if above:
+        parts.append(f"{_names(above)} {'separates' if len(above) == 1 else 'separate'} benefit from null and harm "
+                     f"(the interval lies wholly above 0.5)")
+    if below:
+        parts.append(f"{_names(below)} {'orders' if len(below) == 1 else 'order'} benefit BELOW null and harm (the "
+                     f"interval lies wholly below 0.5)")
+    if neither:
+        parts.append(("no rule set separates benefit from null and harm (every interval includes 0.5)" if not parts
+                      else f"for {_names(neither)} the interval includes 0.5"))
+    return "; ".join(parts)
+
+
+def _apart(differences: Sequence[dict]) -> str:
+    told = [d for d in differences if d["told_apart"]]
+    measured = [d for d in differences if d["difference"] is not None]
+    if not measured:
+        return "no difference between two rule sets can be computed"
+    if not told:
+        return f"no two rule sets are told apart (each of the {len(measured)} intervals of a difference includes 0)"
+    return (f"{len(told)} of {len(measured)} pairs of rule sets are told apart: "
+            + "; ".join(f"`{d['first']}` {'above' if d['difference'] > 0 else 'below'} `{d['second']}` by "
+                        f"{_f(abs(d['difference']), 3)}" for d in told))
+
+
+def _not_repeated(own: Sequence[dict], drawn: Sequence[dict]) -> Optional[str]:
+    """What the registry-drawn units show for the pairs of rule sets that the knowledge base's own units tell apart."""
+    told = [d for d in own if d["told_apart"]]
+    if not told:
+        return None
+    there = {(d["first"], d["second"]): d for d in drawn}
+    again = sum(1 for d in told if there[(d["first"], d["second"])]["told_apart"])
+    sign = sum(1 for d in told if (there[(d["first"], d["second"])]["difference"] or 0.0) * d["difference"] > 0)
+    return (f"of the {_plural(len(told), 'pair')} of rule sets that the knowledge base's own units tell apart, "
+            f"{again} {'is' if again == 1 else 'are'} told apart on the registry-drawn units, and in {sign} the "
+            f"difference has the same sign there")
+
+
+def registry_finding(results: dict) -> Optional[str]:
+    """The summary sentence of the registry-drawn set, worded by what the results show."""
+    drawn = results.get("trial_outcomes")
+    if not drawn:
+        return None
+    ids = [p["id"] for p in results["policies"]]
+    alone, both = drawn["sets"]["registry"], drawn["sets"]["both"]
+    ranked, left = alone["coverage"]["ranked"], alone["coverage"]["route_left"]
+    reached, target = drawn["null_or_harm_with_a_route"], drawn["target_null_or_harm_with_a_route"]
+    aucs = [alone["by_policy"][pid]["comparisons"]["route_left"]["auc"] for pid in ids]
+    aucs = [a for a in aucs if a is not None]
+    main = alone["by_policy"]["legacy"]["comparisons"]["route_left"]
+    both_left = both["coverage"]["route_left"]
+    repeated = _not_repeated(drawn["knowledge_base_differences"], alone["differences"])
+    return (
+        f"**With the trial outcomes drawn from the registry.** {drawn['records']} trial results of "
+        f"{_plural(drawn['trials'], 'trial')}, drawn by a rule that looks at no route "
+        f"(`TRIAL_OUTCOMES.md`): {ranked['benefit']} benefit, {ranked['null']} null, {ranked['harm']} harm among those "
+        f"run. {left['units']} keep a route after the hold-out: {left['benefit']} benefit against "
+        f"{_plural(reached, 'null or harm result')} from {_plural(left['other_compounds'], 'compound')} (the target was "
+        f"{target}: {'reached' if reached >= target else 'not reached'}). "
+        + (f"On these units alone the AUC of `legacy` is {_f(main['auc'], 2)} ({_iv(main['interval'])}) and the rule "
+           f"sets range from {_f(min(aucs), 2)} to {_f(max(aucs), 2)}: " if aucs else "On these units alone ")
+        + _verdict(alone["by_policy"], ids) + ". " + _apart(alone["differences"]).capitalize() + ". "
+        + (f"{repeated[0].upper()}{repeated[1:]}. " if repeated else "")
+        + f"With the knowledge base's own units added ({both_left['benefit']} benefit against "
+          f"{both_left['null'] + both_left['harm']} null or harm with a route left): "
+        + _verdict(both["by_policy"], ids) + "; " + _apart(both["differences"]) + ".")
+
+
+def render_registry(results: dict) -> list[str]:
+    """The section on the registry-drawn trial outcomes: the class balance first, then each rule set on three sets of
+    units (the knowledge base's own, the registry-drawn alone, both), the differences between the rule sets, and the
+    same on other cuts. Empty when the run had no trial outcomes."""
+    drawn = results.get("trial_outcomes")
+    if not drawn:
+        return []
+    ids = [p["id"] for p in results["policies"]]
+    sets = drawn["sets"]
+    own = {"coverage": results["coverage"], "by_policy": results["by_policy"],
+           "differences": drawn["knowledge_base_differences"]}
+    alone, both, pool, pairs = sets["registry"], sets["both"], sets["registry_in_pool"], sets["registry_pairs"]
+    named = (("the knowledge base's own units", own), ("the registry-drawn units alone", alone),
+             ("both together", both))
+    lines: list[str] = []
+    add = lines.append
+    add("## With the trial outcomes drawn from the registry")
+    add("")
+    add(f"`{drawn['file']}` (sha256 `{drawn['sha256'][:12]}`) holds trial results drawn from ClinicalTrials.gov by one "
+        f"rule that looks at no route and no stored result (`TRIAL_OUTCOMES.md`, which also gives the screening counts "
+        f"and how each label was read). A record is one trial, one compound, one disease area and the label read from "
+        f"the trial's primary outcome: *benefit*, *null* or *harm*. Each record is a unit here: {drawn['records']} units "
+        f"from {_plural(drawn['trials'], 'trial')}, over {drawn['pairs']} (compound, disease) pairs. A unit is held out "
+        f"exactly as the knowledge base's own units are, and in addition every link that rests on the trial itself (its "
+        f"NCT id, or a publication the registry links to it) is hidden. Nothing is added to the knowledge base and the "
+        f"label is never shown to the ranker.")
+    add("")
+    add("### Class balance")
+    add("")
+    add("| set | units run | benefit | null | harm | mixed | compounds | with a route left: benefit | null | harm | "
+        "compounds behind the null or harm units with a route left |")
+    add("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for name, part in named:
+        r, l = part["coverage"]["ranked"], part["coverage"]["route_left"]
+        add(f"| {name} | {r['units']} | {r['benefit']} | {r['null']} | {r['harm']} | {r['mixed']} | {r['compounds']} | "
+            f"{l['benefit']} | {l['null']} | {l['harm']} | {l['other_compounds']} |")
+    add("")
+    reached, target = drawn["null_or_harm_with_a_route"], drawn["target_null_or_harm_with_a_route"]
+    r, l, n = alone["coverage"]["ranked"], alone["coverage"]["route_left"], alone["coverage"]["no_route_left"]
+    main = alone["by_policy"]["legacy"]["comparisons"]["route_left"]["interval"]
+    half = (main["high"] - main["low"]) / 2 if main and main["low"] is not None else None
+    add(f"- The draw aimed at {target} null or harm results that keep a route after the hold-out. It reached "
+        f"**{reached}**, from {_plural(l['other_compounds'], 'compound')}"
+        + (f". About {needed_for_half_width(0.10)} independent ones were expected to give an interval of ±0.10; the "
+           f"interval of `legacy` below is ±{_f(half, 2)}, because the results are not independent: they come from "
+           f"{_plural(l['other_compounds'], 'compound')}, and the {l['benefit']} benefit results beside them from "
+           f"{l['compounds_by_label']['benefit']}" if half is not None else "") + ".")
+    add(f"- {_of(n['units'], r['units'])} registry-drawn units have no route left once the result is hidden "
+        f"({n['benefit']} benefit, {n['null']} null, {n['harm']} harm): they have no prediction and are in no AUC "
+        f"except the one that says so.")
+    missing = alone["units"]["not_runnable"]
+    if missing:
+        add(f"- {_plural(len(missing), 'record')} could not be asked of the ranker: "
+            + "; ".join(f"{u['unit'].replace('|', ' / ')} ({u['reason']})" for u in missing[:8])
+            + ("; ..." if len(missing) > 8 else "") + ".")
+    if drawn["audit_units"]:
+        add(f"- {_of(drawn['audit_units'], drawn['records'])} units are of a compound that is outside the candidate "
+            f"pool of the trial's disease. The ranker answers for such a compound only in an audit request (one named "
+            f"compound, no outside lookup). {pool['coverage']['route_left']['units']} units with a route left remain "
+            f"when they are set aside; that cut is under \"The same on other cuts\".")
+    held = drawn["already_in_the_knowledge_base"]
+    if held:
+        agree = sum(1 for h in held if h["agree"])
+        add(f"- For {_plural(len(held), 'unit')} the knowledge base already holds the trial for the same compound and "
+            f"disease (one of its records cites a publication the registry links to the trial). The label read from the "
+            f"registry and the knowledge base's own label agree in {_of(agree, len(held))}"
+            + ("" if agree == len(held) else ": the others are "
+               + "; ".join(f"{h['unit'].replace('|', ' / ')} (read {h['label']}, knowledge base "
+                           f"{h['knowledge_base_label']})" for h in held if not h["agree"]))
+            + ". In \"both together\" such a trial is counted once, as the knowledge base's unit with the knowledge "
+              "base's label.")
+    else:
+        add("- No registry-drawn trial is already held by the knowledge base for the same compound and disease.")
+    elsewhere = drawn["same_trial_under_another_disease"]
+    if elsewhere:
+        add(f"- {_plural(len(elsewhere), 'time')} the knowledge base holds a registry-drawn trial under another disease "
+            f"of the same compound. Those are different units and both stay: "
+            + "; ".join(f"{e['unit'].replace('|', ' / ')} ({e['label']}) and {e['knowledge_base_unit'].replace('|', ' / ')} "
+                        f"({e['knowledge_base_label']})" for e in elsewhere[:8])
+            + ("; ... (all in the JSON)" if len(elsewhere) > 8 else "") + ".")
+    add(f"- Units are not independent: several trials test one compound, and one compound's units share its routes. "
+        f"The intervals resample whole compounds, and the cut \"a pair at a time\" counts each (compound, disease) pair "
+        f"once.")
+    add("")
+    add("### Each rule set on the three sets")
+    add("")
+    add("AUC of the route-only score, benefit against null and harm, among the units with a route left; the 95% "
+        f"interval over {results['bootstrap_draws']:,} resamples of whole compounds; then the number of benefit and of "
+        "null or harm units. A rule set *separates* benefit from null and harm when its interval lies wholly above 0.5.")
+    add("")
+    add("| rule set | " + " | ".join(name for name, _ in named) + " |")
+    add("|---|---|---|---|")
+    for pid in ids:
+        cells = []
+        for _, part in named:
+            c = part["by_policy"][pid]["comparisons"]["route_left"]
+            cells.append(f"{_f(c['auc'], 2)} ({_iv(c['interval'])}; {c['benefit']} / {c['other']})")
+        add(f"| `{pid}` | " + " | ".join(cells) + " |")
+    add("")
+    for name, part in named:
+        add(f"- On {name}: {_verdict(part['by_policy'], ids)}.")
+    add("")
+    add("### Whether the rule sets are told apart")
+    add("")
+    add("The difference between two rule sets' AUCs (the first minus the second) with its 95% interval over the same "
+        "resamples of whole compounds for both. Two rule sets are *told apart* when that interval excludes 0 (marked "
+        "in bold).")
+    add("")
+    add("| first | second | " + " | ".join(name for name, _ in named) + " |")
+    add("|---|---|---|---|---|")
+    tables = [{(d["first"], d["second"]): d for d in part["differences"]} for _, part in named]
+    for key in tables[1]:
+        cells = []
+        for table in tables:
+            d = table.get(key)
+            if d is None or d["difference"] is None:
+                cells.append("n/a")
+                continue
+            text = f"{d['difference']:+.3f} ({_iv(d['interval'], 3)})"
+            cells.append(f"**{text}**" if d["told_apart"] else text)
+        add(f"| `{key[0]}` | `{key[1]}` | " + " | ".join(cells) + " |")
+    add("")
+    for name, part in named:
+        add(f"- On {name}: {_apart(part['differences'])}.")
+    repeated = _not_repeated(own["differences"], alone["differences"])
+    if repeated:
+        kb_left = own["coverage"]["route_left"]
+        add(f"- {repeated[0].upper()}{repeated[1:]}. On the knowledge base's own units every difference rests on the "
+            f"same {_plural(kb_left['null'] + kb_left['harm'], 'null or harm unit')} from "
+            f"{_plural(kb_left['other_compounds'], 'compound')} (see Limits for how they came to be recorded); a "
+            f"difference the registry-drawn units do not show is a statement about those units, not about the rule "
+            f"sets.")
+    add("")
+    add("### The same on other cuts of the registry-drawn units")
+    add("")
+    add("AUC (95% interval; benefit / null or harm units). *In the pool*: without the units only an audit request can "
+        "rank. *A pair at a time*: every drawn trial of a (compound, disease) pair together, as the knowledge base's "
+        "own units are; a pair whose trials disagree is *mixed* and is left out. *Every unit*: a unit with no route "
+        "left scored 0. *Against null only*: the harm units left out.")
+    add("")
+    add("| rule set | in the pool | a pair at a time | every unit (no route left = 0) | benefit against null only |")
+    add("|---|---|---|---|---|")
+    for pid in ids:
+        cells = []
+        for part, comparison in ((pool, "route_left"), (pairs, "route_left"), (alone, "all_units"),
+                                 (alone, "route_left_benefit_vs_null")):
+            c = part["by_policy"][pid]["comparisons"][comparison]
+            cells.append(f"{_f(c['auc'], 2)} ({_iv(c['interval'])}; {c['benefit']} / {c['other']})")
+        add(f"| `{pid}` | " + " | ".join(cells) + " |")
+    add("")
+    pr = pairs["coverage"]["ranked"]
+    add(f"- A pair at a time there are {pr['units']} pairs: {pr['benefit']} benefit, {pr['null']} null, {pr['harm']} "
+        f"harm and {pr['mixed']} mixed (trials of one pair that disagree).")
+    add("")
+    add("### Which routes are left for the registry-drawn units")
+    add("")
+    add("A pattern's direction for a unit is the sign of the score its own routes give under the default read-out. It "
+        "pointed the way the trial went when it was protective and the label is benefit, or harmful and the label is "
+        "harm; a null trial went no way.")
+    add("")
+    add("| pattern | units where it was left | benefit / null / harm | pointed protective / harmful | pointed the way "
+        "the trial went | 95% interval | benefit labels among its units | null or harm units it called protective |")
+    add("|---|---:|---|---|---|---|---:|---|")
+    for p in alone["patterns"]:
+        d, c = p["direction"], p["by_label"]
+        add(f"| {p['pattern']} | {p['units']} | {c['benefit']} / {c['null']} / {c['harm']} | {d['protective']} / "
+            f"{d['harmful']}" + (f" ({d['undecided']} undecided)" if d["undecided"] else "")
+            + f" | {_of(p['hits'], p['labelled'])} | {_iv(p['interval'])} | {_pct(p['benefit_share'], 1)} | "
+              f"{p['other_called_protective']} of {p['other']} |")
+    add("")
+    add("### The registry-drawn units with a route left, by compound")
+    add("")
+    by_compound: dict[str, dict] = {}
+    for row in drawn["unit_rows"]:
+        if row["status"] != "route":
+            continue
+        entry = by_compound.setdefault(row["unit"].split("|")[0], {"benefit": 0, "null": 0, "harm": 0, "scores": []})
+        entry[row["label"]] += 1
+        entry["scores"].append(row["scores"]["legacy"])
+    order = sorted(by_compound, key=lambda c: (-(by_compound[c]["null"] + by_compound[c]["harm"]),
+                                               -by_compound[c]["benefit"], c))
+    shown = [c for c in order if by_compound[c]["null"] + by_compound[c]["harm"]]
+    add(f"Compounds with a registry-drawn unit that has a route left: {len(by_compound)}. Of them, {len(shown)} have "
+        f"a null or harm unit there and are listed. A compound's units share its routes, so their `legacy` scores "
+        f"differ only where the diseases or the hidden studies do.")
+    add("")
+    add("| compound | benefit | null | harm | `legacy` score, lowest to highest |")
+    add("|---|---:|---:|---:|---|")
+    for compound in shown:
+        e = by_compound[compound]
+        low, high = min(e["scores"]), max(e["scores"])
+        add(f"| {compound} | {e['benefit']} | {e['null']} | {e['harm']} | "
+            + (_f(low, 4) if low == high else f"{_f(low, 4)} to {_f(high, 4)}") + " |")
+    add("")
+    only_benefit = len(by_compound) - len(shown)
+    if only_benefit:
+        add(f"- The other {_plural(only_benefit, 'compound')} have only benefit units with a route left "
+            f"({sum(by_compound[c]['benefit'] for c in order if c not in shown)} units).")
+        add("")
+    checks_ok = all(part["checks"]["ok"] and part["parity"]["ok"] for part in (alone, both, pairs))
+    h = alone["holdout"]
+    add(f"- Checks on these runs: {alone['requests']['total']:,} requests for the registry-drawn units, "
+        f"{len(alone['requests']['errors'])} refused or failed; the hold-out checks and the read-out parity "
+        + ("hold" if checks_ok else "**FAILED** (see the JSON under `trial_outcomes.sets`)")
+        + f". Beyond a unit's direct records, the trial's own identifiers removed "
+          f"{_plural(h.get('links_on_the_trial_itself', 0), 'further link')}.")
+    add("")
+    return lines
 
 
 def _stated(entry: dict) -> str:
@@ -1735,6 +2288,8 @@ def render(results: dict) -> str:
             cells.append(f"{_f(x['auc'], 2)} ({_iv(x['interval'])}; {x['benefit']} / {x['other']})")
         add(f"| `{pid}` | " + " | ".join(cells) + " |")
     add("")
+
+    lines.extend(render_registry(results))
 
     add("## The units that are not a plain benefit, one by one")
     add("")
@@ -2043,6 +2598,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--report", default=str(REPORT))
     ap.add_argument("--json", default=str(RESULTS))
     ap.add_argument("--runs-dir", default=str(RUNS_DIR))
+    ap.add_argument("--trial-outcomes", nargs="?", const=str(TRIAL_OUTCOMES), default=None, metavar="FILE",
+                    help="add the trial outcomes drawn from the registry as extra units, held out the same way "
+                         f"(default file: {TRIAL_OUTCOMES.relative_to(REPO)})")
     return ap
 
 
@@ -2053,7 +2611,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 2
     results = run(args.label, reuse=args.reuse, workers=args.workers, samples=args.samples, runs_dir=Path(args.runs_dir),
                   limit=args.limit, data_dir=Path(args.data_dir) if args.data_dir else None,
-                  drugage_source=Path(args.drugage) if args.drugage else None, draws=args.draws)
+                  drugage_source=Path(args.drugage) if args.drugage else None, draws=args.draws,
+                  trial_outcomes=Path(args.trial_outcomes) if args.trial_outcomes else None)
     if not results["units"]["ranked"]:
         print("no unit was ranked", file=sys.stderr)
         return 2
