@@ -15,6 +15,10 @@ What is pinned:
 * the rosuvastatin page's statements about the case as a whole (one link decides, one evidence unit, no mechanism route in
   the pool) and about the chainer counting the same pair of rules in both branches of a condition, each against the
   recorded run and the saved proof term;
+* the resveratrol page reproduces the figures of the database document (170 rows, 37 papers, 12 species; the two sides
+  and the net +0.1363; -0.0460 and +0.0321 under the other two conventions for a row of no change; mice only (0.0652,
+  0.8526), +0.0556, `no_effect`), and its tables equal the DrugAge row rule, revision and `core.tv_policy` redone here
+  from the recorded rows, and the chainer's saved answers;
 * the GenAge page: its record tables against the committed archives read here, its atoms against what the two parsers
   write, its weights against the calibration file, its proposal against the DrugAge row rule and `core.tv_policy`;
 * with PeTTa: the committed records are what the ranker returns today.
@@ -213,8 +217,8 @@ def test_the_pages_the_index_and_the_case_files_regenerate_byte_for_byte():
     first, second = build.build(), build.build()
     assert first == second
     names = {p.relative_to(PAGES_DIR).as_posix() for p in first}
-    assert names == {"README.md", "rosuvastatin.md", "rapamycin.md", "genage.md", "chainer/cases/rosuvastatin.metta",
-                     "chainer/cases/rapamycin.metta"}
+    assert names == {"README.md", "rosuvastatin.md", "rapamycin.md", "resveratrol.md", "genage.md",
+                     "chainer/cases/rosuvastatin.metta", "chainer/cases/rapamycin.metta", "chainer/cases/resveratrol.metta"}
     for path, text in first.items():
         assert path.read_bytes() == text.encode("utf-8"), f"{path.name} on disk is not what the builder writes"
     assert build.main(["--check"]) == 0
@@ -654,11 +658,276 @@ def test_rapamycin_size_tables(pages, records, inputs):
     assert quote["size"]["quote"] in pages["rapamycin"]
 
 
+# ── resveratrol ─────────────────────────────────────────────────────────────────
+
+@pytest.fixture(scope="module")
+def resveratrol(records) -> dict:
+    return {"page": (PAGES_DIR / "resveratrol.md").read_text(encoding="utf-8"), "record": records["resveratrol"]}
+
+
+def _signed(cell: str) -> float:
+    """A net as the page prints it: a plus sign or a typographic minus, then the number."""
+    return float(cell.replace("−", "-").replace("+", ""))
+
+
+def _weight(confidence: float) -> float:
+    return confidence / (1.0 - confidence)
+
+
+def _row_truth_value(r: dict, constants: dict) -> tuple:
+    """The DrugAge row rule from the constants alone: (strength, tier, gate, confidence)."""
+    knobs = constants["drugage"]
+    strength = abs(r["change_percent"]) / (abs(r["change_percent"]) + knobs["lifespan_half_saturation"])
+    if r["itp"]:
+        tier, gate = ("ITP_Positive" if r["significance"] == "Significant" else "ITP_Negative"), 1.0
+    else:
+        tier, gate = r["tier"], knobs["significance_gates"][r["significance"]]
+    return strength, tier, gate, constants["tiers"][tier]["value"] * gate
+
+
+def _variant(record: dict, scope: str, convention: str) -> dict:
+    (found,) = [v for v in record["fold_variants"] if v["scope"] == scope and v["zero_rows"] == convention]
+    return found
+
+
+def _side_of(variant: dict, sign: str):
+    return next((s for s in variant["sides"] if s["sign"] == sign), None)
+
+
+def test_resveratrol_page_reproduces_the_figures_of_the_database_document(resveratrol):
+    """The figures the page was asked to reproduce, written here as the database document gives them."""
+    text, tables = resveratrol["page"], _tables(resveratrol["page"])
+    assert "holds 170 rows for resveratrol from 37 papers in 12 species" in text
+    assert "lifespan went up in 89 rows, down in 58, and did not change at all in 23" in text
+    first = tables["1.1"][2][0]
+    assert _pairs(first[1]) == [(0.2454, 0.874)] and _pairs(first[2]) == [(0.094, 0.8307)] and _signed(first[3]) == 0.1363
+    sums = {row[0]: row[1:] for row in tables["3.3"][2]}
+    assert sums["Papers"] == ["35", "10"]
+    assert sums["Total weight, W = Σ w"] == ["33.6578", "11.9792"] and sums["Σ w·s"] == ["8.2584", "1.1264"]
+    assert [float(x) for x in sums["Pooled confidence, W / (W + 1)"]] == [0.9711, 0.923]
+    assert "a final strength of net / confidence = 0.156." in text
+    by_convention = {_ticks(row[0])[0]: row for row in tables["4.1"][2]}
+    assert [_signed(by_convention[c][5]) for c in ("both", "protective", "neither")] == [0.1363, -0.046, 0.0321]
+    assert [by_convention[c][6] for c in ("both", "protective", "neither")] == ["protective", "harmful", "protective"]
+    (mice,) = [row for row in tables["4.3"][2] if row[0] == "mice only" and _ticks(row[1]) == ["both"]]
+    assert _pairs(mice[5]) == [(0.0652, 0.8526)] and mice[6] == "none" and _signed(mice[7]) == 0.0556 and mice[8] == "`no_effect`"
+    pool = tables["4.2"][2]
+    assert [row[0] for row in pool] == ["20974732", "22451473"] and [_pairs(row[3])[0] for row in pool] == [(0.0, 0.9), (0.1304, 0.9)]
+    assert "= (0.0652, 0.9474)." in text
+
+
+def test_resveratrol_rows_and_pools_equal_the_drugage_row_rule_and_revision(resveratrol):
+    text, tables, record = resveratrol["page"], _tables(resveratrol["page"]), resveratrol["record"]
+    constants, rows = record["constants"], record["drugage_rows"]
+    by_id = {r["row"].split("_")[1]: r for r in rows}
+
+    # Table 2.1: the rows by species
+    shown = tables["2.1"][2]
+    assert len(shown) == len({r["species"] for r in rows}) and sum(int(row[1]) for row in shown) == len(rows)
+    for row in shown:
+        mine = [r for r in rows if r["species"] == row[0].split(" (")[0].replace(" ", "_")]
+        assert [int(x) for x in row[1:6]] == [len(mine), len({r["paper"] for r in mine}),
+                                              sum(1 for r in mine if r["change_percent"] > 0),
+                                              sum(1 for r in mine if r["change_percent"] < 0),
+                                              sum(1 for r in mine if r["change_percent"] == 0)], row
+        (tier,) = _ticks(row[6])
+        assert tier in {_row_truth_value(r, constants)[1] for r in mine}
+        assert float(row[6].split()[-1]) == constants["tiers"][tier]["value"]
+
+    # Table 2.2: the mouse rows
+    mouse = [r for r in rows if r["species"] == "Mus_musculus"]
+    assert len(tables["2.2"][2]) == len(mouse)
+    for row in tables["2.2"][2]:
+        r = by_id[row[0].split()[0]]
+        strength, _tier, _gate, confidence = _row_truth_value(r, constants)
+        assert r["itp"] and row[1] == r["paper"].split("_")[1] and float(row[5]) == r["change_percent"]
+        assert _same_tv(_pairs(row[7])[0], (strength, confidence)) and (row[6] == "yes") == (r["significance"] == "Significant")
+
+    # Tables 3.1 to 3.3: each side's papers, weights and sums under today's convention
+    fold = record["fold"]
+    assert fold["zero_rows"] == df.DEFAULT_ZERO_ROWS == "both" and fold["rows"] == len(rows)
+    assert fold["papers"] == len({r["paper"] for r in rows})
+    sums = {row[0]: row[1:] for row in tables["3.3"][2]}
+    discount = constants["drugage"]["chain_discount"]
+    values = {}
+    for column, (number, sign) in enumerate((("3.1", "Neg"), ("3.2", "Pos"))):
+        (item,) = [i for i in fold["items"] if i["sign"] == sign]
+        members = item["members"]
+        assert len(tables[number][2]) == len(members)
+        weights = []
+        for row, m in zip(tables[number][2], members):
+            r = by_id[row[3]]
+            strength, tier, gate, confidence = _row_truth_value(r, constants)
+            assert row[0] == m["paper"].split("_")[1] == r["paper"].split("_")[1] and float(row[4]) == r["change_percent"]
+            assert (r["change_percent"] >= 0) if sign == "Neg" else (r["change_percent"] <= 0)
+            assert int(row[2]) == sum(1 for x in rows if x["paper"] == r["paper"])
+            assert _ticks(row[6]) == [tier] and _same_tv(_pairs(row[7])[0], (strength, confidence)), row
+            assert math.isclose(m["strength"], strength, abs_tol=1e-12) and math.isclose(m["confidence"], confidence, abs_tol=1e-12)
+            assert _near(float(row[8]), _weight(confidence))
+            weights.append(_weight(confidence))
+        for row, w in zip(tables[number][2], weights):
+            assert _near(_number(row[9]), 100 * w / sum(weights), 1)
+        total = sum(weights)
+        weighted = sum(w * m["strength"] for w, m in zip(weights, members))
+        zero = [w for w, m in zip(weights, members) if m["change_percent"] == 0]
+        pooled = df.fold_truth_values([(m["strength"], m["confidence"]) for m in members])
+        assert math.isclose(pooled[0], weighted / total, abs_tol=1e-9) and math.isclose(pooled[1], total / (total + 1), abs_tol=1e-9)
+        assert math.isclose(pooled[0], item["strength"], abs_tol=1e-12) and math.isclose(pooled[1], item["confidence"], abs_tol=1e-12)
+        (route,) = [r for r in record["item"]["animal_lifespan"]["routes"] if r["sign"] == sign]     # the link the ranker chained
+        assert math.isclose(route["evidence"][0]["strength"], pooled[0], abs_tol=1e-9)
+        assert math.isclose(route["evidence"][0]["confidence"], pooled[1], abs_tol=1e-9)
+        assert [int(sums["Papers"][column]), int(sums["of them represented by a row of no change"][column])] == [len(members), len(zero)]
+        assert _near(float(sums["Total weight, W = Σ w"][column]), total)
+        cell = sums["Weight of the rows of no change"][column]
+        assert _near(_number(cell), sum(zero)) and _near(float(cell.split("(")[1].split("%")[0]), 100 * sum(zero) / total, 1)
+        assert _near(float(sums["Σ w·s"][column]), weighted)
+        assert _near(float(sums["Pooled strength, Σ w·s / W"][column]), pooled[0])
+        assert _near(float(sums["Pooled confidence, W / (W + 1)"][column]), pooled[1])
+        assert _near(float(sums[f"Confidence after the {discount:.2f} discount"][column]), pooled[1] * discount)
+        assert _near(float(sums["Strength × confidence"][column]), pooled[0] * pooled[1] * discount)
+        values[sign] = (pooled[0], pooled[1] * discount)
+    net = values["Neg"][0] * values["Neg"][1] - values["Pos"][0] * values["Pos"][1]
+    assert math.isclose(net, fold["net"]["score"], abs_tol=1e-9)
+    assert f"= +{net:.4f}. The protective side wins" in text
+    assert f"a final strength of net / confidence = {net / values['Neg'][1]:.3f}." in text
+    first = tables["1.1"][2][0]
+    assert _same_tv(_pairs(first[1])[0], values["Neg"]) and _same_tv(_pairs(first[2])[0], values["Pos"]) and _near(_signed(first[3]), net)
+
+
+def test_resveratrol_convention_and_species_tables_equal_the_recorded_folds(resveratrol):
+    tables, record = _tables(resveratrol["page"]), resveratrol["record"]
+    discount = record["constants"]["drugage"]["chain_discount"]
+    rows = record["drugage_rows"]
+    assert {(v["scope"], v["zero_rows"]) for v in record["fold_variants"]} == {
+        (scope, c) for scope in CASES["resveratrol"]["fold_scopes"] for c in df.ZERO_ROW_CONVENTIONS}
+    shown = {(row[0], _ticks(row[1])[0]): row for row in tables["4.3"][2]}
+    detail = {_ticks(row[0])[0]: row for row in tables["4.1"][2]}
+    assert len(shown) == len(record["fold_variants"]) and set(detail) == set(df.ZERO_ROW_CONVENTIONS)
+    nets = {}
+    for v in record["fold_variants"]:
+        kept = [r for r in rows if v["species"] is None or r["species"] == v["species"]]
+        row = shown[(v["scope"], v["zero_rows"])]
+        assert [int(row[2]), int(row[3]), int(row[4])] == [len(kept), len({r["paper"] for r in kept}), len({r["species"] for r in kept})]
+        value = {}
+        for sign, cell in (("Neg", row[5]), ("Pos", row[6])):
+            side = _side_of(v, sign)
+            assert (cell == "none") == (side is None)
+            if side is None:
+                value[sign] = 0.0
+                continue
+            # where a row of no change is filed: on both sides, on neither, or on the protective side alone
+            zeros = [m for m in side["members"] if m["change_percent"] == 0]
+            if v["zero_rows"] == "neither" or (v["zero_rows"] == "protective" and sign == "Pos"):
+                assert not zeros
+            assert all((m["change_percent"] >= 0) if sign == "Neg" else (m["change_percent"] <= 0) for m in side["members"])
+            assert len({m["paper"] for m in side["members"]}) == len(side["members"])              # one row per paper
+            pooled = df.fold_truth_values([(m["strength"], m["confidence"]) for m in side["members"]])
+            assert math.isclose(pooled[0], side["strength"], abs_tol=1e-12) and math.isclose(pooled[1], side["confidence"], abs_tol=1e-12)
+            assert _same_tv(_pairs(cell)[0], (pooled[0], pooled[1] * discount))
+            value[sign] = pooled[0] * pooled[1] * discount
+            if v["scope"] == "all species":
+                d = detail[v["zero_rows"]]
+                papers, zero_papers = d[1 if sign == "Neg" else 3].replace("(", "").replace(")", "").split()
+                assert [int(papers), int(zero_papers)] == [len(side["members"]), len(zeros)]
+                assert _same_tv(_pairs(d[2 if sign == "Neg" else 4])[0], (pooled[0], pooled[1] * discount))
+        net = value["Neg"] - value["Pos"]
+        nets[(v["scope"], v["zero_rows"])] = net
+        assert math.isclose(net, v["net"]["score"], abs_tol=1e-9) and _near(_signed(row[7]), net)
+        assert row[8].strip("`") == v["net"]["direction"]
+        if v["scope"] == "all species":
+            assert _near(_signed(detail[v["zero_rows"]][5]), net) and detail[v["zero_rows"]][6] == v["net"]["direction"]
+    # the point of the page: the same rows, and the sign of the net follows the convention
+    assert nets[("all species", "both")] > 0 > nets[("all species", "protective")] and nets[("all species", "neither")] > 0
+    assert _variant(record, "all species", "both")["default"] and record["fold"]["net"]["score"] == _variant(record, "all species", "both")["net"]["score"]
+
+    # Table 4.2: the two mouse papers
+    mice = _variant(record, "mice only", "both")
+    (side,) = mice["sides"]
+    assert len(tables["4.2"][2]) == len(side["members"])
+    for row, m in zip(tables["4.2"][2], side["members"]):
+        paper = [r for r in rows if r["paper"] == m["paper"] and r["species"] == "Mus_musculus"]
+        assert row[0] == m["paper"].split("_")[1] and row[1] == ", ".join(f"{r['change_percent']:g}" for r in paper)
+        assert row[2] == f"{m['row'].split('_')[1]}: {m['change_percent']:g}%" and m["row"] in {r["row"] for r in paper}
+        assert _same_tv(_pairs(row[3])[0], (m["strength"], m["confidence"])) and _near(float(row[4]), _weight(m["confidence"]))
+    assert all(r["significance"] != "Significant" for r in rows if r["species"] == "Mus_musculus") and mice["net"]["direction"] == "no_effect"
+
+
+def test_resveratrol_rule_set_tables_equal_tv_policy(resveratrol):
+    tables, record = _tables(resveratrol["page"]), resveratrol["record"]
+    item = record["item"]
+    second = tables["1.1"][2][1]
+    assert _same_tv(_pairs(second[1])[0], (item["protective"]["strength"], item["protective"]["confidence"]))
+    assert _same_tv(_pairs(second[2])[0], (item["harmful"]["strength"], item["harmful"]["confidence"]))
+    assert _near(_signed(second[3]), item["score"])
+    assert second[4].startswith(f"{item['rank']} of {record['pool']['size']} scored candidates; {item['section_rank']} of {record['pool']['in_section']} ")
+    (route,) = [r for r in item["animal_lifespan"]["routes"] if r["sign"] == "Neg"]
+    definition = route["evidence"][2]
+    assert (definition["from"], definition["to"], definition["strength"], definition["confidence"]) == ("Lifespan", "Mortality", 1.0, 1.0)
+    policies = _policies(record["constants"])
+
+    def valued(variant: dict, policy) -> tuple:
+        sides = {s["sign"]: policy.route([(s["strength"], s["confidence"]), (definition["strength"], definition["confidence"])])
+                 for s in variant["sides"]}
+        return sides, (sides["Neg"].value if "Neg" in sides else 0.0) - (sides["Pos"].value if "Pos" in sides else 0.0)
+
+    base = _variant(record, "all species", "both")
+    assert [_ticks(row[0])[0] + (row[0].split("`")[2].replace(", k = ", "(k=") + ")" if ", k = " in row[0] else "")
+            for row in tables["5.1"][2]] == POLICY_COLUMNS
+    for row, label in zip(tables["5.1"][2], POLICY_COLUMNS):
+        sides, value = valued(base, policies[label])
+        _check_valuation(row[1], sides["Neg"])
+        _check_valuation(row[2], sides["Pos"])
+        assert _near(_signed(row[3]), value), (row, value)
+    assert math.isclose(valued(base, policies["legacy"])[1], base["net"]["score"], abs_tol=1e-9)     # the fold's own steps are `legacy`
+    columns = [("all species", "both"), ("all species", "neither"), ("all species", "protective"), ("mice only", "both")]
+    header = tables["5.2"][1][1:]
+    assert [(h.split(",")[0].lower(), _ticks(h)[0]) for h in header] == columns
+    for row, label in zip(tables["5.2"][2], POLICY_COLUMNS):
+        values = [valued(_variant(record, *key), policies[label])[1] for key in columns]
+        assert all(_near(_signed(cell), value) for cell, value in zip(row[1:], values)), (row, values)
+        assert values[0] > 0 > values[2]                       # the sign changes with the convention under every rule set
+    ranks = {p["policy"]: p for p in record["policy_ranks"]}
+    assert len(tables["5.3"][2]) == len(POLICY_COLUMNS) == len(ranks)
+    for row, label in zip(tables["5.3"][2], POLICY_COLUMNS):
+        p = ranks[label]
+        assert _near(_signed(row[1]), p["score"]) and [int(row[2]), int(row[3])] == [p["rank"], p["section_rank"]]
+
+
+def test_resveratrol_chainer_table_equals_the_saved_answers_and_the_fold(resveratrol):
+    tables, record = _tables(resveratrol["page"]), resveratrol["record"]
+    pools = {i["sign"]: i for i in record["fold"]["items"]}
+    (mice,) = _variant(record, "mice only", "both")["sides"]
+    want = {"resvProtective": ("AnimalLifespanRaised", pools["Neg"]), "resvHarmful": ("AnimalLifespanLowered", pools["Pos"]),
+            "resvMice": ("MouseLifespanRaised", mice)}
+    rows = {_ticks(row[0])[0]: row for row in tables["6.1"][2]}
+    assert set(rows) == set(want) | {"case4"}
+    case_text = (CHAINER_CASES / "resveratrol.metta").read_text(encoding="utf-8")
+    assert "(/ " not in case_text
+    for case, (statement, side) in want.items():
+        row = rows[case]
+        ours = df.fold_truth_values([(m["strength"], m["confidence"]) for m in side["members"]])
+        assert _ticks(row[2]) == [statement] and _same_tv(_pairs(row[3])[0], ours)
+        assert sum(1 for line in case_text.splitlines() if not line.startswith(";") and f"({statement})" in line
+                   and "(STV " in line) == len(side["members"])                                   # one fact per paper
+        for cell, k in zip(row[4:6], K_VALUES):
+            (saved,) = _saved(k)[(case, statement)]
+            assert _same_tv(_pairs(cell)[0], saved)
+            assert math.isclose(saved[0], ours[0], abs_tol=1e-9) and math.isclose(saved[1], ours[1], abs_tol=1e-9)
+        assert "merge/revision" in row[6]
+    # the fourth case of the earlier spike is the same mouse pool before the discount: its answer, from the spike's own files
+    for cell, k in zip(rows["case4"][4:6], K_VALUES):
+        lines = (REPO / "docs" / "pettachainer_spike" / "output" / f"k{k}.txt").read_text(encoding="utf-8").splitlines()
+        (line,) = [l for l in lines if l.startswith("(ANS case4 ResveratrolExtendsMouseLifespan ")]
+        s, c = line[line.rfind("(STV ") + 5:].split(")")[0].split()
+        assert _same_tv(_pairs(cell)[0], (float(s), float(c)))
+        assert _same_tv((float(s), float(c)), (mice["strength"], mice["confidence"]))
+
+
 # ── the chainer's files ─────────────────────────────────────────────────────────
 
 def test_every_question_in_a_case_file_has_one_answer_at_each_k():
     asked = []
-    for name in ("rosuvastatin.metta", "rapamycin.metta"):
+    for name in ("rosuvastatin.metta", "rapamycin.metta", "resveratrol.metta"):
         for line in (CHAINER_CASES / name).read_text(encoding="utf-8").splitlines():
             if line.startswith("!(println! (ANS "):
                 words = line.split()
@@ -668,7 +937,7 @@ def test_every_question_in_a_case_file_has_one_answer_at_each_k():
         text = (CHAINER_OUTPUT / f"k{k}.txt").read_text(encoding="utf-8")
         lines = text.splitlines()
         assert lines[0] == f"; k = {k}" and lines[1].startswith("; PeTTaChainer ") and lines[2].startswith("; PeTTa ")
-        assert "; rosuvastatin.metta" in lines and "; rapamycin.metta" in lines
+        assert "; rosuvastatin.metta" in lines and "; rapamycin.metta" in lines and "; resveratrol.metta" in lines
         answered = [(l.split()[1], l.split()[2].strip("()")) for l in lines if l.startswith("(ANS ")]
         assert sorted(answered) == sorted(asked)
     parsed = chainer.all_answers(CHAINER_OUTPUT)
@@ -685,7 +954,9 @@ def test_the_case_files_hold_only_truth_values_of_the_records(records, inputs):
         allowed |= {(l["strength"], l["confidence"]) for l in record["mechanism_walk"]["links"]}
         for it in (record.get("fold") or {}).get("items", ()):
             allowed |= {(m["strength"], m["confidence"]) for m in it["members"]}
-    for name in ("rosuvastatin.metta", "rapamycin.metta"):
+        for variant in record.get("fold_variants") or ():
+            allowed |= {(m["strength"], m["confidence"]) for side in variant["sides"] for m in side["members"]}
+    for name in ("rosuvastatin.metta", "rapamycin.metta", "resveratrol.metta"):
         for line in (CHAINER_CASES / name).read_text(encoding="utf-8").splitlines():
             if line.startswith(";") or "(STV " not in line or "(/ " in line:
                 continue

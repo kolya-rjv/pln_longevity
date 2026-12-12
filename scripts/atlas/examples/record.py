@@ -241,6 +241,40 @@ def _fold(compound: str, pooled: dict) -> dict:
                                              "confidence": net.confidence}}
 
 
+def _fold_variants(compound: str, scopes: dict) -> list[dict]:
+    """The compound's rows folded once per scope (all species, one species) and per convention for a row that reports a
+    change of exactly zero, with each side's members, so a page can show what the bookkeeping alone changes."""
+    from ontology import drugage_fold as df
+    from ontology.drugage_scoring import load_knobs
+    from ontology.drugage_selector import load_rows
+    knobs = load_knobs(force=True)
+    every = [r for r in load_rows(DRUGAGE_BUILD) if r.compound == compound]
+    out = []
+    for scope, species in scopes.items():
+        rows = [r for r in every if species is None or r.species == species]
+        changes = [r.avg_change for r in rows if r.avg_change is not None]
+        for convention in df.ZERO_ROW_CONVENTIONS:
+            fold = df.fold_compound(rows, knobs=knobs, zero_rows=convention)
+            net = fold.net
+            sides = []
+            for it in fold.items:
+                sides.append({"sign": it.sign, "strength": it.strength, "confidence": it.native_confidence,
+                              "confidence_discounted": it.confidence, "rows_covered": it.rows_covered,
+                              "members": [{"paper": m.unit, "row": m.row.row_id, "species": m.row.species, "itp": m.row.is_itp,
+                                           "change_percent": m.row.avg_change, "significance": m.row.significance,
+                                           "tier": m.tier_category, "strength": m.strength, "confidence": m.native_confidence}
+                                          for m in it.members]})
+            out.append({"scope": scope, "species": species, "zero_rows": convention, "default": convention == df.DEFAULT_ZERO_ROWS,
+                        "rows": fold.rows_total, "rows_with_a_change": fold.rows_scorable, "papers": fold.units,
+                        "species_count": len({r.species for r in rows}),
+                        "rows_up": sum(1 for c in changes if c > 0), "rows_down": sum(1 for c in changes if c < 0),
+                        "rows_zero": sum(1 for c in changes if c == 0), "sides": sides,
+                        "net": None if net is None else {"score": net.score, "sign": net.sign, "strength": net.strength,
+                                                         "confidence": net.confidence, "direction": net.direction,
+                                                         "papers_protective": net.papers_neg, "papers_harmful": net.papers_pos}})
+    return out
+
+
 # ── one case ────────────────────────────────────────────────────────────────────
 
 def _policy(name: str, params: dict, engine: dict) -> tvp.Policy:
@@ -317,7 +351,11 @@ def record_case(name: str, spec: Optional[dict] = None) -> dict:
     }
     animal = (item.get("animal_lifespan") or {}).get("routes") or ()
     if animal:
-        record["fold"] = _fold(compound, animal[0]["evidence"][0])
+        # a compound with rows in both directions has two animal routes; the fold is checked against the protective one
+        protective = next((r for r in animal if r["sign"] == "Neg"), animal[0])
+        record["fold"] = _fold(compound, protective["evidence"][0])
+    if spec.get("fold_scopes"):
+        record["fold_variants"] = _fold_variants(compound, spec["fold_scopes"])
     return record
 
 

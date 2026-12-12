@@ -1,4 +1,4 @@
-"""What both pages share: how a number, a table, an atom and a study record are written, and the rule sets compared.
+"""What the pages share: how a number, a table, an atom and a study record are written, and the rule sets compared.
 
 Every figure a page shows passes through `num` or `count`, so the test can read it back.
 """

@@ -243,9 +243,34 @@ def rapamycin_cases(record: dict, papers: list[dict]) -> list[Case]:
     return cases
 
 
-def case_files(rosuvastatin: list[Case], rapamycin: list[Case]) -> dict[str, str]:
+# ── resveratrol ─────────────────────────────────────────────────────────────────
+
+RESVERATROL_STATEMENTS = {"Neg": "AnimalLifespanRaised", "Pos": "AnimalLifespanLowered"}
+RESVERATROL_CASES = {"Neg": "resvProtective", "Pos": "resvHarmful"}
+
+
+def resveratrol_cases(record: dict) -> list[Case]:
+    """The pooling only: each side's papers as facts on one statement, as the fold formed the side (one representative
+    row per paper, a row that reports no change on both sides), and the two mouse papers on their own."""
+    cases = []
+    for item in record["fold"]["items"]:
+        side = "protective" if item["sign"] == "Neg" else "harmful"
+        c = Case(RESVERATROL_CASES[item["sign"]], f"The {side} side of the fold: one fact per paper on one statement.")
+        for m in item["members"]:
+            c.fact(m["paper"].replace("PMID_", "pmid"), RESVERATROL_STATEMENTS[item["sign"]], (m["strength"], m["confidence"]))
+        cases.append(c.ask(RESVERATROL_STATEMENTS[item["sign"]]))
+    mice = next(v for v in record["fold_variants"] if v["species"] is not None and v["default"])
+    c = Case("resvMice", "Mice only: the two papers of the Interventions Testing Program, one fact each.")
+    for m in mice["sides"][0]["members"]:
+        c.fact(m["paper"].replace("PMID_", "pmid"), "MouseLifespanRaised", (m["strength"], m["confidence"]))
+    cases.append(c.ask("MouseLifespanRaised"))
+    return cases
+
+
+def case_files(rosuvastatin: list[Case], rapamycin: list[Case], resveratrol: list[Case]) -> dict[str, str]:
     return {"rosuvastatin.metta": _file("Rosuvastatin and cardiovascular disease (docs/pln_examples/rosuvastatin.md)", rosuvastatin),
-            "rapamycin.metta": _file("Rapamycin from animal lifespan to human mortality (docs/pln_examples/rapamycin.md)", rapamycin)}
+            "rapamycin.metta": _file("Rapamycin from animal lifespan to human mortality (docs/pln_examples/rapamycin.md)", rapamycin),
+            "resveratrol.metta": _file("Resveratrol: the pooling of DrugAge papers (docs/pln_examples/resveratrol.md)", resveratrol)}
 
 
 # ── the chainer's answers ───────────────────────────────────────────────────────

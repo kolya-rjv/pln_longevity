@@ -75,7 +75,8 @@ def case_files(inputs: Inputs) -> dict[Path, str]:
     two_arm = inputs.two_arm(CASES["rosuvastatin"]["count_illustration"])
     protective = next(i for i in rapamycin["fold"]["items"] if i["sign"] == "Neg")
     files = chainer.case_files(chainer.rosuvastatin_cases(rosuvastatin, two_arm),
-                               chainer.rapamycin_cases(rapamycin, protective["members"]))
+                               chainer.rapamycin_cases(rapamycin, protective["members"]),
+                               chainer.resveratrol_cases(inputs.records["resveratrol"]))
     return {CHAINER_CASES / name: text for name, text in files.items()}
 
 
@@ -83,6 +84,7 @@ def page_files(inputs: Inputs) -> dict[Path, str]:
     from .page_genage import genage_page
     from .page_index import index_page
     from .page_rapamycin import rapamycin_page
+    from .page_resveratrol import resveratrol_page
     from .page_rosuvastatin import rosuvastatin_page
     for k in K_VALUES:
         if not (CHAINER_OUTPUT / f"k{k}.txt").is_file():
@@ -92,6 +94,7 @@ def page_files(inputs: Inputs) -> dict[Path, str]:
     spike = chainer.all_answers(SPIKE_OUTPUT)
     return {PAGES_DIR / "rosuvastatin.md": rosuvastatin_page(inputs, answers, spike),
             PAGES_DIR / "rapamycin.md": rapamycin_page(inputs, answers, spike),
+            PAGES_DIR / "resveratrol.md": resveratrol_page(inputs, answers, spike),
             PAGES_DIR / "genage.md": genage_page(inputs),
             PAGES_DIR / "README.md": index_page(inputs, answers)}
 

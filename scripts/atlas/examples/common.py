@@ -1,4 +1,4 @@
-"""What the recorder and the page builder share: where things are, the two cases, and a reader for one-line atoms.
+"""What the recorder and the page builder share: where things are, the cases, and a reader for one-line atoms.
 
 Nothing here imports an engine.
 """
@@ -45,6 +45,10 @@ CASES = {
                      #: and the statin trial whose abstract states the events only
                      "count_illustration": "30403574", "events_only": "12686036"},
     "rapamycin": {"compound": "Rapamycin", "request": REQUEST},
+    #: the page about the bookkeeping of the fold: the same rows pooled under each convention for a row that reports no
+    #: change, for all species and for mice alone (scope name -> the species kept, None for all)
+    "resveratrol": {"compound": "Resveratrol", "request": REQUEST,
+                    "fold_scopes": {"all species": None, "mice only": "Mus_musculus"}},
 }
 
 #: The GenAge page is about a gene, not a compound: its record is written by `record_genage` and is not one of CASES.
