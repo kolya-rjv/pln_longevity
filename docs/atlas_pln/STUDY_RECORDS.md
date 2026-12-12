@@ -16,7 +16,7 @@ Every link of the atlas carries `(stv strength confidence)`, and the confidence 
 - **Events per group:** 49 of 195 (25%) records state the number with the event in a treated and in a comparison group; 34 of them with both groups' sizes.
 - **Two-sided rules:** 46 links could be stated on both sides with counts today: the abstract gives both groups' event counts and sizes for the outcome the link's note rests on. They rest on 27 results from 27 trials, because several links of one drug share one result, which is often a composite and not the single disease a link names. 16 more links have both event counts but not the group sizes.
 - **Against the knowledge base:** 139 of the 334 paper-link pairs carry an effect with an interval in their note. The record agrees with 136 of them; the other 3 are listed below with what was found.
-- **A second, independent read** of 39 papers (20%), counted where either reader filled the field: the same study size in 32 of 32, the same group sizes in 10 of 10, the same events per group in 20 of 22, the same effect size in 42 of 52 and the same interval in 34 of 41. Every effect size the first read uses for a link was also read by the second reader for some outcome of the paper (49 of 49). Of the 54 differences, 25 come from the two readers resting a link on different outcomes of the same abstract, and 13 were errors or omissions of the first read (in 9 records), now corrected.
+- **A second, independent read** of every paper (a 39-paper sample first, then the other 156), counted where either reader filled the field: the same study size in 148 of 152, the same group sizes in 50 of 53, the same events per group in 64 of 82, the same effect size in 263 of 310 and the same interval in 199 of 241. Every effect size the first read uses for a link was also read by the second reader for some outcome of the paper (305 of 305). Of the 281 differences, 179 come from the two readers resting a link on different outcomes of the same abstract, and 32 were errors or omissions of the first read. 31 of its records were corrected after the second read; the list is in the section on it.
 
 ## What was collected
 
@@ -225,12 +225,12 @@ Records by design, as the abstract describes the paper:
 | --- | ---: |
 | randomised_trial | 106 |
 | mendelian_randomisation | 22 |
-| meta_analysis_of_observational_studies | 21 |
+| meta_analysis_of_observational_studies | 19 |
 | meta_analysis_of_trials | 19 |
 | cohort | 9 |
 | narrative_review | 7 |
 | (not stated in the abstract) | 6 |
-| meta_analysis | 2 |
+| meta_analysis | 4 |
 | other | 2 |
 | controlled_trial | 1 |
 
@@ -243,11 +243,11 @@ How many records state each thing, by kind of study:
 | the size of a treated and of a comparison group | 49 | 2 | 1 | 0 | 0 | 52 (27%) |
 | an effect size for at least one outcome | 98 | 39 | 9 | 20 | 0 | 166 (85%) |
 | an interval for it | 90 | 30 | 8 | 19 | 0 | 147 (75%) |
-| a p-value for it | 87 | 5 | 3 | 9 | 0 | 104 (53%) |
+| a p-value for it | 88 | 5 | 3 | 9 | 0 | 105 (54%) |
 | the number with the event in a treated and in a comparison group | 49 | 0 | 0 | 0 | 0 | 49 (25%) |
 | the same, with both groups' sizes | 34 | 0 | 0 | 0 | 0 | 34 (17%) |
 | a follow-up time | 103 | 11 | 7 | 1 | 0 | 122 (63%) |
-| a population | 107 | 26 | 9 | 15 | 0 | 157 (81%) |
+| a population | 107 | 25 | 9 | 15 | 0 | 156 (80%) |
 | a registry id | 66 | 1 | 0 | 0 | 0 | 67 (34%) |
 
 The study's size is participants in 150; cases + controls in 4.
@@ -270,7 +270,7 @@ The same per paper-link pair, by the evidence category the link is stored under 
 
 ### Numbers and quotes
 
-Every number in a record must be written in the sentence quoted for it, and every quote must be in the cached abstract: 3,188 numbers and 1,968 quotes in 195 records, all passing. The vocabularies are closed and the shape of every record is checked.
+Every number in a record must be written in the sentence quoted for it, and every quote must be in the cached abstract: 3,298 numbers and 1,999 quotes in 195 records, all passing. The vocabularies are closed and the shape of every record is checked.
 
 ### Against the notes of the knowledge base
 
@@ -305,82 +305,184 @@ A `HumanNull` fact says that a trial found no effect. 15 of the 15 such facts re
 
 39 of the 195 papers (20%) were read a second time by claude-fable-5-2, three subagents with a fresh context (13 abstracts each). The sample is the first fifth of the PubMed ids in the order of a hash, so nothing in a record can influence it. Each second reader saw the abstracts as numbered sentences, the two endpoints and the sign of each link, each fact's atom, the format and the reading rules with five worked examples from papers outside the sample. It did not see the first read, the knowledge base's notes, evidence kinds or truth values.
 
+The other 156 papers were then read a second time as well, by claude-fable-5-2, 12 subagents with a fresh context (13 abstracts each). These readers had the same kit and the same blindness. Their guide was the first round's, completed with the rules that round showed it lacked (what the p-value field holds, when a change within the treated group is the effect, an outcome reported only in parts, a paper with no study of its own, two registry numbers), and its worked examples were seven papers of the sample, so that the five papers shown as examples in the first round could be read blind too.
+
 Agreement is counted where at least one reader filled the field, against the first read as it stood when that second read began. The last column is the first read as it is now, after the corrections listed below.
 
-| Field | Counted | The sample: same | Rate | All, after corrections |
-| --- | --- | ---: | ---: | ---: |
-| Design | per paper | 36 of 37 | 97% | 97% |
-| Species | per paper | 37 of 39 | 95% | 95% |
-| Participants | per paper | 32 of 32 | 100% | 100% |
-| Studies | per paper | 7 of 7 | 100% | 100% |
-| Cases | per paper | 2 of 2 | 100% | 100% |
-| Controls | per paper | 1 of 1 | 100% | 100% |
-| Arm sizes | per paper | 10 of 10 | 100% | 100% |
-| Follow-up (value and unit) | per paper | 27 of 27 | 100% | 100% |
-| Follow-up statistic | per paper | 26 of 26 | 100% | 100% |
-| Population (same sentence quoted) | per paper | 30 of 34 | 88% | 88% |
-| Registry id | per paper | 16 of 17 | 94% | 94% |
-| An outcome named for the link | per link | 55 of 56 | 98% | 98% |
-| Effect measure | per link | 47 of 52 | 90% | 92% |
-| Effect value | per link | 42 of 52 | 81% | 83% |
-| Interval | per link | 34 of 41 | 83% | 83% |
-| Interval level | per link | 39 of 41 | 95% | 95% |
-| P-value | per link | 26 of 37 | 70% | 83% |
-| Events per arm | per link | 20 of 22 | 91% | 91% |
-| Other per-arm figures | per link | 27 of 32 | 84% | 84% |
-| Events in all arms together | per link | 2 of 3 | 67% | 100% |
-| The outcome's own number of participants | per link | 4 of 6 | 67% | 86% |
-| Effect value, stated for any outcome of the paper | per link | 49 of 49 | 100% | 100% |
+| Field | Counted | The sample: same | Rate | The rest: same | Rate | All, after corrections |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Design | per paper | 36 of 37 | 97% | 148 of 152 | 97% | 98% |
+| Species | per paper | 37 of 39 | 95% | 145 of 145 | 100% | 99% |
+| Participants | per paper | 32 of 32 | 100% | 116 of 120 | 97% | 98% |
+| Studies | per paper | 7 of 7 | 100% | 39 of 41 | 95% | 96% |
+| Cases | per paper | 2 of 2 | 100% | 4 of 6 | 67% | 88% |
+| Controls | per paper | 1 of 1 | 100% | 3 of 4 | 75% | 80% |
+| Arm sizes | per paper | 10 of 10 | 100% | 40 of 43 | 93% | 94% |
+| Follow-up (value and unit) | per paper | 27 of 27 | 100% | 95 of 95 | 100% | 100% |
+| Follow-up statistic | per paper | 26 of 26 | 100% | 94 of 95 | 99% | 100% |
+| Population (same sentence quoted) | per paper | 30 of 34 | 88% | 115 of 125 | 92% | 92% |
+| Registry id | per paper | 16 of 17 | 94% | 49 of 50 | 98% | 99% |
+| An outcome named for the link | per link | 55 of 56 | 98% | 303 of 311 | 97% | 98% |
+| Effect measure | per link | 47 of 52 | 90% | 245 of 258 | 95% | 95% |
+| Effect value | per link | 42 of 52 | 81% | 221 of 258 | 86% | 85% |
+| Interval | per link | 34 of 41 | 83% | 165 of 200 | 82% | 83% |
+| Interval level | per link | 39 of 41 | 95% | 183 of 196 | 93% | 94% |
+| P-value | per link | 26 of 37 | 70% | 110 of 137 | 80% | 82% |
+| Events per arm | per link | 20 of 22 | 91% | 44 of 60 | 73% | 78% |
+| Other per-arm figures | per link | 27 of 32 | 84% | 81 of 111 | 73% | 80% |
+| Events in all arms together | per link | 2 of 3 | 67% | 15 of 25 | 60% | 64% |
+| The outcome's own number of participants | per link | 4 of 6 | 67% | 6 of 16 | 38% | 67% |
+| Effect value, stated for any outcome of the paper | per link | 49 of 49 | 100% | 256 of 256 | 100% | 100% |
 
 The per-link rows compare the outcome each reader rested the link on, so they fall when the two readers chose different outcomes of the same abstract. The last row asks the looser question: was the first read's effect size for the link read by the second reader for any outcome of the paper?
 
-All 54 differences were looked at:
+All 281 differences were looked at:
 
-| What the difference is | Differences |
-| --- | ---: |
-| The first read was wrong or incomplete, and has been corrected | 13 |
-| The second read was wrong | 0 |
-| Both reads hold the same numbers. The first rests the link on the outcome its note uses; the second reader, who did not see the note, chose another | 25 |
-| Both reads hold the same numbers. The reading rules left the choice open | 9 |
-| A judgement on a field that is a text or a category | 7 |
+| What the difference is | The sample | The rest |
+| --- | ---: | ---: |
+| The first read was wrong or incomplete, and has been corrected | 13 | 19 |
+| The second read was wrong | 0 | 0 |
+| Both reads hold the same numbers. The first rests the link on the outcome its note uses; the second reader, who did not see the note, chose another | 25 | 154 |
+| Both reads hold the same numbers. The reading rules left the choice open | 9 | 19 |
+| A judgement on a field that is a text or a category | 7 | 35 |
+
+The differences of the third kind are on 40 links and facts. For 32 the second reader named another outcome of the abstract, and the first read states the result of every one of them; 10 it did not state when the two reads were compared, and they were added (see the corrections below), the link still resting on the outcome its note uses. For the other 8 the second reader named no outcome, the abstract having no result for exactly what the link names.
 
 | PMID | Where | Fields | Cause | Note |
 | --- | --- | --- | --- | --- |
+| 1386652 | `Captopril>CardiovascularDisease`, `Captopril>AcuteMyocardialInfarction`, `Captopril>CongestiveHeartFailure`, `Captopril>CoronaryHeartDisease` | effect value, interval, p-value, events per arm, other per-arm figures | link rests on the notes outcome | All four links carry the note's result for death from any cause (19% lower). The second reader rested each on the outcome nearest to it: death from cardiovascular causes, recurrent myocardial infarction, development of severe heart failure. Both reads recorded the five outcomes with the same figures. |
+| 2057034 | `Enalapril>CongestiveHeartFailure` | effect value, interval, p-value, events per arm, other per-arm figures | link rests on the notes outcome | The note gives the result for death (16% lower); the second reader rested the heart failure link on death or hospitalization for worsening heart failure (26%). Both reads recorded both. |
+| 2194126 | `Warfarin>CoronaryHeartDisease` | effect value, interval, p-value, events per arm | link rests on the notes outcome | The note gives the result for death (24% lower); the second reader rested the coronary heart disease link on reinfarction (34%). Both reads recorded both. |
+| 7968073 | `Simvastatin>CardiovascularDisease`, `Simvastatin>CoronaryHeartDisease` | effect value, interval, p-value, events per arm, other per-arm figures | link rests on the notes outcome | The note gives the result for death from any cause (0.70); the second reader rested the two disease links on major coronary events (0.66). Both reads recorded both. |
+| 8892713 | `EstrogensConjugated>Biomarker_BoneMineralDensity` | other per-arm figures | first read corrected | The abstract gives one regimen's increase in spine bone density on its own (5% with CEE plus continuous MPA). The second read has it; the first read had only the placebo group's change and the range across the four regimens. |
 | 8950879 | `AlendronicAcid>Fracture` | effect measure, effect value, interval, interval level, events per arm, other per-arm figures | link rests on the notes outcome | The note gives the vertebral-fracture result (0.53) for the fracture link; the second reader chose 'any clinical fracture' (0.72, 0.58-0.90). Both reads recorded both outcomes with the same figures. |
 | 8950879 | `AlendronicAcid>Osteoporosis`, `AlendronicAcid>SpineFracture` | the outcome's own number of participants | first read corrected | The vertebral-fracture result is of the 1946 women with follow-up radiographs; the second read has that number on the outcome, the first read did not. |
+| 9135927 | `Glyburide>Biomarker_HbA1c`, `Miglitol>Biomarker_HbA1c` | the outcome's own number of participants | first read corrected | Efficacy was assessed in the 119 patients who completed the protocol. The second read has that number on the outcome; the first read had it in its remarks only. |
+| 10376614 | `Metoprolol>CongestiveHeartFailure` | effect value, interval, interval level, p-value, events per arm, other per-arm figures | link rests on the notes outcome | The note gives all-cause mortality (0.66); the second reader rested the heart failure link on deaths from worsening heart failure (0.51). The first read had not recorded that outcome; it has been added. |
+| 10471456 | `Spironolactone>CongestiveHeartFailure` | effect value, interval, events per arm, other per-arm figures | link rests on the notes outcome | The note gives death from all causes (0.70); the second reader rested the heart failure link on hospitalization for worsening heart failure (0.65). The first read had not recorded that outcome; it has been added. |
+| 10517716 | the paper | follow-up statistic | first read corrected | The abstract says 'up to 36 months of follow-up': a maximum, as the second read has it, not a duration. |
+| 10517716 | `Raloxifene>Fracture` | an outcome named for the link, effect measure, effect value, interval, interval level, other per-arm figures | link rests on the notes outcome | The abstract has no result for fracture overall, only for its parts, so the second reader, by the rule for an outcome reported only in parts, gave the link no outcome. The first read rests it on vertebral fracture (0.7), which the note uses. The figures are the same in both reads. |
+| 10517716 | `Raloxifene>Osteoporosis`, `Raloxifene>SpineFracture` | the outcome's own number of participants | first read corrected | The vertebral-fracture results are of the 6828 women with evaluable radiographs, of 7705. The second read has that number on the outcome; the first read had it in its remarks only. |
+| 11346808 | `Teriparatide>Fracture` | an outcome named for the link, effect measure, effect value, interval, interval level, other per-arm figures | link rests on the notes outcome | The abstract has no result for fracture overall, only for its parts, so the second reader, by the rule for an outcome reported only in parts, gave the link no outcome. The first read rests it on new vertebral fractures (0.35), which the note uses. The figures are the same in both reads. |
+| 11386263 | `Carvedilol>CardiovascularDisease`, `Carvedilol>CongestiveHeartFailure` | p-value | first read corrected | Two p-values are printed for death, unadjusted and adjusted for interim analyses. The first read had the unadjusted one in the field; by the rule for a second p-value the field holds the adjusted one (=0.0014), as in the second read. |
+| 11759645 | `Valsartan>AcuteMyocardialInfarction`, `Valsartan>CoronaryHeartDisease` | an outcome named for the link, effect measure, effect value, interval, interval level, p-value | link rests on the notes outcome | All four links carry the note's result for the combined end point of mortality and morbidity (0.87). The abstract reports no myocardial infarction and no coronary outcome, so the second reader gave these two links no outcome. |
+| 11759645 | `Valsartan>CongestiveHeartFailure` | effect measure, effect value, interval, interval level, p-value, events per arm, other per-arm figures | link rests on the notes outcome | The note gives the combined end point (0.87); the second reader rested the heart failure link on the patients hospitalized for heart failure (346 against 455). Both reads recorded both. |
+| 12686036 | `Atorvastatin>CardiovascularDisease` | effect value, interval, events per arm | link rests on the notes outcome | The note gives the primary end point, non-fatal myocardial infarction and fatal coronary heart disease (0.64); the second reader rested the cardiovascular disease link on total cardiovascular events (0.79). Both reads recorded both. |
+| 12829554 | the paper | population (same sentence quoted) | first read corrected | The first read had taken the population from a sentence about the trials of stroke, not the 164 trials of LDL cholesterol that the links rest on. The field is now empty, as in the second read. |
+| 12829554 | `Atorvastatin>Biomarker_LDLCholesterol` | effect value | link rests on the notes outcome | Two doses of atorvastatin. The note gives 10 mg/day (1.8 mmol/l); the second reader took the first one printed (80 mg/day, 2.6 mmol/l). The first read had not recorded that one; it has been added. |
+| 14693982 | `Orlistat>Biomarker_BodyMassIndex` | other per-arm figures | first read corrected | The abstract prints the weight loss as positive numbers (5.8 vs. 3.0 kg). The first read had them as printed under an outcome named weight loss; they are now changes of -5.8 and -3.0 kg, as in the second read. |
+| 15231010 | `IbandronicAcid>Biomarker_BoneMineralDensity` | other per-arm figures | first read corrected | Both reads held the same increases per group. The first read had the two regimens and placebo in one outcome; it now has one outcome per regimen, with the link on the first (daily), as the second read does. |
+| 15536108 | `Amlodipine>Biomarker_SystolicBloodPressure` | other per-arm figures | first read corrected | Both reads held the same changes per group. The first read had amlodipine, enalapril and placebo in one outcome; it now has one outcome per drug, as the second read does. |
+| 16287793 | `Mech_MetabolicAging>ChronicLiverDisease` | effect measure, effect value, interval, interval level, events in all arms together, the outcome's own number of participants | rule not in the guide | The abstract gives an odds ratio for men (4.00) and one for women (11.20), none for both. The first read rests the link on the counts for both sexes together, which have no estimate; the second, treating sex like dose, on the first group printed. The guide's rule for several results names doses only. Both reads recorded both ratios. |
 | 16899775 | `Atorvastatin>Stroke` | p-value | first read corrected | The first read had '=0.03; unadjusted =0.05' in one field. |
+| 17476007 | `ZoledronicAcidAnhydrous>Fracture` | effect measure, effect value, interval, interval level, p-value, other per-arm figures | link rests on the notes outcome | The note gives the vertebral-fracture result (0.30) for the fracture link; the second reader rested it on clinical fractures (reduced by 33%). The first read had not recorded that outcome; it has been added. |
+| 19482214 | `Aspirin>CardiovascularDisease` | effect measure, effect value, p-value, other per-arm figures, events in all arms together, the outcome's own number of participants | link rests on the notes outcome | The note names the secondary prevention trials, and the first read rests the three links on serious vascular events in them. The second reader took the first result printed for the cardiovascular link (primary prevention) and, for the two others, non-fatal myocardial infarction and coronary events. The first read had not recorded those two outcomes; they have been added. |
+| 19482214 | `Aspirin>AcuteMyocardialInfarction` | other per-arm figures, events in all arms together, the outcome's own number of participants | link rests on the notes outcome | The note names the secondary prevention trials, and the first read rests the three links on serious vascular events in them. The second reader took the first result printed for the cardiovascular link (primary prevention) and, for the two others, non-fatal myocardial infarction and coronary events. The first read had not recorded those two outcomes; they have been added. |
+| 19482214 | `Aspirin>CoronaryHeartDisease` | other per-arm figures, events in all arms together | link rests on the notes outcome | The note names the secondary prevention trials, and the first read rests the three links on serious vascular events in them. The second reader took the first result printed for the cardiovascular link (primary prevention) and, for the two others, non-fatal myocardial infarction and coronary events. The first read had not recorded those two outcomes; they have been added. |
+| 19671655 | `Denosumab>Fracture` | an outcome named for the link, effect measure, effect value, interval, interval level, p-value, other per-arm figures | link rests on the notes outcome | The abstract has no result for fracture overall, only for its parts, so the second reader, by the rule for an outcome reported only in parts, gave the link no outcome. The first read rests it on new vertebral fracture (0.32), which the note uses. The figures are the same in both reads. |
+| 19716960 | the paper | registry id | first read corrected | The first read's field held the two trial names with the two registry numbers; it now holds the numbers only, as in the second read. |
+| 19717844 | `DabigatranEtexilate>Stroke` | effect value, interval, p-value, other per-arm figures | link rests on the notes outcome | Two doses. The note gives the 150 mg result (0.66); the second reader took the first dose printed (110 mg, 0.91). Both reads recorded both. |
 | 20031199 | `Mech_Inflammation>Stroke` | effect value, interval | rule not in the guide | The abstract gives the risk ratio at three levels of adjustment. The first read rests the link on the one adjusted for conventional risk factors (1.27), the second on the first one printed (1.44, age and sex only). Both recorded all three. |
+| 20566676 | the paper | participants | judgement | 485 patients were randomised to seven arms and a further 73 to a separate cohort. The first read keeps 485, the second their sum; the size of the main cohort, which the result is from, is not stated. |
+| 20566676 | `Dapagliflozin>Biomarker_HbA1c` | other per-arm figures | link rests on the notes outcome | Three doses. The note cites 5 mg and 10 mg; the second reader took the first dose printed (2.5 mg). The first read had the four groups in one outcome; it now has one per dose and rests the link on 5 mg. |
 | 20801500 | `Ivabradine>CongestiveHeartFailure` | effect value, interval, interval level, events per arm, other per-arm figures | link rests on the notes outcome | The note gives the primary composite (0.82); the second reader chose hospital admission for worsening heart failure (0.74). The first read had not recorded that outcome; it has been added. |
+| 21672193 | `Mech_SmokingRelated>ChronicLungDisease`, `Mech_SmokingRelated>Emphysema` | interval level | judgement | The methods sentence says 95% intervals were extracted from the studies; the results sentence prints the pooled intervals without a level. The second read takes 95 from the methods sentence, the first leaves the level empty. |
+| 22374645 | the paper | population (same sentence quoted) | judgement | The first read takes the population from the result sentences (community-dwelling and institution-dwelling older adults); the second leaves the field empty. |
+| 22607825 | the paper | studies, cases, controls | judgement | Two analyses of different size. The first read has the 20 studies, 20,913 cases and 95,407 controls on the outcome they belong to, which is not the one the link rests on; the second has them as the paper's. |
+| 22607825 | `Biomarker_LDLCholesterol>AcuteMyocardialInfarction` | p-value | rule not in the guide | The p-value is printed in power-of-ten notation. The first read has it in the field as printed; the second reader's form did not take it and it went to `direction`. |
 | 23093685 | `Mech_MetabolicAging>Cancer` | an outcome named for the link, effect measure, effect value, p-value | rule not in the guide | The abstract gives risks by cancer site and sex, none for cancer overall. The first read gives the link no outcome and says why; the second points it at the first site (liver cancer in men, 1.43). The eight results are the same in both reads. |
+| 23279307 | `Canagliflozin>Biomarker_HbA1c` | other per-arm figures | first read corrected | Both reads held the same changes per group. The first read had the two doses and placebo in one outcome; it now has one outcome per dose, with the link on the first (100 mg), as the second read does. |
+| 23494446 | the paper | population (same sentence quoted) | judgement | The first read takes 'diabetes' from the background sentence as the population; the second leaves the field empty. |
+| 23922053 | the paper | population (same sentence quoted) | judgement | The first read quotes the sentence that names general and disease populations; the second leaves the field empty. |
+| 24239664 | the paper | design | first read corrected | The abstract says 16 studies and not what kind. The first read had 'of observational studies'; by the guide's definition the design is the unspecified `meta_analysis`, as in the second read. |
 | 24382002 | `Romosozumab>Biomarker_BoneMineralDensity` | effect measure, effect value | rule not in the guide | Both reads hold the same changes per group (+11.3% and -0.1%). The second also repeats the treated group's change as the effect, which the guide allowed; the first read uses `percent_change` only when the abstract gives no figure for the comparison group. |
+| 25199059 | `Mepolizumab>Asthma` | effect value, interval | link rests on the notes outcome | Two routes. The note's ratio is the subcutaneous dose's (a 53% reduction); the second reader took the first one printed (intravenous, 47%). Both reads recorded both. |
+| 25763939 | the paper | design | first read corrected | The abstract says 37 studies and not what kind. The first read had 'of observational studies'; by the guide's definition the design is the unspecified `meta_analysis`, as in the second read. |
 | 25773268 | `Ticagrelor>CardiovascularDisease`, `Ticagrelor>AcuteMyocardialInfarction`, `Ticagrelor>CoronaryHeartDisease` | effect value, interval, p-value, other per-arm figures | link rests on the notes outcome | Two doses. The note gives the 60 mg result (0.84); the second reader took the first dose printed (90 mg, 0.85). Both reads recorded both. |
+| 26000442 | `Torsemide>Biomarker_SystolicBloodPressure` | an outcome named for the link, effect measure, effect value, interval | link rests on the notes outcome | The note gives the estimate for the class and says so. The second reader gave the torsemide link no outcome, because torsemide is not among the drugs the review found trials of; both reads say that in their remarks. |
 | 26052984 | `(CandidateReason CardiovascularDisease Sitagliptin HumanEvi…`, `(HumanNull Sitagliptin CardiovascularDisease "26052984" Sin…` | p-value | first read corrected | The first read had '<0.001 for noninferiority' in the field. The second read's '<0.001' is the same non-inferiority p-value, entered as if it belonged to the hazard ratio. |
 | 26059337 | the paper | registry id | rule not in the guide | The abstract gives two EudraCT numbers. The first read holds both; the second reader's form took one and its remarks name the other. |
 | 26630143 | `(CandidateReason CardiovascularDisease Lixisenatide HumanEv…`, `(HumanNull Lixisenatide CardiovascularDisease "26630143" Si…` | p-value | first read corrected | The first read had both p-values in one field; the second read has the superiority one (=0.81). |
 | 27373322 | the paper | species, population (same sentence quoted) | judgement | A review of mechanisms. The second read takes 'human' and a population from the word 'patients'; the first leaves both empty because no study population is described. |
+| 27533157 | the paper | population (same sentence quoted) | judgement | The two reads quote different sentences for the population: the objective's 'postmenopausal women at risk of osteoporotic fracture' in the first, the inclusion criteria in the second, which is the fuller description. |
 | 27841876 | the paper | design | judgement | Mouse and rat experiments with one sentence on a human cohort: `other` in the first read, `animal_study` in the second. The vocabulary has no value for a paper of both kinds. |
 | 28304224 | `Evolocumab>Biomarker_LDLCholesterol` | effect measure | first read corrected | '59% ... as compared with placebo' is a difference between the groups, as the second read has it. |
 | 28339863 | the paper | population (same sentence quoted) | judgement | The two reads quote different sentences for the population; the second's ('adult general populations') is the more direct. |
+| 28500271 | the paper | studies | judgement | '14 prospective studies supplemented with' data from consortia: the first read records the 14 studies, the second none. |
+| 28500271 | `Biomarker_BodyMassIndex>CoronaryHeartDisease`, `Biomarker_BodyMassIndex>DiabetesMellitus` | events in all arms together | rule not in the guide | The abstract gives the number of cases per outcome (66 842 for coronary heart disease, 34 840 for diabetes). The first read has them as each outcome's events; the second reader left them in the remarks, the guide not saying where the cases of one outcome go. |
+| 28770324 | `(HumanNull Metformin CardiovascularDisease "28770324" Multi…` | effect value, interval, events in all arms together | judgement | No pooled result for cardiovascular disease as a whole. The first read rests the null fact on myocardial infarction, the outcome with most events (416); the second on cardiovascular death. Both recorded the five outcomes, none of them significant. |
+| 28845751 | `Mech_Inflammation>CardiovascularDisease` | effect value, interval, p-value, other per-arm figures | judgement | Three doses, and no number in the note. The first read rests the link on 150 mg, the dose the abstract's conclusion names and the only one that met the threshold for significance; the second on the first dose printed (50 mg), by its guide's rule. Both recorded all three. |
+| 29605221 | the paper | population (same sentence quoted) | judgement | The first read takes the population from the sentences on the studies pooled (prospective population-based studies in six countries); the second leaves the field empty. |
+| 29950300 | the paper | population (same sentence quoted) | judgement | The first read quotes the sentence naming the UK Biobank as the population; the second leaves the field empty. |
+| 30085130 | the paper | participants | judgement | The abstract gives 2115 cases and 67 259 controls and no total. Both reads have the cases and the controls; the second also enters their sum as the participants, which the guide allows and does not require. |
+| 30085130 | `Biomarker_BodyMassIndex>Arthritis` | p-value | rule not in the guide | The p-value is printed in power-of-ten notation. The first read has it in the field as printed; the second reader's form did not take it and it went to `direction`. |
+| 30158200 | `Biomarker_BoneMineralDensity>Fracture` | p-value | rule not in the guide | The p-value is printed in power-of-ten notation. The first read has it in the field as printed; the second reader's form did not take it and it went to `direction`. |
 | 30401705 | the paper | species, population (same sentence quoted) | judgement | A review. The second read takes 'human' and a population from its sentence on hospitalized patients; the first leaves both empty. |
 | 30418475 | `(CandidateReason CardiovascularDisease Linagliptin HumanEvi…`, `(HumanNull Linagliptin CardiovascularDisease "30418475" Sin…` | p-value | first read corrected | The first read had '<.001 for noninferiority' in the field; the second read left the field empty, as the corrected first read does. |
+| 31475726 | the paper | cases | first read corrected | 24 980 participants had a first major coronary event. The second read has them as the study's cases; the first read had the number in its remarks only. |
+| 31535829 | the paper | arm sizes | rule not in the guide | The group sizes appear only as the denominators of the primary outcome ('386 of 2373 patients'). The first read takes them as the groups' sizes too; the second keeps them on the outcome only. The guide does not say which. Here they add up to the 4744 randomised. |
+| 31535829 | `Dapagliflozin>CardiovascularDisease`, `Dapagliflozin>CongestiveHeartFailure` | effect value, interval, p-value, events per arm, other per-arm figures | link rests on the notes outcome | The note gives the primary composite (0.74) for both links. The second reader rested the cardiovascular link on death from cardiovascular causes (0.82) and the heart failure link on a first worsening heart failure event (0.70). The first read had not recorded those outcomes; they have been added. |
+| 32054721 | `Biomarker_HbA1c>DiabeticComplications` | an outcome named for the link, effect measure, effect value, interval, interval level | link rests on the notes outcome | The abstract has no result for diabetic complications as a whole, only for its parts, so the second reader, by the rule for an outcome reported only in parts, gave the link no outcome. The first read rests it on diabetic nephropathy (1.58), which the note uses. The figures are the same in both reads. |
+| 32187462 | `Inclisiran>Biomarker_LDLCholesterol`, `InclisiranSodium>Biomarker_LDLCholesterol` | the outcome's own number of participants | rule not in the guide | Two trials in one paper, not pooled. The first read has each trial's size (1561 and 1617) on its own outcomes; the second has the two only as the parts of the paper's total. The guide's rule for an outcome analysed in fewer people does not mention this case. |
+| 32213642 | `(CandidateReason CognitiveImpairment Aspirin HumanEvidence…`, `(HumanNull Aspirin CognitiveImpairment "32213642" SingleHum…` | effect value, interval, events in all arms together | judgement | The first hazard ratio printed is for all dementia triggers (1.03); the first read rests the two facts on it, the second on mild cognitive impairment (1.12). Neither differs from 1, and both reads recorded both. |
+| 32847602 | the paper | design | judgement | The abstract says 16 trials against placebo, not that they were randomised. `meta_analysis_of_trials` in the first read; the second reader, whose guide words that value as 'of randomised trials', chose the unspecified `meta_analysis`. |
+| 32865377 | `Empagliflozin>CongestiveHeartFailure` | effect value, interval, events per arm, other per-arm figures | link rests on the notes outcome | The note gives the primary composite (0.75); the second reader rested the heart failure link on the total number of hospitalizations for heart failure (0.70). The first read had not recorded that outcome; it has been added. |
+| 33264825 | the paper | arm sizes | rule not in the guide | The group sizes appear only as the denominators of the primary outcome ('504 of 2833 patients'). The first read takes them as the groups' sizes too; the second keeps them on the outcome only. The guide does not say which. Here they do not add up to the 5734 randomised. |
+| 33390054 | the paper | participants | first read corrected | The abstract names two samples (299 024 and 375 256) and does not say which the outcomes were measured in. The first read had taken the second as the participants; it now has their sum with the parts listed, as the second read does. |
+| 33390054 | the paper | population (same sentence quoted) | judgement | The first read quotes the sentence naming the two samples as the population; the second leaves the field empty. |
+| 34449181 | the paper | arm sizes | rule not in the guide | The group sizes appear only as the denominators of the primary outcome ('458 of 3686 patients'). The first read takes them as the groups' sizes too; the second keeps them on the outcome only. The guide does not say which. Here they do not add up to the 7437 randomised. |
+| 34922334 | `Biomarker_BodyMassIndex>ChronicKidneyDisease` | p-value | rule not in the guide | The p-value is printed in power-of-ten notation. The first read has it in the field as printed; the second reader's form did not take it and it went to `direction`. |
+| 34954789 | `Biomarker_BodyMassIndex>CongestiveHeartFailure` | effect value, interval, p-value, events in all arms together, the outcome's own number of participants | link rests on the notes outcome | The note gives the estimate from the combined genetic data (1.39); the second reader took the first genetic estimate printed (1.19, from the Copenhagen studies). Both reads recorded both. |
+| 35658024 | `Tirzepatide>Biomarker_BodyMassIndex` | other per-arm figures | first read corrected | Both reads held the same changes per group. The first read had the three doses and placebo in one outcome; it now has one outcome per dose, with the link on the first (5 mg), as the second read does. |
+| 35703944 | `Biomarker_SystolicBloodPressure>DiabeticComplications` | interval | link rests on the notes outcome | The note gives the estimate for nephropathy (0.66, 0.54-0.81); the second reader rested the link on the composite of complications, whose ratio is also 0.66 (0.58-0.76). Both reads recorded both. |
 | 35939577 | `(HumanNull Cholecalciferol Fracture "35939577" SingleHumanT…` | events in all arms together | first read corrected | The abstract states 1551 participants with a fracture; the first read had the two groups' counts (769 and 782) and not the total. |
 | 36129112 | `Biomarker_SystolicBloodPressure>CongestiveHeartFailure` | effect value, interval | link rests on the notes outcome | Two sets of genetic instruments. The note gives the estimate from the larger one (1.237); the second reader took the first printed (1.355). Both reads recorded both. |
+| 36876740 | `BempedoicAcid>CoronaryHeartDisease` | effect value, interval, p-value, events per arm, other per-arm figures | link rests on the notes outcome | The note gives the primary four-component composite (0.87); the second reader rested the coronary heart disease link on fatal or nonfatal myocardial infarction (0.77). Both reads recorded both. |
 | 37711902 | the paper | population (same sentence quoted) | judgement | The first read quotes the sentence naming the two biobanks as the population; the second leaves the field empty. |
 | 37721222 | `Pravastatin>Biomarker_LDLCholesterol` | effect measure, effect value | first read corrected | The first read pointed the link at the dose range as a whole. Corrected, both reads rest it on 10 mg/day (-21.7%); the measure still differs, because the sentence does not say whether the reduction is net of placebo (`percent_change` in the first read, `mean_difference` in the second). |
+| 37884062 | the paper | participants | rule not in the guide | A two-sample Mendelian randomisation whose abstract states only the size of the exposure data (461,460). The second read enters it as the participants, the first leaves the field empty; the guide does not say. |
+| 37884062 | the paper | population (same sentence quoted) | judgement | The first read quotes the sentence on the data of the Mendelian randomisation as the population, the second the one on the cohort analysis. |
+| 37884062 | `Biomarker_BodyMassIndex>DiabeticComplications` | an outcome named for the link, effect measure, effect value, interval, interval level | link rests on the notes outcome | The abstract has no result for diabetic complications as a whole, only for its parts, so the second reader, by the rule for an outcome reported only in parts, gave the link no outcome. The first read rests it on diabetic nephropathy (1.74), which the note uses. The figures are the same in both reads. |
+| 38306045 | the paper | population (same sentence quoted) | judgement | The first read takes 'the AD continuum' from the aim as the population; the second leaves the field empty. |
+| 38306045 | `Mech_Neurodegeneration>CognitiveImpairment` | effect measure, effect value, interval | judgement | No number in the note. The first read rests the link on conversion to mild cognitive impairment or dementia (hazard ratio 1.32), the second on the first cognitive score printed (MMSE, -0.17). Both reads recorded both. |
+| 40268972 | the paper | design | judgement | A paper on ageing clocks that no link cites. `other` in the first read; the second leaves the design out because no sentence names one. |
+| 41049511 | `Mech_MetabolicAging>CongestiveHeartFailure` | effect value | rule not in the guide | Hazard ratios for five groups (1 to 5 altered components) and none for the metabolic syndrome as a whole. The first read recorded the last (2.62), the second rests the link on the first (1.54); the guide's rule for several results names doses only. |
 
-Corrections to the first read that the second read led to (9 of the 39 records read twice):
+Corrections to the first read that the second read led to (31 of the 195 records read twice):
 
+- PMID 8892713: The abstract gives the increase in spine bone density of one regimen on its own (5% with CEE plus continuous MPA). The first read had only the placebo group's change and the range across the four regimens; the figure has been added.
 - PMID 8950879: The abstract says that follow-up radiographs were obtained for 1946 of the 2027 women. The first read had not recorded that as the number the vertebral-fracture result is of; it has been added, so the two groups' sizes are no longer taken as its denominators.
+- PMID 9135927: Efficacy was assessed in the 119 patients who completed the protocol. The first read had that in its remarks; it is now the number the two HbA1c results are of.
+- PMID 10376614: Deaths from worsening heart failure (0.51, 0.33-0.79), the outcome closer to the heart failure link, and sudden deaths were not recorded; they have been added. The links still rest on all-cause mortality, which their note uses.
+- PMID 10471456: Hospitalization for worsening heart failure (0.65, 0.54-0.77), the outcome closer to the heart failure link, was not recorded; it has been added. The links still rest on death from all causes, which their note uses.
+- PMID 10517716: Two things. The abstract says 'up to 36 months of follow-up', so the follow-up is now a maximum, not a duration. And the vertebral-fracture results are of the 6828 women with evaluable radiographs; that number was in the remarks and is now on the two outcomes.
+- PMID 11386263: The abstract prints two p-values for death, unadjusted and adjusted for interim analyses. The field held the unadjusted one; it now holds the adjusted one (=0.0014) and the unadjusted one is in `direction`, as the rule for a second p-value says.
+- PMID 12829554: Two things. The result for atorvastatin 80 mg/day (2.6 mmol/l) was not recorded; it has been added, and the link still rests on 10 mg/day, which its note uses. And the population had been taken from a sentence about the trials of stroke, not the 164 trials the links rest on; the field is now empty.
+- PMID 14693982: The weight loss, printed as positive numbers (5.8 vs. 3.0 kg), was recorded as printed under an outcome named weight loss. It is now a change of -5.8 and -3.0 kg, like every other fall in the records.
+- PMID 15231010: The two regimens' and placebo's increases in bone density were in one outcome. Each regimen now has its own outcome, as each dose with its own result has elsewhere, and the link rests on the first (daily).
+- PMID 15536108: The changes in blood pressure with amlodipine, enalapril and placebo were in one outcome. Each drug now has its own outcome against placebo.
 - PMID 16899775: The p-value field held two p-values in one text. It now holds the one printed with the estimate (=0.03); the unadjusted one is in `direction`.
+- PMID 17476007: The reductions in clinical fractures (33%), nonvertebral fractures (25%) and clinical vertebral fractures (77%) were not recorded; they have been added. The fracture link still rests on vertebral fracture, which its note uses.
+- PMID 19482214: Non-fatal myocardial infarction in the primary prevention trials and coronary events in the secondary prevention trials, the outcomes closer to two of the links, were not recorded; they have been added. The links still rest on serious vascular events in the secondary prevention trials, which their note names.
+- PMID 19716960: The registry field held the two trial names with the two registry numbers. It now holds the two numbers only.
+- PMID 20566676: The four groups' changes in A1C were in one outcome. Each dose now has its own outcome, and the link rests on 5 mg, the first of the two doses its note cites.
 - PMID 20801500: The outcome closer to the heart failure link (hospital admission for worsening heart failure, 0.74, 0.66-0.83) was not recorded; it has been added. The link still rests on the composite its note uses.
+- PMID 23279307: The two doses' and placebo's changes in HbA1c were in one outcome. Each dose now has its own outcome, and the link rests on the first (100 mg).
+- PMID 24239664: The design was `meta_analysis_of_observational_studies`. The abstract says 16 studies and not what kind, so it is now the unspecified `meta_analysis`.
+- PMID 25763939: The design was `meta_analysis_of_observational_studies`. The abstract says 37 studies and not what kind, so it is now the unspecified `meta_analysis`.
 - PMID 26052984: The p-value field held a non-inferiority p-value with words. The field is now empty and the non-inferiority statement is in `direction`.
 - PMID 26630143: The p-value field held the superiority and the non-inferiority p-values in one text. It now holds the superiority one (=0.81); the other is in `direction`.
 - PMID 28304224: The LDL result ('as compared with placebo') was recorded as `percent_change`; it is a difference between the groups, now `mean_difference` in %.
 - PMID 30418475: The p-value field held a non-inferiority p-value with words. The field is now empty and the non-inferiority statement is in `direction`.
+- PMID 31475726: The 24 980 participants with a first major coronary event were in the remarks only; they are now the study's cases.
+- PMID 31535829: A first worsening heart failure event (0.70), death from cardiovascular causes (0.82) and death from any cause (0.83) were not recorded; they have been added. Both links still rest on the primary composite, which their note uses.
+- PMID 32865377: The total number of hospitalizations for heart failure (0.70, 0.58-0.85), the outcome closer to the heart failure link, was not recorded; it has been added. The links still rest on the primary composite, which their note uses.
+- PMID 33390054: The abstract names two samples (299 024 and 375 256) and does not say which the outcomes were measured in. The first read had taken the second as the participants; they are now the sum of the two, with the parts listed.
+- PMID 35658024: The three doses' and placebo's results were in one outcome, for the change in weight and for a weight reduction of 5% or more. Each dose now has its own outcome, and the link rests on the first (5 mg).
 - PMID 35939577: The number of participants with a fracture (1551) was not recorded as the outcome's total; it has been added.
 - PMID 37721222: The link was pointed at the dose range as a whole, which has no single value. By the rule for several doses it now rests on the first dose (10 mg/day).
 
-The other 156 records were read once. The p-value rule is now a check on every record, and the search for a stated total of events that a record leaves out was run on all of them. A missed closer outcome, or a measure taken for the wrong kind of difference, can only be found by reading again; at the rate seen in the sample, a second read of the rest would be expected to find a few more of each.
+Every record has now been read by two readers. What two reads cannot show is an error both readers make in the same way, and the outcome a link rests on stays the first read's choice, made with the note in view; where the second reader chose another, the table above says so.
 
 ## What a study's size would give as confidence
 
@@ -406,11 +508,11 @@ Every record with a size, largest first:
 | 34954789 | Cardiovasc Res 2023 | mendelian randomisation | 1,101,851 | participants | 1.0000 | 0.999 | MendelianRandomization 0.75 |
 | 36129112 | J Hypertens 2023 | mendelian randomisation | 977,323 | cases + controls | 1.0000 | 0.999 | MendelianRandomization 0.75 |
 | 20863953 | J Am Coll Cardiol 2010 | meta analysis of observational studies | 951,083 | participants | 1.0000 | 0.999 | Epidemiological 0.6 |
+| 33390054 | Hypertension 2021 | mendelian randomisation | 674,280 | participants | 1.0000 | 0.999 | MendelianRandomization 0.75 |
 | 29767373 | Acta Neurol Belg 2018 | meta analysis of observational studies | 564,947 | participants | 1.0000 | 0.999 | Epidemiological 0.6 |
 | 31318967 | PLoS One 2019 | meta analysis of observational studies | 460,592 | participants | 1.0000 | 0.998 | Epidemiological 0.6 |
 | 31475726 | JAMA 2019 | mendelian randomisation | 438,952 | participants | 1.0000 | 0.998 | MendelianRandomization 0.75 |
 | 29950300 | Diabetes Care 2018 | mendelian randomisation | 392,038 | participants | 1.0000 | 0.998 | MendelianRandomization 0.75 |
-| 33390054 | Hypertension 2021 | mendelian randomisation | 375,256 | participants | 1.0000 | 0.998 | MendelianRandomization 0.75 |
 | 31195408 | Eur Heart J 2020 | mendelian randomisation | 367,703 | participants | 1.0000 | 0.998 | MendelianRandomization 0.75 |
 | 23083789 | J Am Coll Cardiol 2012 | mendelian randomisation | 312,321 | participants | 1.0000 | 0.997 | MendelianRandomization 0.75 |
 | 30158200 | BMJ 2018 | mendelian randomisation | 264,973 | cases + controls | 1.0000 | 0.997 | MendelianRandomization 0.75 |
@@ -444,7 +546,7 @@ Every record with a size, largest first:
 | 26039521 | N Engl J Med 2015 | randomised trial | 18,144 | participants | 0.9999 | 0.958 | MultipleHumanTrials 0.85; SingleHumanTrial 0.7 |
 | 19717844 | N Engl J Med 2009 | randomised trial | 18,113 | participants | 0.9999 | 0.958 | MultipleHumanTrials 0.85 |
 | 18997196 | N Engl J Med 2008 | randomised trial | 17,802 | participants | 0.9999 | 0.957 | MultipleHumanTrials 0.85; SingleHumanTrial 0.7 |
-| 24239664 | J Am Coll Cardiol 2014 | meta analysis of observational studies | 17,635 | participants | 0.9999 | 0.957 | Epidemiological 0.6 |
+| 24239664 | J Am Coll Cardiol 2014 | meta analysis | 17,635 | participants | 0.9999 | 0.957 | Epidemiological 0.6 |
 | 37952131 | N Engl J Med 2023 | randomised trial | 17,604 | participants | 0.9999 | 0.957 | MultipleHumanTrials 0.85 |
 | 23992601 | N Engl J Med 2013 | randomised trial | 16,492 | participants | 0.9999 | 0.954 | SingleHumanTrial 0.7 |
 | 20338492 | J Am Coll Cardiol 2010 | meta analysis of observational studies | 15,877 | participants | 0.9999 | 0.952 | Epidemiological 0.6 |
@@ -718,7 +820,7 @@ Two cautions. The outcome is the one the link's note uses, shown in the third co
 
 ## What the reading turned up about the knowledge base
 
-40 observations, none of them acted on: no `.metta` file was edited. They are for whoever owns the notes to accept or dismiss.
+56 observations, none of them acted on: no `.metta` file was edited. They are for whoever owns the notes to accept or dismiss.
 
 ### The number is for another outcome than the link's
 
@@ -727,20 +829,35 @@ Two cautions. The outcome is the one the link's note uses, shown in the third co
 - PMID 2194126: WARIS. Both links carry the result for death (24% lower, 4-44). For the coronary heart disease link the abstract has reinfarction (34%, 19-54).
 - PMID 7968073: 4S. The two disease links carry the result for death from any cause (0.70, 0.58-0.85). The abstract also gives major coronary events (0.66, 0.59-0.75) and coronary death (0.58, 0.46-0.73).
 - PMID 8950879, `AlendronicAcid>Fracture`: FIT. The link carries the result for new vertebral fractures (0.53, 0.41-0.68). The abstract gives any clinical fracture separately (0.72, 0.58-0.90); the second reader, who did not see the note, rested the link on that.
+- PMID 10376614, `Metoprolol>CongestiveHeartFailure`: MERIT-HF. Both links carry the result for death from any cause (0.66, 0.53-0.81). For the heart failure link the abstract has deaths from worsening heart failure (30 against 58; 0.51, 0.33-0.79); the second reader, who did not see the note, rested the link on that.
+- PMID 10471456, `Spironolactone>CongestiveHeartFailure`: RALES. Both links carry the result for death from all causes (0.70, 0.60-0.82). For the heart failure link the abstract has hospitalization for worsening heart failure (0.65, 0.54-0.77); the second reader rested the link on that.
+- PMID 10517716, `Raloxifene>Fracture`: MORE. The fracture link carries the result for vertebral fracture (0.7, 0.5-0.8). The abstract has no result for fracture overall, and for nonvertebral fracture it found no significant difference (0.9, 0.8-1.1).
+- PMID 11346808, `Teriparatide>Fracture`: The fracture link carries the result for new vertebral fractures (0.35, 0.22-0.55). The abstract has no result for fracture overall; for nonvertebral fragility fractures it gives 0.47 (0.25-0.88).
+- PMID 12686036, `Atorvastatin>CardiovascularDisease`: ASCOT-LLA. The link carries the primary end point, non-fatal myocardial infarction and fatal coronary heart disease (0.64, 0.50-0.83). For cardiovascular disease the abstract has total cardiovascular events (0.79, 0.69-0.90); the second reader rested the link on that.
 - PMID 16837676, `Raloxifene>Cancer`: RUTH. The result is invasive breast cancer, one cancer; the link ends at cancer.
+- PMID 17476007, `ZoledronicAcidAnhydrous>Fracture`: HORIZON. The fracture link carries the result for morphometric vertebral fracture (0.30, 0.24-0.38). The abstract has no ratio for fracture overall; it says clinical fractures were reduced by 33% and nonvertebral fractures by 25%.
 - PMID 17893872, `Mech_SmokingRelated>Cancer`: The abstract gives relative risks for single cancer sites (lung, larynx, pharynx, upper digestive tract, mouth) and none for cancer overall, so the link has no outcome to rest on.
+- PMID 19671655, `Denosumab>Fracture`: FREEDOM. The fracture link carries the result for new vertebral fracture (0.32, 0.26-0.41). The abstract has no result for fracture overall; for nonvertebral fracture it gives 0.80 (0.67-0.95) and for hip fracture 0.60 (0.37-0.97).
 - PMID 20801500, `Ivabradine>CongestiveHeartFailure`: SHIFT. The link carries the primary composite of cardiovascular death or hospital admission for worsening heart failure (0.82, 0.75-0.90). The abstract gives hospital admission for worsening heart failure alone (0.74, 0.66-0.83).
 - PMID 21864166, `Azithromycin>ChronicLungDisease`: The trial is in people who already have COPD and its result is the time to the first exacerbation, not the onset of chronic lung disease.
 - PMID 22560844, `Mech_Inflammation>ChronicKidneyDisease`: The closest outcome to chronic kidney disease is incident low eGFR, and the abstract reports an association with it for IL-6 only (1.09, 1.00-1.19); the link names inflammation as a whole.
 - PMID 23093685, `Mech_MetabolicAging>Cancer`: The abstract gives relative risks by cancer site and sex and none for cancer overall, so the link has no outcome to rest on.
 - PMID 30085130, `Biomarker_BodyMassIndex>Arthritis`: The outcome is gout; the link ends at arthritis. The note says so.
 - PMID 30221595, `Aspirin>Cancer`: The result is death from cancer (1.31, 1.10-1.56), from analyses of the causes of death that the abstract calls post hoc and exploratory; it is not the occurrence of cancer.
+- PMID 31535829: DAPA-HF. Both links carry the primary composite of worsening heart failure or cardiovascular death (0.74, 0.65-0.85). The abstract gives its two components: a first worsening heart failure event (0.70, 0.59-0.83) and death from cardiovascular causes (0.82, 0.69-0.98).
+- PMID 32054721, `Biomarker_HbA1c>DiabeticComplications`: The link ends at diabetic complications and carries the estimate for nephropathy (1.58, 1.04-2.40), as its note says. The abstract has no estimate for complications as a whole.
+- PMID 32865377, `Empagliflozin>CongestiveHeartFailure`: EMPEROR-Reduced. Both links carry the primary composite of cardiovascular death or hospitalization for worsening heart failure (0.75, 0.65-0.86). For the heart failure link the abstract has the total number of hospitalizations for heart failure (0.70, 0.58-0.85).
+- PMID 35703944, `Biomarker_SystolicBloodPressure>DiabeticComplications`: The link ends at diabetic complications and carries the estimate for nephropathy (0.66, 0.54-0.81), as its note says. The abstract also has one for the composite of complications (0.66, 0.58-0.76), which is the link's own outcome.
 - PMID 36249217, `Spermidine>CardiovascularDisease`: The outcome is death from cardiovascular disease, not its occurrence.
+- PMID 36876740, `BempedoicAcid>CoronaryHeartDisease`: CLEAR Outcomes. The coronary heart disease link carries the four-component composite of major adverse cardiovascular events (0.87, 0.79-0.96). The abstract gives fatal or nonfatal myocardial infarction separately (0.77, 0.66-0.91); the second reader rested the link on that.
+- PMID 37884062, `Biomarker_BodyMassIndex>DiabeticComplications`: The link ends at diabetic complications and carries the estimate for nephropathy (1.74, 1.47-2.07), as its note says. The abstract has no estimate for complications as a whole.
 
 ### The treatment, the exposure or the comparison is not what the link or its note says
 
 - PMID 12771112, `EstrogensConjugated>CognitiveImpairment`: WHIMS. The treatment is estrogen plus progestin, as the note says; the link's source node is conjugated estrogens. The 2.05 (1.21-3.48) is for probable dementia; mild cognitive impairment did not differ (1.07, 0.74-1.55).
+- PMID 19717844, `DabigatranEtexilate>Stroke`: RE-LY tested two doses against warfarin. The note gives the 150 mg result (0.66, 0.53-0.82) without naming the dose; the 110 mg result, printed first, is 0.91 (0.74-1.11), noninferior and not superior. The outcome is stroke or systemic embolism, not stroke alone.
 - PMID 22698489, `Biomarker_HbA1c>AcuteMyocardialInfarction`: The exposure is nonfasting glucose (per 1 mmol/L); the link's source node is HbA1c. The note says so.
+- PMID 25199059, `Mepolizumab>Asthma`: MENSA tested two routes. The note's ratio (0.47, 0.35-0.63) is the 53% reduction (37-65) of the subcutaneous dose, without naming the route; the intravenous dose, printed first, reduced the rate of exacerbations by 47% (29-61).
 - PMID 25773268: PEGASUS-TIMI 54 tested two doses. The note gives the 60 mg result (0.84, 0.74-0.95) without naming the dose; the 90 mg result, printed first, is 0.85 (0.75-0.96).
 - PMID 28844192, `Rivaroxaban>CardiovascularDisease`: COMPASS. The note says 'vs placebo'. The 0.76 (0.66-0.86) is rivaroxaban plus aspirin against aspirin alone; rivaroxaban alone did not differ significantly from aspirin alone.
 - PMID 30806496, `Pathway_ReninAngiotensinSystem>Mech_CardiacDiseaseRelated`: A veterinary review ('especially in the cat and dog'), cited for a link about human cardiac disease.
@@ -759,6 +876,7 @@ Two cautions. The outcome is the one the link's note uses, shown in the third co
 
 ### The abstract does not report what the link says
 
+- PMID 11759645: Val-HeFT, a trial in patients with heart failure. The links to myocardial infarction and to coronary heart disease carry the combined end point of mortality and morbidity (0.87), where morbidity is cardiac arrest with resuscitation, hospitalization for heart failure or intravenous inotropic or vasodilator therapy. The abstract reports nothing on myocardial infarction or coronary heart disease; mortality was similar in the two groups and the difference came mostly from hospitalizations for heart failure (346 against 455 patients).
 - PMID 16322783, `Pathway_PlateletAggregation>Mech_VascularAgingSmokingRelated`: The abstract does not mention smoking; the link's target is smoking-related vascular ageing.
 - PMID 26000442, `Torsemide>Biomarker_SystolicBloodPressure`: The review's five loop diuretics are furosemide, cicletanine, piretanide, indacrinone and etozolin; torsemide is not among them. The note marks the figure as an estimate for the class.
 - PMID 27533157, `Abaloparatide>Biomarker_BoneMineralDensity`: The abstract's results are in a table that PubMed does not carry ('[table: see text]'), so the record has no bone density figure and no fracture count.
@@ -787,10 +905,11 @@ Two cautions. The outcome is the one the link's note uses, shown in the third co
 2. **A link with several papers.** The record is per paper. How the sizes of two papers that support one link combine (add, take the largest, revise one with the other) is not decided here.
 3. **The outcome a link rests on.** Where a note carries the result for another outcome than the link's (death from any cause on a heart failure link), the record follows the note so that the two can be compared, and holds the closer outcome beside it. Moving the note to the closer outcome is a change to the knowledge base, listed above as an observation and not made.
 4. **People or events.** `events` holds what the abstract prints, which is nearly always the number of people with the event but can be the number of events. The format has no field that says which.
-5. **Estimates at several levels of adjustment.** The record holds every one the abstract gives. Which one a link rests on is not fixed by a rule yet; the second read met one such case.
-6. **Abstract or full text.** An abstract often leaves out the group sizes and nearly always the events of secondary outcomes. Reading the full text where it is open would fill many of the gaps counted above, at the price of a longer read and a check that can no longer run against PubMed alone.
-7. **Papers of two kinds, and reviews.** The design vocabulary has no value for a paper that is both an animal experiment and a human cohort, and a review has no size at all; what confidence a review-backed link gets from a count-based rule is open.
-8. **Quoted sentences.** A record keeps the sentences its values were read from, not the abstract. That is what makes every number checkable; whether quoting at this length suits a public repository is for its owner to say.
+5. **Several results for one link.** An abstract may give a result per dose, per route, for each sex or at several levels of adjustment, and the record holds every one. A link rests on the one its note uses. Where the note has no number, the only rule is the first dose printed, and the second read met cases it does not settle: the two sexes, groups by the number of risk factors, levels of adjustment, a dose that the abstract's own conclusion singles out.
+6. **Rules the second read showed are missing.** Whether the denominators printed with an outcome ('386 of 2373 patients') are also the groups' sizes; what the participants of a two-sample genetic study are when only the size of the exposure data is given; where the number of cases of one outcome goes; how a p-value printed in power-of-ten notation is entered. Each is in the table of differences as 'rule not in the guide'.
+7. **Abstract or full text.** An abstract often leaves out the group sizes and nearly always the events of secondary outcomes. Reading the full text where it is open would fill many of the gaps counted above, at the price of a longer read and a check that can no longer run against PubMed alone.
+8. **Papers of two kinds, and reviews.** The design vocabulary has no value for a paper that is both an animal experiment and a human cohort, and a review has no size at all; what confidence a review-backed link gets from a count-based rule is open.
+9. **Quoted sentences.** A record keeps the sentences its values were read from, not the abstract. That is what makes every number checkable; whether quoting at this length suits a public repository is for its owner to say.
 
 ## Regenerating
 

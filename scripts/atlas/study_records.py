@@ -1382,6 +1382,47 @@ def review_units(second: dict) -> list[tuple[tuple, dict]]:
             for anchor in (e.get("anchors") or [None]) for field in (e.get("fields") or [])]
 
 
+def holds_outcome(record: dict, outcome: dict) -> bool:
+    """`record` states the result of `outcome` (an outcome of the other read) for one of its own outcomes: the same
+    estimate, with the same interval where `outcome` has one; or, where `outcome` has no estimate, every figure it
+    gives per arm."""
+    def estimate(o: dict) -> list:
+        return [_effect_of(o, k) for k in ("value", "ci_low", "ci_high")]
+
+    def per_arm(o: dict) -> list[float]:
+        return [float(a[k]) for a in o.get("per_arm") or [] for k in ("events", "percent", "rate", "value") if k in a]
+
+    want, figures = estimate(outcome), per_arm(outcome)
+    for own in (record.get("read") or {}).get("outcomes") or []:
+        if want[0] is not None:
+            if all(w is None or _same(w, g) for w, g in zip(want, estimate(own))):
+                return True
+        elif figures and all(any(_same(f, g) for g in per_arm(own)) for f in figures):
+            return True
+    return False
+
+
+def other_outcome_links(doc: dict, second: dict) -> list[dict]:
+    """The links and facts whose differences have the cause `link_rests_on_the_notes_outcome`. For each: `named`, the
+    second reader rested it on an outcome (and not on none); `held_then` and `held_now`, the first read stated that
+    outcome's result when the two reads were compared, and states it now."""
+    now = {r["pmid"]: r for r in doc.get("records") or []}
+    then = first_read_as_compared(doc, second)
+    twice = {r["pmid"]: r for r in second.get("records") or []}
+    out: list[dict] = []
+    seen: set[tuple] = set()
+    for (pmid, anchor, _), entry in review_units(second):
+        if entry.get("cause") != "link_rests_on_the_notes_outcome" or (pmid, anchor) in seen or pmid not in twice:
+            continue
+        seen.add((pmid, anchor))
+        pointer = next((p for label, _, p in _anchors(twice[pmid]) if label == anchor), None)
+        chosen = outcome_of(twice[pmid], pointer) if pointer else None
+        out.append({"pmid": pmid, "anchor": anchor, "named": chosen is not None,
+                    "held_then": chosen is not None and pmid in then and holds_outcome(then[pmid], chosen),
+                    "held_now": chosen is not None and pmid in now and holds_outcome(now[pmid], chosen)})
+    return out
+
+
 def review_problems(doc: dict, second: dict) -> list[str]:
     """Every difference between the two reads has been looked at: one entry of `review` gives it a cause and a note."""
     out: list[str] = []
@@ -1403,6 +1444,9 @@ def review_problems(doc: dict, second: dict) -> list[str]:
             for pmid, anchor, field in sorted(found - set(units), key=str)]
     out += [f"{pmid} {anchor or ''} {field}: reviewed as a difference, but the two reads do not differ there"
             for pmid, anchor, field in sorted(set(units) - found, key=str)]
+    out += [f"{l['pmid']} {l['anchor']}: said to differ only in the outcome the link rests on, but the first read does "
+            "not state the result of the outcome the second reader chose"
+            for l in other_outcome_links(doc, second) if l["named"] and not l["held_now"]]
     return out
 
 
@@ -1588,8 +1632,15 @@ OPEN_QUESTIONS = (
     "as an observation and not made.",
     "**People or events.** `events` holds what the abstract prints, which is nearly always the number of people with "
     "the event but can be the number of events. The format has no field that says which.",
-    "**Estimates at several levels of adjustment.** The record holds every one the abstract gives. Which one a link "
-    "rests on is not fixed by a rule yet; the second read met one such case.",
+    "**Several results for one link.** An abstract may give a result per dose, per route, for each sex or at several "
+    "levels of adjustment, and the record holds every one. A link rests on the one its note uses. Where the note has "
+    "no number, the only rule is the first dose printed, and the second read met cases it does not settle: the two "
+    "sexes, groups by the number of risk factors, levels of adjustment, a dose that the abstract's own conclusion "
+    "singles out.",
+    "**Rules the second read showed are missing.** Whether the denominators printed with an outcome ('386 of 2373 "
+    "patients') are also the groups' sizes; what the participants of a two-sample genetic study are when only the "
+    "size of the exposure data is given; where the number of cases of one outcome goes; how a p-value printed in "
+    "power-of-ten notation is entered. Each is in the table of differences as 'rule not in the guide'.",
     "**Abstract or full text.** An abstract often leaves out the group sizes and nearly always the events of secondary "
     "outcomes. Reading the full text where it is open would fill many of the gaps counted above, at the price of a "
     "longer read and a check that can no longer run against PubMed alone.",
@@ -1867,8 +1918,9 @@ def render(doc: dict, second: Optional[dict]) -> str:
             f"same interval in {same('interval')}. {anywhere}. Of the "
             f"{len(raw['differences'])} differences, {causes.get('link_rests_on_the_notes_outcome', 0)} come from the "
             f"two readers resting a link on different outcomes of the same abstract, and "
-            f"{causes.get('first_read_corrected', 0)} were errors or omissions of the first read "
-            f"(in {len(second.get('corrected_after') or [])} records), now corrected.")
+            f"{causes.get('first_read_corrected', 0)} were errors or omissions of the first read. "
+            f"{len(second.get('corrected_after') or [])} of its records were corrected after the second read; "
+            f"the list is in the section on it.")
     add("")
 
     # ── what was collected
@@ -2074,8 +2126,24 @@ def render(doc: dict, second: Optional[dict]) -> str:
         L.extend(_table(["What the difference is"] + (titles if len(rounds) > 1 else ["Differences"]), rows,
                         right=list(range(1, len(rounds) + 1))))
         add("")
+        others = other_outcome_links(doc, second)
+        if others:
+            named = [l for l in others if l["named"]]
+            added = sum(1 for l in named if not l["held_then"])
+            text = (f"The differences of the third kind are on {len(others)} links and facts. For {len(named)} the "
+                    "second reader named another outcome of the abstract, and the first read states the result of every "
+                    "one of them")
+            if added:
+                text += (f"; {added} it did not state when the two reads were compared, and they were added (see the "
+                         "corrections below), the link still resting on the outcome its note uses")
+            text += "."
+            if len(named) < len(others):
+                text += (f" For the other {len(others) - len(named)} the second reader named no outcome, the abstract "
+                         "having no result for exactly what the link names.")
+            add(text)
+            add("")
         rows = []
-        for e in second.get("review") or []:
+        for e in sorted(second.get("review") or [], key=lambda e: int(e["pmid"])):
             anchors = e.get("anchors") or []
             where = ", ".join(f"`{_short(a, 60)}`" for a in anchors) if anchors else "the paper"
             rows.append([e["pmid"], where, ", ".join(e.get("fields") or []), e.get("cause", "").replace("_", " "),
@@ -2087,7 +2155,7 @@ def render(doc: dict, second: Optional[dict]) -> str:
             add(f"Corrections to the first read that the second read led to ({len(fixed)} of the "
                 f"{twice} records read twice):")
             add("")
-            L.extend(f"- PMID {c['pmid']}: {c['what']}" for c in fixed)
+            L.extend(f"- PMID {c['pmid']}: {c['what']}" for c in sorted(fixed, key=lambda c: int(c["pmid"])))
             add("")
         once = len(records) - twice
         if once:

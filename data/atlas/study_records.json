@@ -319,6 +319,100 @@
    "kind": "source_of_the_number",
    "link": "Liraglutide>Biomarker_BodyMassIndex",
    "text": "The note names two papers and gives one number, 5.6 kg at week 56, which is from PMID 26132939. This paper is the three-year extension of the same trial; its abstract gives a 4.3% greater weight loss at week 160 (3.7-4.9)."
+  },
+  {
+   "pmid": "10376614",
+   "kind": "outcome_differs",
+   "text": "MERIT-HF. Both links carry the result for death from any cause (0.66, 0.53-0.81). For the heart failure link the abstract has deaths from worsening heart failure (30 against 58; 0.51, 0.33-0.79); the second reader, who did not see the note, rested the link on that.",
+   "link": "Metoprolol>CongestiveHeartFailure"
+  },
+  {
+   "pmid": "10471456",
+   "kind": "outcome_differs",
+   "text": "RALES. Both links carry the result for death from all causes (0.70, 0.60-0.82). For the heart failure link the abstract has hospitalization for worsening heart failure (0.65, 0.54-0.77); the second reader rested the link on that.",
+   "link": "Spironolactone>CongestiveHeartFailure"
+  },
+  {
+   "pmid": "12686036",
+   "kind": "outcome_differs",
+   "text": "ASCOT-LLA. The link carries the primary end point, non-fatal myocardial infarction and fatal coronary heart disease (0.64, 0.50-0.83). For cardiovascular disease the abstract has total cardiovascular events (0.79, 0.69-0.90); the second reader rested the link on that.",
+   "link": "Atorvastatin>CardiovascularDisease"
+  },
+  {
+   "pmid": "10517716",
+   "kind": "outcome_differs",
+   "text": "MORE. The fracture link carries the result for vertebral fracture (0.7, 0.5-0.8). The abstract has no result for fracture overall, and for nonvertebral fracture it found no significant difference (0.9, 0.8-1.1).",
+   "link": "Raloxifene>Fracture"
+  },
+  {
+   "pmid": "11346808",
+   "kind": "outcome_differs",
+   "text": "The fracture link carries the result for new vertebral fractures (0.35, 0.22-0.55). The abstract has no result for fracture overall; for nonvertebral fragility fractures it gives 0.47 (0.25-0.88).",
+   "link": "Teriparatide>Fracture"
+  },
+  {
+   "pmid": "17476007",
+   "kind": "outcome_differs",
+   "text": "HORIZON. The fracture link carries the result for morphometric vertebral fracture (0.30, 0.24-0.38). The abstract has no ratio for fracture overall; it says clinical fractures were reduced by 33% and nonvertebral fractures by 25%.",
+   "link": "ZoledronicAcidAnhydrous>Fracture"
+  },
+  {
+   "pmid": "19671655",
+   "kind": "outcome_differs",
+   "text": "FREEDOM. The fracture link carries the result for new vertebral fracture (0.32, 0.26-0.41). The abstract has no result for fracture overall; for nonvertebral fracture it gives 0.80 (0.67-0.95) and for hip fracture 0.60 (0.37-0.97).",
+   "link": "Denosumab>Fracture"
+  },
+  {
+   "pmid": "31535829",
+   "kind": "outcome_differs",
+   "text": "DAPA-HF. Both links carry the primary composite of worsening heart failure or cardiovascular death (0.74, 0.65-0.85). The abstract gives its two components: a first worsening heart failure event (0.70, 0.59-0.83) and death from cardiovascular causes (0.82, 0.69-0.98)."
+  },
+  {
+   "pmid": "32865377",
+   "kind": "outcome_differs",
+   "text": "EMPEROR-Reduced. Both links carry the primary composite of cardiovascular death or hospitalization for worsening heart failure (0.75, 0.65-0.86). For the heart failure link the abstract has the total number of hospitalizations for heart failure (0.70, 0.58-0.85).",
+   "link": "Empagliflozin>CongestiveHeartFailure"
+  },
+  {
+   "pmid": "36876740",
+   "kind": "outcome_differs",
+   "text": "CLEAR Outcomes. The coronary heart disease link carries the four-component composite of major adverse cardiovascular events (0.87, 0.79-0.96). The abstract gives fatal or nonfatal myocardial infarction separately (0.77, 0.66-0.91); the second reader rested the link on that.",
+   "link": "BempedoicAcid>CoronaryHeartDisease"
+  },
+  {
+   "pmid": "32054721",
+   "kind": "outcome_differs",
+   "text": "The link ends at diabetic complications and carries the estimate for nephropathy (1.58, 1.04-2.40), as its note says. The abstract has no estimate for complications as a whole.",
+   "link": "Biomarker_HbA1c>DiabeticComplications"
+  },
+  {
+   "pmid": "35703944",
+   "kind": "outcome_differs",
+   "text": "The link ends at diabetic complications and carries the estimate for nephropathy (0.66, 0.54-0.81), as its note says. The abstract also has one for the composite of complications (0.66, 0.58-0.76), which is the link's own outcome.",
+   "link": "Biomarker_SystolicBloodPressure>DiabeticComplications"
+  },
+  {
+   "pmid": "37884062",
+   "kind": "outcome_differs",
+   "text": "The link ends at diabetic complications and carries the estimate for nephropathy (1.74, 1.47-2.07), as its note says. The abstract has no estimate for complications as a whole.",
+   "link": "Biomarker_BodyMassIndex>DiabeticComplications"
+  },
+  {
+   "pmid": "19717844",
+   "kind": "exposure_or_comparison",
+   "text": "RE-LY tested two doses against warfarin. The note gives the 150 mg result (0.66, 0.53-0.82) without naming the dose; the 110 mg result, printed first, is 0.91 (0.74-1.11), noninferior and not superior. The outcome is stroke or systemic embolism, not stroke alone.",
+   "link": "DabigatranEtexilate>Stroke"
+  },
+  {
+   "pmid": "25199059",
+   "kind": "exposure_or_comparison",
+   "text": "MENSA tested two routes. The note's ratio (0.47, 0.35-0.63) is the 53% reduction (37-65) of the subcutaneous dose, without naming the route; the intravenous dose, printed first, reduced the rate of exacerbations by 47% (29-61).",
+   "link": "Mepolizumab>Asthma"
+  },
+  {
+   "pmid": "11759645",
+   "kind": "paper_does_not_report_it",
+   "text": "Val-HeFT, a trial in patients with heart failure. The links to myocardial infarction and to coronary heart disease carry the combined end point of mortality and morbidity (0.87), where morbidity is cardiac arrest with resuscitation, hospitalization for heart failure or intravenous inotropic or vasodilator therapy. The abstract reports nothing on myocardial infarction or coronary heart disease; mortality was similar in the two groups and the difference came mostly from hospitalizations for heart failure (346 against 455 patients)."
   }
  ],
  "records": [
@@ -1491,9 +1585,14 @@
         "arm": 0,
         "value": -1.8,
         "unit": "%"
+       },
+       {
+        "arm": 3,
+        "value": 5,
+        "unit": "%"
        }
       ],
-      "quote": "Participants assigned to the placebo group lost an average of 1.8% of spine BMD and 1.7% of hip BMD by the 36-month visit, while those assigned to active regimens gained BMD at both sites, ranging from 3.5% to 5.0% mean total increases in spinal BMD and a mean total increase of 1.7% of BMD in the hip. Changes in BMD for women assigned to active regimens were significantly greater than those assigned to placebo."
+      "quote": "Participants assigned to the placebo group lost an average of 1.8% of spine BMD and 1.7% of hip BMD by the 36-month visit, while those assigned to active regimens gained BMD at both sites, ranging from 3.5% to 5.0% mean total increases in spinal BMD and a mean total increase of 1.7% of BMD in the hip. Changes in BMD for women assigned to active regimens were significantly greater than those assigned to placebo. Women assigned to CEE plus continuous MPA had significantly greater increases in spinal BMD (increase of 5%) than those assigned to the other 3 active regimens (average increase, 3.8%)."
      },
      {
       "name": "change in hip BMD by the 36-month visit",
@@ -1520,7 +1619,7 @@
      "quote": "A total of 875 healthy women aged 45 to 64 years recruited at 7 clinical centers."
     }
    },
-   "remarks": "Five groups; group sizes are not stated. The gains are given for the four active regimens together, as a range, not per regimen.",
+   "remarks": "Five groups; group sizes are not stated. The gains are given for the four active regimens together, as a range, not per regimen, except CEE plus continuous MPA (an increase of 5% in the spine), taken as the group on MPA 2.5 mg/d daily.",
    "links": [
     {
      "from": "EstrogensConjugated",
@@ -1798,7 +1897,8 @@
        "p_value": "=0.0001",
        "unit": "%"
       },
-      "quote": "Compared with placebo, mean baseline-adjusted HbA1c decreased by 0.75% (P = 0.0021) and 1.01% (P = 0.0001) in the miglitol and glibenclamide treatment groups, respectively."
+      "participants": 119,
+      "quote": "Efficacy was assessed in 119 patients who completed the full protocol, and the results were similar to those obtained in 186 patients who fulfilled the validity criteria for analysis. Compared with placebo, mean baseline-adjusted HbA1c decreased by 0.75% (P = 0.0021) and 1.01% (P = 0.0001) in the miglitol and glibenclamide treatment groups, respectively."
      },
      {
       "name": "mean baseline-adjusted HbA1c, miglitol compared with placebo",
@@ -1809,7 +1909,8 @@
        "p_value": "=0.0021",
        "unit": "%"
       },
-      "quote": "Compared with placebo, mean baseline-adjusted HbA1c decreased by 0.75% (P = 0.0021) and 1.01% (P = 0.0001) in the miglitol and glibenclamide treatment groups, respectively."
+      "participants": 119,
+      "quote": "Efficacy was assessed in 119 patients who completed the full protocol, and the results were similar to those obtained in 186 patients who fulfilled the validity criteria for analysis. Compared with placebo, mean baseline-adjusted HbA1c decreased by 0.75% (P = 0.0021) and 1.01% (P = 0.0001) in the miglitol and glibenclamide treatment groups, respectively."
      }
     ],
     "follow_up": {
@@ -2086,6 +2187,50 @@
        "Our primary endpoint was all-cause mortality, analysed by intention to treat.",
        "All-cause mortality was lower in the metoprolol CR/XL group than in the placebo group (145 [7.2%, per patient-year of follow-up]) vs 217 deaths [11.0%], relative risk 0.66 [95% CI 0.53-0.81]; p=0.00009 or adjusted for interim analyses p=0.0062)."
       ]
+     },
+     {
+      "name": "sudden deaths",
+      "role": "other",
+      "effect": {
+       "measure": "relative_risk",
+       "value": 0.59,
+       "ci_low": 0.45,
+       "ci_high": 0.78,
+       "p_value": "=0.0002"
+      },
+      "per_arm": [
+       {
+        "arm": 0,
+        "events": 79
+       },
+       {
+        "arm": 1,
+        "events": 132
+       }
+      ],
+      "quote": "There were fewer sudden deaths in the metoprolol CR/XL group than in the placebo group (79 vs 132, 0.59 [0.45-0.78]; p=0.0002) and deaths from worsening heart failure (30 vs 58, 0.51 [0.33-0.79]; p=0.0023)."
+     },
+     {
+      "name": "deaths from worsening heart failure",
+      "role": "other",
+      "effect": {
+       "measure": "relative_risk",
+       "value": 0.51,
+       "ci_low": 0.33,
+       "ci_high": 0.79,
+       "p_value": "=0.0023"
+      },
+      "per_arm": [
+       {
+        "arm": 0,
+        "events": 30
+       },
+       {
+        "arm": 1,
+        "events": 58
+       }
+      ],
+      "quote": "There were fewer sudden deaths in the metoprolol CR/XL group than in the placebo group (79 vs 132, 0.59 [0.45-0.78]; p=0.0002) and deaths from worsening heart failure (30 vs 58, 0.51 [0.33-0.79]; p=0.0023)."
      }
     ],
     "follow_up": {
@@ -2099,6 +2244,7 @@
      "quote": "We enrolled 3991 patients with chronic heart failure in New York Heart Association (NYHA) functional class II-IV and with ejection fraction of 0.40 or less, stabilised with optimum standard therapy, in a double-blind randomised controlled study."
     }
    },
+   "remarks": "The study was stopped early. Both links rest on all-cause mortality, the outcome their note uses; deaths from worsening heart failure are closer to the heart failure link. For sudden deaths and deaths from worsening heart failure the abstract prints the estimate and its interval without naming the measure or the level; they are read as relative risks like the one in the sentence before.",
    "links": [
     {
      "from": "Metoprolol",
@@ -2232,6 +2378,19 @@
        "The primary end point was death from all causes.",
        "There were 386 deaths in the placebo group (46 percent) and 284 in the spironolactone group (35 percent; relative risk of death, 0.70; 95 percent confidence interval, 0.60 to 0.82; P<0.001)."
       ]
+     },
+     {
+      "name": "hospitalization for worsening heart failure",
+      "role": "other",
+      "effect": {
+       "measure": "relative_risk",
+       "value": 0.65,
+       "ci_low": 0.54,
+       "ci_high": 0.77,
+       "ci_level": 95,
+       "p_value": "<0.001"
+      },
+      "quote": "The frequency of hospitalization for worsening heart failure was 35 percent lower in the spironolactone group than in the placebo group (relative risk of hospitalization, 0.65; 95 percent confidence interval, 0.54 to 0.77; P<0.001)."
      }
     ],
     "follow_up": {
@@ -2245,6 +2404,7 @@
      "quote": "In a doubleblind study, we enrolled 1663 patients who had severe heart failure and a left ventricular ejection fraction of no more than 35 percent and who were being treated with an angiotensin-converting-enzyme inhibitor, a loop diuretic, and in most cases digoxin."
     }
    },
+   "remarks": "The trial was discontinued early. Both links rest on death from all causes, the outcome their note uses; hospitalization for worsening heart failure is closer to the heart failure link.",
    "links": [
     {
      "from": "Spironolactone",
@@ -2364,6 +2524,7 @@
        "ci_high": 0.8,
        "ci_level": 95
       },
+      "participants": 6828,
       "per_arm": [
        {
         "arm": 0,
@@ -2386,6 +2547,7 @@
        "ci_high": 0.7,
        "ci_level": 95
       },
+      "participants": 6828,
       "per_arm": [
        {
         "arm": 1,
@@ -2459,7 +2621,7 @@
      "value": 36,
      "unit": "months",
      "quote": "The study began in 1994 and had up to 36 months of follow-up for primary efficacy measurements and nonserious adverse events and up to 40 months of follow-up for serious adverse events.",
-     "statistic": "duration"
+     "statistic": "maximum"
     },
     "population": {
      "value": "women aged 31 to 80 years in 25 countries who had been postmenopausal for at least 2 years and who met World Health Organization criteria for having osteoporosis",
@@ -3572,9 +3734,9 @@
        "ci_low": 19,
        "ci_high": 48,
        "ci_level": 95,
-       "p_value": "=0.00013"
+       "p_value": "=0.0014"
       },
-      "direction": "P=0.0014, adjusted for interim analyses",
+      "direction": "P=0.00013, unadjusted",
       "per_arm": [
        {
         "arm": 0,
@@ -3622,7 +3784,7 @@
      "quote": "We evaluated 2289 patients who had symptoms of heart failure at rest or on minimal exertion, who were clinically euvolemic, and who had an ejection fraction of less than 25 percent."
     }
    },
-   "remarks": "No outcome is named primary in the abstract.",
+   "remarks": "No outcome is named primary in the abstract. Two p-values are printed for death; the one in the effect is adjusted for interim analyses, the unadjusted one is in `direction`.",
    "links": [
     {
      "from": "Carvedilol",
@@ -5028,14 +5190,21 @@
       "role": "other",
       "direction": "smaller reductions",
       "quote": "Reductions in LDL cholesterol (in the 164 trials) were 2.8 mmol/l (60%) with rosuvastatin 80 mg/day, 2.6 mmol/l (55%) with atorvastatin 80 mg/day, 1.8 mmol/l (40%) with atorvastatin 10 mg/day, lovastatin 40 mg/day, simvastatin 40 mg/day, or rosuvastatin 5 mg/day, all from pretreatment concentrations of 4.8 mmol/l. Pravastatin and fluvastatin achieved smaller reductions."
+     },
+     {
+      "name": "reduction in LDL cholesterol with atorvastatin 80 mg/day (in the 164 trials)",
+      "role": "other",
+      "effect": {
+       "measure": "mean_difference",
+       "value": -2.6,
+       "unit": "mmol/l"
+      },
+      "direction": "a 55% reduction, from pretreatment concentrations of 4.8 mmol/l",
+      "quote": "Reductions in LDL cholesterol (in the 164 trials) were 2.8 mmol/l (60%) with rosuvastatin 80 mg/day, 2.6 mmol/l (55%) with atorvastatin 80 mg/day, 1.8 mmol/l (40%) with atorvastatin 10 mg/day, lovastatin 40 mg/day, simvastatin 40 mg/day, or rosuvastatin 5 mg/day, all from pretreatment concentrations of 4.8 mmol/l."
      }
-    ],
-    "population": {
-     "value": "the trials tended to recruit people with vascular disease",
-     "quote": "Estimates allow for the fact that trials tended to recruit people with vascular disease, among whom the effect of LDL cholesterol reduction on stroke is greater because of their higher risk of thromboembolic stroke (rather than haemorrhagic stroke) compared with people in the general population."
-    }
+    ]
    },
-   "remarks": "Three meta-analyses; the links rest on the one of 164 short term randomised placebo controlled trials of six statins. Participants are not stated. No figure is given for fluvastatin.",
+   "remarks": "Three meta-analyses; the links rest on the one of 164 short term randomised placebo controlled trials of six statins. Participants are not stated. No figure is given for fluvastatin. Atorvastatin has two doses; its link rests on 10 mg/day, the one its note uses. The only sentence on who the trials recruited is about the trials of stroke, so no population is recorded.",
    "links": [
     {
      "from": "Atorvastatin",
@@ -6244,18 +6413,18 @@
     ],
     "outcomes": [
      {
-      "name": "mean weight loss after 4 years",
+      "name": "change in body weight after 4 years (printed as mean weight loss)",
       "role": "primary",
       "direction": "significantly greater with orlistat (P < 0.001)",
       "per_arm": [
        {
         "arm": 0,
-        "value": 5.8,
+        "value": -5.8,
         "unit": "kg"
        },
        {
         "arm": 1,
-        "value": 3.0,
+        "value": -3.0,
         "unit": "kg"
        }
       ],
@@ -6299,7 +6468,7 @@
      "quote": "Participants had a BMI >/=30 kg/m2 and normal (79%) or impaired (21%) glucose tolerance (IGT)."
     }
    },
-   "remarks": "The body-mass index link rests on weight loss in kg; the abstract gives no body-mass index result and no interval. Group sizes are not stated; 52% of orlistat-treated patients and 34% of placebo recipients completed treatment.",
+   "remarks": "The abstract prints the weight loss as positive numbers (5.8 vs. 3.0 kg); they are recorded as changes of -5.8 and -3.0 kg. The body-mass index link rests on weight loss in kg; the abstract gives no body-mass index result and no interval. Group sizes are not stated; 52% of orlistat-treated patients and 34% of placebo recipients completed treatment.",
    "links": [
     {
      "from": "Orlistat",
@@ -6665,7 +6834,7 @@
       "quote": "After 3 years, the rate of new vertebral fractures was significantly reduced in patients receiving oral daily (4.7%) and intermittent ibandronate (4.9%), relative to placebo (9.6%). Thus, daily and intermittent oral ibandronate significantly reduced the risk of new morphometric vertebral fractures by 62% (p = 0.0001) and 50% (p = 0.0006), respectively, versus placebo."
      },
      {
-      "name": "increase in lumbar spine BMD at 3 years",
+      "name": "increase in lumbar spine BMD at 3 years, daily oral ibandronate",
       "role": "other",
       "direction": "significant and progressive increases with both ibandronate regimens",
       "per_arm": [
@@ -6674,6 +6843,19 @@
         "value": 6.5,
         "unit": "%"
        },
+       {
+        "arm": 2,
+        "value": 1.3,
+        "unit": "%"
+       }
+      ],
+      "quote": "Significant and progressive increases in lumbar spine (6.5%, 5.7%, and 1.3% for daily ibandronate, intermittent ibandronate, and placebo, respectively, at 3 years) and hip BMD, normalization of bone turnover, and significantly less height loss than in the placebo group were also observed for both ibandronate regimens."
+     },
+     {
+      "name": "increase in lumbar spine BMD at 3 years, intermittent oral ibandronate",
+      "role": "other",
+      "direction": "significant and progressive increases with both ibandronate regimens",
+      "per_arm": [
        {
         "arm": 1,
         "value": 5.7,
@@ -6699,7 +6881,7 @@
      "quote": "This randomized, double-blind, placebo-controlled, parallel-group study enrolled 2946 postmenopausal women with a BMD T score < or = -2.0 at the lumbar spine in at least one vertebra (L1-L4) and one to four prevalent vertebral fractures (T4-L4)."
     }
    },
-   "remarks": "No outcome is named primary in the abstract. Group sizes are not stated and no interval is given.",
+   "remarks": "No outcome is named primary in the abstract. Group sizes are not stated and no interval is given. Bone mineral density is given as each group's increase, one outcome per regimen; the link rests on the first (daily).",
    "links": [
     {
      "from": "IbandronicAcid",
@@ -6829,7 +7011,7 @@
       ]
      },
      {
-      "name": "change in systolic blood pressure",
+      "name": "change in systolic blood pressure, amlodipine vs placebo",
       "role": "other",
       "direction": "decreased with amlodipine and with enalapril, increased with placebo (P<.001 for both vs placebo)",
       "per_arm": [
@@ -6838,6 +7020,19 @@
         "value": -4.8,
         "unit": "mm Hg"
        },
+       {
+        "arm": 2,
+        "value": 0.7,
+        "unit": "mm Hg"
+       }
+      ],
+      "quote": "Baseline blood pressure averaged 129/78 mm Hg for all patients; it increased by 0.7/0.6 mm Hg in the placebo group and decreased by 4.8/2.5 mm Hg and 4.9/2.4 mm Hg in the amlodipine and enalapril groups, respectively (P<.001 for both vs placebo)."
+     },
+     {
+      "name": "change in systolic blood pressure, enalapril vs placebo",
+      "role": "other",
+      "direction": "decreased with amlodipine and with enalapril, increased with placebo (P<.001 for both vs placebo)",
+      "per_arm": [
        {
         "arm": 1,
         "value": -4.9,
@@ -6863,7 +7058,7 @@
      "quote": "Double-blind, randomized, multicenter, 24-month trial (enrollment April 1999-April 2002) comparing amlodipine or enalapril with placebo in 1991 patients with angiographically documented CAD (>20% stenosis by coronary angiography) and diastolic blood pressure <100 mm Hg."
     }
    },
-   "remarks": "Arm sizes are not stated; events are given with percentages only.",
+   "remarks": "Arm sizes are not stated; events are given with percentages only. Blood pressure is given as each group's change, one outcome per drug; no difference between the groups is stated.",
    "links": [
     {
      "from": "Amlodipine",
@@ -7969,6 +8164,36 @@
        "Secondary end points included bone mineral density, bone turnover markers, and safety outcomes.",
        "Zoledronic acid was also associated with a significant improvement in bone mineral density and bone metabolism markers."
       ]
+     },
+     {
+      "name": "nonvertebral fractures",
+      "role": "other",
+      "effect": {
+       "measure": "relative_reduction_percent",
+       "value": 25,
+       "p_value": "<0.001"
+      },
+      "quote": "Nonvertebral fractures, clinical fractures, and clinical vertebral fractures were reduced by 25%, 33%, and 77%, respectively (P<0.001 for all comparisons)."
+     },
+     {
+      "name": "clinical fractures",
+      "role": "other",
+      "effect": {
+       "measure": "relative_reduction_percent",
+       "value": 33,
+       "p_value": "<0.001"
+      },
+      "quote": "Nonvertebral fractures, clinical fractures, and clinical vertebral fractures were reduced by 25%, 33%, and 77%, respectively (P<0.001 for all comparisons)."
+     },
+     {
+      "name": "clinical vertebral fractures",
+      "role": "other",
+      "effect": {
+       "measure": "relative_reduction_percent",
+       "value": 77,
+       "p_value": "<0.001"
+      },
+      "quote": "Nonvertebral fractures, clinical fractures, and clinical vertebral fractures were reduced by 25%, 33%, and 77%, respectively (P<0.001 for all comparisons)."
      }
     ],
     "follow_up": {
@@ -7986,7 +8211,7 @@
      "quote": "(ClinicalTrials.gov number, NCT00049829.)"
     }
    },
-   "remarks": "The vertebral fracture end point was assessed in patients not taking concomitant osteoporosis medications, whose number is not stated. The abstract's methods do not describe the population beyond the mean age; the background and title name postmenopausal osteoporosis.",
+   "remarks": "The vertebral fracture end point was assessed in patients not taking concomitant osteoporosis medications, whose number is not stated. The abstract's methods do not describe the population beyond the mean age; the background and title name postmenopausal osteoporosis. The fracture link rests on vertebral fracture, the outcome its note uses; clinical fractures (reduced by 33%) are closer to it.",
    "links": [
     {
      "from": "ZoledronicAcidAnhydrous",
@@ -9330,6 +9555,51 @@
        "We undertook meta-analyses of serious vascular events (myocardial infarction, stroke, or vascular death) and major bleeds in six primary prevention trials (95,000 individuals at low average risk, 660,000 person-years, 3554 serious vascular events) and 16 secondary prevention trials (17,000 individuals at high average risk, 43,000 person-years, 3306 serious vascular events) that compared long-term aspirin versus control.",
        "In the primary prevention trials, aspirin allocation yielded a 12% proportional reduction in serious vascular events (0.51% aspirin vs 0.57% control per year, p=0.0001), due mainly to a reduction of about a fifth in non-fatal myocardial infarction (0.18%vs 0.23% per year, p<0.0001)."
       ]
+     },
+     {
+      "name": "non-fatal myocardial infarction in the primary prevention trials",
+      "role": "other",
+      "direction": "a reduction of about a fifth (p<0.0001)",
+      "participants": 95000,
+      "per_arm": [
+       {
+        "arm": 0,
+        "rate": 0.18,
+        "rate_unit": "% per year"
+       },
+       {
+        "arm": 1,
+        "rate": 0.23,
+        "rate_unit": "% per year"
+       }
+      ],
+      "quote": [
+       "We undertook meta-analyses of serious vascular events (myocardial infarction, stroke, or vascular death) and major bleeds in six primary prevention trials (95,000 individuals at low average risk, 660,000 person-years, 3554 serious vascular events) and 16 secondary prevention trials (17,000 individuals at high average risk, 43,000 person-years, 3306 serious vascular events) that compared long-term aspirin versus control.",
+       "In the primary prevention trials, aspirin allocation yielded a 12% proportional reduction in serious vascular events (0.51% aspirin vs 0.57% control per year, p=0.0001), due mainly to a reduction of about a fifth in non-fatal myocardial infarction (0.18%vs 0.23% per year, p<0.0001)."
+      ]
+     },
+     {
+      "name": "coronary events in the secondary prevention trials",
+      "role": "other",
+      "direction": "reductions of about a fifth (p<0.0001)",
+      "participants": 17000,
+      "studies": 16,
+      "per_arm": [
+       {
+        "arm": 0,
+        "rate": 4.3,
+        "rate_unit": "% per year"
+       },
+       {
+        "arm": 1,
+        "rate": 5.3,
+        "rate_unit": "% per year"
+       }
+      ],
+      "quote": [
+       "We undertook meta-analyses of serious vascular events (myocardial infarction, stroke, or vascular death) and major bleeds in six primary prevention trials (95,000 individuals at low average risk, 660,000 person-years, 3554 serious vascular events) and 16 secondary prevention trials (17,000 individuals at high average risk, 43,000 person-years, 3306 serious vascular events) that compared long-term aspirin versus control.",
+       "In the secondary prevention trials, aspirin allocation yielded a greater absolute reduction in serious vascular events (6.7%vs 8.2% per year, p<0.0001), with a non-significant increase in haemorrhagic stroke but reductions of about a fifth in total stroke (2.08%vs 2.54% per year, p=0.002) and in coronary events (4.3%vs 5.3% per year, p<0.0001)."
+      ]
      }
     ],
     "population": {
@@ -9337,7 +9607,7 @@
      "quote": "We undertook meta-analyses of serious vascular events (myocardial infarction, stroke, or vascular death) and major bleeds in six primary prevention trials (95,000 individuals at low average risk, 660,000 person-years, 3554 serious vascular events) and 16 secondary prevention trials (17,000 individuals at high average risk, 43,000 person-years, 3306 serious vascular events) that compared long-term aspirin versus control."
     }
    },
-   "remarks": "Six primary prevention and 16 secondary prevention trials. The abstract gives no ratio and no interval for the secondary prevention trials, only the yearly rates.",
+   "remarks": "Six primary prevention and 16 secondary prevention trials. The abstract gives no ratio and no interval for the secondary prevention trials, only the yearly rates. The three links rest on serious vascular events in the secondary prevention trials, which their note names; non-fatal myocardial infarction (primary prevention) and coronary events (secondary prevention) are closer to the myocardial infarction and the coronary heart disease link.",
    "links": [
     {
      "from": "Aspirin",
@@ -9771,11 +10041,11 @@
      "quote": "In two placebo-controlled, double-blind, multicentre trials (M2-124 and M2-125) with identical design that were done in two different populations in an outpatient setting, patients with COPD older than 40 years, with severe airflow limitation, bronchitic symptoms, and a history of exacerbations were randomly assigned to oral roflumilast (500 microg once per day) or placebo for 52 weeks."
     },
     "registry_id": {
-     "value": "NCT00297102 for M2-124, and NCT00297115 for M2-125",
+     "value": "NCT00297102 and NCT00297115",
      "quote": "The trials are registered with ClinicalTrials.gov, number NCT00297102 for M2-124, and NCT00297115 for M2-125."
     }
    },
-   "remarks": "Two trials of identical design reported and pooled in one paper.",
+   "remarks": "Two trials of identical design (M2-124 and M2-125) reported and pooled in one paper.",
    "links": [
     {
      "from": "Roflumilast",
@@ -10955,28 +11225,59 @@
     ],
     "outcomes": [
      {
-      "name": "change from baseline in A1C at week 24 in the main cohort",
+      "name": "change from baseline in A1C at week 24 in the main cohort, 2.5 mg dapagliflozin",
       "role": "primary",
-      "direction": "P = 0.0005 vs. placebo with 5 mg and P < 0.0001 vs. placebo with 10 mg dapagliflozin",
       "per_arm": [
-       {
-        "arm": 0,
-        "value": -0.23,
-        "unit": "%"
-       },
        {
         "arm": 1,
         "value": -0.58,
         "unit": "%"
        },
        {
+        "arm": 0,
+        "value": -0.23,
+        "unit": "%"
+       }
+      ],
+      "quote": [
+       "The primary end point was change from baseline in A1C in the main cohort, statistically tested using an ANCOVA.",
+       "In the main cohort, mean A1C changes from baseline at week 24 were -0.23% with placebo and -0.58, -0.77 (P = 0.0005 vs. placebo), and -0.89% (P < 0.0001 vs. placebo) with 2.5, 5, and 10 mg dapagliflozin, respectively."
+      ]
+     },
+     {
+      "name": "change from baseline in A1C at week 24 in the main cohort, 5 mg dapagliflozin",
+      "role": "primary",
+      "direction": "P = 0.0005 vs. placebo",
+      "per_arm": [
+       {
         "arm": 2,
         "value": -0.77,
         "unit": "%"
        },
        {
+        "arm": 0,
+        "value": -0.23,
+        "unit": "%"
+       }
+      ],
+      "quote": [
+       "The primary end point was change from baseline in A1C in the main cohort, statistically tested using an ANCOVA.",
+       "In the main cohort, mean A1C changes from baseline at week 24 were -0.23% with placebo and -0.58, -0.77 (P = 0.0005 vs. placebo), and -0.89% (P < 0.0001 vs. placebo) with 2.5, 5, and 10 mg dapagliflozin, respectively."
+      ]
+     },
+     {
+      "name": "change from baseline in A1C at week 24 in the main cohort, 10 mg dapagliflozin",
+      "role": "primary",
+      "direction": "P < 0.0001 vs. placebo",
+      "per_arm": [
+       {
         "arm": 3,
         "value": -0.89,
+        "unit": "%"
+       },
+       {
+        "arm": 0,
+        "value": -0.23,
         "unit": "%"
        }
       ],
@@ -11000,7 +11301,7 @@
      ]
     }
    },
-   "remarks": "The 485 patients were assigned to seven arms: four morning-dose arms (the main cohort, recorded here) and three evening-dose arms (an exploratory cohort). The size of the main cohort and of each arm is not stated. A further 73 patients with A1C 10.1-12% formed another exploratory cohort. No difference from placebo or interval is stated.",
+   "remarks": "The 485 patients were assigned to seven arms: four morning-dose arms (the main cohort, recorded here) and three evening-dose arms (an exploratory cohort). The size of the main cohort and of each arm is not stated. A further 73 patients with A1C 10.1-12% formed another exploratory cohort. No difference from placebo or interval is stated. Three doses have a result, one outcome each; the link rests on 5 mg, the first of the two doses its note cites.",
    "links": [
     {
      "from": "Dapagliflozin",
@@ -11018,7 +11319,7 @@
       "EffectSource",
       "EvidenceId"
      ],
-     "outcome": 0
+     "outcome": 1
     }
    ],
    "facts": []
@@ -13041,18 +13342,13 @@
     ],
     "outcomes": [
      {
-      "name": "change from baseline in haemoglobin A1c (HbA1c) at week 26",
+      "name": "change from baseline in haemoglobin A1c (HbA1c) at week 26, canagliflozin 100 mg",
       "role": "primary",
       "direction": "significantly reduced with canagliflozin 100 and 300 mg compared with placebo (p < 0.001 for both)",
       "per_arm": [
        {
         "arm": 0,
         "value": -0.77,
-        "unit": "%"
-       },
-       {
-        "arm": 1,
-        "value": -1.03,
         "unit": "%"
        },
        {
@@ -13083,6 +13379,27 @@
        "Secondary endpoints included the proportion of subjects achieving HbA1c < 7.0%; change from baseline in fasting plasma glucose (FPG), 2-h postprandial glucose (PPG) and systolic blood pressure (BP); and percent change in body weight, high-density lipoprotein cholesterol (HDL-C) and triglycerides.",
        "Both canagliflozin doses significantly decreased FPG, 2-h PPG, body weight and systolic BP (p < 0.001 for all), and increased HDL-C compared with placebo (p < 0.01 for both)."
       ]
+     },
+     {
+      "name": "change from baseline in haemoglobin A1c (HbA1c) at week 26, canagliflozin 300 mg",
+      "role": "primary",
+      "direction": "significantly reduced with canagliflozin 100 and 300 mg compared with placebo (p < 0.001 for both)",
+      "per_arm": [
+       {
+        "arm": 1,
+        "value": -1.03,
+        "unit": "%"
+       },
+       {
+        "arm": 2,
+        "value": 0.14,
+        "unit": "%"
+       }
+      ],
+      "quote": [
+       "Primary endpoint was the change from baseline in haemoglobin A1c (HbA1c) at week 26.",
+       "At week 26, HbA1c was significantly reduced from baseline with canagliflozin 100 and 300 mg compared with placebo (-0.77, -1.03 and 0.14%, respectively; p < 0.001 for both)."
+      ]
      }
     ],
     "follow_up": {
@@ -13096,7 +13413,7 @@
      "quote": "The efficacy and safety of canagliflozin were evaluated in subjects with T2DM inadequately controlled with diet and exercise."
     }
    },
-   "remarks": "Group sizes are not stated. Body weight and systolic blood pressure are stated without figures; the body-mass index link rests on body weight.",
+   "remarks": "Group sizes are not stated. Body weight and systolic blood pressure are stated without figures; the body-mass index link rests on body weight. HbA1c is given as each group's change, one outcome per dose; the link rests on the first (100 mg).",
    "links": [
     {
      "from": "Canagliflozin",
@@ -13757,7 +14074,7 @@
    },
    "read": {
     "design": {
-     "value": "meta_analysis_of_observational_studies",
+     "value": "meta_analysis",
      "quote": "We undertook a systematic review and obtained individual participant data from 16 studies. Study-specific associations of aPWV with CVD outcomes were determined using Cox proportional hazard models and random effect models to estimate pooled effects."
     },
     "species": {
@@ -13837,7 +14154,7 @@
      }
     ]
    },
-   "remarks": "Individual participant meta-analysis. 1,785 of the 17,635 participants had a CVD event; events of coronary heart disease and of stroke are not stated separately.",
+   "remarks": "Individual participant meta-analysis of 16 studies; the abstract does not say what kind of studies they are. 1,785 of the 17,635 participants had a CVD event; events of coronary heart disease and of stroke are not stated separately.",
    "links": [
     {
      "from": "Mech_VascularAging",
@@ -14326,7 +14643,7 @@
    },
    "read": {
     "design": {
-     "value": "meta_analysis_of_observational_studies",
+     "value": "meta_analysis",
      "quote": "The PubMed, Embase, Cochrane Library and Psychinfo databases were searched to identify studies that provided risk estimates on smoking and incidence of dementia. A random-effects model was used to yield pooled results."
     },
     "species": {
@@ -14365,7 +14682,7 @@
      }
     ]
    },
-   "remarks": "Participants are not stated. The abstract also gives Alzheimer's disease (1.40, 1.13-1.73) and vascular dementia (1.38, 1.15-1.66) for current smokers.",
+   "remarks": "The abstract does not say what kind of studies were pooled. Participants are not stated. The abstract also gives Alzheimer's disease (1.40, 1.13-1.73) and vascular dementia (1.38, 1.15-1.66) for current smokers.",
    "links": [
     {
      "from": "Mech_VascularAgingSmokingRelated",
@@ -20818,6 +21135,10 @@
      "value": 438952,
      "quote": "Among 438 952 participants enrolled in the UK Biobank between 2006 and 2010 and followed up through 2018, genetic LDL-C and SBP scores were used as instruments to divide participants into groups with lifetime exposure to lower LDL-C, lower SBP, or both."
     },
+    "cases": {
+     "value": 24980,
+     "quote": "The mean age of the 438 952 participants was 65.2 years (range, 40.4-80.0 years), 54.1% were women, and 24 980 experienced a first major coronary event."
+    },
     "outcomes": [
      {
       "name": "major coronary events (coronary death, nonfatal myocardial infarction, or coronary revascularization), participants with SBP genetic scores higher than the median compared with the reference group",
@@ -20975,6 +21296,78 @@
        "The primary outcome was a composite of worsening heart failure (hospitalization or an urgent visit resulting in intravenous therapy for heart failure) or cardiovascular death.",
        "Over a median of 18.2 months, the primary outcome occurred in 386 of 2373 patients (16.3%) in the dapagliflozin group and in 502 of 2371 patients (21.2%) in the placebo group (hazard ratio, 0.74; 95% confidence interval [CI], 0.65 to 0.85; P<0.001)."
       ]
+     },
+     {
+      "name": "first worsening heart failure event",
+      "role": "other",
+      "effect": {
+       "measure": "hazard_ratio",
+       "value": 0.7,
+       "ci_low": 0.59,
+       "ci_high": 0.83,
+       "ci_level": 95
+      },
+      "per_arm": [
+       {
+        "arm": 0,
+        "events": 237,
+        "percent": 10.0
+       },
+       {
+        "arm": 1,
+        "events": 326,
+        "percent": 13.7
+       }
+      ],
+      "quote": "A first worsening heart failure event occurred in 237 patients (10.0%) in the dapagliflozin group and in 326 patients (13.7%) in the placebo group (hazard ratio, 0.70; 95% CI, 0.59 to 0.83)."
+     },
+     {
+      "name": "death from cardiovascular causes",
+      "role": "other",
+      "effect": {
+       "measure": "hazard_ratio",
+       "value": 0.82,
+       "ci_low": 0.69,
+       "ci_high": 0.98,
+       "ci_level": 95
+      },
+      "per_arm": [
+       {
+        "arm": 0,
+        "events": 227,
+        "percent": 9.6
+       },
+       {
+        "arm": 1,
+        "events": 273,
+        "percent": 11.5
+       }
+      ],
+      "quote": "Death from cardiovascular causes occurred in 227 patients (9.6%) in the dapagliflozin group and in 273 patients (11.5%) in the placebo group (hazard ratio, 0.82; 95% CI, 0.69 to 0.98); 276 patients (11.6%) and 329 patients (13.9%), respectively, died from any cause (hazard ratio, 0.83; 95% CI, 0.71 to 0.97)."
+     },
+     {
+      "name": "death from any cause",
+      "role": "other",
+      "effect": {
+       "measure": "hazard_ratio",
+       "value": 0.83,
+       "ci_low": 0.71,
+       "ci_high": 0.97,
+       "ci_level": 95
+      },
+      "per_arm": [
+       {
+        "arm": 0,
+        "events": 276,
+        "percent": 11.6
+       },
+       {
+        "arm": 1,
+        "events": 329,
+        "percent": 13.9
+       }
+      ],
+      "quote": "Death from cardiovascular causes occurred in 227 patients (9.6%) in the dapagliflozin group and in 273 patients (11.5%) in the placebo group (hazard ratio, 0.82; 95% CI, 0.69 to 0.98); 276 patients (11.6%) and 329 patients (13.9%), respectively, died from any cause (hazard ratio, 0.83; 95% CI, 0.71 to 0.97)."
      }
     ],
     "follow_up": {
@@ -20992,6 +21385,7 @@
      "quote": "(Funded by AstraZeneca; DAPA-HF ClinicalTrials.gov number, NCT03036124.)."
     }
    },
+   "remarks": "Both links rest on the primary composite, the outcome their note uses; its two components, a first worsening heart failure event and death from cardiovascular causes, are closer to the heart failure and the cardiovascular link. The group sizes are the denominators printed with the primary outcome; they add up to the 4744 randomised.",
    "links": [
     {
      "from": "Dapagliflozin",
@@ -22476,6 +22870,19 @@
        "The primary outcome was a composite of cardiovascular death or hospitalization for worsening heart failure.",
        "During a median of 16 months, a primary outcome event occurred in 361 of 1863 patients (19.4%) in the empagliflozin group and in 462 of 1867 patients (24.7%) in the placebo group (hazard ratio for cardiovascular death or hospitalization for heart failure, 0.75; 95% confidence interval [CI], 0.65 to 0.86; P<0.001)."
       ]
+     },
+     {
+      "name": "total number of hospitalizations for heart failure",
+      "role": "other",
+      "effect": {
+       "measure": "hazard_ratio",
+       "value": 0.7,
+       "ci_low": 0.58,
+       "ci_high": 0.85,
+       "ci_level": 95,
+       "p_value": "<0.001"
+      },
+      "quote": "The total number of hospitalizations for heart failure was lower in the empagliflozin group than in the placebo group (hazard ratio, 0.70; 95% CI, 0.58 to 0.85; P<0.001)."
      }
     ],
     "follow_up": {
@@ -22493,6 +22900,7 @@
      "quote": "(Funded by Boehringer Ingelheim and Eli Lilly; EMPEROR-Reduced ClinicalTrials.gov number, NCT03057977.)."
     }
    },
+   "remarks": "Both links rest on the primary composite, the outcome their note uses; the total number of hospitalizations for heart failure is closer to the heart failure link.",
    "links": [
     {
      "from": "Empagliflozin",
@@ -23034,8 +23442,12 @@
      "quote": "Two-sample Mendelian randomization was performed using a large genome-wide association study (n=299 024) and the UK Biobank cohort (n=375 256)."
     },
     "participants": {
-     "value": 375256,
-     "quote": "Two-sample Mendelian randomization was performed using a large genome-wide association study (n=299 024) and the UK Biobank cohort (n=375 256)."
+     "value": 674280,
+     "quote": "Two-sample Mendelian randomization was performed using a large genome-wide association study (n=299 024) and the UK Biobank cohort (n=375 256).",
+     "sum_of": [
+      299024,
+      375256
+     ]
     },
     "outcomes": [
      {
@@ -23066,11 +23478,11 @@
      }
     ],
     "population": {
-     "value": "the UK Biobank cohort",
+     "value": "a large genome-wide association study (n=299 024) and the UK Biobank cohort (n=375 256)",
      "quote": "Two-sample Mendelian randomization was performed using a large genome-wide association study (n=299 024) and the UK Biobank cohort (n=375 256)."
     }
    },
-   "remarks": "Two-sample design: the instruments come from a genome-wide association study (n=299 024), the outcomes from the UK Biobank cohort (n=375 256). Cases are not stated.",
+   "remarks": "Two-sample design using a genome-wide association study (n=299 024) and the UK Biobank cohort (n=375 256). The abstract gives no total and does not say which sample the outcomes were measured in, so the participants are the sum of the two. Cases are not stated.",
    "links": [
     {
      "from": "Biomarker_SystolicBloodPressure",
@@ -24360,7 +24772,7 @@
     ],
     "outcomes": [
      {
-      "name": "percentage change in weight from baseline at week 72",
+      "name": "percentage change in weight from baseline at week 72, tirzepatide 5 mg",
       "role": "primary",
       "direction": "P<0.001 for all comparisons with placebo",
       "per_arm": [
@@ -24370,10 +24782,61 @@
         "unit": "%"
        },
        {
+        "arm": 3,
+        "value": -3.1,
+        "unit": "%"
+       }
+      ],
+      "quote": [
+       "Coprimary end points were the percentage change in weight from baseline and a weight reduction of 5% or more.",
+       "The mean percentage change in weight at week 72 was -15.0% (95% confidence interval [CI], -15.9 to -14.2) with 5-mg weekly doses of tirzepatide, -19.5% (95% CI, -20.4 to -18.5) with 10-mg doses, and -20.9% (95% CI, -21.8 to -19.9) with 15-mg doses and -3.1% (95% CI, -4.3 to -1.9) with placebo (P<0.001 for all comparisons with placebo)."
+      ]
+     },
+     {
+      "name": "weight reduction of 5% or more, tirzepatide 5 mg",
+      "role": "primary",
+      "direction": "P<0.001 for all comparisons with placebo",
+      "per_arm": [
+       {
+        "arm": 0,
+        "percent": 85
+       },
+       {
+        "arm": 3,
+        "percent": 35
+       }
+      ],
+      "quote": [
+       "Coprimary end points were the percentage change in weight from baseline and a weight reduction of 5% or more.",
+       "The percentage of participants who had weight reduction of 5% or more was 85% (95% CI, 82 to 89), 89% (95% CI, 86 to 92), and 91% (95% CI, 88 to 94) with 5 mg, 10 mg, and 15 mg of tirzepatide, respectively, and 35% (95% CI, 30 to 39) with placebo; 50% (95% CI, 46 to 54) and 57% (95% CI, 53 to 61) of participants in the 10-mg and 15-mg groups had a reduction in body weight of 20% or more, as compared with 3% (95% CI, 1 to 5) in the placebo group (P<0.001 for all comparisons with placebo)."
+      ]
+     },
+     {
+      "name": "percentage change in weight from baseline at week 72, tirzepatide 10 mg",
+      "role": "primary",
+      "direction": "P<0.001 for all comparisons with placebo",
+      "per_arm": [
+       {
         "arm": 1,
         "value": -19.5,
         "unit": "%"
        },
+       {
+        "arm": 3,
+        "value": -3.1,
+        "unit": "%"
+       }
+      ],
+      "quote": [
+       "Coprimary end points were the percentage change in weight from baseline and a weight reduction of 5% or more.",
+       "The mean percentage change in weight at week 72 was -15.0% (95% confidence interval [CI], -15.9 to -14.2) with 5-mg weekly doses of tirzepatide, -19.5% (95% CI, -20.4 to -18.5) with 10-mg doses, and -20.9% (95% CI, -21.8 to -19.9) with 15-mg doses and -3.1% (95% CI, -4.3 to -1.9) with placebo (P<0.001 for all comparisons with placebo)."
+      ]
+     },
+     {
+      "name": "percentage change in weight from baseline at week 72, tirzepatide 15 mg",
+      "role": "primary",
+      "direction": "P<0.001 for all comparisons with placebo",
+      "per_arm": [
        {
         "arm": 2,
         "value": -20.9,
@@ -24391,18 +24854,29 @@
       ]
      },
      {
-      "name": "weight reduction of 5% or more",
+      "name": "weight reduction of 5% or more, tirzepatide 10 mg",
       "role": "primary",
       "direction": "P<0.001 for all comparisons with placebo",
       "per_arm": [
        {
-        "arm": 0,
-        "percent": 85
-       },
-       {
         "arm": 1,
         "percent": 89
        },
+       {
+        "arm": 3,
+        "percent": 35
+       }
+      ],
+      "quote": [
+       "Coprimary end points were the percentage change in weight from baseline and a weight reduction of 5% or more.",
+       "The percentage of participants who had weight reduction of 5% or more was 85% (95% CI, 82 to 89), 89% (95% CI, 86 to 92), and 91% (95% CI, 88 to 94) with 5 mg, 10 mg, and 15 mg of tirzepatide, respectively, and 35% (95% CI, 30 to 39) with placebo; 50% (95% CI, 46 to 54) and 57% (95% CI, 53 to 61) of participants in the 10-mg and 15-mg groups had a reduction in body weight of 20% or more, as compared with 3% (95% CI, 1 to 5) in the placebo group (P<0.001 for all comparisons with placebo)."
+      ]
+     },
+     {
+      "name": "weight reduction of 5% or more, tirzepatide 15 mg",
+      "role": "primary",
+      "direction": "P<0.001 for all comparisons with placebo",
+      "per_arm": [
        {
         "arm": 2,
         "percent": 91
@@ -24433,7 +24907,7 @@
      "quote": "(Supported by Eli Lilly; SURMOUNT-1 ClinicalTrials.gov number, NCT04184622.)."
     }
    },
-   "remarks": "The body-mass index link rests on body weight. Patients were assigned in a 1:1:1:1 ratio; group sizes are not stated. The intervals in the abstract are those of each group's own change; the difference from placebo is not stated.",
+   "remarks": "The body-mass index link rests on body weight. Patients were assigned in a 1:1:1:1 ratio; group sizes are not stated. The intervals in the abstract are those of each group's own change; the difference from placebo is not stated. Three doses have a result, one outcome each; the link rests on the first (5 mg).",
    "links": [
     {
      "from": "Tirzepatide",

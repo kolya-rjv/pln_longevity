@@ -346,6 +346,81 @@ def test_a_difference_between_the_reads_must_be_looked_at():
     assert sr.agreement({"1": first}, second)["differences"] == []
 
 
+def test_a_link_said_to_rest_on_another_outcome_needs_that_outcome_in_the_first_read():
+    first = _trial()
+    closer = {"name": "admission to hospital", "role": "secondary", "quote": "x",
+              "effect": {"measure": "hazard_ratio", "value": 0.6, "ci_low": 0.5, "ci_high": 0.7}}
+    second = _second_of(first)
+    second["records"][0]["read"]["outcomes"].append(copy.deepcopy(closer))
+    second["records"][0]["links"][0]["outcome"] = 1
+    doc = {"records": [first]}
+    differing = sorted({d["field"] for d in sr.agreement({"1": first}, second)["differences"]})
+    second["review"] = [{"pmid": "1", "anchors": ["DrugA>DiseaseX"], "fields": differing,
+                         "cause": "link_rests_on_the_notes_outcome", "note": "the note gives death"}]
+    assert sr.other_outcome_links(doc, second) == [
+        {"pmid": "1", "anchor": "DrugA>DiseaseX", "named": True, "held_then": False, "held_now": False}]
+    assert any("does not state the result of the outcome the second reader chose" in p
+               for p in sr.review_problems(doc, second))
+    # the first read is given the outcome it had left out: the link stays where it was, the record as it was is kept
+    second["corrected_after"] = [{"pmid": "1", "what": "the closer outcome was added", "before": copy.deepcopy(first)}]
+    first["read"]["outcomes"].append(copy.deepcopy(closer))
+    assert sr.review_problems(doc, second) == []
+    assert sr.other_outcome_links(doc, second)[0] == {
+        "pmid": "1", "anchor": "DrugA>DiseaseX", "named": True, "held_then": False, "held_now": True}
+    # an outcome with no estimate is held when every figure it gives per arm is
+    counts = {"name": "x", "per_arm": [{"arm": 0, "events": 20}, {"arm": 1, "events": 25}]}
+    assert sr.holds_outcome(first, counts)
+    assert not sr.holds_outcome(first, {"name": "x", "per_arm": [{"arm": 0, "events": 21}, {"arm": 1, "events": 25}]})
+    assert not sr.holds_outcome(first, {"name": "x"})
+    # a link the second reader rested on no outcome at all
+    second["records"][0]["links"][0].update(outcome=None, outcome_note="no result for the disease as a whole")
+    assert sr.other_outcome_links(doc, second)[0]["named"] is False
+
+
+def _numbered(n):
+    rec = _trial()
+    rec["pmid"] = str(n)
+    return rec
+
+
+def test_the_agreement_can_be_counted_for_one_round_of_the_second_read():
+    a, b = _numbered(1), _numbered(2)
+    second = {"records": [copy.deepcopy(a), copy.deepcopy(b)], "sample": {"pmids": ["1"]}, "rest": {"pmids": ["2"]}}
+    second["records"][1]["read"]["participants"]["value"] = 201
+    first = {"1": a, "2": b}
+    assert sr.second_rounds(second) == [("sample", ["1"]), ("rest", ["2"])]
+    assert sr.second_rounds({"sample": {"pmids": ["1"]}}) == [("sample", ["1"])]
+    assert sr.agreement(first, second, ["1"])["differences"] == []
+    assert [(d["pmid"], d["field"]) for d in sr.agreement(first, second, ["2"])["differences"]] == [("2", "participants")]
+    row = {r["field"]: r for r in sr.agreement(first, second)["fields"]}["participants"]
+    assert (row["same"], row["differ"]) == (1, 1)
+
+
+def test_a_paper_read_twice_is_in_the_sample_or_listed_as_read_after_it():
+    records = [_numbered(n) for n in range(1, 7)]
+    doc = {"records": records}
+    sample = sr.sample_pmids(r["pmid"] for r in records)
+    others = [r["pmid"] for r in records if r["pmid"] not in sample]
+    assert len(sample) == 2 and len(others) == 4
+    by_pmid = {r["pmid"]: r for r in records}
+    second = {"records": [copy.deepcopy(by_pmid[p]) for p in sample], "sample": {"pmids": sample}}
+
+    def about_the_rounds():
+        return [p for p in sr.second_read_problems(doc, second, None) if "sample" in p or "`rest`" in p]
+
+    assert about_the_rounds() == []
+    second["records"].append(copy.deepcopy(by_pmid[others[0]]))
+    assert any("in neither the sample nor `rest`" in p for p in about_the_rounds())
+    second["rest"] = {"pmids": [others[0]]}
+    assert about_the_rounds() == []
+    second["rest"]["pmids"] = [others[0], others[1]]
+    assert any(f"{others[1]}: listed under `rest`, not read a second time" in p for p in about_the_rounds())
+    second["rest"]["pmids"] = [others[0], sample[0]]
+    assert any(f"{sample[0]}: listed under `rest`, but it is in the sample" in p for p in about_the_rounds())
+    second["rest"]["pmids"] = [others[0], others[0]]
+    assert any("names a paper twice" in p for p in about_the_rounds())
+
+
 # ── fetch ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 PUBMED_XML = """<?xml version="1.0"?>
@@ -415,11 +490,14 @@ def test_no_abstract_is_stored_only_the_sentences_quoted_and_a_hash(stored):
         assert "abstract" not in rec["pubmed"] and len(rec["pubmed"]["abstract_sha"]) == 16
 
 
-def test_the_second_read_is_the_hash_sample_and_was_read_blind(stored):
+def test_the_second_read_is_the_hash_sample_then_the_rest_and_was_read_blind(stored):
     doc, second = stored["doc"], stored["second"]
     assert second is not None and second["schema"] == sr.SECOND_SCHEMA
     assert second["sample"]["pmids"] == sr.sample_pmids(r["pmid"] for r in doc["records"])
-    assert [r["pmid"] for r in second["records"]] == second["sample"]["pmids"]
+    rounds = dict(sr.second_rounds(second))
+    rest = rounds.get("rest", [])
+    assert not set(rounds["sample"]) & set(rest) and len(set(rest)) == len(rest)
+    assert sorted(r["pmid"] for r in second["records"]) == sorted(rounds["sample"] + rest)
     for rec in second["records"]:                # a second-read record carries no note and no truth value
         assert all(set(l) <= {"file", "from", "to", "sign", "outcome", "outcome_note"} for l in rec["links"])
     raw = sr.agreement(sr.first_read_as_compared(doc, second), second)
