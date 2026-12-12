@@ -204,6 +204,64 @@ def load_snapshot(scope: int) -> dict:
     return json.loads(snapshot_path(scope).read_text(encoding="utf-8"))
 
 
+# ── full records and abstracts ───────────────────────────────────────────────────────────────────────────────────
+
+RECORDS_DIR = CACHE / "records"
+ABSTRACTS = CACHE / "abstracts.json"
+
+
+def linked_pmids(study: dict) -> list[dict]:
+    """The publications the registry links to a trial as its results: references of type RESULT or DERIVED that carry
+    a PMID, each once, RESULT before DERIVED, then by PMID."""
+    seen: dict[str, dict] = {}
+    for ref in (study.get("protocolSection", {}).get("referencesModule", {}).get("references") or ()):
+        if ref.get("type") in LINKED_TYPES and ref.get("pmid"):
+            seen.setdefault(str(ref["pmid"]), {"pmid": str(ref["pmid"]), "type": ref["type"]})
+    return sorted(seen.values(), key=lambda r: (LINKED_TYPES.index(r["type"]), int(r["pmid"])))
+
+
+def load_record(nct: str) -> dict:
+    return json.loads((RECORDS_DIR / f"{nct}.json").read_text(encoding="utf-8"))
+
+
+def load_abstracts() -> dict:
+    return json.loads(ABSTRACTS.read_text(encoding="utf-8")) if ABSTRACTS.is_file() else {}
+
+
+def cmd_fetch(args) -> int:
+    """The full registry record (with its posted results) of each listed trial, and the PubMed abstract of every
+    publication the registry links to it. Requests carry NCT ids and PMIDs and nothing else."""
+    from scripts.atlas import study_records as sr
+    ncts = sorted(set(json.loads(Path(args.list).read_text(encoding="utf-8"))))
+    RECORDS_DIR.mkdir(parents=True, exist_ok=True)
+    todo = [n for n in ncts if args.refresh or not (RECORDS_DIR / f"{n}.json").is_file()]
+    with _client() as client:
+        def one(nct: str) -> str:
+            study = _get(client, f"studies/{nct}")
+            (RECORDS_DIR / f"{nct}.json").write_text(json.dumps(study, ensure_ascii=False, sort_keys=True) + "\n",
+                                                     encoding="utf-8")
+            return nct
+        with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
+            for n, _ in enumerate(pool.map(one, todo), 1):
+                if n % 50 == 0 or n == len(todo):
+                    print(f"{n} of {len(todo)} records fetched", flush=True)
+    pmids = sorted({ref["pmid"] for nct in ncts for ref in linked_pmids(load_record(nct))}, key=int)
+    cache = load_abstracts()
+    missing = [p for p in pmids if args.refresh or p not in cache]
+    if missing:
+        fetched = sr.fetch_abstracts(missing)
+        today = time.strftime("%Y-%m-%d")
+        for pmid, entry in fetched.items():
+            entry["retrieved"] = today
+            cache[pmid] = entry
+        ABSTRACTS.write_text(json.dumps(cache, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+    absent = [p for p in pmids if p not in cache]
+    print(f"{len(ncts)} trials ({len(todo)} fetched now); {len(pmids)} linked PMIDs, {len(missing) - len(absent)} fetched now, "
+          f"{len(absent)} not returned by PubMed, {sum(1 for p in pmids if p in cache and not cache[p]['abstract'])} "
+          f"without an abstract")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -211,6 +269,11 @@ def build_parser() -> argparse.ArgumentParser:
     draw.add_argument("--scope", type=int, choices=sorted(SCOPES), required=True)
     draw.add_argument("--workers", type=int, default=4)
     draw.set_defaults(func=cmd_draw)
+    fetch = sub.add_parser("fetch", help="full records and linked abstracts of the listed trials")
+    fetch.add_argument("--list", required=True, help="a JSON list of NCT ids")
+    fetch.add_argument("--workers", type=int, default=4)
+    fetch.add_argument("--refresh", action="store_true")
+    fetch.set_defaults(func=cmd_fetch)
     return parser
 
 
