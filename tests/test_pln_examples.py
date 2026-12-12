@@ -15,6 +15,8 @@ What is pinned:
 * the rosuvastatin page's statements about the case as a whole (one link decides, one evidence unit, no mechanism route in
   the pool) and about the chainer counting the same pair of rules in both branches of a condition, each against the
   recorded run and the saved proof term;
+* the GenAge page: its record tables against the committed archives read here, its atoms against what the two parsers
+  write, its weights against the calibration file, its proposal against the DrugAge row rule and `core.tv_policy`;
 * with PeTTa: the committed records are what the ranker returns today.
 
     pytest tests/test_pln_examples.py -q
@@ -33,8 +35,8 @@ for _p in (str(REPO), str(REPO / "pln_chat")):
         sys.path.insert(0, _p)
 
 from scripts.atlas.examples import build, chainer  # noqa: E402
-from scripts.atlas.examples.common import (CASES, CHAINER_CASES, CHAINER_OUTPUT, DRUGAGE_BUILD, K_VALUES, PAGES_DIR,  # noqa: E402
-                                           RECORDED_DIR, load_json, read_atom, stv_of)
+from scripts.atlas.examples.common import (CASES, CHAINER_CASES, CHAINER_OUTPUT, DRUGAGE_BUILD, GENAGE, GENAGE_RECORD,  # noqa: E402
+                                           K_VALUES, PAGES_DIR, RECORDED_DIR, load_json, read_atom, stv_of, tokens)
 from core import tv_policy as tvp  # noqa: E402
 from core.metta_runtime import PettaRuntime  # noqa: E402
 from ontology import drugage_fold as df  # noqa: E402
@@ -211,7 +213,7 @@ def test_the_pages_the_index_and_the_case_files_regenerate_byte_for_byte():
     first, second = build.build(), build.build()
     assert first == second
     names = {p.relative_to(PAGES_DIR).as_posix() for p in first}
-    assert names == {"README.md", "rosuvastatin.md", "rapamycin.md", "chainer/cases/rosuvastatin.metta",
+    assert names == {"README.md", "rosuvastatin.md", "rapamycin.md", "genage.md", "chainer/cases/rosuvastatin.metta",
                      "chainer/cases/rapamycin.metta"}
     for path, text in first.items():
         assert path.read_bytes() == text.encode("utf-8"), f"{path.name} on disk is not what the builder writes"
@@ -696,6 +698,190 @@ def test_the_case_files_hold_only_truth_values_of_the_records(records, inputs):
 
 
 # ── with the engine ─────────────────────────────────────────────────────────────
+
+# ── the GenAge page ─────────────────────────────────────────────────────────────
+
+@pytest.fixture(scope="module")
+def genage() -> dict:
+    return {"page": (PAGES_DIR / "genage.md").read_text(encoding="utf-8"), "record": load_json(GENAGE_RECORD)}
+
+
+def _genage_table(part: str) -> list:
+    """The rows of a GenAge table, read from the committed archive here and not by the recorder."""
+    import csv
+    import io
+    import zipfile
+    with zipfile.ZipFile(REPO / GENAGE[part]["archive"]) as z:
+        return list(csv.DictReader(io.StringIO(z.read(GENAGE[part]["member"]).decode("utf-8-sig"))))
+
+
+def test_genage_record_tables_equal_the_committed_archives(genage):
+    tables, gene = _tables(genage["page"]), GENAGE["gene"]
+    human, models = _genage_table("human"), _genage_table("models")
+    mine = [r for r in human if r["symbol"] == gene]
+    theirs = [r for r in models if r["symbol"].upper() == gene.upper()]
+    assert len(mine) == 1 and len(theirs) == 1
+    assert [(_ticks(r[0])[0], r[1]) for r in tables["1.1"][2]] == list(mine[0].items())
+    assert [(_ticks(r[0])[0], r[1]) for r in tables["1.2"][2]] == list(theirs[0].items())
+
+    counts = dict((r[0], r[1]) for r in tables["1.3"][2])
+    reasons = [[w.strip() for w in r["why"].split(",") if w.strip()] for r in human]
+    size = "avg lifespan change (max obsv)"
+    roles = [r["longevity influence"] for r in models]
+    assert _number(counts["Human records"]) == len(human) == 307
+    assert _number(counts["Human records with more than one reason"]) == sum(1 for r in reasons if len(r) > 1)
+    per_reason = dict(zip(_ticks(counts["Human records per reason"]),
+                          [int(x.split()[-1]) for x in counts["Human records per reason"].split(";")]))
+    assert per_reason == {w: sum(1 for r in reasons if w in r) for w in {w for r in reasons for w in r}}
+    model_symbols = {r["symbol"].upper() for r in models}
+    shared = next(v for k, v in counts.items() if k.startswith("Human records whose symbol"))
+    assert _number(shared) == sum(1 for r in human if r["symbol"].upper() in model_symbols)
+    assert _number(counts["Model-organism records"]) == len(models) == 2205
+    assert _number(counts["Organisms"]) == len({r["organism"] for r in models})
+    with_role = counts["Model-organism records with a stated role"]
+    pro, anti = roles.count("Pro-Longevity"), roles.count("Anti-Longevity")
+    assert _number(with_role) == pro + anti and f"({pro:,} pro-longevity, {anti:,} anti-longevity)" in with_role
+    assert _number(counts["Model-organism records with a size"]) == sum(1 for r in models if r[size].strip())
+    assert _number(counts["Model-organism records with a role and a size"]) == sum(
+        1 for r in models if r[size].strip() and r["longevity influence"] in ("Pro-Longevity", "Anti-Longevity"))
+    # the service's gene lookup returns the same two records
+    lookup = genage["record"]["lookup"]["records"]
+    assert [(r["source"], r["symbol"]) for r in lookup] == [("genage_human", gene), ("genage_models", theirs[0]["symbol"])]
+
+
+def test_genage_atoms_are_what_the_parsers_write_and_carry_no_truth_value(genage, tmp_path):
+    import importlib
+    import zipfile
+    shown: dict = {}
+    lines = genage["page"].split("\n")
+    start = lines.index("```metta")
+    block = lines[start + 1:lines.index("```", start)]
+    for where, atom in zip(block[0::2], block[1::2]):
+        name, _, number = where[2:].rpartition(":")
+        shown.setdefault(name, []).append((int(number), atom))
+    assert set(shown) == {GENAGE["human"]["etl"], GENAGE["models"]["etl"]}
+    for part in ("human", "models"):
+        spec = GENAGE[part]
+        source = tmp_path / spec["member"]
+        with zipfile.ZipFile(REPO / spec["archive"]) as z:
+            source.write_bytes(z.read(spec["member"]))
+        out = tmp_path / Path(spec["etl"]).name
+        importlib.import_module(spec["parser"]).generate(str(source), str(out))
+        written = out.read_text(encoding="utf-8").splitlines()
+        for number, atom in shown[spec["etl"]]:
+            assert " ".join(written[number - 1].split()) == atom
+        # every line the parser writes about the gene's rows is on the page, and none of them is a truth value
+        rows = {read_atom(line)[1] for line in written
+                if (read_atom(line) or [None])[0] == "InvolvesGene" and read_atom(line)[2].upper() == GENAGE["gene"]}
+        about = [" ".join(line.split()) for line in written if read_atom(line) and read_atom(line)[1] in rows]
+        assert about and set(about) <= {atom for _, atom in shown[spec["etl"]]}
+        assert not any("stv" in tokens(atom) for _, atom in shown[spec["etl"]])
+
+
+def test_genage_weights_equal_the_calibration_file_and_no_rule_calls_them(genage):
+    tables, record = _tables(genage["page"]), genage["record"]
+    tiers: dict = {}
+    for line in (REPO / "epistemic_calibration.metta").read_text(encoding="utf-8").splitlines():
+        atom = read_atom(line)
+        if atom and atom[0] == "=" and isinstance(atom[1], list) and atom[1][0] == "evidence-confidence":
+            tiers.setdefault(float(atom[2]), set()).add(atom[1][1])
+    weights = {}
+    for row in tables["2.1"][2]:
+        basis, where = _ticks(row[0])[0], _ticks(row[2])[0]
+        name, _, number = where.rpartition(":")
+        atom = read_atom((REPO / name).read_text(encoding="utf-8").splitlines()[int(number) - 1])
+        assert atom[:2] == ["=", ["selection-basis-confidence", basis]] and float(atom[2]) == float(row[1])
+        assert set(_ticks(row[3])) == tiers.get(float(row[1]), set())
+        weights[basis] = float(row[1])
+    assert len(weights) == 9
+    reasons = [w.strip() for w in record["source"]["human"]["record"]["why"].split(",")]
+    assert reasons == ["mammal"] and weights["mammal"] == 0.65          # the figure of the database document for one reason
+    assert f"so the number is {weights['mammal']:.2f}." in genage["page"]
+    # no .metta file of the repository root calls the table; the GenAge predicates are read by no file of the ranker's stack
+    from core import pln_runner
+    stack = {Path(p).name for p in pln_runner.atlas_stack()}
+    for path in sorted(REPO.glob("*.metta")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            toks, atom = list(tokens(line)), read_atom(line)
+            declared = bool(atom) and len(atom) > 1 and atom[0] in ("=", ":") and (
+                isinstance(atom[1], list) and atom[1][:1] == ["selection-basis-confidence"] or atom[1] == "selection-basis-confidence")
+            assert "selection-basis-confidence" not in toks or declared, (path.name, line)
+            if path.name in stack and not (atom and atom[0] == ":"):
+                assert not {"HasSelectionBasis", "HasLifespanEffect", "LifespanChangePercent", "InvolvesGene"} & set(toks), (path.name, line)
+
+
+def test_genage_query_and_ranker_tables_equal_the_record(genage):
+    tables, record = _tables(genage["page"]), genage["record"]
+    assert len(tables["3.1"][2]) == len(record["queries"]) == 7
+    for row, q in zip(tables["3.1"][2], record["queries"]):
+        assert row[1] == q["question"] and _ticks(row[2]) == [q["query"]]
+        assert (_ticks(row[3]) if q["answers"] else row[3]) == (q["answers"] or "no answer")
+    # the three names of the gene start no link; the one link that reaches the node comes from the drug
+    starts = [q for q in record["queries"] if q["question"].startswith("Any link with a truth value that starts at")]
+    assert len(starts) == 3 and not any(q["answers"] for q in starts)
+    ranker = record["ranker"]
+    item = ranker["item"]
+    answer = dict((row[0], row[1]) for row in tables["3.2"][2])
+    assert _near(float(answer["Score"]), item["score"])
+    assert answer["Rank"] == f"{item['rank']} of {ranker['pool']['size']} scored candidates"
+    assert _same_tv(_pairs(answer["Protective side"])[0], (item["protective"]["strength"], item["protective"]["confidence"]))
+    assert answer["Harmful side"] == "none" and item["harmful"] is None and len(item["routes"]) == 1
+    walk = ranker["mechanism_walk"]
+    assert walk["ends"] == [record["node"]] and _ticks(answer["Links on no route"]) == [walk["links"][0]["atom"], walk["links"][0]["file"]]
+    assert not any(record["stack"]["genage_atoms"].values())
+    assert ranker["response"]["relevance"]["cause_of_death"] == [] and not ranker["engine"]["mortality_in_score"]
+
+
+def test_genage_proposal_equals_the_drugage_row_rule_and_tv_policy(genage, records):
+    from ontology.drugage_scoring import load_knobs
+    tables, record = _tables(genage["page"]), genage["record"]
+    knobs = load_knobs(force=True)
+    model = record["source"]["models"]["records"][0]["record"]
+    change = float(model["avg lifespan change (max obsv)"])
+    tier = knobs.clade_categories[knobs.species_clade[model["organism"].replace(" ", "_")]]
+    g1 = (change / (change + knobs.halfsat), knobs.evidence_confidence[tier] * knobs.sig_gates["Unreported"])
+    assert model["longevity influence"] == "Anti-Longevity"
+    assert f"(Effect {record['node']} AnimalLifespan Neg (stv {g1[0]:.4f} {g1[1]:.2f}))" in genage["page"]
+    # M2 and M3 are the links the ranker chained for rapamycin; the drug's link is the stored atom
+    route = records["rapamycin"]["item"]["animal_lifespan"]["routes"][0]["evidence"]
+    m2, m3 = (route[1]["strength"], route[1]["confidence"]), (route[2]["strength"], route[2]["confidence"])
+    assert [route[1]["sign"], route[2]["sign"]] == ["Pos", "Neg"]
+    constants = dict((row[0], row[1]) for row in tables["4.2"][2])
+    assert _same_tv(_pairs(next(v for k, v in constants.items() if k.startswith("Step from animals")))[0], m2)
+    assert _same_tv(_pairs(next(v for k, v in constants.items() if k.startswith("Definition")))[0], m3)
+    assert _number(constants["Half-saturation of the lifespan change"]) == knobs.halfsat
+    assert float(constants["Significance gate for an unreported significance"]) == knobs.sig_gates["Unreported"]
+    drug = stv_of(read_atom(record["ranker"]["mechanism_walk"]["links"][0]["atom"]))
+
+    policies = _policies(record["ranker"]["constants"])
+    for row, label in zip(tables["4.3"][2], POLICY_COLUMNS):
+        v = policies[label].route([g1, m2, m3])
+        for cell, step in zip(row[1:4], v.steps):
+            shown, rng = _shown_valuation(cell)
+            assert _same_tv(shown, (step["strength"], step["confidence"])), (row, step)
+            if rng is not None:
+                assert _near(rng[1], step["strength_range"][1])
+        assert _near(float(row[4]), v.value)
+    for row, label in zip(tables["4.5"][2], POLICY_COLUMNS):
+        v = policies[label].route([drug, g1, m2, m3])
+        _check_valuation(row[1], v)
+        assert _near(float(row[2]), v.value)
+    weight = max(record["calibration"]["table"][w.strip()]["value"] for w in record["source"]["human"]["record"]["why"].split(","))
+    for row, c in zip(tables["4.4"][2][:2], (g1[1], weight)):
+        assert _near(float(row[1]), c)
+        for cell, k in zip(row[2:], K_VALUES):
+            assert _near(_number(cell), tvp.confidence_to_count(c, float(k)), 2)
+    for cell, k in zip(tables["4.4"][2][2][2:], K_VALUES):
+        assert _near(float(cell.split("= ")[1]), 1.0 / (1.0 + k))
+
+
+@pytest.mark.petta
+@requires_petta
+@pytest.mark.skipif(not DRUGAGE_BUILD.is_file(), reason="build/drugage_etl.metta is missing (bash scripts/run_etl.sh)")
+def test_the_committed_genage_record_is_what_the_engine_returns_today():
+    from scripts.atlas.examples import record_genage
+    assert record_genage.record_genage() == load_json(GENAGE_RECORD), "recorded/genage.json is out of date"
+
 
 @pytest.mark.petta
 @requires_petta

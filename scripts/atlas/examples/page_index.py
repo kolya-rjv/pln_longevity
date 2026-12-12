@@ -29,16 +29,28 @@ def index_page(inputs: Any, answers: dict) -> str:
                      f"{item['rank']} of {count(record['pool']['size'])}", tv(side["strength"], side["confidence"])])
     out += table("1", "The pages, with the ranker's answer today for the same request.",
                  ["Page", "What it shows", "Score", "Rank", "Protective side (s, c)"], rows)
+    genage = inputs.genage
+    weight = max(genage["calibration"]["table"][r.strip()]["value"] for r in genage["source"]["human"]["record"]["why"].split(","))
+    out += table("2", "The page about a dataset. It follows a gene, not a compound, so it has no score.",
+                 ["Page", "What it shows", "What we store for the gene today"],
+                 [[f"[GenAge: {genage['gene']}](genage.md)",
+                   "One gene through GenAge's human and model-organism tables: what the records state, the atoms we store, "
+                   "what the engine can and cannot answer from them, and a proposal for the fields a record needs before a "
+                   "truth value can be derived from it.",
+                   f"no strength; a confidence of {num(weight)} that no rule applies; no truth value for the model-organism "
+                   f"record"]])
     out += ["## What is in this folder", "",
-            "- `rosuvastatin.md`, `rapamycin.md`: the pages.",
+            "- `rosuvastatin.md`, `rapamycin.md`, `genage.md`: the pages.",
             "- `recorded/`: the ranker's run for each case (routes, reasoning trace, stored atoms with file and line, "
-            "constants), and `full_text_quotes.json`, the one figure read from a paper's full text.",
+            "constants); `genage.json`, the GenAge records, atoms and engine queries of the GenAge page; and "
+            "`full_text_quotes.json`, the one figure read from a paper's full text.",
             f"- `chainer/cases/`: the cases written for PeTTaChainer; `chainer/output/`: its answers at k = {K_VALUES[0]} and "
             f"k = {K_VALUES[1]} (PeTTaChainer `{versions['PeTTaChainer'][:7]}`, PeTTa `{versions['PeTTa'][:7]}`).", "",
             "## Rebuilding", "",
             "Everything here is generated. Nothing in it changes the ranker's numbers or any knowledge-base file.", "",
-            "1. `python -m scripts.atlas.examples.record` runs the ranker and rewrites `recorded/<case>.json`. It needs "
-            "PeTTa (`PETTA_HOME`) and the DrugAge build (`build/drugage_etl.metta`).",
+            "1. `python -m scripts.atlas.examples.record` runs the ranker and rewrites `recorded/<case>.json`; "
+            "`python -m scripts.atlas.examples.record_genage` rewrites `recorded/genage.json`. Both need PeTTa "
+            "(`PETTA_HOME`) and the DrugAge build (`build/drugage_etl.metta`).",
             "2. `python -m scripts.atlas.examples.build --cases` rewrites the chainer case files from the records.",
             "3. `scripts/atlas/examples/run_chainer_cases.sh /path/to/PeTTaChainer` runs them in an installed PeTTaChainer "
             "and rewrites `chainer/output/`.",

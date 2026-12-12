@@ -247,8 +247,9 @@ def _policy(name: str, params: dict, engine: dict) -> tvp.Policy:
     return atlas_tv.request_policy(name, params.get("k"), leak=engine.get("leak"), hop_discount=engine.get("discount"))
 
 
-def record_case(name: str) -> dict:
-    spec = CASES[name]
+def record_case(name: str, spec: Optional[dict] = None) -> dict:
+    """The record of one case of `CASES`, or of `spec` (a compound and a request) under that name."""
+    spec = spec or CASES[name]
     compound, request = spec["compound"], dict(spec["request"])
     pool = ar.rank({**request, "trace_level": 0})
     alone = ar.rank({**request, "candidates": [compound], "trace_level": 3})

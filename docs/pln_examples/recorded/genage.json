@@ -1,0 +1,1284 @@
+{
+ "atoms": {
+  "human": [
+   {
+    "file": "build/genage_human_etl.metta:9",
+    "text": "(: GHR Gene)"
+   },
+   {
+    "file": "build/genage_human_etl.metta:10",
+    "text": "(GeneSymbol GHR \"GHR\")"
+   },
+   {
+    "file": "build/genage_human_etl.metta:11",
+    "text": "(GeneName GHR \"growth hormone receptor\")"
+   },
+   {
+    "file": "build/genage_human_etl.metta:12",
+    "text": "(EntrezID GHR 2690)"
+   },
+   {
+    "file": "build/genage_human_etl.metta:13",
+    "text": "(UniprotID GHR \"GHR_HUMAN\")"
+   },
+   {
+    "file": "build/genage_human_etl.metta:1855",
+    "text": "(InstanceOf GenAgeHumanRow_0 HumanAgingGene)"
+   },
+   {
+    "file": "build/genage_human_etl.metta:1856",
+    "text": "(InvolvesGene GenAgeHumanRow_0 GHR)"
+   },
+   {
+    "file": "build/genage_human_etl.metta:1857",
+    "text": "(HasSelectionBasis GenAgeHumanRow_0 mammal)"
+   }
+  ],
+  "models": [
+   {
+    "file": "build/genage_models_etl.metta:1503",
+    "text": "(: Ghr Gene)"
+   },
+   {
+    "file": "build/genage_models_etl.metta:1504",
+    "text": "(GeneSymbol Ghr \"Ghr\")"
+   },
+   {
+    "file": "build/genage_models_etl.metta:1505",
+    "text": "(GeneName Ghr \"Growth hormone receptor\")"
+   },
+   {
+    "file": "build/genage_models_etl.metta:1506",
+    "text": "(EntrezID Ghr 14600)"
+   },
+   {
+    "file": "build/genage_models_etl.metta:12938",
+    "text": "(InstanceOf GenAgeModelRow_301 GeneticExperiment)"
+   },
+   {
+    "file": "build/genage_models_etl.metta:12939",
+    "text": "(InvolvesGene GenAgeModelRow_301 Ghr)"
+   },
+   {
+    "file": "build/genage_models_etl.metta:12940",
+    "text": "(UsesSpecies GenAgeModelRow_301 Mus_musculus)"
+   },
+   {
+    "file": "build/genage_models_etl.metta:12941",
+    "text": "(HasLifespanEffect GenAgeModelRow_301 (Decreases Lifespan))"
+   },
+   {
+    "file": "build/genage_models_etl.metta:12942",
+    "text": "(LifespanChangePercent GenAgeModelRow_301 40.0)"
+   }
+  ]
+ },
+ "calibration": {
+  "policy_note": [
+   {
+    "file": "epistemic_calibration.metta:79",
+    "text": "SelectionBasis confidence mapping (GenAge)"
+   },
+   {
+    "file": "epistemic_calibration.metta:80",
+    "text": "When a gene has multiple selection bases,"
+   },
+   {
+    "file": "epistemic_calibration.metta:81",
+    "text": "PLN should use the maximum, not average."
+   }
+  ],
+  "table": {
+   "cell": {
+    "file": "epistemic_calibration.metta:92",
+    "value": 0.35
+   },
+   "downstream": {
+    "file": "epistemic_calibration.metta:91",
+    "value": 0.4
+   },
+   "functional": {
+    "file": "epistemic_calibration.metta:87",
+    "value": 0.75
+   },
+   "human": {
+    "file": "epistemic_calibration.metta:85",
+    "value": 0.85
+   },
+   "human_link": {
+    "file": "epistemic_calibration.metta:86",
+    "value": 0.8
+   },
+   "mammal": {
+    "file": "epistemic_calibration.metta:88",
+    "value": 0.65
+   },
+   "model": {
+    "file": "epistemic_calibration.metta:89",
+    "value": 0.5
+   },
+   "putative": {
+    "file": "epistemic_calibration.metta:93",
+    "value": 0.25
+   },
+   "upstream": {
+    "file": "epistemic_calibration.metta:90",
+    "value": 0.4
+   }
+  },
+  "uses": {
+   "HasLifespanEffect": [],
+   "HasSelectionBasis": [],
+   "InvolvesGene": [
+    {
+     "file": "cellage_calibration.metta:127",
+     "in_ranker_stack": false
+    },
+    {
+     "file": "cellage_calibration.metta:142",
+     "in_ranker_stack": false
+    },
+    {
+     "file": "cellage_calibration.metta:152",
+     "in_ranker_stack": false
+    },
+    {
+     "file": "cellage_calibration.metta:162",
+     "in_ranker_stack": false
+    }
+   ],
+   "LifespanChangePercent": [],
+   "selection-basis-confidence": []
+  }
+ },
+ "case": "genage",
+ "gene": "GHR",
+ "lift": [
+  {
+   "change_percent": 40.0,
+   "confidence": 0.3,
+   "gate": 0.6,
+   "half_saturation": 20.0,
+   "row": "GenAgeModelRow_301",
+   "significance": "Unreported",
+   "species": "Mus_musculus",
+   "strength": 0.6666666666666666,
+   "tier": "AnimalStudies_Single",
+   "tier_confidence": 0.5
+  }
+ ],
+ "lookup": {
+  "query": "GHR",
+  "records": [
+   {
+    "entrez": 2690,
+    "gene_name": "growth hormone receptor",
+    "metta_row_id": "GenAgeHumanRow_0",
+    "row_index": 0,
+    "selection_basis": [
+     "mammal"
+    ],
+    "source": "genage_human",
+    "symbol": "GHR",
+    "uniprot": "GHR_HUMAN"
+   },
+   {
+    "avg_lifespan_change_percent": 40.0,
+    "entrez": 14600,
+    "gene_name": "Growth hormone receptor",
+    "lifespan_effect": "Increase",
+    "longevity_influence": "Anti-Longevity",
+    "metta_row_id": "GenAgeModelRow_301",
+    "organism": "Mus musculus",
+    "row_index": 301,
+    "source": "genage_models",
+    "symbol": "Ghr"
+   }
+  ],
+  "resolved_as": "symbol",
+  "sources": [
+   "genage_human",
+   "genage_models"
+  ]
+ },
+ "node": "Gene_GHR",
+ "parsers": {
+  "human": "genage_human_parser.py",
+  "models": "genage_models_parser.py"
+ },
+ "queries": [
+  {
+   "answers": [
+    "(Reason GenAgeHumanRow_0 mammal 0.65)"
+   ],
+   "query": "!(match &self (, (InvolvesGene $row GHR) (HasSelectionBasis $row $b)) (Reason $row $b (selection-basis-confidence $b)))",
+   "question": "The human record's reasons, each with the weight the table gives it"
+  },
+  {
+   "answers": [
+    "(Record GenAgeModelRow_301 (Decreases Lifespan) 40.0)"
+   ],
+   "query": "!(match &self (, (InvolvesGene $row Ghr) (HasLifespanEffect $row $e) (LifespanChangePercent $row $p)) (Record $row $e $p))",
+   "question": "The model-organism record of Ghr: the gene's role and the size of the change"
+  },
+  {
+   "answers": [],
+   "query": "!(match &self (Effect GHR $to $sign $tv) (Link GHR $to $sign $tv))",
+   "question": "Any link with a truth value that starts at GHR"
+  },
+  {
+   "answers": [],
+   "query": "!(match &self (Effect Ghr $to $sign $tv) (Link Ghr $to $sign $tv))",
+   "question": "Any link with a truth value that starts at Ghr"
+  },
+  {
+   "answers": [],
+   "query": "!(match &self (Effect Gene_GHR $to $sign $tv) (Link Gene_GHR $to $sign $tv))",
+   "question": "Any link with a truth value that starts at Gene_GHR"
+  },
+  {
+   "answers": [
+    "(Link Somatropin Gene_GHR Pos (stv 0.9 0.85))"
+   ],
+   "query": "!(match &self (Effect $from Gene_GHR $sign $tv) (Link $from Gene_GHR $sign $tv))",
+   "question": "Any link with a truth value that ends at Gene_GHR"
+  },
+  {
+   "answers": [
+    "(Member Gene_GHR Pathway_CytokineRegulation)"
+   ],
+   "query": "!(match &self (GeneInPathway Gene_GHR $p) (Member Gene_GHR $p))",
+   "question": "The pathways Gene_GHR belongs to"
+  }
+ ],
+ "ranker": {
+  "case": "genage",
+  "compound": "Somatropin",
+  "constants": {
+   "drugage": {
+    "chain_discount": 0.9,
+    "clade_categories": {
+     "Fungi": "TraditionalUse",
+     "Invertebrate": "InVitro",
+     "Protozoa": "TraditionalUse",
+     "Vertebrate": "AnimalStudies_Single"
+    },
+    "lifespan_half_saturation": 20.0,
+    "significance_gates": {
+     "NotSignificant": 0.4,
+     "Significant": 1.0,
+     "Unreported": 0.6
+    },
+    "untaxonomised_category": "InVitro"
+   },
+   "hop_discount": 0.9,
+   "leak": 0.02,
+   "lifespan_mortality_bridge": {
+    "file": "drugage_calibration.metta:226",
+    "text": "(Effect Lifespan Mortality Neg (stv 1.0 1.0))"
+   },
+   "outcome_ratio_half_saturation": {
+    "file": "atlas_compounds_cvd.metta:63",
+    "value": 0.216932
+   },
+   "tiers": {
+    "AnimalStudies_Replicated": {
+     "file": "epistemic_calibration.metta:53",
+     "value": 0.65
+    },
+    "AnimalStudies_Single": {
+     "file": "epistemic_calibration.metta:66",
+     "value": 0.5
+    },
+    "Epidemiological": {
+     "file": "epistemic_calibration.metta:54",
+     "value": 0.6
+    },
+    "ITP_Negative": {
+     "file": "epistemic_calibration.metta:32",
+     "value": 0.9
+    },
+    "ITP_Positive": {
+     "file": "epistemic_calibration.metta:31",
+     "value": 0.9
+    },
+    "InVitro": {
+     "file": "epistemic_calibration.metta:68",
+     "value": 0.35
+    },
+    "MechanisticReview": {
+     "file": "epistemic_calibration.metta:65",
+     "value": 0.55
+    },
+    "MendelianRandomization": {
+     "file": "epistemic_calibration.metta:49",
+     "value": 0.75
+    },
+    "MultipleHumanTrials": {
+     "file": "epistemic_calibration.metta:33",
+     "value": 0.85
+    },
+    "Preprint": {
+     "file": "epistemic_calibration.metta:67",
+     "value": 0.4
+    },
+    "RCT_Human": {
+     "file": "epistemic_calibration.metta:30",
+     "value": 1.0
+    },
+    "SingleHumanTrial": {
+     "file": "epistemic_calibration.metta:52",
+     "value": 0.7
+    },
+    "TraditionalUse": {
+     "file": "epistemic_calibration.metta:69",
+     "value": 0.2
+    }
+   }
+  },
+  "context": [
+   {
+    "file": "atlas_compounds_risks.metta:897",
+    "text": "(CandidateFor Obesity Somatropin)"
+   },
+   {
+    "file": "atlas_compounds_risks.metta:2632",
+    "text": "(Approved Somatropin Obesity)"
+   }
+  ],
+  "drugage_rows": [],
+  "engine": {
+   "chain_confidence": "legacy",
+   "chainer": "pln",
+   "complete": true,
+   "discount": 0.9,
+   "drugage_rows": 542,
+   "drugage_source": "drugage_etl.metta",
+   "kb_files": [
+    "system_types.metta",
+    "logical_predicates.metta",
+    "epistemic_calibration.metta",
+    "species_taxonomy.metta",
+    "pln_deduction.metta",
+    "drugage_calibration.metta",
+    "atlas_linage2_pc.metta",
+    "atlas_pathways.metta",
+    "atlas_compounds_cvd.metta",
+    "atlas_biomarkers_cvd.metta",
+    "atlas_compounds_risks.metta",
+    "atlas_layers_risks.metta",
+    "atlas_drugage_slice",
+    "lib_pln_restricted.metta",
+    "atlas_ranking.metta"
+   ],
+   "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
+   "leak": 0.02,
+   "mapping": "affine",
+   "mortality_in_score": false,
+   "ranker": "atlas-ranker/1",
+   "ruleset": "restricted",
+   "runtime": "petta",
+   "translation": {
+    "Acarbose": "AnimalStudies_Replicated",
+    "Acetazolamide": "AnimalStudies_Single",
+    "Alpha_ketoglutarate": "AnimalStudies_Replicated",
+    "Aspirin": "AnimalStudies_Replicated",
+    "Bacitracin": "AnimalStudies_Single",
+    "Canagliflozin": "AnimalStudies_Replicated",
+    "Candesartan_cilexetil": "AnimalStudies_Replicated",
+    "Captopril": "AnimalStudies_Replicated",
+    "Carvedilol": "AnimalStudies_Single",
+    "Celecoxib": "AnimalStudies_Single",
+    "Colchine": "AnimalStudies_Single",
+    "Cortisone": "AnimalStudies_Single",
+    "Dexamethasone_sodium_phosphate": "AnimalStudies_Single",
+    "Dimethyl_fumarate": "AnimalStudies_Replicated",
+    "Doxazosin_mesylate": "AnimalStudies_Single",
+    "Enalapril": "AnimalStudies_Replicated",
+    "Everolimus": "AnimalStudies_Single",
+    "Fenofibrate": "AnimalStudies_Single",
+    "Fisetin": "AnimalStudies_Replicated",
+    "Fluvastatin": "AnimalStudies_Single",
+    "Furosemide": "AnimalStudies_Single",
+    "Glycine": "AnimalStudies_Replicated",
+    "Guanfacine_hydrochloride": "AnimalStudies_Single",
+    "Hydralazine": "AnimalStudies_Replicated",
+    "Hydrocortisone": "AnimalStudies_Replicated",
+    "Ibuprofen": "AnimalStudies_Single",
+    "Indomethacin": "AnimalStudies_Single",
+    "Ivabradine": "AnimalStudies_Replicated",
+    "Losartan": "AnimalStudies_Replicated",
+    "Meclizine": "AnimalStudies_Replicated",
+    "Memantine_Hydrochloride": "AnimalStudies_Single",
+    "Metformin": "AnimalStudies_Replicated",
+    "Metolazone": "AnimalStudies_Single",
+    "Metoprolol": "AnimalStudies_Replicated",
+    "Mycophenolic_acid": "AnimalStudies_Replicated",
+    "N_17alphaestradiol": "AnimalStudies_Replicated",
+    "Naproxen": "AnimalStudies_Single",
+    "Nebivolol": "AnimalStudies_Replicated",
+    "Nicardipine_hydrochloride": "AnimalStudies_Single",
+    "Nicotinamide_mononucleotide": "AnimalStudies_Single",
+    "Nicotinamide_riboside": "AnimalStudies_Replicated",
+    "Nisoldipine": "AnimalStudies_Single",
+    "Nordihydroguaiaretic_acid": "AnimalStudies_Replicated",
+    "Pilocarpine": "AnimalStudies_Replicated",
+    "Pravastatin": "AnimalStudies_Single",
+    "Quercetin": "AnimalStudies_Replicated",
+    "Rapamycin": "AnimalStudies_Replicated",
+    "Resveratrol": "AnimalStudies_Replicated",
+    "Sevelamer": "AnimalStudies_Single",
+    "Simvastatin": "AnimalStudies_Replicated",
+    "Sodium_Nitroprusside": "AnimalStudies_Single",
+    "Spermidine": "AnimalStudies_Replicated",
+    "Sulfamethoxazole": "AnimalStudies_Single",
+    "Sulindac": "AnimalStudies_Replicated",
+    "Theophylline": "AnimalStudies_Single",
+    "Verapamil": "AnimalStudies_Single"
+   }
+  },
+  "fold": null,
+  "item": {
+   "animal_lifespan": null,
+   "approved": true,
+   "complete": true,
+   "display_name": "Somatropin",
+   "dropped_routes": [],
+   "evidence_kinds": [
+    "approved",
+    "human_trial"
+   ],
+   "harmful": null,
+   "human_nulls": [],
+   "name": "Somatropin",
+   "origin": "curated",
+   "protective": {
+    "best_route": {
+     "confidence": 0.85,
+     "nodes": [
+      "Somatropin",
+      "Obesity"
+     ],
+     "strength": 0.5,
+     "value": 0.425
+    },
+    "confidence": 0.85,
+    "null_revision": null,
+    "read_out": "best_route",
+    "revision": {
+     "confidence": 0.85,
+     "routes": 1,
+     "strength": 0.5,
+     "value": 0.425
+    },
+    "strength": 0.5,
+    "supportive_read_out": "best_route",
+    "supportive_value": 0.425,
+    "value": 0.425
+   },
+   "rank": 7,
+   "routes": [
+    {
+     "combined": true,
+     "confidence": 0.85,
+     "evidence": [
+      {
+       "confidence": 0.85,
+       "evidence_id": 1302,
+       "file": "atlas_compounds_risks.metta:3933",
+       "from": "Somatropin",
+       "kind": "curated",
+       "reference": "CHEMBL1201621:phase4:D011218; MED-RT may_treat:D011218",
+       "sign": "Neg",
+       "source": "ChEMBLIndication",
+       "strength": 0.5,
+       "study": [
+        "CHEMBL1201621:phase4"
+       ],
+       "tier": "MultipleHumanTrials",
+       "to": "Obesity"
+      }
+     ],
+     "hops": 1,
+     "kind": "direct",
+     "nodes": [
+      "Somatropin",
+      "Obesity"
+     ],
+     "sign": "Neg",
+     "stamp": [
+      1302
+     ],
+     "strength": 0.5,
+     "through": [],
+     "units": [
+      1302
+     ]
+    }
+   ],
+   "score": 0.425,
+   "section": "treatment",
+   "section_rank": 7,
+   "trace": {
+    "calls_overflow": false,
+    "chain_confidence": "legacy",
+    "chainer": "pln",
+    "check": {
+     "applications": 2,
+     "mismatched": 0,
+     "reproduced": 2
+    },
+    "complete": true,
+    "conclusions": [
+     {
+      "confidence": 0.85,
+      "evidence_ids": [
+       1302
+      ],
+      "expressions": [],
+      "path": [
+       "Somatropin",
+       "Obesity"
+      ],
+      "readout": {
+       "confidence_factor": 1.0,
+       "divisor": 0.98,
+       "hops": 1,
+       "level0": 0.98,
+       "level1": 0.49,
+       "library_confidence": 0.85,
+       "note": "this application's read-out, not a PLN rule",
+       "product_of_link_strengths": 0.5,
+       "strength_equals_product": true
+      },
+      "sign": "Neg",
+      "source": "Somatropin",
+      "steps": [
+       {
+        "evidence": {
+         "kind": "curated",
+         "source": "atlas_compounds_risks.metta:3933",
+         "tier": null
+        },
+        "evidence_id": 1302,
+        "from": "Somatropin",
+        "hop": 1,
+        "link": {
+         "confidence": 0.85,
+         "sign": "Neg",
+         "strength": 0.5
+        },
+        "rules": [
+         {
+          "checked": true,
+          "conclusion": {
+           "level0": [
+            0.02,
+            0.85
+           ],
+           "level1": [
+            0.51,
+            0.85
+           ],
+           "stamp": [
+            0,
+            1302
+           ],
+           "term": "(Not (State Obesity))"
+          },
+          "premises": [
+           {
+            "level0": [
+             0.0,
+             1.0
+            ],
+            "level1": [
+             1.0,
+             1.0
+            ],
+            "term": "(State Somatropin)"
+           },
+           {
+            "level0": [
+             0.51,
+             0.85
+            ],
+            "level1": [
+             0.51,
+             0.85
+            ],
+            "term": "(Implication (State Somatropin) (Not (State Obesity)))"
+           }
+          ],
+          "rule": "ModusPonens"
+         },
+         {
+          "checked": true,
+          "conclusion": {
+           "level0": [
+            0.98,
+            0.85
+           ],
+           "level1": [
+            0.49,
+            0.85
+           ],
+           "stamp": [
+            0,
+            1302
+           ],
+           "term": "(State Obesity)"
+          },
+          "premises": [
+           {
+            "level0": [
+             0.02,
+             0.85
+            ],
+            "level1": [
+             0.51,
+             0.85
+            ],
+            "term": "(Not (State Obesity))"
+           }
+          ],
+          "rule": "NegationElimination"
+         }
+        ],
+        "so_far": {
+         "confidence": 0.85,
+         "sign": "Neg",
+         "strength": 0.5
+        },
+        "to": "Obesity"
+       }
+      ],
+      "strength": 0.5,
+      "target": "Obesity"
+     }
+    ],
+    "discount": 0.9,
+    "leak": 0.02,
+    "level": 3,
+    "library": "patham9's PLN (vendor/pln_fork)",
+    "mapping": "affine",
+    "no_route": [],
+    "no_route_omitted": 0,
+    "omitted": 0,
+    "outside_chainer": [],
+    "ruleset": "restricted",
+    "scope": "Covers the conclusions read through infer/explain. Scoring, sorting and fusion done with them afterwards, and plain lookups, are not PLN inference and are not traced."
+   }
+  },
+  "links": {
+   "Somatropin>Obesity": {
+    "atom": "(Effect Somatropin Obesity Neg (stv 0.5 0.85))",
+    "evidence_ids": [
+     {
+      "file": "atlas_compounds_risks.metta:5597",
+      "text": "(EvidenceId Somatropin Obesity \"CHEMBL1201621:phase4\")"
+     }
+    ],
+    "file": "atlas_compounds_risks.metta:3933",
+    "from": "Somatropin",
+    "source": [
+     "(EffectSource Somatropin Obesity ChEMBLIndication \"CHEMBL1201621:phase4:D011218; MED-RT may_treat:D011218\" MultipleHumanTrials)"
+    ],
+    "source_file": [
+     "atlas_compounds_risks.metta:3934"
+    ],
+    "to": "Obesity"
+   }
+  },
+  "mechanism_walk": {
+   "ends": [
+    "Gene_GHR"
+   ],
+   "links": [
+    {
+     "atom": "(Effect Somatropin Gene_GHR Pos (stv 0.9 0.85))",
+     "confidence": 0.85,
+     "evidence_ids": [],
+     "file": "atlas_compounds_risks.metta:4765",
+     "from": "Somatropin",
+     "sign": "Pos",
+     "source": [
+      "(EffectSource Somatropin Gene_GHR ChEMBLMechanism \"CHEMBL1201621:AGONIST:CHEMBL1976:GHR\" MultipleHumanTrials)"
+     ],
+     "source_file": [
+      "atlas_compounds_risks.metta:4766"
+     ],
+     "strength": 0.9,
+     "to": "Gene_GHR"
+    }
+   ],
+   "membership": [
+    {
+     "file": "atlas_layers_risks.metta:91",
+     "text": "(GeneInPathway Gene_GHR Pathway_CytokineRegulation)"
+    }
+   ],
+   "refused": []
+  },
+  "parity": {
+   "route": 0.0,
+   "score": 0.0,
+   "side": 0.0
+  },
+  "policy_ranks": [
+   {
+    "above": [
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Amphetamine",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Benzphetamine",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Liraglutide",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Mazindol",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Orlistat",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Semaglutide",
+      "score": 0.425
+     }
+    ],
+    "first": "Amphetamine",
+    "k": 1.0,
+    "kendall_tau": 1.0,
+    "name": "legacy",
+    "policy": "legacy",
+    "rank": 7,
+    "score": 0.425,
+    "score_range": null,
+    "section_rank": 7
+   },
+   {
+    "above": [
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Amphetamine",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Benzphetamine",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Liraglutide",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Mazindol",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Orlistat",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Semaglutide",
+      "score": 0.425
+     }
+    ],
+    "first": "Amphetamine",
+    "k": 1.0,
+    "kendall_tau": 1.0,
+    "name": "libpln",
+    "policy": "libpln",
+    "rank": 7,
+    "score": 0.425,
+    "score_range": null,
+    "section_rank": 7
+   },
+   {
+    "above": [
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Amphetamine",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Benzphetamine",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Liraglutide",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Mazindol",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Orlistat",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Semaglutide",
+      "score": 0.425
+     }
+    ],
+    "first": "Amphetamine",
+    "k": 1.0,
+    "kendall_tau": 1.0,
+    "name": "uptake_v1",
+    "policy": "uptake_v1",
+    "rank": 7,
+    "score": 0.425,
+    "score_range": null,
+    "section_rank": 7
+   },
+   {
+    "above": [
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Amphetamine",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Benzphetamine",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Liraglutide",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Mazindol",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Orlistat",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Semaglutide",
+      "score": 0.425
+     }
+    ],
+    "first": "Amphetamine",
+    "k": 800.0,
+    "kendall_tau": 1.0,
+    "name": "beta_variance",
+    "policy": "beta_variance(k=800)",
+    "rank": 7,
+    "score": 0.425,
+    "score_range": null,
+    "section_rank": 7
+   },
+   {
+    "above": [
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Amphetamine",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Benzphetamine",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Liraglutide",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Mazindol",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Orlistat",
+      "score": 0.425
+     },
+     {
+      "evidence_kinds": [
+       "approved",
+       "human_trial"
+      ],
+      "name": "Semaglutide",
+      "score": 0.425
+     }
+    ],
+    "first": "Amphetamine",
+    "k": 1.0,
+    "kendall_tau": 1.0,
+    "name": "beta_variance",
+    "policy": "beta_variance(k=1)",
+    "rank": 7,
+    "score": 0.425,
+    "score_range": null,
+    "section_rank": 7
+   }
+  ],
+  "pool": {
+   "in_section": 7,
+   "not_scored": 21,
+   "route_kinds": {
+    "direct": 7
+   },
+   "size": 7,
+   "top": [
+    {
+     "name": "Amphetamine",
+     "score": 0.425,
+     "section": "treatment"
+    },
+    {
+     "name": "Benzphetamine",
+     "score": 0.425,
+     "section": "treatment"
+    },
+    {
+     "name": "Liraglutide",
+     "score": 0.425,
+     "section": "treatment"
+    }
+   ],
+   "with_animal_lifespan_in_score": 0
+  },
+  "request": {
+   "disease": "Obesity",
+   "pc_groups": [
+    "PC1M"
+   ],
+   "risk_window": "early",
+   "sex": "M"
+  },
+  "response": {
+   "disease": "Obesity",
+   "disease_symbol": "Obesity",
+   "disease_targets": [
+    "Obesity"
+   ],
+   "pc_groups": [
+    "PC1M"
+   ],
+   "relevance": {
+    "biomarkers": [
+     {
+      "biomarker": "Biomarker_BodyMassIndex",
+      "condition": "Obesity",
+      "pc_group": "PC1M",
+      "via": "PCAssociatedDisease",
+      "window": "EarlyWindow"
+     },
+     {
+      "biomarker": "Biomarker_HbA1c",
+      "condition": "DiabetesMellitus",
+      "pc_group": "PC1M",
+      "via": "PCAssociatedDisease",
+      "window": "EarlyWindow"
+     },
+     {
+      "biomarker": "Biomarker_LDLCholesterol",
+      "condition": "Hypercholesterolemia",
+      "pc_group": "PC1M",
+      "via": "PCAssociatedDisease",
+      "window": "EarlyWindow"
+     },
+     {
+      "biomarker": "Biomarker_SystolicBloodPressure",
+      "condition": "Hypertension",
+      "pc_group": "PC1M",
+      "via": "PCAssociatedDisease",
+      "window": "EarlyWindow"
+     }
+    ],
+    "cause_of_death": [],
+    "mechanisms": [
+     {
+      "mechanism": "Mech_VascularAging",
+      "pc_group": "PC1M",
+      "window": "EarlyWindow"
+     },
+     {
+      "mechanism": "Mech_MetabolicAging",
+      "pc_group": "PC1M",
+      "window": "EarlyWindow"
+     },
+     {
+      "mechanism": "Mech_Inflammation",
+      "pc_group": "PC1M",
+      "window": "EarlyWindow"
+     },
+     {
+      "mechanism": "Mech_Neurodegeneration",
+      "pc_group": "PC1M",
+      "window": "EarlyWindow"
+     }
+    ]
+   },
+   "relevant_biomarkers": [
+    "Biomarker_BodyMassIndex",
+    "Biomarker_HbA1c",
+    "Biomarker_LDLCholesterol",
+    "Biomarker_SystolicBloodPressure"
+   ],
+   "relevant_mechanisms": [
+    "Mech_VascularAging",
+    "Mech_MetabolicAging",
+    "Mech_Inflammation",
+    "Mech_Neurodegeneration"
+   ],
+   "risk_window": "early",
+   "sex": "M",
+   "windows": [
+    "EarlyWindow",
+    "UnspecifiedWindow"
+   ]
+  },
+  "schema": "pln-example-record/1"
+ },
+ "schema": "pln-example-record/1",
+ "source": {
+  "counts": {
+   "human_records": 307,
+   "human_records_per_reason": {
+    "cell": 25,
+    "downstream": 56,
+    "functional": 81,
+    "human": 3,
+    "human_link": 5,
+    "mammal": 62,
+    "model": 33,
+    "putative": 80,
+    "upstream": 35
+   },
+   "human_with_a_model_record_by_symbol": 103,
+   "human_with_several_reasons": 64,
+   "model_organisms": {
+    "Caenorhabditis briggsae": 1,
+    "Caenorhabditis elegans": 889,
+    "Danio rerio": 1,
+    "Drosophila melanogaster": 202,
+    "Mesocricetus auratus": 1,
+    "Mus musculus": 136,
+    "Podospora anserina": 3,
+    "Saccharomyces cerevisiae": 911,
+    "Schizosaccharomyces pombe": 61
+   },
+   "model_records": 2205,
+   "model_roles": {
+    "Anti-Longevity": 1101,
+    "Pro-Longevity": 546
+   },
+   "model_with_a_role": 1647,
+   "model_with_a_role_and_a_size": 1050,
+   "model_with_a_size": 1272
+  },
+  "human": {
+   "archive": "data/genage/human_genes.zip",
+   "columns": [
+    "GenAge ID",
+    "symbol",
+    "name",
+    "entrez gene id",
+    "uniprot",
+    "why"
+   ],
+   "member": "genage_human.csv",
+   "record": {
+    "GenAge ID": "1",
+    "entrez gene id": "2690",
+    "name": "growth hormone receptor",
+    "symbol": "GHR",
+    "uniprot": "GHR_HUMAN",
+    "why": "mammal"
+   },
+   "row_index": 0
+  },
+  "models": {
+   "archive": "data/genage/models_genes.zip",
+   "columns": [
+    "GenAge ID",
+    "symbol",
+    "name",
+    "organism",
+    "entrez gene id",
+    "avg lifespan change (max obsv)",
+    "lifespan effect",
+    "longevity influence"
+   ],
+   "member": "genage_models.csv",
+   "records": [
+    {
+     "record": {
+      "GenAge ID": "302",
+      "avg lifespan change (max obsv)": "40",
+      "entrez gene id": "14600",
+      "lifespan effect": "Increase",
+      "longevity influence": "Anti-Longevity",
+      "name": "Growth hormone receptor",
+      "organism": "Mus musculus",
+      "symbol": "Ghr"
+     },
+     "row_index": 301
+    }
+   ]
+  }
+ },
+ "stack": {
+  "files": [
+   "system_types.metta",
+   "logical_predicates.metta",
+   "epistemic_calibration.metta",
+   "species_taxonomy.metta",
+   "pln_deduction.metta",
+   "drugage_calibration.metta",
+   "atlas_linage2_pc.metta",
+   "atlas_pathways.metta",
+   "atlas_compounds_cvd.metta",
+   "atlas_biomarkers_cvd.metta",
+   "atlas_compounds_risks.metta",
+   "atlas_layers_risks.metta",
+   "atlas_ranking.metta"
+  ],
+  "genage_atoms": {
+   "HasLifespanEffect": 0,
+   "HasSelectionBasis": 0,
+   "InstanceOf GeneticExperiment": 0,
+   "InstanceOf HumanAgingGene": 0,
+   "LifespanChangePercent": 0
+  },
+  "node_atoms": [
+   {
+    "file": "atlas_compounds_risks.metta:4765",
+    "text": "(Effect Somatropin Gene_GHR Pos (stv 0.9 0.85))"
+   },
+   {
+    "file": "atlas_compounds_risks.metta:4766",
+    "text": "(EffectSource Somatropin Gene_GHR ChEMBLMechanism \"CHEMBL1201621:AGONIST:CHEMBL1976:GHR\" MultipleHumanTrials)"
+   },
+   {
+    "file": "atlas_layers_risks.metta:91",
+    "text": "(GeneInPathway Gene_GHR Pathway_CytokineRegulation)"
+   },
+   {
+    "file": "atlas_layers_risks.metta:92",
+    "text": "(GeneInPathwaySource Gene_GHR Pathway_CytokineRegulation Reactome \"R-HSA-1170546<R-HSA-1280215\")"
+   }
+  ]
+ }
+}

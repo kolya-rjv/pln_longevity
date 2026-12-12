@@ -47,6 +47,19 @@ CASES = {
     "rapamycin": {"compound": "Rapamycin", "request": REQUEST},
 }
 
+#: The GenAge page is about a gene, not a compound: its record is written by `record_genage` and is not one of CASES.
+#: GHR is record 1 of GenAge's human table with one stated reason, it has one model-organism record (the mouse gene Ghr),
+#: and it is a gene node of the ranker's files because a drug acts on it (somatropin), so the page can show both the atoms
+#: that exist and the route that does not. The request is the one disease that drug is a candidate for.
+GENAGE = {"gene": "GHR", "compound": "Somatropin",
+          "request": {"disease": "Obesity", "sex": "M", "pc_groups": ["PC1M"], "risk_window": "early"},
+          #: the committed archives of the two GenAge tables, and the file each parser writes under build/ (scripts/run_etl.sh)
+          "human": {"archive": "data/genage/human_genes.zip", "member": "genage_human.csv",
+                    "parser": "genage_human_parser", "etl": "build/genage_human_etl.metta"},
+          "models": {"archive": "data/genage/models_genes.zip", "member": "genage_models.csv",
+                     "parser": "genage_models_parser", "etl": "build/genage_models_etl.metta"}}
+GENAGE_RECORD = RECORDED_DIR / "genage.json"
+
 
 def dump_json(path: Path, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
