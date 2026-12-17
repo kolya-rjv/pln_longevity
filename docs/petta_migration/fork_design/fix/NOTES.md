@@ -2,7 +2,7 @@
 
 Work tree `/Users/kolya/PycharmProjects/pln_longevity_petta` (branch petta-migration), 2026-10-24, PeTTa `fea83178` on SWI-Prolog 10.0.2, `.venv` Python 3.12. Nothing was committed, reset, stashed or pushed;
 the orchestrator commits. Every number below was measured by me in this phase: the "before" figures by re-running the reviewers' scenarios (or my own versions of them) on the unfixed tree
-(`out/before_*.json`, `out/before_h*.txt`), the "after" figures on the fixed tree (`out/after_*`, `out/timing.json`, `suite/*.out`, `mut/results*.json`). The scripts are in
+(`out/before_*.json`, `out/before_h*.txt`), the "after" figures on the fixed tree (`out/after_*`, `out/timing.json`, `suite/*.out`, `mut/results*.json`). The original scripts are in commit `f363e71` under
 `docs/petta_migration/fork_design/fix/probes/` (repro.py, calib2.py, mk_etl.py) and the cost model with its calibration is `docs/petta_migration/fork_design/fix/COST_MODEL.md`.
 
 ## 0. Result
@@ -118,7 +118,7 @@ All runs were made on the final tree, one after another, nothing else running (`
 | the pln-lane tests: `test_pln_chainer`, `test_pln_fixes`, `test_drugage_fold`, `test_pln_vendor`, `test_pln_number_table`, `test_prompt_size`, `test_drugage_discovery`, default environment | **375 passed in 80 s** | |
 | the same with `PLN_RUNTIME=petta PLN_CHAINER=pln` exported | **375 passed in 83 s** | (a drugage test that compared `drugage_top()` with the legacy ranking now says `fold=False`: the whole-build ranking follows the chainer by design) |
 | the whole suite with `PLN_RUNTIME=petta PLN_CHAINER=pln` exported (information) | 43 failed, 2548 passed, 16 skipped in 413 s | the 31 of the petta baseline plus the 12 that fail by design under `pln` (9 exact-digit goldens of the legacy chainer, 3 runtime-switching tests): the same 43 ids as the engineering review's list |
-| the 145 query shapes, the kit's own run (`scripts/petta_spike/run_shapes.py`, direct adapter) | {identical 103, number_format_only 8, ordering_only 4, different 25, error 3, no_baseline 1} | UNCHANGED from the recorded {103, 8, 4, 25, 3, 1} |
+| the 145 query shapes, the original kit's run (`scripts/petta_spike/run_shapes.py` at `4fff9d8`, direct adapter) | {identical 103, number_format_only 8, ordering_only 4, different 25, error 3, no_baseline 1} | UNCHANGED from the recorded {103, 8, 4, 25, 3, 1} |
 | the 145 shapes through the production path, legacy chainer (`pln_runner._runtime_run`, 177 expressions) | raw strings identical to the kit's run for all 177 (0 mismatches); against the hyperon baseline {identical 135, number_format_only 8, ordering_only 4, different 25, error 3, no_baseline 2} | classes unchanged |
 | the same through the pln chainer, against the legacy chainer on the same runtime (information) | {identical 148, within_tolerance 24, ordering_only 1, different 1, error in both 3} | the one `different` is the `pos-transmission` first-answer probe (F18); the 24 are last-digit differences |
 

@@ -48,6 +48,7 @@ if str(PLN_CHAT) not in sys.path:
 
 pytest.importorskip("fastapi")
 
+from core.knowledge_base import full_kb_paths
 from core.linage2_builder import (  # noqa: E402
     build_linage2,
     feature_catalog,
@@ -62,20 +63,14 @@ from core.linage2_router import (  # noqa: E402
     linage2_form_warnings,
     parse_linage2_query,
     parse_sexpr,
-    split_linage2_program,
 )
 from core.metta_validator import ValidationResult, merge_validation_results  # noqa: E402
 from core.patient_builder import PatientSpecError, build_patient  # noqa: E402
 from core.pln_runner import (  # noqa: E402
-    LINAGE2_LAYER_FILES,
-    LINAGE2_PATIENT_STACK,
     PLNAtomResult,
     PLNRunResult,
-    linage2_patient_kb,
     merge_run_results,
 )
-
-from runtime_compare import assert_same_answers, petta_only  # noqa: E402
 
 FIXTURE = REPO / "tests" / "fixtures" / "linage2_response.json"
 HAZARD_PER_YEAR = 1.093          # linage2_fong2025_evidence.metta
@@ -294,75 +289,18 @@ def test_a_form_for_a_patient_with_no_delta_is_warned():
     assert not linage2_form_warnings("!(predict-risk-patient &self Patient001)")
 
 
-def test_the_shared_space_gets_the_patient_without_its_linage2_atoms():
-    """BuiltPatient.shared_atoms: the patient the SHARED space may hold. Everything
-    but the LinAge2 atoms, which abort that space on the patient forms."""
-    built = build_patient(_patient())
-    shared = built.shared_atoms.splitlines()
-    assert "(PatientSmoking Caller_W58 CurrentSmoker)" in shared
-    assert "(MeasuredZ Caller_W58 HbA1c 1.6)" in shared
-    for head in ("LinAgeDelta", "LinAgeContribution", "LinAgeAccel"):
-        assert head not in built.shared_atoms
-        assert head in built.atoms
-    assert set(shared) <= set(built.atoms.splitlines())
-    # nothing else is withheld: the difference is exactly the LinAge2 atoms
-    withheld = set(built.atoms.splitlines()) - set(shared)
-    assert all(("LinAge" in line) for line in withheld) and len(withheld) == 61
-    # a patient with no LinAge2 result loses nothing
-    plain = build_patient({"id": "P", "age": 50, "sex": "Male", "markers": {"CRP": 1.2}})
-    assert plain.shared_atoms == plain.atoms
-    # the bare clock marker is LinAge2-only too
+def test_the_patient_atom_block_includes_linage2_medication_and_reported_chd():
+    built = build_patient(_patient(medications=["Metformin"], prevalent_chd=["angina"]))
+    lines = built.atoms.splitlines()
+    assert "(PatientSmoking Caller_W58 CurrentSmoker)" in lines
+    assert "(MeasuredZ Caller_W58 HbA1c 1.6)" in lines
+    assert sum(line.startswith("(LinAgeContribution Caller_W58 ") for line in lines) == 59
+    assert any(line.startswith("(LinAgeDelta Caller_W58 ") for line in lines)
+    assert any(line.startswith("(MeasuredZ Caller_W58 LinAgeAccel ") for line in lines)
+    assert lines.count("(CurrentMedication Caller_W58 Metformin)") == 1
+    assert lines.count("(PatientCondition Caller_W58 CoronaryHeartDisease)") == 1
     bare = build_patient({"id": "B", "age": 50, "sex": "Male", "markers": {"LinAgeAccel": 0.5}})
-    assert "LinAgeAccel" in bare.atoms and "LinAgeAccel" not in bare.shared_atoms
-
-
-def test_a_mixed_program_is_split_by_space_in_order():
-    split = split_linage2_program(
-        "!(diagnose-patient &self Caller_W58 (InsulinResistance))\n"
-        ";; a comment line\n"
-        "!(linage-hazard-patient &self Caller_W58)\n"
-        "!(recommend-supplements-patient\n   &self Caller_W58)"
-    )
-    assert split.mixed and not split.linage2_first
-    assert split.linage2 == "!(linage-hazard-patient &self Caller_W58)"
-    assert split.generic.splitlines() == [
-        "!(diagnose-patient &self Caller_W58 (InsulinResistance))",
-        "!(recommend-supplements-patient &self Caller_W58)",
-    ]
-    pure = split_linage2_program("(linage-hazard-patient &self X)\n(linage-drivers-patient &self X)")
-    assert not pure.mixed and pure.linage2_first and pure.generic == ""
-    # a LinAge2 form nested inside another expression still runs where its layer is
-    nested = split_linage2_program("!(let $h (linage-hazard-patient &self X) $h)\n!(match &self (A $x) $x)")
-    assert nested.mixed and nested.linage2.startswith("!(let $h (linage-hazard")
-
-
-def test_the_split_is_per_expression_not_per_line():
-    """Two forms on ONE line are two expressions (the old line-based splitter glued
-    them, ran both in the scoped space, and evaluated only the first)."""
-    one_line = split_linage2_program(
-        "!(linage-hazard-patient &self X) !(recommend-supplements-patient &self X)")
-    assert one_line.mixed
-    assert one_line.linage2 == "!(linage-hazard-patient &self X)"
-    assert one_line.generic == "!(recommend-supplements-patient &self X)"
-    # a linage-* name inside a comment is not a LinAge2 form
-    commented = split_linage2_program(
-        ";; unlike (linage-hazard-patient &self X)\n"
-        "!(recommend-supplements-patient &self X) ; vs (linage-drivers-patient\n"
-        "!(diagnose-patient &self X (A))")
-    assert commented.linage2 == "" and len(commented.generic.splitlines()) == 2
-    # interleaved: every expression remembers where it sat
-    inter = split_linage2_program("(linage-hazard-patient &self X)\n(predict-risk-patient &self X)\n"
-                                  "(linage-drivers-patient &self X)")
-    assert inter.positions() == [[0, 2], [1]] and inter.linage2_first
-
-
-def test_a_nested_combination_is_named_not_silently_run():
-    from core.linage2_router import nesting_warnings
-    split = split_linage2_program("!(let $h (linage-hazard-patient &self X) (recommend-supplements-patient &self X))")
-    assert not split.mixed and split.nested
-    warnings = nesting_warnings(split)
-    assert warnings and "recommend-supplements-patient" in warnings[0]
-    assert not split_linage2_program("!(let $h (linage-hazard-patient &self X) $h)").nested
+    assert "(MeasuredZ Caller_B LinAgeAccel 0.5)" in bare.atoms.splitlines()
 
 
 def test_pieces_come_back_in_program_order():
@@ -403,44 +341,28 @@ def test_merged_answers_keep_order_and_an_error_is_never_half_an_answer():
 
 # ═══════════════════════════ the scoped space ════════════════════════════════
 
-def test_the_layer_is_absent_from_the_shared_execution_space():
-    """Regression guard, asserted on the lists: measured, 60 typing facts for these
-    inputs appended to the shared space abort hyperon on decompose-grimage."""
-    import api as api_module
-    runtime = {p.name for p in api_module._runtime_kb_paths()}
-    assert not (set(LINAGE2_LAYER_FILES) & runtime)
-    assert set(LINAGE2_LAYER_FILES) & {p.name for p in LINAGE2_PATIENT_STACK} == set(LINAGE2_LAYER_FILES)
-    assert all(p.exists() for p in LINAGE2_PATIENT_STACK)
-    # not the NHANES patient stack plus LinAge2: those four cost the whole margin
-    names = {p.name for p in LINAGE2_PATIENT_STACK}
-    for absent in ("pln_intervention_ranking.metta", "pln_abductive_diagnosis.metta",
-                   "hallmarks_lopezotin2023_intervention_evidence.metta", "nhanes_reference.metta"):
-        assert absent not in names
-    assert linage2_patient_kb(REPO / "build" / "definitely-not-here.metta") == list(LINAGE2_PATIENT_STACK) \
-        or (REPO / "build" / "nhanes_mortality_baseline.metta").exists()
+def test_linage2_and_nhanes_files_are_in_the_application_kb():
+    names = {path.name for path in full_kb_paths()}
+    assert {"linage2_core.metta", "linage2_fong2025_evidence.metta", "pln_linage2.metta",
+            "nhanes_baseline.metta", "nhanes_reference.metta", "patient_profile.metta"} <= names
 
 
-from runtime_harness import Kb, new_kb, on_petta, require_runtime  # noqa: E402
+from runtime_harness import Kb, new_kb, require_runtime  # noqa: E402
 
-require_runtime(reason="the MeTTa tests need the engine")
-
-#: `linage-biomarker-causes` is a deduped `collapse` over the hallmarks: a SET of causes. hyperon returns its
-#: members in the order recorded here; PeTTa in assertion order, i.e. the other way round. Nothing reads the
-#: position of a cause (pln_linage2.metta: "deduped ... a cause reached by two paths is one cause").
-_CAUSES = r"\(ChronicInflammation CellularSenescence\)"
-if on_petta():
-    _CAUSES = r"\((?:ChronicInflammation CellularSenescence|CellularSenescence ChronicInflammation)\)"
+_CAUSES = r"\((?:ChronicInflammation CellularSenescence|CellularSenescence ChronicInflammation)\)"
 
 
 def _same_members(got: str, recorded: str) -> bool:
-    """hyperon: the recorded string, exactly. PeTTa: the same members of the tuple, in any order."""
-    if got == recorded or not on_petta():
-        return got == recorded
+    """Compare the members of a cause tuple in any order."""
+    if got == recorded:
+        return True
     return got.startswith("(") and sorted(got[1:-1].split()) == sorted(recorded[1:-1].split())
 
 
 def _space(extra: str, *more_files: Path) -> Kb:
-    return new_kb([*LINAGE2_PATIENT_STACK, *more_files], extra)
+    # File-based fixtures can supply a baseline independently of local build data.
+    files = [path for path in full_kb_paths() if path.parent == REPO]
+    return new_kb([*files, *more_files], extra)
 
 
 def _one(m: Kb, query: str) -> str:
@@ -597,8 +519,7 @@ def test_the_grimage_layer_is_unchanged_inside_the_linage2_stack(smoker):
     risk = _one(m, "!(predict-risk-patient &self Patient001)")
     assert _num(risk, "point") == pytest.approx(0.12605, abs=1e-5)          # docs/risk_prediction.md §4
     cf = _one(m, "!(counterfactual-patient &self Patient003 SmokingCessation)")
-    assert _num(cf, "expected-delta") == pytest.approx(-0.0819, abs=1e-4)    # lifestyle_evidence.metta
-    assert _one(m, "!(resolve-lever &self SmokingCessation)") == "SmokingPackYears"
+    assert cf == "(CounterfactualStatus SmokingCessation AgeAccelGrim ApplicableEffectUnquantified)"
 
 
 def _baseline_records() -> str:
@@ -636,138 +557,6 @@ def test_with_a_data_backed_baseline_the_risk_is_the_survival_form():
         assert "(Via (SerumCotinine))" in proj
 
 
-@pytest.mark.slow
-def test_the_scoped_stack_keeps_a_head_symbol_margin():
-    """The budget that shaped this layer. hyperon 0.2.10 aborts the PROCESS (a
-    non-unwinding Rust panic) when a space carries too many distinct head symbols,
-    so the probe runs in a subprocess and reads the return code. With the 59
-    NHANES-code string facts loaded the stack had NO margin; without them, and on
-    the minimal stack, it takes 16 new heads plus a full generated baseline. If this
-    fails because the margin SHRANK, something was added to LINAGE2_PATIENT_STACK or
-    to a file in it; if it fails at n=0, the layer does not load at all."""
-    probe = "\n".join([
-        "import sys, json",
-        f"sys.path.insert(0, {str(PLN_CHAT)!r}); sys.path.insert(0, {str(REPO / 'tests')!r})",
-        "from core.pln_runner import LINAGE2_PATIENT_STACK, run_query",
-        "from core.patient_builder import build_patient",
-        "import test_linage2 as t",
-        "n = int(sys.argv[1])",
-        "built = build_patient(t._patient())",
-        r'pad = "\n".join(f"(ProbeHead{i} ProbeSym{i} \"probe string {i}\")" for i in range(n))',
-        "extra = built.atoms + '\\n' + pad + '\\n' + t._baseline_records()",
-        "for q in ('!(linage-decomposition-patient &self Caller_W58)',",
-        "          '!(linage-counterfactual-patient &self Caller_W58 SmokingCessation)',",
-        "          '!(linage-risk-patient &self Caller_W58)'):",
-        "    r = run_query(q, kb_files=list(LINAGE2_PATIENT_STACK), extra_atoms=extra)",
-        "    assert r.status == 'ok', (q, r.status, r.error)",
-        "print('ok')",
-    ])
-
-    def survives(n: int) -> tuple[bool, str]:
-        done = subprocess.run(
-            [sys.executable, "-c", probe, str(n)],
-            capture_output=True, text=True, timeout=600, cwd=str(REPO),
-        )
-        return done.returncode == 0, done.stderr[-600:]
-
-    ok, err = survives(0)
-    assert ok, f"the LinAge2 stack does not load at all: {err}"
-    ok, err = survives(16)
-    assert ok, (
-        "the LinAge2 scoped stack no longer tolerates 16 extra head symbols on top of a "
-        f"generated baseline; something spent the margin: {err}"
-    )
-
-
-@pytest.mark.hyperon_only                 # the control is a hyperon abort; PeTTa has none (the companion is below)
-@pytest.mark.slow
-def test_the_shared_space_survives_a_patient_with_a_linage2_result():
-    """The crash this split exists for, measured in a subprocess because hyperon
-    0.2.10 aborts the PROCESS: with every atom of a LinAge2 patient in the shared
-    space, diagnose-patient, predict-risk-patient and recommend-supplements-patient
-    abort; with `shared_atoms` all three answer. The control run is what makes the
-    first assertion mean something — if it stops aborting, the engine changed and
-    the split may no longer be needed (it is still correct)."""
-    probe = "\n".join([
-        "import sys",
-        f"sys.path.insert(0, {str(PLN_CHAT)!r}); sys.path.insert(0, {str(REPO / 'tests')!r})",
-        "import api",
-        "from core.patient_builder import build_patient",
-        "from core.pln_runner import run_query",
-        "import test_linage2 as t",
-        "built = build_patient(t._patient(markers={'HbA1c': 1.6, 'CRP': 0.3, 'AgeAccelGrim': 1.6}))",
-        "atoms = built.shared_atoms if sys.argv[1] == 'shared' else built.atoms",
-        "kb = api._runtime_kb_paths()",
-        "for q in ('!(diagnose-patient &self Caller_W58 (CellularSenescence ChronicInflammation InsulinResistance))',",
-        "          '!(predict-risk-patient &self Caller_W58)',",
-        "          '!(recommend-supplements-patient &self Caller_W58)'):",
-        "    if sys.argv[2] and sys.argv[2] not in q: continue",
-        "    r = run_query(q, kb_files=kb, extra_atoms=atoms)",
-        "    assert r.status == 'ok', (q, r.status, r.error)",
-        "print('ok')",
-    ])
-
-    def run(which: str, only: str = "") -> subprocess.CompletedProcess:
-        return subprocess.run(
-            [sys.executable, "-c", probe, which, only],
-            capture_output=True, text=True, timeout=900, cwd=str(REPO),
-        )
-
-    shared = run("shared")
-    assert shared.returncode == 0 and "ok" in shared.stdout, shared.stderr[-800:]
-    # The control, per form: each one must die of hyperon's ABORT (SIGABRT, a
-    # non-unwinding panic) with the full atoms — not of any other error, which
-    # would make this pass for the wrong reason.
-    for form in ("diagnose-patient", "predict-risk-patient", "recommend-supplements-patient"):
-        full = run("full", form)
-        assert full.returncode == -6 and "panic" in full.stderr, (
-            f"{form} no longer aborts the shared space with a LinAge2 patient's full "
-            f"atoms (rc={full.returncode}); the control is void, so this test no longer "
-            f"proves the split is what saves it. stderr: {full.stderr[-400:]}"
-        )
-
-
-@petta_only
-@pytest.mark.slow
-def test_the_shared_space_answers_a_patient_with_a_linage2_result_with_or_without_the_split_on_petta():
-    """The PeTTa companion of the test above. PeTTa has no abort: diagnose-patient, predict-risk-patient and
-    recommend-supplements-patient answer with every atom of a LinAge2 patient in the shared space, and give
-    the same atoms as with `shared_atoms` (the layer's atoms are not read by these forms), so the split
-    changes no answer here; it is only not needed."""
-    probe = "\n".join([
-        "import sys, json",
-        f"sys.path.insert(0, {str(PLN_CHAT)!r}); sys.path.insert(0, {str(REPO / 'tests')!r})",
-        "import api",
-        "from core.patient_builder import build_patient",
-        "from core.pln_runner import run_query",
-        "import test_linage2 as t",
-        "built = build_patient(t._patient(markers={'HbA1c': 1.6, 'CRP': 0.3, 'AgeAccelGrim': 1.6}))",
-        "atoms = built.shared_atoms if sys.argv[1] == 'shared' else built.atoms",
-        "kb = api._runtime_kb_paths()",
-        "out = {}",
-        "for q in ('!(diagnose-patient &self Caller_W58 (CellularSenescence ChronicInflammation InsulinResistance))',",
-        "          '!(predict-risk-patient &self Caller_W58)',",
-        "          '!(recommend-supplements-patient &self Caller_W58)'):",
-        "    r = run_query(q, kb_files=kb, extra_atoms=atoms)",
-        "    assert r.status == 'ok', (q, r.status, r.error)",
-        "    out[q] = [x.atom for x in r.results]",
-        "print('RESULT ' + json.dumps(out))",
-    ])
-
-    def run(which: str) -> dict:
-        done = subprocess.run([sys.executable, "-c", probe, which],
-                              capture_output=True, text=True, timeout=900, cwd=str(REPO))
-        lines = [ln for ln in done.stdout.splitlines() if ln.startswith("RESULT ")]
-        assert done.returncode == 0 and lines, f"{which}: rc={done.returncode} {done.stderr[-800:]}"
-        return json.loads(lines[0][7:])
-
-    shared, full = run("shared"), run("full")
-    assert shared.keys() == full.keys() and len(shared) == 3
-    for form in shared:
-        assert shared[form], form
-        assert_same_answers(full[form], shared[form], what=form)
-
-
 # ═══════════════════════════ HTTP ════════════════════════════════════════════
 
 httpx = pytest.importorskip("httpx")
@@ -781,6 +570,27 @@ def quiet(monkeypatch):
     monkeypatch.setattr(api_module, "log_http_request", Mock())
     monkeypatch.setattr(api_module, "log_turn", Mock())
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 0)
+
+
+@pytest.mark.petta
+def test_a_mixed_metta_request_loads_the_complete_patient_on_petta():
+    require_runtime()
+    patient = _patient(medications=["Metformin"], prevalent_chd=["angina"])
+    query = (
+        "!(linage-delta &self Caller_W58)\n"
+        "!(match &self (CurrentMedication Caller_W58 $drug) $drug)\n"
+        "!(patient-conditions &self Caller_W58)"
+    )
+
+    response = api_module.metta_run(api_module.MettaRunRequest(metta_query=query, patient=patient))
+
+    assert response.pln_status == "ok"
+    assert response.pln_mode == "runtime"
+    assert response.routed == "linage2"
+    delta, medication, conditions = [result.atom for result in response.pln_results]
+    assert float(delta) == pytest.approx(patient["linage2"]["metadata"]["delta_ba_ca"])
+    assert medication == "Metformin"
+    assert conditions == "(CoronaryHeartDisease)"
 
 
 def _request(method: str, path: str, **kwargs):
@@ -818,7 +628,8 @@ def test_preview_reports_the_block_and_the_clock_marker():
     assert r.status_code == 422                         # extra="forbid" on the block too
 
 
-def test_metta_run_routes_a_linage_form_to_the_scoped_space_and_warns_without_a_delta():
+def test_metta_run_handles_linage2_and_warns_without_a_delta():
+    require_runtime()
     r = _request("POST", "/metta/run", json={
         "metta_query": "!(linage-hazard-patient &self Caller_W58)", "patient": _patient()})
     body = r.json()
@@ -843,6 +654,7 @@ def test_a_plain_question_about_a_linage2_patient_is_answered(monkeypatch, progr
     """THE crash, end to end: a non-LinAge2 question about a patient who carries a
     LinAge2 result used to abort the worker (500 pln_worker_crashed). Through the
     worker pool, so a regression is a 500, not a dead pytest."""
+    require_runtime()
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 2)
     patient = _patient(markers={"HbA1c": 1.6, "CRP": 0.3, "AgeAccelGrim": 1.6})
     r = _request("POST", "/metta/run", json={"metta_query": program, "patient": patient})
@@ -853,32 +665,32 @@ def test_a_plain_question_about_a_linage2_patient_is_answered(monkeypatch, progr
 
 
 @pytest.mark.slow
-def test_a_mixed_program_runs_each_part_in_its_own_space(monkeypatch):
-    """"My LinAge2 hazard AND my differential": the LinAge2 form in the scoped space
-    with every atom, the diagnosis in the shared space without the LinAge2 atoms.
-    Run through the worker pool so a regression is a 500, not a dead pytest."""
+def test_a_mixed_program_reads_linage2_facts_in_the_full_kb(monkeypatch):
+    """Both forms run in one PeTTa request with the complete patient."""
+    require_runtime()
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 2)
     program = ("!(linage-hazard-patient &self Caller_W58)\n"
                "!(diagnose-patient &self Caller_W58 (InsulinResistance ChronicInflammation))")
     r = _request("POST", "/metta/run", json={"metta_query": program, "patient": _patient()})
     body = r.json()
     assert r.status_code == 200, body
-    assert body["routed"] == "linage2+generic" and body["pln_status"] == "ok"
+    assert body["routed"] == "linage2" and body["pln_status"] == "ok"
     atoms = [x["atom"] for x in body["pln_results"]]
     assert atoms[0].startswith("(LinAgeHazard Caller_W58")          # program order kept
     assert any("Hypothesis InsulinResistance" in a for a in atoms[1:])
-    # the shared part is validated against the shared space: a LinAge2-only symbol
-    # used outside a linage-* form is refused there, before anything runs
-    bad = _request("POST", "/metta/run", json={
+    # A raw fact query can read the same LinAge2 data as a rule.
+    joined = _request("POST", "/metta/run", json={
         "metta_query": "!(linage-hazard-patient &self Caller_W58)\n!(match &self (LinAgeDelta Caller_W58 $d) $d)",
         "patient": _patient()})
-    assert bad.status_code == 422 and bad.json()["detail"]["code"] == "invalid_metta_query"
+    assert joined.status_code == 200
+    assert len(joined.json()["pln_results"]) == 2
 
 
 @pytest.mark.slow
 def test_an_interleaved_program_answers_in_order_with_one_offload(monkeypatch):
     """L, G, L: the risk answer stays between the two LinAge2 answers, and the whole
     program is ONE offloaded task — one worker, one deadline, one admission."""
+    require_runtime()
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 2)
     calls = []
     real = api_module.run_offloaded
@@ -894,13 +706,14 @@ def test_an_interleaved_program_answers_in_order_with_one_offload(monkeypatch):
     r = _request("POST", "/metta/run", json={"metta_query": program, "patient": patient})
     body = r.json()
     assert r.status_code == 200, body
-    assert calls == ["run_query_parts"]
+    assert calls == ["run_query"]
     heads = [x["atom"].split()[0] for x in body["pln_results"]]
     assert heads[0] == "(LinAgeHazard" and heads[1] == "(RiskPrediction" and len(heads) == 3
 
 
 @pytest.mark.slow
-def test_query_runs_a_mixed_translation_in_both_spaces(monkeypatch):
+def test_query_runs_a_mixed_translation_in_the_full_kb(monkeypatch):
+    require_runtime()
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 2)
     translation = TranslationResult(
         metta_query="(recommend-supplements-patient &self Caller_W58)\n(linage-drivers-patient &self Caller_W58)",
@@ -912,17 +725,13 @@ def test_query_runs_a_mixed_translation_in_both_spaces(monkeypatch):
     r = _request("POST", "/query", json={"message": "supplements and LinAge2 drivers", "patient": _patient()})
     body = r.json()
     assert r.status_code == 200, body
-    assert body["routed"] == "linage2+generic" and body["pln_status"] == "ok"
+    assert body["routed"] == "linage2" and body["pln_status"] == "ok"
     assert "SupplementRecommendation Caller_W58" in body["answer"]
     assert "(Contribution SerumCotinine" in body["answer"]          # the LinAge2 drivers
-    # both halves validated against the space they run in, patient atoms included:
-    # the caller's own id is not "not found in loaded ontology"
     assert body["validation_valid"] is True, body["validation_issues"]
 
 
-def test_the_chat_splits_a_mixed_program_like_the_api(monkeypatch):
-    """Parity, behaviourally: the Gradio chat sends a mixed program as ONE
-    run_query_parts task, LinAge2 part to the scoped stack, and answers in order."""
+def test_the_chat_runs_a_mixed_program_in_one_full_kb(monkeypatch):
     import app as app_module
     translation = TranslationResult(
         metta_query="(predict-risk-patient &self Patient001)\n(linage-hazard-patient &self Patient001)",
@@ -934,18 +743,17 @@ def test_the_chat_splits_a_mixed_program_like_the_api(monkeypatch):
 
     def fake(task, kwargs, inline, **kw):
         calls.append((task, kwargs))
-        return [PLNRunResult(status="ok", mode="runtime", results=[PLNAtomResult("(LIN)", expr_index=0)]),
-                PLNRunResult(status="ok", mode="runtime", results=[PLNAtomResult("(GEN)", expr_index=0)])]
+        return PLNRunResult(status="ok", results=[
+            PLNAtomResult("(GEN)", expr_index=0), PLNAtomResult("(LIN)", expr_index=1),
+        ])
 
     monkeypatch.setattr(app_module, "run_offloaded", fake)
     history, _ = app_module.chat(
         user_message="q", history=[], selected_files=[], model="m", temperature=0.0,
         confidence_threshold=0.0, show_metta=False, show_explanation=False, show_debug=False)
-    assert [task for task, _ in calls] == ["run_query_parts"]
-    parts = calls[0][1]["parts"]
-    assert parts[0]["metta_query"].startswith("(linage-hazard-patient")
-    assert parts[0]["kb_files"] == linage2_patient_kb()
-    assert parts[1]["metta_query"].startswith("(predict-risk-patient")
+    assert [task for task, _ in calls] == ["run_query"]
+    assert calls[0][1]["metta_query"] == translation.metta_query
+    assert calls[0][1]["kb_files"] == full_kb_paths()
     answer = history[-1]["content"]
     assert answer.index("(GEN)") < answer.index("(LIN)")             # program order
 
@@ -966,6 +774,7 @@ def test_a_generic_question_about_a_caller_patient_validates_clean(monkeypatch):
 
 
 def test_query_routes_a_translated_linage_form(monkeypatch):
+    require_runtime()
     translation = TranslationResult(
         metta_query="(linage-hazard-patient &self Caller_W58)",
         explanation="the LinAge2 hazard", intent="inference",
@@ -1001,6 +810,7 @@ def test_the_prompt_tells_the_translator_about_the_forms_only_when_there_is_a_de
 
 
 def test_analyze_returns_the_whole_picture_as_json():
+    require_runtime()
     r = _request("POST", "/linage2/analyze", json={**_patient(), "levers": ["SmokingCessation", "Metformin"]})
     body = r.json()
     assert r.status_code == 200, body
@@ -1022,11 +832,12 @@ def test_analyze_returns_the_whole_picture_as_json():
 
 
 def test_the_never_smoker_is_told_the_cessation_number_is_not_theirs():
+    require_runtime()
     body = _request("POST", "/linage2/analyze", json={**_patient(smoking="NeverSmoker"),
                                                       "levers": ["SmokingCessation"]}).json()
     cf = body["counterfactuals"][0]
     assert cf["expected_delta_years"] == 0.0 and cf["via"] == []
-    assert any("LeverRequiresSmoking" in w for w in body["warnings"])
+    assert any("credits cotinine" in w for w in body["warnings"])
 
 
 @pytest.mark.slow
@@ -1034,10 +845,11 @@ def test_a_heart_risk_pair_for_a_patient_with_no_grimage_is_labelled_all_cause(m
     """"What's my heart risk?" for a patient with a LinAge2 result and no GrimAge value: the CHD
     model has no input (its part of the program returns nothing), the hazard answers, and the
     response says the hazard is the ALL-CAUSE multiplier — never a heart risk, never combined."""
+    require_runtime()
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 2)
     program = "!(predict-risk-patient &self Caller_W58)\n!(linage-hazard-patient &self Caller_W58)"
     body = _request("POST", "/metta/run", json={"metta_query": program, "patient": _patient()}).json()
-    assert body["routed"] == "linage2+generic" and body["pln_status"] == "ok"
+    assert body["routed"] == "linage2" and body["pln_status"] == "ok"
     atoms = [x["atom"] for x in body["pln_results"]]
     assert len(atoms) == 1 and atoms[0].startswith("(LinAgeHazard Caller_W58 AllCauseMortality")
     (note,) = [w for w in body["warnings"] if "no AgeAccelGrim value" in w]

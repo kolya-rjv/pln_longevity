@@ -7,10 +7,7 @@ by a language model, because there was nothing in the knowledge base to point
 at. `human_evidence.metta` is the record set that fixes that; this module
 indexes it so the question can be asked without an LLM in the loop at all.
 
-The record shape it reads — one atom per study, because hyperon 0.2.10 aborts
-the process once the shared runtime space passes roughly 1050 top-level
-expressions and a one-predicate-per-field record set costs more than twice as
-much (the measurement is in `human_evidence.metta` §1)::
+Each study is represented by one atom::
 
     (HumanEvidence Justice2019_DQ_PulmonaryFunction DasatinibPlusQuercetin PulmonaryFunction
        (design OpenLabelPilot) (n 14) (result ReportedNull)
@@ -35,9 +32,7 @@ The index exists to preserve distinctions that prose destroys:
 * no record at all — reported as an explicit ``note``, never as an empty list
   with no explanation.
 
-A text scan, not a MeTTa query, exactly as `ontology/hallmarks.py` is: a few
-dozen atoms, no inference needed, and keeping it out of hyperon keeps it off the
-worker pool (which holds the GIL for the whole of `MeTTa.run()`).
+The lookup reads the study records directly in Python.
 """
 from __future__ import annotations
 

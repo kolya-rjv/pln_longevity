@@ -1,6 +1,6 @@
 # Counterfactual GrimAge Analysis — Demo 4 (v1)
 
-**Status:** v1, verified against `hyperon 0.2.10`. Implementation:
+**Status:** v1. Implementation:
 `pln_counterfactual.metta`; the GrimAge composition weight lives there as a single
 labelled knob; regression tests in `tests/test_counterfactual.py` (21 tests). Wired
 into the chat app's inference stack (`pln_chat/app.py`) with `decompose-grimage` /
@@ -209,7 +209,7 @@ co-effect of — never a direct `CRP → GrimAge` edge (§3.3).
   path to a clock surrogate (metabolic axis → 0), and routes "reduce CRP" through
   the shared cause instead of inventing a direct effect. An LLM shows neither.
 
-## 6. Implementation notes (hyperon 0.2.10)
+## 6. Implementation notes
 
 - **Thread `$space` explicitly.** Every accessor takes the space and callers pass
   the top-level `&self`; a bare `(match &self …)` inside this imported module reads
@@ -223,12 +223,7 @@ co-effect of — never a direct `CRP → GrimAge` edge (§3.3).
   per-component transmission is collapsed and `car-atom`-forced to one value, and
   every equation is single-rule + `if`, so identical inputs give identical output —
   a headline PLN property.
-- **No panic, ordinary path.** `pln_counterfactual.metta` is small and on the
-  focused senescence/CHD stack, so Demo 4 rides the ordinary
-  `run_query(_ALL_KB_PATHS)` path — **no scoped space needed** (the key difference
-  from the DrugAge slice, which must be query-scoped to stay under the hyperon
-  type-index panic; `intervention_ranking.md` §6). Verified: the counterfactual
-  queries run cleanly against the full 19-file `_ALL_KB_PATHS`.
+- **Execution.** PeTTa evaluates counterfactual queries in the full KB with the patient facts for this request.
 - **Float noise.** Live floats carry trailing noise; tests compare with tolerance.
 
 ## 7. Open questions / next increments

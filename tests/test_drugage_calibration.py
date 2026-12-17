@@ -6,20 +6,17 @@ Covers the two halves of the vertical slice:
     calibrated (Effect <compound> Lifespan <sign> (stv s c)) link, with
     confidence scaled by species tier / ITP / significance, and the
     Lifespan -> Mortality sign convention;
-  * the scoped-space selector + runner (pln_chat) — pulling only the relevant
-    rows so the space never approaches the hyperon panic threshold, and ranking
-    real compounds through the existing rank-interventions / rank-score.
+  * representative-row selection and the calibrated ranking in the full KB.
 
 Same one-space strategy as tests/test_pln_deduction.py: build a MeTTa space from
 an explicit file list + a small row slice, assert on collapsed results.
 
-Runs on the selected runtime (PLN_RUNTIME: hyperon, the default, or petta; tests/runtime_harness.py)
+Runs on PeTTa
 and is skipped automatically if that runtime is not installed.
 Run:  pytest tests/ -v
 """
 from __future__ import annotations
 
-import os
 import re
 import sys
 from pathlib import Path
@@ -29,17 +26,17 @@ import pytest
 
 from runtime_harness import Kb, new_kb, require_runtime
 
-require_runtime()
-
 REPO = Path(__file__).resolve().parent.parent
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 REAL_ROWS = FIXTURES / "drugage_real_rows.metta"
 
 # Make the pln_chat selector/runner importable and force runtime mode on.
-os.environ["PLN_RUNTIME_AVAILABLE"] = "true"
 sys.path.insert(0, str(REPO / "pln_chat"))
 
-from core.pln_runner import DRUGAGE_STACK, run_drugage_ranking  # noqa: E402
+from core.pln_runner import run_drugage_ranking  # noqa: E402
+from core.knowledge_base import full_kb_paths  # noqa: E402
+
+RULE_FILES = [path for path in full_kb_paths() if path.parent == REPO and path.name != "drugage_etl_short.metta"]
 from ontology.drugage_selector import (  # noqa: E402
     BUILD_DRUGAGE,
     build_drugage_slice,
@@ -139,14 +136,10 @@ SYNTH = """
 """
 
 
-def _stack_text() -> str:
-    return "\n".join(p.read_text(encoding="utf-8") for p in DRUGAGE_STACK)
-
-
 @pytest.fixture(scope="module")
 def kb() -> Iterator[Kb]:
     """DrugAge inference stack + the synthetic rows, in one shared space."""
-    with new_kb(DRUGAGE_STACK, SYNTH) as m:
+    with new_kb(RULE_FILES, SYNTH) as m:
         yield m
 
 
@@ -311,31 +304,12 @@ def test_best_per_compound_prefers_itp_tier():
 
 # ══════════════════ Scoped space: small, no panic, real ranking ═════════════════
 
-def test_scoped_stack_excludes_the_full_dump():
-    # The panic fix: the scoped stack is the small hand-written layers only —
-    # never the multi-thousand-row ETL dumps.
-    names = {p.name for p in DRUGAGE_STACK}
-    assert "drugage_etl.metta" not in names
-    assert "drugage_etl_short.metta" not in names
-    assert all(p.stat().st_size < 60_000 for p in DRUGAGE_STACK)
-
-
-def test_scoped_space_stays_small():
-    # stack + a 2-compound slice must stay far under the ~4.8k-atom panic boundary.
-    slice_text, rows = build_drugage_slice(
-        ["Rapamycin", "Resveratrol"], source=REAL_ROWS, best_per_compound=True)
-    text = _stack_text() + "\n" + slice_text
-    atoms = len(re.findall(r"^\s*\(", text, flags=re.MULTILINE))
-    assert atoms < 3000, f"scoped space too big: {atoms} atoms"
-    assert len(rows) <= 2
-
-
 def test_ranking_real_rows_downweights_itp_negative():
     # THE BONUS (pipeline.md App. B.3 / Demo 6): resveratrol failed the ITP, so
     # despite HIGH (ITP) confidence its near-zero strength sinks it far below a
     # replicated ITP positive (rapamycin). Runs through the shipped Python path
-    # (selector -> scoped space -> rank-interventions), so completing at all also
-    # proves the scoped space does not trip the hyperon panic.
+    # using the selected representative rows.
+    require_runtime()
     result, rows = run_drugage_ranking(
         ["Rapamycin", "Resveratrol", "Acarbose", "Metformin", "Trimethadione"],
         source=REAL_ROWS,
@@ -357,6 +331,7 @@ def test_ranking_real_rows_downweights_itp_negative():
 def test_full_dataset_selector_and_scoped_ranking():
     # On the FULL 3,423-row dump the selector still returns only a handful of
     # rows, and ranking them runs cleanly (no panic) end-to-end.
+    require_runtime()
     all_rows = load_rows(BUILD_DRUGAGE)
     assert len(all_rows) > 3000
     result, rows = run_drugage_ranking(["Rapamycin", "Resveratrol"], source=BUILD_DRUGAGE)
