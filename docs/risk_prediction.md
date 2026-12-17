@@ -1,6 +1,6 @@
 # Risk Prediction with Full Uncertainty — Demo 5 (v1)
 
-**Status:** v1, verified against `hyperon 0.2.10`. Implementation:
+**Status:** v1. Implementation:
 `pln_risk_prediction.metta`; regression tests in `tests/test_risk_prediction.py`
 (14 tests); executed chat queries in `docs/risk_prediction_chat_test_queries.md`.
 **Scope:** the capstone demonstration scenario from `pipeline.md` (§4.5, Demo 5) —
@@ -118,7 +118,7 @@ confidence** (its surrogates sit further downstream). The metabolic lever (C) re
 no clock surrogate, so it honestly projects **~0** change; an edge-less lever
 (`Elamipretide`) is **omitted** entirely, not given a fabricated number.
 
-## 5. Implementation notes (hyperon 0.2.10)
+## 5. Implementation notes
 
 - **`pow-math` for the hazard exponent.** `risk = p0 × pow-math(HR, z × sd→years)`.
   Grounded ops do not evaluate their arguments, so the exponent is `let*`-forced to a
@@ -134,7 +134,7 @@ no clock surrogate, so it honestly projects **~0** change; an edge-less lever
   traverses is unchanged, so all 93 pre-Demo-5 tests stay green (107 total after this
   layer's 14).
 - **Chat is cheap here** (as for Demo 4, unlike the DrugAge slice). `pln_risk_prediction.metta`
-  is small and on the focused senescence/CHD stack, well under `PLN_MAX_KB_FILE_BYTES`,
+  is part of the full application KB,
   so it rides the ordinary `run_query`/`_ALL_KB_PATHS` path — added to `_INFERENCE_STACK`
   so the translator sees `predict-risk`/`risk-decomposition`/`project-risk` and the
   symbol validator accepts them; no scoped routing needed (`app.py`, few-shots,

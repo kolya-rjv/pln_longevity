@@ -26,7 +26,7 @@
 ;;   mechanistic_bridges pln_deduction
 ;;   pln_intervention_ranking            (this file)
 ;;
-;; STATUS: v1, intended for hyperon 0.2.10; regression-guarded in
+;; STATUS: v1; regression-guarded in
 ;; tests/test_pln_deduction.py. Uses only core MeTTa builtins (superpose,
 ;; collapse, let, car-atom/cdr-atom/cons-atom) so it needs no extra runtime.
 
@@ -70,7 +70,7 @@
 ;; equations) keeps this deterministic — important, since "identical inputs ->
 ;; identical output" is a headline PLN-over-LLM property (pipeline.md Table 2).
 ;;
-;; NOTE (hyperon 0.2.10): the grounded list ops (car-atom/cdr-atom/cons-atom)
+;; Implementation note: the grounded list ops (car-atom/cdr-atom/cons-atom)
 ;; and `==` do NOT evaluate their arguments, so every intermediate is forced
 ;; through `let`/`let*` before it feeds the next step. Skipping this leaves the
 ;; recursion symbolic — e.g. `(== (cdr-atom ...) ())` is always False because the

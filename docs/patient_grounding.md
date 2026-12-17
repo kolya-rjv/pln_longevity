@@ -1,6 +1,6 @@
 # Patient Grounding Layer — Design (v1)
 
-**Status:** v1, verified against `hyperon 0.2.10`. Implementation:
+**Status:** v1. Implementation:
 `patient_profile.metta`; regression tests: `tests/test_patient_grounding.py`
 (20 tests). Wired into the chat app's inference stack (`pln_chat/app.py`) with
 `diagnose-patient` / `rank-interventions-for-patient` few-shots.
@@ -202,8 +202,8 @@ This is what makes the *same* pool recommend `Berberine` for the metabolic
    request-scoped patient: the `LinAgeAccel` clock marker plus one years-contribution
    atom per lab. The layer credits a contribution to a cause only when this layer's own
    `patient-z` witnesses the biomarker's direction — a LinAge2 weight's sign is not a
-   lab's direction — and runs in its own query-scoped space for the head-symbol reason
-   `docs/nhanes_integration.md` §8 measured.
+   lab's direction. PeTTa runs LinAge2 forms with the full KB and the request's
+   patient atoms.
 
 ## 7. Non-goals
 

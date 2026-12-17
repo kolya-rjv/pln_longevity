@@ -33,7 +33,6 @@ httpx = pytest.importorskip("httpx")
 import api as api_module  # noqa: E402
 import core.executor as executor_module  # noqa: E402
 from core.patient_builder import PatientSpecError, build_patient  # noqa: E402
-from runtime_compare import on_petta  # noqa: E402
 from runtime_harness import require_runtime  # noqa: E402
 
 
@@ -116,7 +115,7 @@ def test_a_rule_definition_in_extra_atoms_is_rejected():
     assert response.json()["detail"]["code"] == "definition_in_extra_atoms"
 
 
-def test_a_deliberate_redefinition_is_still_possible_when_asked_for(monkeypatch):
+def test_petta_refuses_redefinition_even_with_allow_definitions(monkeypatch):
     from core.pln_runner import PLNAtomResult, PLNRunResult
 
     run_query = Mock(return_value=PLNRunResult(status="ok", results=[PLNAtomResult("(ok)")], mode="runtime"))
@@ -129,18 +128,12 @@ def test_a_deliberate_redefinition_is_still_possible_when_asked_for(monkeypatch)
             "allow_definitions": True,
         },
     )
-    if on_petta():
-        # Refused by design: PeTTa's space is process-global, so a `(= ...)` would be a clause every later
-        # query sees. `allow_definitions` lifts the API's own guard (definition_in_extra_atoms) and nothing
-        # else; the PeTTa validator (core.metta_validator, pinned by tests/test_metta_runtime.py) still says
-        # no, before anything runs.
-        assert response.status_code == 422
-        detail = response.json()["detail"]
-        assert detail["code"] == "invalid_metta_query"
-        assert "Form(s) not allowed under the PeTTa runtime: =" in detail["issues"]
-        run_query.assert_not_called()
-        return
-    assert response.status_code == 200
+    # The API flag permits the request to reach PeTTa validation.
+    assert response.status_code == 422
+    detail = response.json()["detail"]
+    assert detail["code"] == "invalid_metta_query"
+    assert "Form(s) not allowed under the PeTTa runtime: =" in detail["issues"]
+    run_query.assert_not_called()
 
 
 # ── validation says what is wrong, and what would be right ───────────────────
@@ -218,10 +211,7 @@ def test_the_reported_question_now_gets_a_real_answer():
     from core.pln_runner import run_query
 
     built = build_patient(THE_REPORTED_PATIENT)
-    # Routed as production routes a question that names a patient: the patient stack
-    # (core.pln_runner.patient_stack). In the full shared space both forms abort the
-    # process for this patient — tests/test_patient_stack.py measures why.
-    kb = api_module._generic_kb(f"(predict-risk-patient &self {built.patient_id})")
+    kb = api_module._runtime_kb_paths()
 
     risk = run_query(
         f"!(predict-risk-patient &self {built.patient_id})",
@@ -314,6 +304,33 @@ def test_query_injects_the_patient_and_tells_the_translator_about_it(monkeypatch
     assert "(MeasuredZ Caller_W45 CRP" in captured["system_prompt"]
     assert run_query.call_args.kwargs["extra_atoms"].startswith("(InstanceOf Caller_W45")
     assert body["patient"]["patient_id"] == "Caller_W45"
+
+
+@pytest.mark.parametrize(("status", "reason", "message"), [
+    ("FormerSmoker", "(Inapplicable FormerSmoker)", "already quit"),
+    ("NeverSmoker", "(Inapplicable NeverSmoker)", "never smoked"),
+    ("CurrentSmoker", "ApplicableEffectUnquantified", "cannot quantify"),
+    (None, "SmokingStatusNeeded", "status is needed"),
+])
+def test_grimage_cessation_status_through_both_api_routes(monkeypatch, status, reason, message):
+    require_runtime()
+    from core.llm_translator import TranslationResult
+
+    query = "!(project-risk-patient &self Caller_Q SmokingCessation)"
+    monkeypatch.setattr(api_module, "translate", lambda **kw: TranslationResult(
+        metta_query=query, explanation="", intent="inference", requires_pln_inference=True,
+        confidence_filter=0.0))
+    monkeypatch.setattr(api_module, "log_turn", Mock())
+    patient = {"id": "Q", "age": 60, "sex": "Male", "smoking": status,
+               "markers": {"AgeAccelGrim": 1.6, "DNAmPACKYRS": 2.1}}
+    for path, payload in [("/metta/run", {"metta_query": query}), ("/query", {"message": "If I quit?"})]:
+        response = _request("POST", path, json={**payload, "patient": patient})
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert [r["atom"] for r in body["pln_results"]] == [
+            f"(ProjectedRiskStatus SmokingCessation CoronaryHeartDisease {reason})"]
+        if path == "/query":
+            assert message in body["answer"]
 
 
 def test_a_query_about_an_unknown_patient_is_flagged_as_unpersonalized(monkeypatch):
@@ -550,11 +567,9 @@ def test_reported_chd_qualifies_the_risk_only_where_the_risk_model_answers():
     assert built.prevalent_chd == ["coronary heart disease", "heart attack"]       # canonical order, once each
     (note,) = [w for w in built.warnings if "FIRST coronary event" in w]
     assert "FIRST coronary event" in note and "same number with or without that history" in note
-    # not an atom for the RISK model, the LinAge2 space or any marker: only one PatientCondition line, in the SHARED
-    # space, which `diagnose-patient` alone reads (item #11); everything else is the patient without it
+    # The report adds exactly one observation for diagnosis.
     base = build_patient(WITH_GRIM)
-    assert built.atoms == base.atoms
-    assert built.shared_atoms == base.shared_atoms + f"\n(PatientCondition {built.patient_id} CoronaryHeartDisease)"
+    assert built.atoms == base.atoms + f"\n(PatientCondition {built.patient_id} CoronaryHeartDisease)"
     pid = built.patient_id
     assert patient_form_warnings(f"(predict-risk-patient &self {pid})", built) == [note]
     assert patient_form_warnings(f"(project-risk-patient &self {pid} Metformin)", built) == [note]
@@ -597,22 +612,19 @@ def test_the_api_takes_prevalent_chd_and_the_response_says_so(monkeypatch):
     assert _request("POST", "/patients/preview", json={**WITH_GRIM, "prevalent_cvd": ["x"]}).status_code == 422
 
 
-# ═══════════════ a current medication: shared atoms only, from an allow-list ═════════
+# ═══════════════ a current medication from an allow-list ═══════════════════════
 #
-# `(CurrentMedication <id> <drug>)` is what the supplement forms read to flag an interaction. It
-# goes ONLY to the shared (patient-stack) space: the LinAge2 space has no head-symbol room for a new
-# head and nothing there reads it. The drug is checked against the drugs the KB holds an Interaction
-# fact for — never interpolated — and it changes no ranking and no LinAge2 number.
+# The supplement forms read CurrentMedication to flag an interaction. The builder
+# checks each medication against the drugs the KB holds an Interaction fact for.
 
 WITH_METFORMIN = {**NO_GRIM, "markers": {"HbA1c": 1.8}, "medications": ["Metformin"]}
 
 
-def test_a_medication_is_a_shared_atom_never_a_linage2_or_preview_atom():
+def test_a_medication_adds_one_fact_to_the_patient_atom_block():
     built = build_patient(WITH_METFORMIN)
     line = f"(CurrentMedication {built.patient_id} Metformin)"
-    assert built.medications == ["Metformin"] and line in built.shared_atoms.splitlines()
-    assert line not in built.atoms                    # `atoms` feeds the LinAge2 space and the preview
-    assert built.atoms == build_patient({**WITH_METFORMIN, "medications": []}).atoms
+    assert built.medications == ["Metformin"]
+    assert built.atoms == build_patient({**WITH_METFORMIN, "medications": []}).atoms + "\n" + line
     (note,) = [w for w in built.warnings if w.startswith("Current medication recorded")]
     assert "changes no ranking and no LinAge2 number" in note and "not as something already taken" in note
     assert not [w for w in build_patient(NO_GRIM).warnings if w.startswith("Current medication")]
@@ -631,32 +643,32 @@ def test_a_medication_is_checked_against_the_pharmaceuticals_the_kb_has_an_inter
 def test_a_medication_listed_twice_is_one_atom():
     built = build_patient({**NO_GRIM, "medications": ["Metformin", "Metformin"]})
     assert built.medications == ["Metformin"]
-    assert sum("CurrentMedication" in ln for ln in built.shared_atoms.splitlines()) == 1
+    assert sum("CurrentMedication" in ln for ln in built.atoms.splitlines()) == 1
 
 
-def test_the_api_takes_medications_keeps_them_out_of_the_preview_atoms_and_into_the_shared_space(monkeypatch):
+def test_the_api_previews_and_injects_the_same_medication_facts(monkeypatch):
     from core.pln_runner import PLNRunResult
-    body = _request("POST", "/patients/preview", json={**WITH_METFORMIN, "id": "M"}).json()
-    assert body["medications"] == ["Metformin"] and "CurrentMedication" not in body["atoms"]
-    assert any(w.startswith("Current medication recorded: Metformin") for w in body["warnings"])
-    assert _request("POST", "/patients/preview", json={**NO_GRIM, "medications": ["Lisinopril"]}).status_code == 422
-    seen = {}
+    patient = api_module.PatientIn(**{**WITH_METFORMIN, "id": "M"})
+    preview = api_module.patients_preview(patient)
+    assert preview.medications == ["Metformin"]
+    assert "(CurrentMedication Caller_M Metformin)" in preview.atoms.splitlines()
+    assert any(w.startswith("Current medication recorded: Metformin") for w in preview.warnings)
+    with pytest.raises(api_module.HTTPException) as rejected:
+        api_module.patients_preview(api_module.PatientIn(**{**NO_GRIM, "medications": ["Lisinopril"]}))
+    assert rejected.value.status_code == 422
 
-    def run(**kw):
-        seen["extra_atoms"] = kw["extra_atoms"]
-        return PLNRunResult(status="empty", mode="runtime")
-
+    run = Mock(return_value=PLNRunResult(status="empty", mode="runtime"))
     monkeypatch.setattr(api_module, "run_query", run)
     monkeypatch.setattr(api_module, "translate", lambda **kw: _translation("(recommend-supplements-patient &self Caller_M)"))
     monkeypatch.setattr(api_module, "log_turn", Mock())
-    answer = _request("POST", "/query", json={"message": "what supplements?", "patient": {**WITH_METFORMIN, "id": "M"}}).json()
-    assert "(CurrentMedication Caller_M Metformin)" in seen["extra_atoms"]
-    assert answer["patient"]["medications"] == ["Metformin"]
-    # a question that reads no patient fact never gets the patient (and so never the medication)
-    seen.clear()
+    answer = api_module.query(api_module.QueryRequest(message="what supplements?", patient=patient))
+    assert run.call_args.kwargs["extra_atoms"] == preview.atoms
+    assert answer.patient.atoms == preview.atoms
+    assert answer.patient.medications == ["Metformin"]
+
     monkeypatch.setattr(api_module, "translate", lambda **kw: _translation("(infer &self Metformin CoronaryHeartDisease)"))
-    _request("POST", "/query", json={"message": "q", "patient": {**WITH_METFORMIN, "id": "M"}})
-    assert not seen.get("extra_atoms")
+    api_module.query(api_module.QueryRequest(message="q"))
+    assert run.call_args.kwargs["extra_atoms"] is None
 
 
 # ═══════════════ what the second review round-1 pass confirmed about the notes ═══════
@@ -813,29 +825,20 @@ def test_the_triglyceride_reference_puts_z_one_at_150_mg_dl_and_says_it_is_not_a
 
 # ═══════════ a reported CHD as an observation for the diagnosis (#11) ═══════════
 
-def test_a_reported_chd_is_one_shared_atom_that_never_reaches_the_linage2_space_or_a_generic_query(monkeypatch):
+def test_the_api_injects_one_condition_fact_for_reported_chd(monkeypatch):
     from core.pln_runner import PLNRunResult
-    built = build_patient({**WITH_GRIM, "id": "H", "prevalent_chd": ["angina", "heart attack"]})
-    assert built.shared_atoms.count("(PatientCondition Caller_H CoronaryHeartDisease)") == 1     # one, whatever the items
-    assert "PatientCondition" not in built.atoms                  # LinAge2 and the preview: no room for a new head
-    assert "PatientCondition" not in build_patient({**WITH_GRIM, "id": "H"}).shared_atoms
-    seen = {}
+    patient = api_module.PatientIn(**{**WITH_GRIM, "id": "H", "prevalent_chd": ["angina", "heart attack"]})
+    preview = api_module.patients_preview(patient)
+    assert preview.atoms.splitlines().count("(PatientCondition Caller_H CoronaryHeartDisease)") == 1
+    assert "PatientCondition" not in build_patient({**WITH_GRIM, "id": "H"}).atoms
 
-    def run(**kw):
-        seen["extra_atoms"] = kw["extra_atoms"]
-        return PLNRunResult(status="empty", mode="runtime")
-
+    run = Mock(return_value=PLNRunResult(status="empty", mode="runtime"))
     monkeypatch.setattr(api_module, "run_query", run)
     monkeypatch.setattr(api_module, "translate", lambda **kw: _translation("(diagnose-patient &self Caller_H)"))
     monkeypatch.setattr(api_module, "log_turn", Mock())
-    patient = {**WITH_GRIM, "id": "H", "prevalent_chd": ["angina"]}
-    answer = _request("POST", "/query", json={"message": "why are my labs off?", "patient": patient}).json()
-    assert "(PatientCondition Caller_H CoronaryHeartDisease)" in seen["extra_atoms"]
-    assert any("read by the diagnosis as one observation" in w for w in answer["warnings"])
-    seen.clear()
-    monkeypatch.setattr(api_module, "translate", lambda **kw: _translation("(infer &self Metformin CoronaryHeartDisease)"))
-    _request("POST", "/query", json={"message": "q", "patient": patient})
-    assert not seen.get("extra_atoms")           # a question that reads no patient fact never gets the patient
+    answer = api_module.query(api_module.QueryRequest(message="why are my labs off?", patient=patient))
+    assert run.call_args.kwargs["extra_atoms"] == preview.atoms
+    assert any("read by the diagnosis as one observation" in w for w in answer.warnings)
 
 
 def test_the_no_witness_note_for_a_patient_who_reports_heart_disease_does_not_say_the_diagnosis_is_empty():

@@ -1,5 +1,10 @@
 # PeTTa migration: plan and status
 
+This is the historical migration record from October 2026. For the current
+PeTTa-only setup, see [the API runtime guide](../../pln_chat/API.md#the-petta-runtime).
+For current capacity measurements, use
+[`scripts/check_petta_full_kb.py`](../../scripts/check_petta_full_kb.py).
+
 Branch `petta-migration` (a git work tree at `../pln_longevity_petta`, derived from linage2 @ 47130aa). linage2 is untouched.
 Updated 2026-10-24. The first version of this brief was written before anything ran; this one records what ran.
 
@@ -54,7 +59,7 @@ HTTP/Gradio surfaces stay.
 
 ## Phases
 
-1. Spike. Done. Gate passed (commit 4fff9d8 and the kit in `scripts/petta_spike`).
+1. Spike. The gate passed. The original kit and runtime are available at commit `4fff9d8` under `scripts/petta_spike/`.
 2. Load fixes. Done for the hyperon-neutral ones. The stored-call reduction lives in the adapter.
 3. Runtime adapter `pln_chat/core/metta_runtime.py`. Done (93fb137 and the parity commit): `PLN_RUNTIME=hyperon|petta|auto`, a fresh
    forked process per KB load, load verification, deadline kill, result normalisation, `/health.runtime_name`.

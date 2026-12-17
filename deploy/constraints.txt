@@ -22,7 +22,6 @@ httpcore2==2.13.1
 httpx==0.28.1
 httpx2==2.13.1
 huggingface_hub==2.1.1
-hyperon==0.2.10
 idna==3.20
 janus_swi==1.5.3
 Jinja2==3.1.6

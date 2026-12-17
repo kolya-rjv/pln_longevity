@@ -531,17 +531,9 @@ def test_compound_names_resolve_to_the_kb_names(tmp_path_factory):
 
 # ══════════════════════════════ isolation ═════════════════════════════════════
 
-def test_the_file_joins_no_existing_stack():
-    import api
-    import app
-    from core import pln_runner
-    assert ATLAS.name not in api._INFERENCE_STACK and ATLAS.name not in app._INFERENCE_STACK
-    for name in dir(pln_runner):
-        if name.endswith("STACK") and name != "ATLAS_STACK":
-            val = getattr(pln_runner, name)
-            if isinstance(val, (list, tuple)):
-                assert ATLAS.name not in {Path(str(p)).name for p in val}, name
-    assert ATLAS.name not in pln_runner.PATIENT_STACK_EXCLUDED + pln_runner.GENERIC_STACK_EXCLUDED
+def test_the_file_is_discovered():
+    from core.knowledge_base import full_kb_paths
+    assert ATLAS in full_kb_paths()
 
 
 def test_the_file_scans_clean_for_petta_refused_forms():

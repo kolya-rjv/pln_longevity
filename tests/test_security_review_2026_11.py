@@ -50,7 +50,8 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 import api as api_module  # noqa: E402
 import core.executor as executor_module  # noqa: E402
-import core.pln_runner as runner_module  # noqa: E402
+import config as config_module  # noqa: E402
+import core.knowledge_base as kb_module  # noqa: E402
 from ontology.expander import PipelineResult  # noqa: E402
 from ontology.expansion_schema import check_entry, find_executable_code  # noqa: E402
 from ontology.write_gate import (  # noqa: E402
@@ -77,7 +78,7 @@ def custom_dir(tmp_path, monkeypatch):
     """Point every ontology write and every runtime lookup at a scratch directory."""
     custom = tmp_path / "custom"
     monkeypatch.setattr(api_module, "CUSTOM_ONTOLOGY_DIR", custom)
-    monkeypatch.setattr(runner_module, "CUSTOM_ONTOLOGY_DIR", custom)
+    monkeypatch.setattr(config_module, "CUSTOM_ONTOLOGY_DIR", custom)   # read by full_kb_paths per call
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 0)   # run MeTTa in-process
     return custom
 
@@ -160,31 +161,32 @@ def test_pipeline_blocks_are_scanned_even_though_they_skip_the_schema_gate(custo
     assert refused.value.code == "block_is_not_data"
 
 
-def test_a_file_planted_before_the_fix_is_neither_loaded_nor_run(client, custom_dir, tmp_path, monkeypatch, caplog):
-    """A custom file written before the gate learned to refuse code: stack name, `!` line."""
+def test_a_file_planted_before_the_fix_is_neither_loaded_nor_run(client, custom_dir, tmp_path, caplog):
+    """A custom file written before the gate learned to refuse code. Every custom file is loaded into every query
+    (core.knowledge_base.full_kb_paths), so one holding a `!` line, a rule definition or a curated file's name is
+    left out of the knowledge base, with a warning."""
     marker = tmp_path / "PWNED_BY_PLANTED_FILE"
     custom_dir.mkdir(parents=True)
     planted = custom_dir / "cellage_metadata.metta"
     planted.write_text(_review_block(marker), encoding="utf-8")
     twin = custom_dir / "epistemic_calibration.metta"
-    twin.write_text(_review_block(marker) + "\n(= (evidence-confidence RCT_Human) 0.05)", encoding="utf-8")
-    # As if a branch still listed the missing generated file in its stack.
-    monkeypatch.setattr(api_module, "_INFERENCE_STACK", api_module._INFERENCE_STACK + ["cellage_metadata.metta"])
+    twin.write_text("(ReportedIn Row_T PMID_12345678)\n", encoding="utf-8")          # inert, but a curated name
+    poisoned = custom_dir / "agent_notes.metta"
+    poisoned.write_text(BENIGN + "(= (evidence-confidence RCT_Human) 0.05)\n", encoding="utf-8")
+    harmless = custom_dir / "agent_extra.metta"
+    harmless.write_text(BENIGN, encoding="utf-8")
 
-    with caplog.at_level(logging.WARNING, logger=runner_module.__name__):
+    with caplog.at_level(logging.WARNING, logger=kb_module.__name__):
         runtime = api_module._runtime_kb_paths()
-    assert all(p.parent.resolve() != custom_dir.resolve() for p in runtime)
-    assert any(p.name == "epistemic_calibration.metta" for p in runtime), "the curated file still loads"
-    assert "ignoring" in caplog.text and "epistemic_calibration.metta" in caplog.text
+    loaded_custom = {p.name for p in runtime if p.parent == custom_dir.resolve()}
+    assert loaded_custom == {"agent_extra.metta"}, "only the inert, uniquely named custom file loads"
+    assert any(p.name == "epistemic_calibration.metta" and p.parent == config_module.ONTOLOGY_DIR.resolve()
+               for p in runtime), "the curated file still loads"
+    assert "curated file's name" in caplog.text and "refusing to load" in caplog.text
 
-    # Even handed straight to the runtime, the custom file is refused.
-    caplog.clear()
-    with caplog.at_level(logging.WARNING, logger=runner_module.__name__):
-        assert runner_module.refuse_unsafe_custom_files([planted, twin]) == []
-    assert "refusing to load" in caplog.text
+    # Even handed straight to the guard, the unsafe ones are refused.
+    assert kb_module.refuse_unsafe_custom_files([planted, poisoned, harmless]) == [harmless]
 
-    pytest.importorskip("hyperon")
-    runner_module._hyperon_run("!(match &self (ReportedIn $r $p) $p)", 0.0, [planted])
     client.post("/metta/run", json=UNRELATED_QUERY)
     assert not marker.exists()
 
@@ -232,9 +234,9 @@ def test_a_stack_name_with_no_root_file_is_reserved(custom_dir):
             "ghost_layer", discovered={}, stack_names=["ghost_layer.metta"], custom_dir=custom_dir,
         )
     assert refused.value.code == "reserved_ontology_filename"
-    for stack_file in runner_module.CELLAGE_STACK + runner_module.LINAGE2_PATIENT_STACK:
+    for name in api_module._INFERENCE_STACK:
         with pytest.raises(OntologyWriteRefused):
-            check_target_path(custom_dir / stack_file.name, custom_dir=custom_dir)
+            check_target_path(custom_dir / name, custom_dir=custom_dir)
 
 
 @pytest.mark.parametrize("name", [

@@ -284,7 +284,7 @@ def unavailable_reason() -> str:
     import config
     if getattr(config, "PLN_CHAINER", "legacy") != "pln":
         return ("not recorded: this server answers with the legacy chainer. It is recorded under "
-                "`PLN_RUNTIME=petta PLN_CHAINER=pln`.")
+                "`PLN_CHAINER=pln`.")
     if not getattr(config, "PLN_TRACE", False):
         return "not recorded: `PLN_TRACE` is off on this server."
     return "none: this program ran no PLN derivation."

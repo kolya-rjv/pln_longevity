@@ -175,8 +175,7 @@ So a marker **declares a scale** (`Identity` or `Log10`), the reference moments 
 computed on that scale, the record carries `(RefScale …)`, and a z is only ever taken
 against a reference on the same scale.
 
-**The guard goes on the input, not the output.** hyperon 0.2.10 does have a logarithm —
-`(log-math 10 $x)` — but it fails silently:
+**Check the input before taking a logarithm.** A log-scaled marker requires a strictly positive measurement. The following examples record how invalid values propagated in the original implementation.
 
 ```metta
 !(log-math 10 0)                  ; => -inf
@@ -185,17 +184,7 @@ against a reference on the same scale.
 !(z->status (log-math 10 0))      ; => Low      ← a fabricated clinical finding
 ```
 
-A raw value of exactly `0.0` on a log-scaled marker becomes `−inf`, which genuinely *is*
-less than `−1`, so `z->status` returns **`Low`**: "low inflammation" invented from an
-impossible measurement. And a true `0.0` is not hypothetical — NHANES lab files contain
-real zeros. So the raw value is tested **before** the logarithm, and yields nothing when it is
-non-positive. The guard sits in `standardize-z` rather than in `derived-z`, which is the
-right place and not merely the convenient one: `derived-z` does not know the marker's
-scale without a second record lookup, whereas `standardize-z` already holds the scale,
-mean and SD from the same record — so putting it there makes it true that **no path
-reaches `log-math` unguarded**, which is the property that matters. Nothing downstream is trusted to catch `−inf` (it is
-ordered, and passes comparisons) or `NaN` (it makes every comparison False, which
-`z->status` reads as `Normal`).
+PeTTa can raise an arithmetic error on an invalid logarithm. `standardize-z` already has the scale, mean and SD from the same reference record. It checks a log-scaled value before calling `log-math`, so a non-positive input yields no observation.
 
 ## 5. What NHANES can and cannot calibrate  ← the honesty finding
 
@@ -241,14 +230,7 @@ estimate of anything.
   both the baseline and the hazard lookup, so a mismatch **yields nothing** rather than
   multiplying incompatible factors.
 
-That last point is implemented and checked, and it is worth being precise about *how* it
-holds, because MeTTa makes the obvious version of it wrong. A rule keyed on the outcome
-in its head — `(= (baseline-prior CoronaryHeartDisease $age $sex) …)` — does **not** yield
-nothing when asked for a different outcome: hyperon returns the *unreduced expression*
-`(baseline-prior AllCauseMortality 61 Male)`, which then propagates into the arithmetic
-downstream as a non-numeric atom. Declining has to go through a `match` (which genuinely
-yields nothing when no record matches) or an explicit `(superpose ())`. Both are verified
-in `tests/test_nhanes_common.py`.
+Use a `match` on the outcome or decline explicitly with `(superpose ())`. If the baseline and hazard refer to different outcomes, there is no numeric prediction. See `tests/test_nhanes_common.py`.
 
 ### What is actually usable
 
@@ -382,7 +364,12 @@ record, which either validates that 4.2 or replaces it with a sourced number. Th
 deliberately does **not** override the knob silently: the point is that a sourced number
 becomes visible next to the curated one.
 
-## 8. Two engine budgets, and the scoped space that follows from them
+## 8. NHANES output and historical Hyperon limits
+
+PeTTa loads NHANES sources from the application KB regardless of file size.
+The ETL commands accept optional `--atom-budget` and `--byte-budget` limits
+for an individual run. The measurements below describe the earlier Hyperon
+deployment.
 
 `scripts/run_etl.sh` used to say "hyperon 0.2.10 panics when querying a space past a few
 thousand atoms". That is the wrong quantity, and getting it right is what decided this
@@ -467,11 +454,9 @@ Consequences worth stating plainly:
 5. **`grimaccel-sd-to-years`.** Once §7's measured spread exists, decide whether it
    replaces the 4.2 prior, and whether the residual or the difference convention is the one
    the Lu 2019 HR should be paired with.
-6. **Route a chat query to the scoped stack.** `NHANES_PATIENT_STACK` exists and is
-   tested, but nothing in `app.py` / `api.py` sends a patient question to it yet, so
-   raw-value grounding is reachable from the ETLs, tests and scripts but not from the chat
-   UI. `core/drugage_router.py` is the pattern to copy. This is the last step between the
-   layer working and the layer being usable end to end.
+6. **Chat access.** The API and Gradio discover the NHANES rules and generated
+   data through the full PeTTa KB. Patient forms can use these sources in the
+   same request as other layers.
 7. **An incidence source.** §5 establishes that NHANES cannot calibrate incident CHD. If
    the CHD baseline is to become data-backed, it needs Framingham/ARIC/MESA or the Pooled
    Cohort Equations, each with its own licensing and provenance story.

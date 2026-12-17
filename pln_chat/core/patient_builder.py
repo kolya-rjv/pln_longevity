@@ -3,7 +3,7 @@
 The whole personalized stack (risk, decomposition, counterfactuals, ranking,
 supplements) already works for a patient it has never seen: it needs only
 `PatientAge`, `PatientSex` and some `MeasuredZ` atoms, and `run_query` already
-injects caller-supplied atoms into the same hyperon space. The 2026-09-18
+injects caller-supplied atoms into the request’s PeTTa space. The 2026-09-18
 evaluation's first recommendation — "caller-supplied patients" — is therefore
 not an inference problem. It is a typed surface, a z-scoring policy, and
 sanitisation.
@@ -17,7 +17,7 @@ existing `extra_atoms` path:
   `(decompose-grimage &self Patient001)` — a DIFFERENT, pre-existing patient —
   started reporting component weights of 9.9 and a residual of -96.8.
 * **Id collision.** Submitting a second `Patient001` does not shadow the first;
-  hyperon unions the facts and every accessor goes non-deterministic.
+  both sets of facts can match and every accessor goes non-deterministic.
   `(predict-risk-patient &self Patient001)` then took 63 seconds and returned
   512 RiskPrediction atoms, many internally inconsistent — a point estimate from
   one age/sex branch beside a confidence interval from another.
@@ -36,6 +36,7 @@ import math
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
+from pathlib import Path
 from typing import Iterable, Optional
 
 # ── The vocabulary a patient may use ─────────────────────────────────────────
@@ -187,12 +188,7 @@ MARKERS: dict[str, MarkerSpec] = {
     ),
     "DNAmPACKYRS": MarkerSpec(
         "DNAmPACKYRS", "grimage_component",
-        "DNAm surrogate of smoking pack-years; a GrimAge component, and since "
-        "lifestyle_evidence.metta the one marker the smoking lever acts on. Send "
-        "it for a current or former smoker and "
-        "(counterfactual-patient &self <Patient> SmokingCessation) and "
-        "(project-risk-patient &self <Patient> SmokingCessation) both return a "
-        "real number instead of zero",
+        "DNA methylation estimate of cumulative smoking exposure used in GrimAge decomposition",
     ),
     "DNAmADM": MarkerSpec("DNAmADM", "grimage_component", "GrimAge component; no cause edge yet"),
     "DNAmB2M": MarkerSpec("DNAmB2M", "grimage_component", "GrimAge component; no cause edge yet"),
@@ -302,58 +298,54 @@ AGE_RANGE = (0.0, 130.0)
 MAX_MARKERS = 40
 
 
-#: `(Effect <from> <to> Pos|Neg` at the start of a line (a comment line starts with `;`).
+#: The heads read by the patient marker and medication checks.
 _EFFECT_INTO_RE = re.compile(r"^\(Effect\s+\S+\s+(\S+)\s+(?:Pos|Neg)\b", re.MULTILINE)
-
-
-@lru_cache(maxsize=1)
-def kb_effect_markers() -> frozenset[str]:
-    """The markers a patient can carry that the knowledge base has a curated Effect edge
-    INTO — the only ones a cause can be credited to (diagnose-patient), an intervention
-    can be said to act on (the personalised ranking) or a supplement can target. A value
-    outside this set (a creatinine, a blood pressure, a typed diagnosis), or a LOW one, changes
-    none of those forms. Read off the KB's own files, as core.patient_context reads the
-    thresholds, so a new bridge widens it with no edit here (today: CRP, DNAmGDF15,
-    DNAmPACKYRS, DNAmPAI1, FastingGlucose, HbA1c, LowSerumAlbumin, RDW, Triglycerides)."""
-    from config import ONTOLOGY_DIR, PLN_MAX_KB_FILE_BYTES   # lazily: nothing else here needs config
-    found: set[str] = set()
-    for path in sorted(ONTOLOGY_DIR.glob("*.metta")):
-        try:
-            if path.stat().st_size > PLN_MAX_KB_FILE_BYTES:
-                continue                                      # not loaded at run time
-            found.update(m for m in _EFFECT_INTO_RE.findall(path.read_text(encoding="utf-8"))
-                         if m in MARKERS)
-        except OSError:
-            continue
-    return frozenset(found)
-
-
-#: `(Interaction <A> <B> "<note>"` and `(Inheritance <X> Pharmaceutical)` at the start of a line.
 _INTERACTION_RE = re.compile(r"^\(Interaction\s+(\S+)\s+(\S+)", re.MULTILINE)
 _PHARMACEUTICAL_RE = re.compile(r"^\(Inheritance\s+(\S+)\s+Pharmaceutical\)", re.MULTILINE)
 MAX_MEDICATIONS = 10
 
 
-@lru_cache(maxsize=1)
-def kb_interaction_drugs() -> frozenset[str]:
-    """The KB drugs a `(CurrentMedication <Patient> <Drug>)` can make a supplement flag fire on: a
-    symbol the KB types a Pharmaceutical AND names in an `(Interaction A B …)` fact (today Metformin).
-    A supplement (Berberine) is the other side of that fact: the plan flags it against the drug, never
-    the reverse. The allow-list for `medications`, read off the KB's own files like kb_effect_markers."""
-    from config import ONTOLOGY_DIR, PLN_MAX_KB_FILE_BYTES
-    named: set[str] = set()
-    pharma: set[str] = set()
-    for path in sorted(ONTOLOGY_DIR.glob("*.metta")):
+def _patient_vocabulary() -> tuple[frozenset[str], frozenset[str]]:
+    from core.knowledge_base import full_kb_paths
+
+    sources = []
+    for path in full_kb_paths():
         try:
-            if path.stat().st_size > PLN_MAX_KB_FILE_BYTES:
-                continue
+            stat = path.stat()
+        except OSError:
+            continue
+        sources.append((path, stat.st_mtime_ns, stat.st_size))
+    return _scan_patient_vocabulary(tuple(sources))
+
+
+@lru_cache(maxsize=1)
+def _scan_patient_vocabulary(
+    sources: tuple[tuple[Path, int, int], ...],
+) -> tuple[frozenset[str], frozenset[str]]:
+    """Read both vocabularies once per version of the application KB."""
+    markers: set[str] = set()
+    interacting: set[str] = set()
+    pharmaceuticals: set[str] = set()
+    for path, _, _ in sources:
+        try:
             text = path.read_text(encoding="utf-8")
         except OSError:
             continue
+        markers.update(_EFFECT_INTO_RE.findall(text))
         for a, b in _INTERACTION_RE.findall(text):
-            named.update((a, b))
-        pharma.update(_PHARMACEUTICAL_RE.findall(text))
-    return frozenset(named & pharma)
+            interacting.update((a, b))
+        pharmaceuticals.update(_PHARMACEUTICAL_RE.findall(text))
+    return frozenset(markers.intersection(MARKERS)), frozenset(interacting & pharmaceuticals)
+
+
+def kb_effect_markers() -> frozenset[str]:
+    """Patient markers with an incoming Effect edge for personalized inference."""
+    return _patient_vocabulary()[0]
+
+
+def kb_interaction_drugs() -> frozenset[str]:
+    """Pharmaceuticals named in an Interaction fact in the application KB."""
+    return _patient_vocabulary()[1]
 
 
 def medication_note(drugs: Iterable[str]) -> str:
@@ -473,6 +465,7 @@ class ResolvedMarker:
 class BuiltPatient:
     """A validated patient, ready to inject."""
     patient_id: str
+    #: Complete MeTTa fact block for this patient.
     atoms: str
     markers: list[ResolvedMarker] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -488,25 +481,12 @@ class BuiltPatient:
     #: intervention ranking can read. Empty: they have nothing to work from.
     witnesses: list[str] = field(default_factory=list)
 
-    #: Coronary heart disease / angina / heart attack the person reports (PREVALENT_CHD). A
-    #: flag for the 10-year CHD risk (which does not read it), and ONE shared-space atom, (PatientCondition <id>
-    #: CoronaryHeartDisease), that `diagnose-patient` alone explains (item #11).
+    #: A report of coronary heart disease, angina, or heart attack qualifies the risk estimate
+    #: and adds one PatientCondition fact for diagnosis.
     prevalent_chd: list[str] = field(default_factory=list)
 
-    #: Drugs the person takes now that the KB has an Interaction fact for (kb_interaction_drugs).
-    #: `(CurrentMedication <id> <drug>)` goes to `shared_atoms` ONLY: the LinAge2 space has no
-    #: head-symbol room for a new head, and nothing there reads it.
+    #: Current medications with a KB Interaction fact, used by the supplement rules.
     medications: list[str] = field(default_factory=list)
-
-    #: The same patient WITHOUT its LinAge2 atoms — what the SHARED execution space
-    #: gets. `atoms` (everything) is for the LinAge2 scoped space, the preview and
-    #: the translator's prompt. The split is measured, not tidiness: with the
-    #: LinAgeDelta / LinAgeContribution / LinAgeAccel atoms of one /predict response
-    #: in the shared space, hyperon 0.2.10 aborts on diagnose-patient,
-    #: predict-risk-patient and recommend-supplements-patient for that patient, and
-    #: the same three forms answer without them (tests/test_linage2.py). Nothing in
-    #: the shared space reads those atoms — its stack has no LinAge2 layer.
-    shared_atoms: str = ""
 
     @property
     def has_grimage(self) -> bool:
@@ -723,8 +703,8 @@ def _resolve_marker(
         note = "Recorded for the clock-discordance picture; no downstream edge."
     elif name == "LinAgeAccel":
         note = (
-            "Read by the LinAge2 forms only (linage-hazard-patient and friends), "
-            "which run in their own query-scoped space. The CHD risk model reads "
+            "Read by the LinAge2 forms only (linage-hazard-patient and related forms). "
+            "The CHD risk model reads "
             "AgeAccelGrim, not this."
         )
     return ResolvedMarker(
@@ -886,11 +866,14 @@ def build_patient(
             note=(
                 "From the `linage2` block. Read by the LinAge2 forms "
                 "(linage-hazard-patient, linage-decomposition-patient, "
-                "linage-counterfactual-patient), which run in their own query-scoped "
-                "space; the CHD risk model reads AgeAccelGrim, not this."
+                "linage-counterfactual-patient). "
+                "The CHD risk model reads AgeAccelGrim."
             ),
         ))
         warnings.extend(built_linage2.warnings)
+        if smoking == "FormerSmoker":
+            warnings.append("The LinAge2 smoking cessation estimate returns 0 for a former smoker "
+                            "because the clock credits cotinine only to current smoking.")
         # The join that makes a cause creditable needs a witness the CALLER sends:
         # the patient's own z for CRP / HbA1c / FastingGlucose, or a current-smoker
         # status. Say so up front, or the decomposition comes back with every
@@ -940,46 +923,6 @@ def build_patient(
             "baseline the multiplier applies to. Without them the risk queries "
             "return empty rather than guessing a baseline."
         )
-    # `smoking` used to be inert metadata — nothing consumed PatientSmoking.
-    # lifestyle_evidence.metta changed that, but the lever acts on DNAmPACKYRS,
-    # not on the status string, so a smoker with no DNAm pack-years measurement
-    # still gets zero from the smoking counterfactual. Say so rather than let
-    # the caller read a structural zero as "quitting would not help him".
-    has_packyears = any(m.name == "DNAmPACKYRS" for m in resolved)
-    if smoking in ("FormerSmoker", "CurrentSmoker") and not has_packyears:
-        warnings.append(
-            "Smoking status is recorded but no DNAmPACKYRS measurement was sent. "
-            "The smoking lever works through that GrimAge component, so "
-            "(counterfactual-patient &self <Patient> SmokingCessation) will "
-            "return an expected delta of 0 with an empty (Via ()) for this "
-            "patient. That zero means 'no measured pack-years signal to act on', "
-            "not 'quitting would not help'."
-            + (" The LinAge2 smoking counterfactual (linage-counterfactual-patient "
-               "&self <Patient> SmokingCessation) reads the cotinine input instead and "
-               "does not need it." if built_linage2 is not None and smoking == "CurrentSmoker"
-               else " The LinAge2 smoking counterfactual returns 0 for a former smoker "
-               "as well: the knowledge base credits cotinine years to smoking only for "
-               "a stated current smoker."
-               if built_linage2 is not None else "")
-        )
-    # The symmetric case, which used to be silent and was the worse one: an
-    # elevated DNAm pack-years surrogate in someone who does not smoke. The
-    # clock is an elastic-net estimate with real error and it responds to
-    # second-hand exposure, so this is an ordinary data state — but the lever
-    # requires (LeverRequiresSmoking SmokingCessation CurrentSmoker), so the
-    # zero it returns means something different again.
-    if smoking in ("NeverSmoker", "FormerSmoker") and has_packyears:
-        warnings.append(
-            f"DNAmPACKYRS was sent for a {smoking}. The measurement is kept and "
-            f"credited in the GrimAge decomposition, but the knowledge base "
-            f"declares (LeverRequiresSmoking SmokingCessation CurrentSmoker), so "
-            f"a SmokingCessation counterfactual for this patient computes the "
-            f"arithmetic of the exposure marker rather than a benefit they can "
-            f"obtain. /query and /metta/run repeat that warning next to the "
-            f"number; the engine itself does not yet enforce it "
-            f"(pln_counterfactual.metta §3b)."
-        )
-
     # A DERIVED z is not an adjusted z, and the atom cannot say so. The space
     # gets `(MeasuredZ <patient> <marker> <z>)` either way, so the inference
     # layer cannot tell a caller's age/sex-adjusted z from one this service
@@ -1002,8 +945,7 @@ def build_patient(
             "have a properly standardised measurement."
         )
 
-    # LinAgeAccel carries a note (it is read only in the LinAge2 scoped space) but it
-    # IS reasoned over there — the hazard is computed from it — so it is not inert.
+    # The LinAge2 hazard uses LinAgeAccel even when the marker carries a note.
     inert = [m.name for m in resolved if m.note and m.name not in LINAGE_YEARS_MARKERS]
     if inert:
         warnings.append(
@@ -1018,26 +960,17 @@ def build_patient(
         lines.append(f"(PatientSex {patient_id} {sex})")
     if smoking is not None:
         lines.append(f"(PatientSmoking {patient_id} {smoking})")
-    shared_lines = list(lines)
     for marker in sorted(resolved, key=lambda m: m.name):
-        line = f"(MeasuredZ {patient_id} {marker.name} {marker.z:.6g})"
-        lines.append(line)
-        if marker.name not in LINAGE_YEARS_MARKERS:
-            shared_lines.append(line)
-    # a medication goes to the SHARED space only (BuiltPatient.medications): not into `atoms`,
-    # which also feeds the LinAge2 space, where a new head symbol has no room
-    shared_lines.extend(f"(CurrentMedication {patient_id} {drug})" for drug in medications)
-    # a reported coronary heart disease / angina / heart attack is ONE observation for the diagnosis alone
-    # (patient_profile.metta: PatientCondition); SHARED space only, for the same reason as the medication
-    if prevalent_chd:
-        shared_lines.append(f"(PatientCondition {patient_id} CoronaryHeartDisease)")
+        lines.append(f"(MeasuredZ {patient_id} {marker.name} {marker.z:.6g})")
     if built_linage2 is not None:
         lines.append(built_linage2.atoms)
+    lines.extend(f"(CurrentMedication {patient_id} {drug})" for drug in medications)
+    if prevalent_chd:
+        lines.append(f"(PatientCondition {patient_id} CoronaryHeartDisease)")
 
     return BuiltPatient(
         patient_id=patient_id,
         atoms="\n".join(lines),
-        shared_atoms="\n".join(shared_lines),
         markers=resolved,
         warnings=warnings,
         age=age,
@@ -1070,7 +1003,7 @@ def marker_catalog() -> list[dict]:
             entry["accepted_units"] = sorted(YEARS_UNITS)
             entry["conversion"] = "z = years / linage-sd-to-years"
             entry["scoped"] = (
-                "read in the LinAge2 query-scoped space only; prefer the `linage2` "
+                "used by LinAge2 forms; prefer the `linage2` "
                 "block (the whole /predict response) — see GET /linage2/features"
             )
         elif spec.reference is not None:

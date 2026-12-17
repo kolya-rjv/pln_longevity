@@ -58,7 +58,7 @@ derived and marked `complete: false`; `engine.complete` is false.
 
 Runtime
 -------
-The ranker always runs on PeTTa with the pln chainer, for its own run only: it asks `metta_runtime.get_runtime("petta")`
+The ranker always runs on PeTTa with the pln chainer, for its own run only: it asks `metta_runtime.get_runtime()`
 directly and builds its own `ChainSettings`; it never reads or changes `PLN_RUNTIME`/`PLN_CHAINER`, so every other route keeps
 the global defaults. When PeTTa is not available it fails (`petta_unavailable`, 503); there is no fallback to legacy numbers.
 
@@ -313,6 +313,19 @@ def assemble_kb(kb_files: Sequence[Path], drugage_source: Optional[Path] = None,
     return blocks, info
 
 
+def assemble_application(files, drugage_source=None, extra=()):
+    """Use every application fact once, including the complete generated DrugAge table."""
+    from ontology.drugage_selector import BUILD_DRUGAGE
+    source = Path(drugage_source or BUILD_DRUGAGE)
+    if not source.is_file():
+        raise AtlasError(503, "atlas_kb_missing", f"Missing {source.name}. Run {DRUGAGE_BUILD_COMMAND}",
+                         missing=[source.name], build_command=DRUGAGE_BUILD_COMMAND)
+    paths = [p for p in files if p.resolve() != BUILD_DRUGAGE.resolve()]
+    blocks = read_stack(list(dict.fromkeys([*paths, source]))) + list(extra)
+    rows = sum(t.count("(UsesIntervention DrugAgeRow_") for n, t in blocks if n == source.name)
+    return blocks, dict(drugage_source=source.name, drugage_path=_shown_path(source), drugage_rows=rows)
+
+
 def _shown_path(path: Path) -> str:
     """The path relative to the repository when it lies in it (no server paths in a response), else as given."""
     from core.pln_runner import ONTOLOGY_DIR
@@ -338,7 +351,9 @@ def engine_text(blocks: Sequence[tuple[str, str]]) -> str:
             out.append(text)
             continue
         out.append("\n".join("" if line.startswith(PROVENANCE_HEADS) else line for line in text.split("\n")))
-    return "\n".join(out)
+    # Keep all source records in blocks, but assert each claim only once.
+    from core.knowledge_base import unique_fact_blocks
+    return "\n".join(unique_fact_blocks(out))
 
 
 LIBRARY_BLOCK = "lib_pln_restricted.metta"
@@ -365,6 +380,31 @@ class EffectSourceRow:
     kind: str
     reference: str
     category: str
+
+
+def _attach_support(links, blocks, sources):
+    """Restore independent support for a single deduplicated Effect.
+
+    The generated files retain one row per citation for hold-out by study.
+    One engine claim can have several evidence stamps. Identical citations
+    count once. The ranker's EvidenceId rules still group shared studies.
+    """
+    claims = {}
+    for name, text in blocks:
+        if "(EffectSource " not in text:
+            continue
+        for number, line in enumerate(text.splitlines(), 1):
+            location = f"{name}:{number}"
+            if location in sources:
+                claim = pc.parse_sexpr(line.split(";")[0].strip())
+                claims.setdefault(claim, {}).setdefault(sources[location], location)
+    by_location = {next(iter(group.values())): list(group.values())[1:]
+                   for group in claims.values() if len(group) > 1}
+    if by_location:
+        links.extend([dataclasses.replace(link, source=location)
+                      for link in links for location in by_location.get(link.source, ())])
+        pc.assign_ids(links)
+        pc.assert_ids_unique_along_paths(links)
 
 
 def effect_sources(blocks: Sequence[tuple[str, str]]) -> tuple[dict[str, EffectSourceRow], list[str]]:
@@ -528,12 +568,13 @@ class AtlasStep:
         self.result = stats.get("chain")
 
     # -- helpers
-    def _translate(self, ev: Evaluate, links: list, nodes: dict) -> list:
+    def _translate(self, ev: Evaluate, links: list, nodes: dict, pool: list[str]) -> list:
         """The animal -> human translation hop (atlas_ranking.metta, `atlas-translation`): each pooled DrugAge link
         `<compound> -> Lifespan` becomes `<compound> -> AnimalLifespan`, and the compound gets its own link
         `AnimalLifespan -> Lifespan` with the truth value the engine gives (strength 1.0, the confidence of its tier), with an
         evidence id of its own. The per-candidate pre-filter hands each derivation only its candidate's hop."""
-        drug = sorted({link.src for link in links if link.kind == "drugage" and link.dst == LIFESPAN})
+        candidates = set(pool)
+        drug = sorted({link.src for link in links if link.src in candidates and link.kind == "drugage" and link.dst == LIFESPAN})
         if not drug:
             return links
         from core.pln_runner import ATLAS_RANKING_FILE
@@ -788,6 +829,7 @@ class AtlasStep:
         sources, problems = effect_sources(self.blocks)
         links, skipped, nodes = pc.collect_links(ev, self.blocks, caller_blocks=(), drugage_fold=st.drugage_fold,
                                                  zero_rows=st.drugage_zero_rows)
+        _attach_support(links, self.blocks, sources)
         warnings = list(problems)
         # contract rule 5: no confidence of exactly 1.0 (lib_pln's Truth_Revision gives no result at c = 1). Such a link is left
         # out, named, and the rest is ranked; only the definitional Lifespan -> Mortality bridge may carry it.
@@ -803,7 +845,7 @@ class AtlasStep:
                 continue
             kept.append(link)
         links = kept
-        links = self._translate(ev, links, nodes)
+        links = self._translate(ev, links, nodes, pool)
         if self.tier_overrides:
             # a link whose EffectSource names an overridden tier gets the override in place of that tier, scaled the same way
             # when its confidence is a documented calibration of the tier (c = k x tier); the tier table itself was rewritten
@@ -1328,16 +1370,22 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
     `tier_overrides` ({EvidenceCategory: confidence in (0, 1)}) replaces `(evidence-confidence <Tier>)` for this run only: the
     comparison harness's sensitivity rows. Python callers only; the HTTP route has no way to set it."""
     from core import pln_runner
-    from core.metta_runtime import MettaRuntimeError, get_runtime, runtime_available_for
+    from core.metta_runtime import MettaRuntimeError, get_runtime
 
     request.validate()
     tier_overrides = _validated_overrides(tier_overrides)
-    if not runtime_available_for("petta"):
+    if not get_runtime().available():
         raise AtlasError(503, "petta_unavailable",
                          "the atlas ranker runs on PeTTa with the pln chainer, and PeTTa is not available on this server "
                          "(SWI-Prolog >= 9.3, janus-swi and the PeTTa checkout; see API.md, 'The PeTTa runtime'). There is "
                          "no fallback to the legacy chainer's numbers.")
-    files = list(kb_files) if kb_files is not None else pln_runner.atlas_stack(data_dir or ATLAS_DATA_DIR)
+    # Never rediscover the original files behind a held-out or fixture snapshot.
+    directory = data_dir or ATLAS_DATA_DIR
+    files = list(kb_files) if kb_files is not None else pln_runner.atlas_stack(directory)
+    application = kb_files is None and directory is None
+    if application:
+        from core.knowledge_base import full_kb_paths
+        files = full_kb_paths(files)
     patient = vocab = None
     if request.patient is not None:
         # the patient block: read and resolved here, by tables (no lookup); its facts go to the engine only as the
@@ -1369,7 +1417,10 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
         if plan.block is not None:
             extra.append(plan.block)
         request = dataclasses.replace(request, candidates=tuple(plan.symbols))
-    blocks, info = assemble_kb(files, drugage_source or ATLAS_DRUGAGE_SOURCE, extra)
+    if application:
+        blocks, info = assemble_application(files, drugage_source or ATLAS_DRUGAGE_SOURCE, extra)
+    else:
+        blocks, info = assemble_kb(files, drugage_source or ATLAS_DRUGAGE_SOURCE, extra)
     if not any(name == pln_runner.ATLAS_RANKING_FILE for name, _ in blocks):
         raise AtlasError(503, "atlas_kb_missing", f"the stack does not hold {pln_runner.ATLAS_RANKING_FILE}, the read-out rule")
     original_tiers: dict[str, float] = {}
@@ -1397,7 +1448,7 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
     kb_text = engine_text(engine_blocks)
     started = time.monotonic()
     try:
-        get_runtime("petta").run_program(kb_text, ["!(atlas-disease-target &self Nothing)"], deadline_s=deadline_s,
+        get_runtime().run_program(kb_text, ["!(atlas-disease-target &self Nothing)"], deadline_s=deadline_s,
                                          after_load=step)
     except MettaRuntimeError as exc:
         if exc.kind == "timeout":
