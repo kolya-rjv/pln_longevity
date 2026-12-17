@@ -280,7 +280,7 @@ What a count-based version of this page would need, and does not have: for each 
 
 ## How this page was made
 
-- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `10f6350ff23f`, engine petta, rule set `legacy`) into [`recorded/rapamycin.json`](recorded/rapamycin.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
+- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `715352adec28`, engine petta, rule set `legacy`) into [`recorded/rapamycin.json`](recorded/rapamycin.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
 - The fold's members are recorded from `pln_chat/ontology/drugage_fold.py`, and the recorder checks that they pool to the link the ranker chained.
 - The one study size comes from [`recorded/full_text_quotes.json`](recorded/full_text_quotes.json), which says how it was read.
 - Tables 4.1, 6.1 and 6.2 are computed by `pln_chat/core/tv_policy.py`; nothing in them is typed.

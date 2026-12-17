@@ -286,7 +286,7 @@ The chainer and the fold agree on revision, at both k: revision adds counts, and
 
 ## How this page was made
 
-- The run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `10f6350ff23f`, engine petta, rule set `legacy`) into [`recorded/resveratrol.json`](recorded/resveratrol.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
+- The run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `715352adec28`, engine petta, rule set `legacy`) into [`recorded/resveratrol.json`](recorded/resveratrol.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
 - The rows, each side's members and the fold under each convention and for mice alone are recorded from `pln_chat/ontology/drugage_fold.py` (`fold_compound` with `zero_rows`), and the recorder checks that the default fold is the link the ranker chained.
 - Tables 5.1 and 5.2 are computed by `pln_chat/core/tv_policy.py`; nothing in them is typed.
 - The chainer's answers were produced by `scripts/atlas/examples/run_chainer_cases.sh` and are read from `chainer/output/`; the spike's answer is read from `docs/pettachainer_spike/output/`.
