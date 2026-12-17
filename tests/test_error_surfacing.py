@@ -140,7 +140,7 @@ def test_a_runtime_error_is_a_502_not_an_empty_result(monkeypatch):
         "run_query",
         Mock(return_value=PLNRunResult(
             status="error", mode="runtime",
-            error="hyperon exploded", error_code="runtime_error",
+            error="PeTTa execution failed", error_code="runtime_error",
         )),
     )
     response = _post("/metta/run", {"metta_query": "!(predict-risk-patient &self Patient001)"})
