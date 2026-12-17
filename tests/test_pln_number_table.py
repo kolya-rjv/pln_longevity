@@ -74,7 +74,7 @@ def real_petta(fn):
 @pytest.fixture
 def isolated_config(monkeypatch):
     """The scripts set the runtime, the chainer and the chainer's settings on the process-wide config; give them back afterwards."""
-    for name in ("PLN_RUNTIME", "PLN_CHAINER", "LOGS_DIR", "PLN_QUERY_TIMEOUT_SECONDS"):
+    for name in ("PLN_CHAINER", "LOGS_DIR", "PLN_QUERY_TIMEOUT_SECONDS"):
         monkeypatch.setattr(config, name, getattr(config, name))
     monkeypatch.setattr(pc, "settings_from_config", pc.settings_from_config)
     monkeypatch.setattr(pc, "_fold_items", pc._fold_items)

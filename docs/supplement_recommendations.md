@@ -1,6 +1,6 @@
 # Personalized Supplement Recommendations — Demo 6 (v1)
 
-**Status:** v1, verified against `hyperon 0.2.10`. Implementation:
+**Status:** v1. Implementation:
 `pln_supplement_recommendation.metta` (the engine) + `supplement_evidence.metta`
 (the curated Layer-4 knowledge); regression tests in
 `tests/test_supplement_recommendation.py` (14 tests); executed chat queries in
@@ -133,7 +133,7 @@ Four reads an LLM cannot reproduce from first principles:
    `InteractionFlag` beside the `SuppRec` (one let-forced equation: with no such drug the flags are `()` and
    the answer is the record, as before). It changes no tier and no ranking — "already taking" is not modelled.
 
-## 5. Implementation notes (hyperon 0.2.10)
+## 5. Implementation notes
 
 - **Rides the existing focused stack; chat surfacing is cheap.** Both files are small
   and on the same senescence/CHD stack Demos 4 & 5 use, so Demo 6 rides the ordinary

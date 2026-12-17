@@ -91,6 +91,7 @@ from nhanes_common import (
     short_cycles,
     AGE_BANDS,
     AtomBudgetExceeded,
+    ByteBudgetExceeded,
     MettaWriter,
     MissingColumns,
     SCALE_IDENTITY,
@@ -768,12 +769,8 @@ def collect(
 def record_id(spec: MarkerSpec, sex: str, band: str, tag: str) -> str:
     """A compact, unique, stable identifier for one emitted reference cell.
 
-    Terse on purpose: the identifier is repeated on every one of the record's ~15 field
-    atoms, so its length dominates the emitted file size, and the file size is what
-    silently binds (see nhanes_common's BYTE BUDGET note — pln_chat drops an oversized
-    .metta file from execution with only a print()). Nothing is lost, because the record
-    carries its marker, sex, band and cycles as field atoms and the emitter writes a
-    readable comment above it.
+    The compact identifier is repeated in every field atom. Each record still
+    carries its marker, sex, band and cycles as fields.
     """
     identifier = f"NR_{spec.symbol}_{short_sex(sex)}_{short_band(band)}_{short_cycles(tag)}"
     return check_symbol(identifier, what="record id")
@@ -785,13 +782,14 @@ def emit(
     inputs: Sequence[str],
     min_cell_n: int,
     min_age: float,
-    budget: int,
+    budget: Optional[int],
     generator: str,
     extra_notes: Sequence[str] = (),
+    byte_budget: Optional[int] = None,
     log,
 ) -> tuple[MettaWriter, dict]:
     """Write Schema A records for every cell that survives suppression."""
-    writer = MettaWriter(budget=budget)
+    writer = MettaWriter(budget=budget, byte_budget=byte_budget)
     cycle_tags = {cycle_set_key(r.cycles) for r in results}
     notes = [
         "Values are SURVEY-WEIGHTED; the weight variable used is recorded per record.",
@@ -913,8 +911,8 @@ def emit(
         log(f"  suppressed {symbol} {sex} {band}: {reason}")
     for symbol, count, joined in summary["markers"]:
         log(f"  {symbol}: {count} cell(s) emitted from {joined:,} joined rows")
-    log(f"  {summary['emitted']} record(s), {writer.atom_count} atom(s) "
-        f"(budget {budget}), {len(summary['suppressed'])} cell(s) suppressed")
+    log(f"  {summary['emitted']} record(s), {writer.atom_count} atom(s), "
+        f"{len(summary['suppressed'])} cell(s) suppressed")
     return writer, summary
 
 
@@ -1119,7 +1117,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     writer, _summary = emit(
         results, inputs=inputs, min_cell_n=args.min_cell_n, min_age=args.min_age,
-        budget=args.atom_budget, generator=f"{Path(__file__).name}",
+        budget=args.atom_budget, byte_budget=args.byte_budget, generator=Path(__file__).name,
         extra_notes=[
             f"Declared-symbol check passed against {args.repo_root}: "
             + ", ".join(f"{m.symbol} ({declared[m.symbol]})" for m in chosen),
@@ -1137,7 +1135,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 #: raising loudly, and a traceback buries it.
 _USER_FIXABLE = (
     MissingInput, MissingColumns, AssayDiscontinuity, WeightUnavailable,
-    AtomBudgetExceeded, ValueError,
+    AtomBudgetExceeded, ByteBudgetExceeded, ValueError,
 )
 
 if __name__ == "__main__":

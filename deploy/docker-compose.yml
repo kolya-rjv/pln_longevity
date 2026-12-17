@@ -11,12 +11,12 @@
 #
 # Memory arithmetic (deploy/README.md, "Memory"), defaults:
 #   parent (uvicorn + api.py; measured idle 180 MB for the heavier combined app)  budget   768 MB
-#   per concurrent query slot: PeTTa child growth PETTA_MEMORY_LIMIT_MB            512 MB
+#   per concurrent query slot: PeTTa child growth PETTA_MEMORY_LIMIT_MB            2048 MB
 #                              watchdog overshoot (5 ms sampling)                   64 MB
 #                              the worker fork's own private pages                 256 MB
-#                              ------------------------------------------------   832 MB x PLN_WORKER_POOL_SIZE 2 = 1664 MB
+#                              ------------------------------------------------   2368 MB x PLN_WORKER_POOL_SIZE 2 = 4736 MB
 #   tmpfs (/tmp 256 MB + logs 64 MB; tmpfs pages are charged to the container)     320 MB
-#   total                                                                         2752 MB  <=  mem_limit 3072 MB
+#   total                                                                         5824 MB  <=  mem_limit 6144 MB
 # mem_limit is the pool-level cap the per-child limit cannot be: past it the kernel OOM-kills inside this container,
 # never on the rest of the host. memswap_limit = mem_limit: no swap, so the cap is a cap.
 
@@ -41,8 +41,8 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
-    mem_limit: ${PLN_MEM_LIMIT:-3072m}
-    memswap_limit: ${PLN_MEM_LIMIT:-3072m}
+    mem_limit: ${PLN_MEM_LIMIT:-6144m}
+    memswap_limit: ${PLN_MEM_LIMIT:-6144m}
     pids_limit: 256                  # threads count: ~60 in the API process, ~4 per PeTTa child, 2 slots
     cpus: ${PLN_CPUS:-2.0}
     ulimits:
@@ -66,10 +66,9 @@ services:
       PLN_ALLOW_CURATED_WRITES: "0"
       PLN_API_HOST: "0.0.0.0"
       PLN_API_PORT: "8000"
-      # Execution: 2 concurrent queries, each PeTTa child bounded at 512 MB (see the arithmetic above).
-      PLN_RUNTIME: "${PLN_RUNTIME:-hyperon}"
+      # Execution: 2 concurrent queries, each PeTTa child bounded at 2048 MB (see the arithmetic above).
       PLN_WORKER_POOL_SIZE: "${PLN_WORKER_POOL_SIZE:-2}"
-      PETTA_MEMORY_LIMIT_MB: "${PETTA_MEMORY_LIMIT_MB:-512}"
+      PETTA_MEMORY_LIMIT_MB: "${PETTA_MEMORY_LIMIT_MB:-2048}"
       PETTA_STACK_LIMIT_MB: "${PETTA_STACK_LIMIT_MB:-2048}"
       PLN_QUERY_TIMEOUT_SECONDS: "${PLN_QUERY_TIMEOUT_SECONDS:-60}"
       PLN_MAX_INFLIGHT_QUERIES: "${PLN_MAX_INFLIGHT_QUERIES:-8}"
