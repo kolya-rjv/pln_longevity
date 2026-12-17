@@ -895,3 +895,19 @@ def test_the_whole_run_is_repeatable_and_leaves_the_knowledge_base_alone(tmp_pat
 
     monkeypatch.setattr(bt, "run_unit", unreachable)
     assert offline(tmp_path, data, label="a", reuse=True) == first
+
+
+def test_full_kb_holdout_replaces_the_original_without_loading_it_again(tmp_path):
+    from core import pln_runner
+    from core.knowledge_base import full_kb_paths
+
+    kb = bt.Kb.load()
+    assert set(full_kb_paths()) <= set(kb.paths)
+    held = bt.holdout(kb, "Spermidine", "CardiovascularDisease")
+    files = bt.write_holdout(kb, held, tmp_path)
+    originals = set(pln_runner.atlas_stack())
+    replaced = {p for p in originals if p.name in held.blanked}
+    assert replaced and not replaced.intersection(files)
+    assert {p.name for p in files} == {p.name for p in kb.paths}
+    for p in files:
+        assert "(Effect Spermidine CardiovascularDisease " not in p.read_text(encoding="utf-8")
