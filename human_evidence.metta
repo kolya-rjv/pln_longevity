@@ -62,7 +62,7 @@
 ;;   pln_supplement_recommendation
 ;;   human_evidence                      (this file)
 ;;
-;; STATUS: v1, verified against hyperon 0.2.10; regression-guarded in
+;; STATUS: v1; regression-guarded in
 ;; tests/test_human_evidence.py. Uses only core MeTTa builtins (match, collapse,
 ;; superpose, let/let*, car-atom, ==). As in every layer the space $space is
 ;; threaded explicitly (never a bare &self — the cross-module gotcha
@@ -99,20 +99,7 @@
 ;;      (design D) (n N) (result R) (tier T) (pmid "…")
 ;;      (measured "…") (found "…") (caveat "…"))
 ;;
-;; That is a departure from HallmarkInterventionEvidence, which spends one atom
-;; per field, and it is not a stylistic preference. MEASURED on this machine,
-;; hyperon 0.2.10: the generic runtime space (every .metta file under
-;; PLN_MAX_KB_FILE_BYTES, ~940 top-level expressions before this patch) aborts
-;; the process — the non-unwinding trie panic at hyperon-space/src/index/trie.rs
-;; — somewhere around 1050-1070 top-level expressions, and TYPE DECLARATIONS are
-;; the most expensive kind: adding as few as five `(: X Y)` atoms to an
-;; already-loaded space was enough to tip it. A one-predicate-per-field record
-;; set cost ~113 expressions here and crashed the whole test suite. The flat
-;; record costs ~49 and does not. tests/test_human_evidence.py carries a canary
-;; that fails with a message instead of aborting the interpreter, so the next
-;; layer gets a red test rather than a dead process.
-;;
-;; The flat shape also improves the thing this file is FOR. A field a study does
+;; Each study carries its own fields. A field a study does
 ;; not have is written NotStated IN the record, where a reader sees it:
 ;; TAME's `(tier NotStated)` is a positive statement that a planned trial has no
 ;; evidence tier, not a line someone forgot to add.

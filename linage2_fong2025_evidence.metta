@@ -8,7 +8,7 @@
 ;;
 ;; Load AFTER linage2_core.metta (LinAgeAccel, FongEtAl2025_LinAge2) and
 ;; grim_age_lu2019_evidence.metta ((Inheritance AllCauseMortality Outcome)).
-;; Query-scoped, like the rest of the LinAge2 layer — see linage2_core.metta.
+;; Loaded with the LinAge2 model in the full KB — see linage2_core.metta.
 
 ;; ------------------------------------------------------------
 ;; The per-year hazard of the LinAge2 delta for all-cause mortality

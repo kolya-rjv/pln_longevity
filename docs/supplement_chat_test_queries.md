@@ -3,14 +3,13 @@
 Ten natural-language chat queries that exercise the supplement-recommendation layer
 (`supplement_evidence.metta` + `pln_supplement_recommendation.metta`) end-to-end
 through the **real** pipeline: `translate()` → `validate()` → `run_query()` against
-the live `hyperon 0.2.10` interpreter, loading the exact `_ALL_KB_PATHS` set the
-Gradio app loads (every repo-root `*.metta` under `PLN_MAX_KB_FILE_BYTES` — 22 files
-here, the two Demo-6 files included).
+the original Hyperon interpreter. The current demo runs on PeTTa and loads
+the full application KB.
 
 Reproduce:
 
 ```
-PLN_RUNTIME_AVAILABLE=true python scripts/supplement_chat_demo.py
+python scripts/supplement_chat_demo.py
 ```
 
 The **ACTUAL** blocks below are transcribed verbatim from that run — real hyperon

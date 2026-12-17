@@ -22,12 +22,12 @@ from pathlib import Path
 
 import pytest
 
+from runtime_harness import require_runtime
+
 REPO = Path(__file__).resolve().parent.parent
 PLN_CHAT = REPO / "pln_chat"
 if str(PLN_CHAT) not in sys.path:
     sys.path.insert(0, str(PLN_CHAT))
-
-pytest.importorskip("hyperon")
 
 from core.drugage_router import SCORE_SEMANTICS, rank_drugage  # noqa: E402
 from core.pln_runner import (  # noqa: E402
@@ -104,6 +104,7 @@ def test_an_atom_without_a_truth_value_is_never_filtered():
 
 
 def test_ranking_reports_what_the_threshold_removed():
+    require_runtime()
     ranking = rank_drugage(
         ["Rapamycin", "Trimethadione"], source=REAL_ROWS, confidence_threshold=0.5
     )
@@ -119,6 +120,7 @@ def test_ranking_reports_what_the_threshold_removed():
 # ── linear scoring agrees with the MeTTa sort, and is linear ──────────────────
 
 def test_linear_and_metta_sort_agree_on_every_score():
+    require_runtime()
     pool = ["Rapamycin", "Metformin", "Resveratrol", "Acarbose", "Trimethadione"]
     linear, _ = run_drugage_ranking(pool, source=REAL_ROWS, strategy="linear")
     sorted_, _ = run_drugage_ranking(pool, source=REAL_ROWS, strategy="metta_sort")
@@ -137,6 +139,7 @@ def test_linear_and_metta_sort_agree_on_every_score():
 
 def test_linear_ranking_emits_one_atom_per_compound_after_the_tuple():
     """The tuple stays first (the formatter/test contract); entries follow."""
+    require_runtime()
     result, _ = run_drugage_ranking(
         ["Rapamycin", "Acarbose"], source=REAL_ROWS, strategy="linear"
     )
@@ -181,6 +184,7 @@ def test_itp_tier_still_beats_a_significant_single_lab_row():
 
 
 def test_every_compound_with_no_scorable_row_is_reported_not_silent():
+    require_runtime()
     ranking = rank_drugage(["Rapamycin"], source=REAL_ROWS)
     assert ranking.unscorable == []        # the fixture's rows all score
     # ...and the shape exists for when they do not:
@@ -188,6 +192,7 @@ def test_every_compound_with_no_scorable_row_is_reported_not_silent():
 
 
 def test_rows_carry_species_and_sex_so_the_collapse_is_auditable():
+    require_runtime()
     rows = load_rows(REAL_ROWS)
     assert rows, "fixture should parse"
     assert any(r.sex for r in rows), "HasSex must be parsed off the row block"
@@ -235,7 +240,7 @@ def test_confidence_threshold_removes_low_confidence_atoms_from_run_query():
     left the whole suite green — the defect could return on `/query` and
     `/metta/run` with nothing noticing. This drives the real function.
     """
-    pytest.importorskip("hyperon")
+    require_runtime()
     from core.pln_runner import run_query
 
     kb = [REPO / f for f in (
@@ -271,18 +276,15 @@ def test_confidence_threshold_removes_low_confidence_atoms_from_run_query():
     )
 
 
-def test_confidence_threshold_moves_a_compound_to_filtered_out_over_http():
-    """And the HTTP contract: filtered, not dropped — the caller is told.
-
-    Needs `build/drugage_etl.metta`, which is gitignored; without it the
-    endpoint correctly answers 503 `drugage_build_missing` and there is nothing
-    to rank. `bash scripts/run_etl.sh` generates it.
-    """
+def test_confidence_threshold_moves_a_compound_to_filtered_out_over_http(monkeypatch):
+    """Rank the fixture through the HTTP endpoint and report entries below the threshold."""
+    require_runtime()
+    monkeypatch.setattr("core.drugage_router.BUILD_DRUGAGE", REAL_ROWS)
+    monkeypatch.setattr("core.executor.PLN_WORKER_POOL_SIZE", 0)
     body = {"compounds": ["Rapamycin", "Trimethadione"], "include_rows": False}
 
     response = _post("/drugage/rank", {**body, "confidence_threshold": 0.0})
-    if response.status_code == 503:
-        pytest.skip("build/drugage_etl.metta not generated (run scripts/run_etl.sh)")
+    assert response.status_code == 200, response.text
     unfiltered = response.json()
 
     ranked = {e["compound"]: e["confidence"] for e in unfiltered["ranked"]}

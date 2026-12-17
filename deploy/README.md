@@ -68,9 +68,8 @@ library, as marked.
 | `PLN_FORWARDED_ALLOW_IPS` | empty | empty | peers trusted for `X-Forwarded-For`; empty = uvicorn ignores the header |
 | `PLN_RATE_LIMIT_PER_MINUTE` | `60` | `0` | per-address courtesy limit (not a security control; see `core/rate_limit.py`) |
 | `PLN_API_HOST` / `PLN_API_PORT` | `0.0.0.0` / `8000` | same | the listener inside the container (published on host loopback only) |
-| `PLN_RUNTIME` | `hyperon` | `hyperon` | engine for every route except `/atlas/rank`, which always runs on PeTTa |
 | `PLN_WORKER_POOL_SIZE` | `2` | `2` | concurrent query processes, so concurrent PeTTa children. **Part of the memory arithmetic** |
-| `PETTA_MEMORY_LIMIT_MB` | `512` | `512` | per-child memory limit (watchdog everywhere, plus `RLIMIT_AS` on Linux). **Part of the memory arithmetic** |
+| `PETTA_MEMORY_LIMIT_MB` | `2048` | `2048` | per-child memory limit (watchdog everywhere, plus `RLIMIT_AS` on Linux). **Part of the memory arithmetic** |
 | `PETTA_STACK_LIMIT_MB` | `2048` | `2048` | SWI-Prolog stack limit; does NOT bound memory |
 | `PLN_QUERY_TIMEOUT_SECONDS` | `60` | `60` | per-request budget; the worker is SIGKILLed past it |
 | `PLN_MAX_INFLIGHT_QUERIES` | `8` | `0` (=4×pool) | queued + running before `503 pln_overloaded` |
@@ -80,7 +79,7 @@ library, as marked.
 | `ATLAS_AUDIT_CACHE_DIR` | `/tmp/atlas_audit_cache` | `<system temp>/pln_atlas_audit_cache` | where lookup answers are kept (on the `/tmp` tmpfs here: lost on restart, counted in its 256 MB) |
 | `ATLAS_AUDIT_BUDGET_S` / `ATLAS_AUDIT_MAX_LOOKUPS` | `20` / `30` | same | seconds all the lookups of one request may take; names looked up per request |
 | `PLN_DEPLOY_PARENT_BUDGET_MB` | `768` | — | probe: the parent's share in the pool-cap check |
-| `PLN_MEM_LIMIT`, `PLN_CPUS`, `PLN_PUBLISH_PORT`, `SWIPL_SHA256` | `3072m`, `2.0`, `8000`, empty | — | compose interpolation only (`deploy/.env`) |
+| `PLN_MEM_LIMIT`, `PLN_CPUS`, `PLN_PUBLISH_PORT`, `SWIPL_SHA256` | `6144m`, `2.0`, `8000`, empty | — | compose interpolation only (`deploy/.env`) |
 | `GRADIO_ANALYTICS_ENABLED`, `HOME`, `XDG_CACHE_HOME`, `HF_HOME`, `GRADIO_TEMP_DIR` | `False`, `/tmp/...` | — | libraries: no telemetry calls, and caches on the tmpfs |
 
 ## Memory
@@ -93,18 +92,18 @@ the fork's copy-on-write pages are charged to the cgroup once, not once per proc
 parent (uvicorn + api.py)                       budget   768 MB   measured idle: 180 MB for the heavier combined
                                                                   app (Gradio included), Mac, 2026-11-29
 per query slot:
-  PeTTa child growth (PETTA_MEMORY_LIMIT_MB)             512 MB   includes janus + PeTTa's own 30-60 MB
+  PeTTa child growth (PETTA_MEMORY_LIMIT_MB)             2048 MB   includes janus + PeTTa's own 30-60 MB
   watchdog overshoot (5 ms sampling)                      64 MB   "some tens of MB" past the limit
   the worker fork's own private pages                    256 MB
                                                          ------
-                                                         832 MB x PLN_WORKER_POOL_SIZE 2 = 1664 MB
+                                                         2368 MB x PLN_WORKER_POOL_SIZE 2 = 4736 MB
 tmpfs charged to the same cgroup (/tmp 256 + logs 64)    320 MB
                                                         -------
-total                                                   2752 MB  <=  mem_limit / MemoryMax 3072 MB (320 MB headroom)
+total                                                   5824 MB  <=  mem_limit / MemoryMax 6144 MB (320 MB headroom)
 ```
 
-The general rule is `mem_limit >= 768 + PLN_WORKER_POOL_SIZE × (PETTA_MEMORY_LIMIT_MB + 320) + 320` (MB). Pool 4 at 512
-needs 4416 MB, so `PLN_MEM_LIMIT=4608m`. Pool 2 at 1024 needs 3776 MB. `memswap_limit` equals `mem_limit` (no swap),
+The general rule is `mem_limit >= 768 + PLN_WORKER_POOL_SIZE × (PETTA_MEMORY_LIMIT_MB + 320) + 320` (MB). Pool 4 at 2048
+needs 10560 MB, so `PLN_MEM_LIMIT=11264m`. Pool 2 at 1024 needs 3776 MB. `memswap_limit` equals `mem_limit` (no swap),
 otherwise the cap leaks into swap. `deploy/memory_probe.py`'s `pool-cap` check reads the cgroup's `memory.max` and
 applies the same formula.
 
@@ -114,18 +113,12 @@ What each layer does when something grows:
    `502 runtime_error` ("used more than N MB"), and the worker and the parent keep running.
 2. **`RLIMIT_AS`** (Linux only) makes the kernel refuse a child's allocation past its address space at preparation +
    the limit + 1 GB. This catches a single allocation the 5 ms sampler misses. Until the wall stops such a child, its
-   RSS can reach about the limit + 1 GB, more than the 832 MB slot above. Two of them at once can exceed the
+   RSS can reach about the limit + 1 GB, more than the 2368 MB slot above. Two of them at once can exceed the
    arithmetic. When that happens, layer 3 decides.
-3. **The cgroup cap** is the bound on everything: N children, the workers, and hyperon. Past it, the kernel OOM-kills
+3. **The cgroup cap** is the bound on everything: N children, and the workers. Past it, the kernel OOM-kills
    a process **inside this container**, normally the largest one (the runaway child or worker), and the rest of the
    host is untouched. The API process can die too if it is the largest process. With `restart: unless-stopped` or
    `Restart=on-failure` it comes back.
-
-**Hyperon has no per-process limit.** Under `PLN_RUNTIME=hyperon` (the default for every route except `/atlas/rank`),
-a query runs in its worker, and only the deadline (60 s) and the cgroup bound it. A divergent recursion was measured at
-3.7 GB in two minutes, so one bad hyperon query can reach the cap within its deadline and trigger an OOM kill.
-`PLN_RUNTIME=petta` moves every query into a bounded child, but it changes the engine for all routes: do it only after
-the suite passes with it.
 
 ## The Linux memory test
 
@@ -136,7 +129,7 @@ ALLOW_NON_LINUX=1 PYTHON=../pln_longevity/.venv/bin/python deploy/linux_memory_t
 ```
 
 Run it while the service is idle: its bombs use up to about 1.3 GB for a second, in the server's cgroup. On a systemd
-host, run it inside the unit's limits, e.g. `systemd-run --scope -p MemoryMax=3G --uid=pln ...`. Otherwise `pool-cap`
+host, run it inside the unit's limits, e.g. `systemd-run --scope -p MemoryMax=6G --uid=pln ...`. Otherwise `pool-cap`
 fails, correctly, because a login shell has no cap. Each check prints `PASS`, `FAIL` or `SKIP`, and the script exits 0
 only when nothing failed:
 
@@ -153,7 +146,7 @@ only when nothing failed:
 
 ## systemd instead of Docker
 
-`systemd/pln-longevity.service` applies the same caps (`MemoryMax=3G`, `MemorySwapMax=0`, `TasksMax=256`) and
+`systemd/pln-longevity.service` applies the same caps (`MemoryMax=6G`, `MemorySwapMax=0`, `TasksMax=256`) and
 `ProtectSystem=strict`, `PrivateTmp`, `NoNewPrivileges`, an empty capability set and a dedicated `pln` user.
 Keys arrive through `LoadCredential=`. It needs systemd ≥ 248 and cgroup v2. To install:
 

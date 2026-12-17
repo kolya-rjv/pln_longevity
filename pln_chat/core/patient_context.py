@@ -58,37 +58,6 @@ def build_caller_patient(payload: dict, existing_ids: Iterable[str]) -> BuiltPat
                          elevated_threshold=elevated)
 
 
-#: A built-in patient (Patient001 …) or a caller-supplied one (always `Caller_…`).
-_PATIENT_ID_RE = re.compile(r"(?<![A-Za-z0-9_])(?:Patient\d+|Caller_[A-Za-z][A-Za-z0-9_]*)(?![A-Za-z0-9_])")
-
-
-def names_a_patient(metta_query: str) -> bool:
-    """Does this program ask about a patient? Then it runs in the patient stack
-    (core.pln_runner.patient_stack), where the patient forms do not abort."""
-    return bool(_PATIENT_ID_RE.search(metta_query or ""))
-
-
-#: What a program reads when it asks about patients without naming one ("who has an
-#: elevated CRP?" -> (match &self (MeasuredZ $p CRP $z) ...)).
-_PATIENT_FACT_RE = re.compile(
-    r"(?<![\w-])(?:MeasuredZ|MeasuredRaw|MeasuredUnit|PatientAge|PatientSex|PatientSmoking|"
-    r"CurrentMedication|PatientCondition|PatientProfile)(?![\w-])|[\w-]+-patient(?![\w-])")
-
-
-def reads_patients(metta_query: str) -> bool:
-    """Names a patient, or reads patient facts: such a program runs in the patient stack."""
-    return names_a_patient(metta_query) or bool(_PATIENT_FACT_RE.search(metta_query or ""))
-
-
-def patient_atoms_for(metta_query: str, atoms: Optional[str]) -> Optional[str]:
-    """A session patient's atoms enter only a program that reads patients — which runs
-    in the patient stack. The full shared space sits at hyperon's head-symbol edge:
-    holding a caller patient, it aborts as soon as a program enumerates patient facts
-    ((match &self (MeasuredZ $p CRP $z) ...)). A program that reads no patient fact has
-    no use for them, so it never gets them, and the full space never holds a caller."""
-    return atoms if reads_patients(metta_query) else None
-
-
 def with_injected(registry: OntologyRegistry, inventory, injected: Optional[str],
                   source_name: str = "<api-extra-atoms>"):
     """The (registry, inventory) of a space that holds `injected` on top of its KB.
@@ -146,9 +115,10 @@ def _no_grimage_risk_warnings(metta_query: str, patient: BuiltPatient) -> list[s
                     if patient.patient_id in (who, who2)})
     if not forms:
         return []
+    result = "has no numerical risk estimate" if any(f.startswith("project-risk") for f in forms) else "returns nothing"
     note = (f"{patient.patient_id} has no AgeAccelGrim value, and the 10-year heart-disease (CHD) risk "
             f"model reads that clock alone, so there is no heart-specific risk for them: "
-            f"{', '.join(forms)} returns nothing.")
+            f"{', '.join(forms)} {result}.")
     if patient.linage2 is not None and patient.patient_id in _LINAGE_HAZARD_RE.findall(metta_query):
         note += (" The LinAge2 hazard beside it is the ALL-CAUSE mortality multiplier for their "
                  "biological-age delta (outcome AllCauseMortality), not a heart risk, and it is never "
@@ -214,6 +184,15 @@ def _chd_observation_warnings(metta_query: str, patient: BuiltPatient) -> list[s
     return [chd_observation_note(patient.prevalent_chd)]
 
 
+def _linage2_cessation_warnings(metta_query: str, patient: BuiltPatient) -> list[str]:
+    if patient.smoking in ("NeverSmoker", "FormerSmoker") and re.search(
+        rf"\(linage-(?:counterfactual|project-risk)-patient\s+&self\s+{re.escape(patient.patient_id)}\s+SmokingCessation\s*\)",
+        metta_query,
+    ):
+        return ["LinAge2 credits cotinine to smoking only for a recorded current smoker."]
+    return []
+
+
 def patient_form_warnings(metta_query: str, patient: Optional[BuiltPatient]) -> list[str]:
     """Say why a personalised form is about to come back empty or unpersonalised, before it
     does — the same note on /query, /metta/run and the chat (the chat never shows the
@@ -229,7 +208,8 @@ def patient_form_warnings(metta_query: str, patient: Optional[BuiltPatient]) -> 
     return (_no_grimage_risk_warnings(metta_query, patient)
             + _prevalent_chd_warnings(metta_query, patient)
             + _chd_observation_warnings(metta_query, patient)
-            + _no_witness_warnings(metta_query, patient))
+            + _no_witness_warnings(metta_query, patient)
+            + _linage2_cessation_warnings(metta_query, patient))
 
 
 def linage2_prompt_hint(patient: BuiltPatient) -> str:
@@ -249,11 +229,9 @@ def linage2_prompt_hint(patient: BuiltPatient) -> str:
         "pressure, cholesterol, creatinine) is the decomposition plus an "
         "`explanation` saying so — never a lever token made from its name (rule 16). RDW and "
         "the albumin deficit (LowSerumAlbumin) ARE levers, by those names.\n"
-        "They run in their own space; a query may combine them with forms of other "
-        "layers, each as its own top-level expression on its own line (never nested "
-        "inside another form) — each part runs where it can and the answers come back "
-        "in order. The GrimAge forms never see the LinAge2 result: the CHD-risk forms and "
-        "decompose-grimage need AgeAccelGrim, counterfactual-patient the DNAm components.\n"
+        "LinAge2 and GrimAge forms can run together against the same patient. "
+        "The CHD-risk forms and decompose-grimage still need AgeAccelGrim, and "
+        "numerical GrimAge counterfactuals use the measured DNAm components.\n"
     )
 
 
@@ -275,7 +253,7 @@ def no_grimage_prompt_hint(patient: BuiltPatient) -> str:
             f"  (linage-hazard-patient &self {pid})\n"
             f"A what-if about a lever (\"if my inflammation were normal\", \"if I quit smoking\") is the LinAge2 form "
             f"(linage-counterfactual-patient &self {pid} <Lever>): counterfactual-patient reads the DNAm "
-            f"components, not a GrimAge value, and returns a zero result for a patient without them.\n")
+            f"components for numerical estimates. GrimAge cessation returns an applicability status.\n")
 
 
 def chd_observation_prompt_hint(patient: BuiltPatient) -> str:
@@ -299,13 +277,11 @@ def prevalent_chd_prompt_hint(patient: BuiltPatient) -> str:
 
 
 def medication_prompt_hint(patient: BuiltPatient) -> str:
-    """The medication is NOT in the atoms listed above (they also feed the LinAge2 space, where it
-    has no room); the supplement forms read it from the shared space, so the translator is told."""
+    """Tell the translator which forms check the patient's current medications."""
     if not patient.medications:
         return ""
-    return (f"This patient currently takes {', '.join(patient.medications)} (recorded as "
-            f"(CurrentMedication {patient.patient_id} <drug>) in the space the supplement forms read; it "
-            f"is not in the atoms above). A supplement plan, or (supplement-for-patient &self "
+    return (f"This patient currently takes {', '.join(patient.medications)}. "
+            f"A supplement plan, or (supplement-for-patient &self "
             f"{patient.patient_id} <Supplement>), flags an interaction with it.\n")
 
 

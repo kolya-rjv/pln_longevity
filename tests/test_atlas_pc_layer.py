@@ -424,16 +424,9 @@ def _literal_list(path: Path, name: str) -> list[str]:
     raise AssertionError(f"{name} not found in {path}")
 
 
-def test_atlas_files_join_no_existing_stack():
-    for mod in ("api.py", "app.py"):
-        stack = _literal_list(PLN_CHAT / mod, "_INFERENCE_STACK")
-        assert not set(ATLAS_FILES) & set(stack)
-    from core import pln_runner
-    for name in ("DRUGAGE_STACK", "CELLAGE_STACK", "NHANES_PATIENT_STACK", "LINAGE2_PATIENT_STACK"):
-        names = {Path(p).name for p in getattr(pln_runner, name)}
-        assert not set(ATLAS_FILES) & names, name
-    for name in ("PATIENT_STACK_EXCLUDED", "GENERIC_STACK_EXCLUDED"):
-        assert not set(ATLAS_FILES) & set(getattr(pln_runner, name))
+def test_atlas_files_are_discovered():
+    from core.knowledge_base import full_kb_paths
+    assert set(ATLAS_FILES) <= {p.name for p in full_kb_paths()}
 
 
 # ═══════════════════════════════ the real PeTTa ═══════════════════════════════

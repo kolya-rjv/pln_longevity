@@ -1,10 +1,7 @@
 """Tests for out-of-process PLN execution.
 
 The 2026-09-18 API evaluation found that one 35-compound ranking blocked every
-other caller for 115 s and made `GET /health` time out at 30 s. The measured
-cause is that hyperon holds the GIL for the whole of `MeTTa.run()`, so the fix
-has to be a separate PROCESS, and these tests pin the three behaviours that
-buys: the event loop keeps serving, a runaway query is abandoned at a deadline,
+other caller for 115 s and made `GET /health` time out at 30 s. These tests verify that the event loop keeps serving, a runaway query is abandoned at a deadline,
 and a worker that dies does not take the API with it.
 
 Run from the repository root:
@@ -38,7 +35,6 @@ from core.executor import (  # noqa: E402
     PLNWorkerCrashed,
     run_offloaded,
 )
-from runtime_compare import on_petta  # noqa: E402
 from runtime_harness import require_runtime  # noqa: E402
 
 
@@ -146,7 +142,7 @@ def test_a_timeout_kills_only_the_query_that_timed_out(pooled):
 
     Measured before the fix: a healthy 3-second ranking, well inside its own
     budget, was SIGKILLed by an unrelated caller's 1-second timeout and the
-    victim got a 500 blaming a hyperon abort that never happened to them.
+    victim got a 500 reporting a worker crash that never happened to them.
     """
     require_runtime()
     import threading
@@ -159,10 +155,8 @@ def test_a_timeout_kills_only_the_query_that_timed_out(pooled):
                 "run_query",
                 {
                     # ~1.5 s of real work (measured), so it is still running
-                    # when the other query hits its 1 s deadline. The same naive Fibonacci is
-                    # 14 deep on hyperon (1.1 s) and 32 deep on PeTTa (1.5 s; 14 takes a few
-                    # milliseconds there, over before the other query is even sent).
-                    "metta_query": f"!(slow {32 if on_petta() else 14})",
+                    # when the other query hits its 1 s deadline.
+                    "metta_query": "!(slow 32)",
                     "kb_files": [],
                     "extra_atoms": "(= (slow $n) (if (< $n 2) 1 (+ (slow (- $n 1)) (slow (- $n 2)))))",
                 },
