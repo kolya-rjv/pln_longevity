@@ -424,7 +424,7 @@ def build_drugage_metta(df: pd.DataFrame, out_path: str) -> None:
     for idx, row in df.iterrows():
         row_id = f"DrugAgeRow_{idx}"
 
-        compound = sanitize_symbol(row["compound_name"])
+        compound = sanitize_symbol(str(row["compound_name"]).replace("α", "alpha"))
         # GDF11 is also a GenAge gene. A protein intervention has a distinct type.
         if compound == "GDF11":
             compound = "Intervention_GDF11"
