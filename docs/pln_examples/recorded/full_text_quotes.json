@@ -1,0 +1,31 @@
+{
+ "schema": "pln-example-full-text-quotes/1",
+ "how": "Read on 2026-12-12 from the full text PubMed Central serves, through the session's PubMed connector (get_full_text_article), by two readers that did not see each other's answer. A sentence is kept only where both copied it character for character; the quote below is the clause of that sentence that carries the count. The served text is the main body, the methods summary, the figure legends and Table 1; the supplementary files are not served.",
+ "not_served": [
+  {"pmid": "18997196", "study": "JUPITER", "reason": "PubMed lists no PubMed Central copy of this paper, so the connector serves its abstract only."},
+  {"pmid": "12686036", "study": "ASCOT-LLA", "reason": "PubMed lists no PubMed Central copy of this paper, so the connector serves its abstract only."}
+ ],
+ "papers": [
+  {
+   "pmid": "19587680",
+   "pmcid": "PMC2786175",
+   "doi": "10.1038/nature08221",
+   "title": "Rapamycin fed late in life extends lifespan in genetically heterogeneous mice.",
+   "journal": "Nature",
+   "year": 2009,
+   "drugage_paper": "PMID_19587680",
+   "size": {
+    "value": 1901,
+    "what": "mice in the data set analysed",
+    "experiment": "the experiment that started treatment at 600 days of age",
+    "quote": "as of February 1, 2009, with 2% (38 of 1901) of mice still alive"
+   },
+   "not_stated": [
+    "the number of mice in the rapamycin group and in the control group",
+    "the number of mice of each sex",
+    "whether the 1,901 include the mice given the two other compounds tested in parallel",
+    "any count of mice for the experiment that started treatment at 270 days of age (percentages only)"
+   ]
+  }
+ ]
+}

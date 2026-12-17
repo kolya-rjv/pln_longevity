@@ -1,0 +1,28 @@
+; k = 1
+; PeTTaChainer 33cca3436747b94402a7f83f245c3aec43322ddf
+; PeTTa        3681b9baa28d005dfbad21ad9b5d46b243b1e323
+; SWI-Prolog version 10.0.2 for arm64-darwin
+; case1_route_one_sided.metta
+(ANS case1 LdlLowered ((: (by statinLdl premise) (LdlLowered) (STV 0.5 0.7))))
+(ANS case1 ChdRiskLowered ((: (by ldlChd (by statinLdl premise)) (ChdRiskLowered) (STV 0.5 0.8104166666666667))))
+; case2_route_two_sided.metta
+(ANS case2 LdlLowered ((: (by statinLdl premise) (LdlLowered) (STV 0.5 0.7))))
+(ANS case2 ChdRiskLowered ((: (by ldlChd (by statinLdl premise)) (ChdRiskLowered) (STV 0.26 0.8046127858627858))))
+; case3_two_arm_trial.metta
+(ANS case3 inputs (with 0.0159532636782384) (without 0.028199078755196047) (confidence 0.9998876656931027))
+(ANS case3 PrimaryEvent ((: (by jupiter premise) (PrimaryEvent) (STV 0.0159532636782384 0.9998876656931027))))
+(ANS case3placebo PrimaryEvent ((: (by jupiter premise) (PrimaryEvent) (STV 0.028199078755196047 0.9998876656931027))))
+; case4_revision.metta
+(ANS case4 ResveratrolExtendsMouseLifespan ((: (merge/revision paper2 paper1) (ResveratrolExtendsMouseLifespan) (STV 0.0652 0.9473684210526316))))
+(ANS case4 merge-stvs (STV 0.0652 0.9473684210526316))
+; checks_assumptions.metta
+(ANS checkA ChdRiskLowered ((: (by ldlChd (by statinLdl premise)) (ChdRiskLowered p1) (STV 0.5 0.8104166666666667))))
+(ANS checkB route-as-rule ((: (conditional-implication (by ldlChd (by statinLdl (ctx proof 0)))) (Implication (TakesRosuvastatin) (ChdRiskLowered)) (STV 0.5 0.8104166666666667))))
+(ANS checkC ChdRiskLowered ((: (by ldlChd (by statinLdl premise)) (ChdRiskLowered) (STV 0.25 0.6472222222222223))))
+(ANS checkD ChdRiskLowered ((: (by ldlChd (by statinLdl t1)) (ChdRiskLowered p1) (STV 0.4107142857142857 0.6682229907773386))))
+(ANS checkD base-rates (TakesRosuvastatin ((STV 0.2 0.8333333333333334))) (LdlLowered ((STV 0.25 0.8))) (ChdRiskLowered ((STV 0.25 0.8))))
+(ANS checkE ChdRiskLowered ((: (by ldlChd (by statinLdl premise)) (ChdRiskLowered) (STV 0.5 0.8104166574305648))))
+(ANS checkF Outcome ((: (merge/revision (by ruleB premiseB) (by ruleA premiseA)) (Outcome) (STV 0.5 0.8421052631578947))))
+(ANS checkH ChdRiskLowered ((: (specializes (by direct premise) (by ldlChd (by statinLdl premise)) (STV 0.8 0.85) (STV 0.26 0.8046127858627858)) (ChdRiskLowered) (STV 0.8 0.85))))
+(ANS checkG steps-2 ((: (by ldlChd (by statinLdl premise)) (ChdRiskLowered) (STV 0.5 0.8104166666666667))))
+(ANS checkG steps-5000 ((: (by ldlChd (by statinLdl premise)) (ChdRiskLowered) (STV 0.5 0.8104166666666667))))
