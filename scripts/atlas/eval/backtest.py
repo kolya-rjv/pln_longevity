@@ -219,7 +219,12 @@ class Kb:
     def load(cls, data_dir: Optional[Path] = None) -> "Kb":
         """The stack `rank_atlas` loads by default, its data files taken from `data_dir` (default: the repository)."""
         from core import pln_runner
-        return cls(pln_runner.atlas_stack(data_dir), pln_runner.ATLAS_DATA_FILES)
+        paths = pln_runner.atlas_stack(data_dir)
+        if data_dir is None:
+            # Discover once before filtering so the fingerprint includes generated
+            # tables and the ranker cannot rediscover an unfiltered original.
+            paths = pln_runner.full_kb_paths(paths)
+        return cls(paths, pln_runner.ATLAS_DATA_FILES)
 
     # -- reading
     def _read(self, name: str, text: str) -> None:

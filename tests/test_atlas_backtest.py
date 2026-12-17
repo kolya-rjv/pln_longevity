@@ -1193,3 +1193,19 @@ def test_a_registry_unit_is_ranked_as_the_knowledge_bases_own_and_outside_the_po
     _, _, checks = bt.value_unit(warfarin, record, {"legacy": LEGACY}, LEGACY, kb.diseases)
     assert all(checks[key] == 0 for key in bt._CHECKS_ZERO) and not checks["errors"]
     assert digest(data) == before
+
+
+def test_full_kb_holdout_replaces_the_original_without_loading_it_again(tmp_path):
+    from core import pln_runner
+    from core.knowledge_base import full_kb_paths
+
+    kb = bt.Kb.load()
+    assert set(full_kb_paths()) <= set(kb.paths)
+    held = bt.holdout(kb, "Spermidine", "CardiovascularDisease")
+    files = bt.write_holdout(kb, held, tmp_path)
+    originals = set(pln_runner.atlas_stack())
+    replaced = {p for p in originals if p.name in held.blanked}
+    assert replaced and not replaced.intersection(files)
+    assert {p.name for p in files} == {p.name for p in kb.paths}
+    for p in files:
+        assert "(Effect Spermidine CardiovascularDisease " not in p.read_text(encoding="utf-8")

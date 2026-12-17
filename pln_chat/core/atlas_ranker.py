@@ -1449,8 +1449,11 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
         if plan.block is not None:
             extra.append(plan.block)
         request = dataclasses.replace(request, candidates=tuple(plan.symbols))
-    if application:
-        blocks, info = assemble_application(files, drugage_source or ATLAS_DRUGAGE_SOURCE, extra)
+    # Backtests replace files in the complete manifest before calling us.
+    # Respect the snapshot's own DrugAge path, even if it is a temporary copy.
+    snapshot_table = next((p for p in files if p.name == "drugage_etl.metta"), None)
+    if application or snapshot_table is not None:
+        blocks, info = assemble_application(files, drugage_source or ATLAS_DRUGAGE_SOURCE or snapshot_table, extra)
     else:
         blocks, info = assemble_kb(files, drugage_source or ATLAS_DRUGAGE_SOURCE, extra)
     if not any(name == pln_runner.ATLAS_RANKING_FILE for name, _ in blocks):
