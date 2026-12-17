@@ -1491,7 +1491,7 @@
    "lib_pln_restricted.metta",
    "atlas_ranking.metta"
   ],
-  "kb_version": "10f6350ff23f372027d1da90dc688003c55de171e65cb9175f65edaac162737e",
+  "kb_version": "715352adec28b4e62a85691ba938468839b8ecb7388688748470b119ab49a0b1",
   "leak": 0.02,
   "mapping": "affine",
   "mortality_in_score": true,

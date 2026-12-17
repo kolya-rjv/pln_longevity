@@ -396,7 +396,7 @@ The chainer returns exactly these: with the premise true, (0.0954, 0.922042) at 
 
 ## How this page was made
 
-- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `10f6350ff23f`, engine petta, rule set `legacy`) into [`recorded/rosuvastatin.json`](recorded/rosuvastatin.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
+- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `715352adec28`, engine petta, rule set `legacy`) into [`recorded/rosuvastatin.json`](recorded/rosuvastatin.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
 - Study designs, sizes and effects come from `data/atlas/study_records.json`, one record per cited paper, read from its PubMed abstract.
 - Tables 3.7, 4.1 and 4.2 are computed by `pln_chat/core/tv_policy.py`; nothing in them is typed.
 - The chainer's answers were produced by `scripts/atlas/examples/run_chainer_cases.sh` and are read from `chainer/output/`.
