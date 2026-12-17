@@ -38,7 +38,7 @@ source states — the same fabrication the KB's honesty contract forbids in
 MeTTa, committed one layer up in Python instead.
 
 A text scan, not a MeTTa query: the records are a few dozen atoms, the answer
-needs no inference, and keeping it out of hyperon keeps it off the worker pool.
+needs no inference, and the Python lookup runs outside the inference worker pool.
 """
 from __future__ import annotations
 

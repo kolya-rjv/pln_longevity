@@ -1,6 +1,6 @@
 """PLN_CHAINER=pln: `infer` and `explain` answered by patham9's PLN (core/pln_chainer.py; gate 6a of the PeTTa migration).
 
-What is under test. With `PLN_CHAINER=pln` (opt-in; it needs PLN_RUNTIME=petta) a request loads the vendored fork library
+What is under test. With `PLN_CHAINER=pln` (opt-in) a request loads the vendored fork library
 in the PeTTa child, derives the answers of every source node with `PLN.Derive` (state sentences + Modus Ponens, strength
 stored as q = e + (1 - e) p and reported as |s1 - s0| / (1 - e)^hops, confidence times 0.9^(hops - 1)), and adds them to
 the space as `PLNAnswer` facts that the new `infer` and `explain` equations read. The legacy equations are filtered out of
@@ -12,13 +12,13 @@ Four layers, cheapest first:
   s-expression and number formatting helpers, id assignment, the sub-graph pre-filter, and the adapter's join /
   completeness / retry / sign logic, driven by `docs/petta_migration/fork_design/sim/fork_sim.py`, the pure-Python port of
   the library, used here as an INDEPENDENT ORACLE of the engine (never as production code);
-* gate 6a on the real PeTTa (`-m petta`): the 100 patient, 86 LinAge2, 101 generic pairs and the 109 pairs of the feedback
+* gate 6a on the real PeTTa (`-m petta`): the 99 patient, 84 LinAge2, 100 generic pairs and the 108 pairs of the feedback
   edge, each equal to the legacy chainer in sign, strength, confidence and chain to 1e-12, none extra, none missing; the
   50 composite queries of the contract (rankings, diagnosis, counterfactuals, risk, supplements) against the legacy
   chainer on the same runtime; the pinned orderings; the no-false-chain pairs; diamond, determinism, caller facts, no state
   across requests, forgery refusal, the K schedule, the evidence side table, DrugAge;
 * the pln goldens (`tests/fixtures/pln_chainer/`): exact strings of what the pln chainer prints. The legacy goldens cannot
-  hold digit for digit (the last digit of 64 of 186 strengths differs), so these are separate files and the legacy ones
+  hold digit for digit (some strengths differ in the last digit), so these are separate files and the legacy ones
   are untouched. Regenerate with `python scripts/regen_pln_chainer_goldens.py`.
 * the default is unchanged: with the legacy chainer `_runtime_run` hands the runtime exactly what it always did.
 
@@ -224,7 +224,6 @@ def test_the_default_chainer_is_legacy_and_pln_is_opt_in(monkeypatch):
     point of the lane: only the defaults of the parsers are asserted here, not the process's values)."""
     for name in ("PLN_CHAINER", "PLN_CHAIN_CONFIDENCE", "PLN_RULESET", "PLN_QUEUE_SIZE", "PLN_MAX_STEPS"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     assert config._chainer_choice() == "legacy"
     assert config._chain_confidence_choice() == "legacy"
     assert config._ruleset_choice() == "restricted"
@@ -237,23 +236,11 @@ def test_the_default_chainer_is_legacy_and_pln_is_opt_in(monkeypatch):
 @pytest.mark.parametrize("value, ok", [("legacy", True), ("pln", True), ("LEGACY", True), ("", True), ("fork", False),
                                        ("hybrid", False)])
 def test_PLN_CHAINER_accepts_legacy_and_pln_only(monkeypatch, value, ok):
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setenv("PLN_CHAINER", value)
     if ok:
         assert config._chainer_choice() in ("legacy", "pln")
     else:
         with pytest.raises(ValueError, match="PLN_CHAINER must be legacy or pln"):
-            config._chainer_choice()
-
-
-@pytest.mark.parametrize("runtime, ok", [("petta", True), ("hyperon", False), ("auto", False)])
-def test_PLN_CHAINER_pln_needs_the_petta_runtime(monkeypatch, runtime, ok):
-    monkeypatch.setattr(config, "PLN_RUNTIME", runtime)
-    monkeypatch.setenv("PLN_CHAINER", "pln")
-    if ok:
-        assert config._chainer_choice() == "pln"
-    else:
-        with pytest.raises(ValueError, match="needs PLN_RUNTIME=petta"):
             config._chainer_choice()
 
 
@@ -278,14 +265,10 @@ def test_PLN_RULESET_accepts_restricted_and_full_only(monkeypatch, value, ok):
     assert config.PLN_RULESET == "restricted"
 
 
-def test_the_chainer_mode_is_read_when_asked_and_pln_on_hyperon_is_refused(monkeypatch):
+def test_the_chainer_mode_is_read_when_asked(monkeypatch):
     monkeypatch.setattr(config, "PLN_CHAINER", "legacy")
     assert pc.chainer_mode() == "legacy" and not pc.is_pln()
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
-    monkeypatch.setattr(config, "PLN_RUNTIME", "hyperon")
-    with pytest.raises(pc.PlnChainerError, match="PLN_RUNTIME=petta"):
-        pc.chainer_mode()
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     assert pc.chainer_mode() == "pln" and pc.is_pln()
     monkeypatch.setattr(config, "PLN_CHAINER", "fork")
     with pytest.raises(pc.PlnChainerError):
@@ -376,27 +359,21 @@ def test_the_filter_reads_forms_not_lines():
     assert "(link-effect $s $a $c)" not in out
 
 
-def test_every_stack_of_the_app_loses_the_same_equations_and_gains_the_reader():
-    import api
-    runtime = api._runtime_kb_paths()
-    stacks = {"full": runtime, "patient": pln_runner.patient_stack(runtime), "generic": pln_runner.generic_stack(runtime),
-              "linage2": pln_runner.linage2_patient_kb(), "nhanes": pln_runner.nhanes_patient_kb(),
-              "drugage": pln_runner.DRUGAGE_STACK, "cellage": pln_runner.CELLAGE_STACK}
-    for name, files in stacks.items():
-        blocks = [(p.name, p.read_text(encoding="utf-8")) for p in files]
-        prepared = pc.prepare(blocks)
-        has_drugage = any(p.name == "drugage_calibration.metta" for p in files)
-        assert prepared.removed == (6 if has_drugage else 5), name
-        assert prepared.step is not None, name
-        code = re.sub(r";[^\n]*", "", prepared.kb_text)
-        assert len(re.findall(r"\(=\s*\(\s*infer[\s)]", code)) == 1, name           # the reader, and nothing else
-        assert len(re.findall(r"\(=\s*\(\s*explain[\s)]", code)) == 1, name
-        assert prepared.kb_text.rstrip().endswith(pc.chainer_text().rstrip()), name
+def test_the_application_kb_replaces_every_legacy_equation():
+    from core.knowledge_base import full_kb_paths
+
+    blocks = [(path.name, path.read_text(encoding="utf-8")) for path in full_kb_paths()]
+    prepared = pc.prepare(blocks)
+    assert prepared.removed == 6
+    assert prepared.step is not None
+    code = re.sub(r";[^\n]*", "", prepared.kb_text)
+    assert len(re.findall(r"\(=\s*\(\s*infer[\s)]", code)) == 1
+    assert len(re.findall(r"\(=\s*\(\s*explain[\s)]", code)) == 1
+    assert prepared.kb_text.rstrip().endswith(pc.chainer_text().rstrip())
 
 
 def test_a_stack_with_no_chain_to_replace_is_left_alone():
-    human = pln_runner.human_evidence_stack(__import__("api")._runtime_kb_paths())
-    blocks = [(p.name, p.read_text(encoding="utf-8")) for p in human]
+    blocks = [("human_evidence.metta", _read("human_evidence.metta"))]
     prepared = pc.prepare(blocks)
     assert prepared.removed == 0 and prepared.step is None
     assert prepared.kb_text == "\n".join(t for _, t in blocks)
@@ -452,7 +429,6 @@ def test_the_validator_refuses_the_answer_table_only_under_pln(monkeypatch):
     monkeypatch.setattr(config, "PLN_CHAINER", "legacy")
     legacy = validate(query, OntologyRegistry())
     assert not any("PLNAnswer" in i and "forge" in i for i in legacy.issues)
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
     pln = validate(query, OntologyRegistry())
     assert not pln.valid and any("forge" in i and "PLNAnswer" in i for i in pln.issues)
@@ -471,7 +447,6 @@ def test_the_validator_knows_the_audit_atoms_only_under_pln(monkeypatch):
     audit = "!(match &self (PLNEvidence $id $kind $where $tier) ($id $kind))"
     legacy = validate(audit, registry, inventory)
     assert not legacy.valid and any("PLNEvidence" in i for i in legacy.issues)       # unknown, as before
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
     pln = validate(audit, registry, inventory)
     assert pln.valid, pln.issues
@@ -886,7 +861,6 @@ def test_selection_counts_by_chunked_resumption_equal_the_one_shot_runs_and_stay
 
 class _FakeRuntime:
     name = "petta"
-    enforces_deadline = True
 
     def __init__(self):
         self.calls = []
@@ -896,12 +870,13 @@ class _FakeRuntime:
         return [["(done)"] for _ in expressions]
 
 
-def test_under_the_legacy_chainer_the_runner_hands_the_runtime_exactly_what_it_always_did(monkeypatch, tmp_path):
+def test_under_the_legacy_chainer_the_runner_passes_the_original_equations(monkeypatch, tmp_path):
     fake = _FakeRuntime()
     monkeypatch.setattr(pln_runner, "get_runtime", lambda *a, **k: fake)
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
     monkeypatch.setattr(config, "PLN_CHAINER", "legacy")
     files = [REPO / "system_types.metta", REPO / "pln_deduction.metta"]
+    monkeypatch.setattr(pln_runner, "full_kb_paths", lambda paths: list(paths))
     result = pln_runner._runtime_run("(infer &self A B)", 0.0, files, "(Effect A B Pos (stv 0.5 0.5))\n")
     assert result.status == "ok"
     (call,) = fake.calls
@@ -916,9 +891,9 @@ def test_under_pln_the_runner_filters_the_text_and_passes_the_step(monkeypatch, 
     fake = _FakeRuntime()
     monkeypatch.setattr(pln_runner, "get_runtime", lambda *a, **k: fake)
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
     files = [REPO / "system_types.metta", REPO / "pln_deduction.metta"]
+    monkeypatch.setattr(pln_runner, "full_kb_paths", lambda paths: list(paths))
     result = pln_runner._runtime_run("(infer &self A B)", 0.0, files, "(Effect A B Pos (stv 0.5 0.5))\n")
     assert result.status == "ok"
     (call,) = fake.calls
@@ -932,27 +907,10 @@ def test_under_pln_a_forged_answer_in_the_callers_atoms_is_a_refused_form(monkey
     fake = _FakeRuntime()
     monkeypatch.setattr(pln_runner, "get_runtime", lambda *a, **k: fake)
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
     result = pln_runner._runtime_run("(infer &self A B)", 0.0, [REPO / "pln_deduction.metta"], FORGED + "\n")
     assert result.status == "error" and result.error_code == "refused_form" and "PLNAnswer" in result.error
     assert fake.calls == []
-
-
-def test_pln_on_a_runtime_that_cannot_run_it_is_an_error_not_a_fallback(monkeypatch, tmp_path):
-    fake = _FakeRuntime()
-    monkeypatch.setattr(pln_runner, "get_runtime", lambda *a, **k: fake)
-    monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
-    monkeypatch.setattr(config, "PLN_RUNTIME", "hyperon")
-    monkeypatch.setattr(config, "PLN_CHAINER", "pln")
-    result = pln_runner._runtime_run("(infer &self A B)", 0.0, [REPO / "pln_deduction.metta"], None)
-    assert result.status == "error" and "PLN_RUNTIME=petta" in result.error and fake.calls == []
-
-
-def test_hyperon_refuses_the_hook():
-    from core.metta_runtime import HyperonRuntime
-    with pytest.raises(MettaRuntimeError, match="needs PLN_RUNTIME=petta"):
-        HyperonRuntime().run_program("", ["(+ 1 2)"], after_load=lambda engine: None)
 
 
 def test_the_module_imports_no_engine():
@@ -963,7 +921,7 @@ def test_the_module_imports_no_engine():
 # ══════════════════════════════ the real PeTTa ═════════════════════════════════
 #
 # Everything below runs `core.pln_runner._runtime_run`, the one place the app executes MeTTa, with the chainer switched
-# on (`PLN_CHAINER=pln` on `PLN_RUNTIME=petta`): the filter, the hook, the library, the child process, the sandbox.
+# on (`PLN_CHAINER=pln` on PeTTa): the filter, the hook, the library, the child process, the sandbox.
 # The legacy chainer on the same runtime is the reference where the recorded hyperon output cannot serve (the order of a
 # set the consumers print differs between the two engines).
 
@@ -972,17 +930,14 @@ _SIGNED = re.compile(r"^\(signed (Pos|Neg) \(stv (\S+) (\S+)\)\)$")
 
 
 def _stack(name: str):
-    import api
-    runtime = api._runtime_kb_paths()
-    return {"patient": lambda: pln_runner.patient_stack(runtime), "generic": lambda: pln_runner.generic_stack(runtime),
-            "linage2": lambda: pln_runner.linage2_patient_kb(), "drugage": lambda: list(pln_runner.DRUGAGE_STACK),
-            "full": lambda: runtime,
-            "minimal": lambda: [REPO / f for f in ("system_types.metta", "logical_predicates.metta",
-                                                   "epistemic_calibration.metta", "pln_deduction.metta")]}[name]()
+    from core.knowledge_base import full_kb_paths
+    if name == "minimal":
+        return [REPO / filename for filename in ("system_types.metta", "logical_predicates.metta",
+                                                 "epistemic_calibration.metta", "pln_deduction.metta")]
+    return full_kb_paths()
 
 
 def _use(monkeypatch, tmp_path, chainer: str, **settings):
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "PLN_CHAINER", chainer)
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
     for name, value in settings.items():
@@ -1011,7 +966,7 @@ def run(files, extra, queries, *, allow_error=False):
 
 
 def last_chain() -> dict:
-    return get_runtime("petta").last_run["chain"]
+    return get_runtime().last_run["chain"]
 
 
 def explain_closure(files, extra, rows) -> dict[tuple, tuple]:
@@ -1029,11 +984,34 @@ def explain_closure(files, extra, rows) -> dict[tuple, tuple]:
     return out
 
 
+def current_links(stack, extra=None):
+    """Apply the cessation change to the frozen migration oracle for live full-KB checks."""
+    rows = [row for row in contract_links(stack, extra)
+            if (row["from"], row["to"]) != ("SmokingCessation", "SmokingPackYears")]
+    cotinine = next(row for row in contract_links("linage2")
+                    if (row["from"], row["to"]) == ("SmokingCessation", "CurrentTobaccoExposure"))
+    if cotinine not in rows:
+        rows.append(cotinine)
+    return rows
+
+
+def current_recorded_closure(stack):
+    """Keep the historical measurements for surviving routes, including LinAge2 cotinine."""
+    expected = {tuple(d["chain"]): (d["sign"], d["strength"], d["confidence"])
+                for d in CLOSURE[stack]["derivations"]}
+    del expected[("SmokingCessation", "SmokingPackYears")]
+    del expected[("SmokingCessation", "SmokingPackYears", "DNAmPACKYRS")]
+    cotinine = next(d for d in CLOSURE["linage2"]["derivations"]
+                    if d["chain"] == ["SmokingCessation", "CurrentTobaccoExposure"])
+    expected[tuple(cotinine["chain"])] = (cotinine["sign"], cotinine["strength"], cotinine["confidence"])
+    return expected
+
+
 GRAPHS = {
-    "patient": dict(stack="patient", extra=None, rows=lambda: contract_links("patient"), count=100),
-    "linage2": dict(stack="linage2", extra=None, rows=lambda: contract_links("linage2"), count=86),
-    "generic": dict(stack="generic", extra=None, rows=lambda: contract_links("generic"), count=101),
-    "feedback": dict(stack="patient", extra=FEEDBACK_ATOM, rows=lambda: contract_links("patient", [FEEDBACK_EDGE]), count=109),
+    "patient": dict(stack="patient", extra=None, rows=lambda: current_links("patient"), count=99),
+    "linage2": dict(stack="linage2", extra=None, rows=lambda: current_links("linage2"), count=84),
+    "generic": dict(stack="generic", extra=None, rows=lambda: current_links("generic"), count=100),
+    "feedback": dict(stack="patient", extra=FEEDBACK_ATOM, rows=lambda: current_links("patient", [FEEDBACK_EDGE]), count=108),
 }
 
 
@@ -1043,7 +1021,6 @@ def closures():
     import pytest as _pytest
     mp = _pytest.MonkeyPatch()
     import tempfile
-    mp.setattr(config, "PLN_RUNTIME", "petta")
     mp.setattr(config, "PLN_CHAINER", "pln")
     mp.setattr(config, "LOGS_DIR", Path(tempfile.mkdtemp(prefix="pln_chainer_logs_")))
     out = {}
@@ -1074,24 +1051,24 @@ def test_gate_6a_every_pair_equals_the_legacy_chainer_in_sign_strength_confidenc
 @real_petta
 @pytest.mark.parametrize("stack", ["patient", "linage2"])
 def test_gate_6a_the_pairs_equal_the_closure_hyperon_recorded(closures, stack):
-    want = {tuple(d["chain"]): (d["sign"], d["strength"], d["confidence"]) for d in CLOSURE[stack]["derivations"]}
+    want = current_recorded_closure(stack)
     result = compare(closures[stack]["got"], want)
     assert result["missing"] == [] and result["extra"] == [] and result["bad"] == [], result
-    assert result["pairs"] == len(want) == (100 if stack == "patient" else 86)
+    assert result["pairs"] == len(want) == GRAPHS[stack]["count"]
 
 
 @real_petta
-def test_186_pairs_in_all_and_one_result_per_connected_pair(closures):
-    assert len(closures["patient"]["got"]) + len(closures["linage2"]["got"]) == 186
+def test_expected_pairs_in_all_and_one_result_per_connected_pair(closures):
+    assert len(closures["patient"]["got"]) + len(closures["linage2"]["got"]) == 183
     for name in ("patient", "linage2", "generic"):
         ends = [(c[0], c[-1]) for c in closures[name]["got"]]
         assert len(ends) == len(set(ends)), name              # exactly one derivation per connected pair (contract MUST 6)
 
 
 @real_petta
-def test_the_feedback_edge_terminates_with_109_pairs_and_the_hundred_old_answers_unchanged(closures):
+def test_the_feedback_edge_terminates_with_the_old_answers_unchanged(closures):
     old, new = closures["patient"]["got"], closures["feedback"]["got"]
-    assert len(old) == 100 and len(new) == 109
+    assert len(old) == 99 and len(new) == 108
     assert {c: v for c, v in new.items() if c in old} == old                    # unchanged, to the last digit
     fresh = sorted(c for c in new if c not in old)
     assert fresh == sorted([("ChronicInflammation", "CellularSenescence"), ("ChronicInflammation", "CellularSenescence", "SASP"),
@@ -1125,7 +1102,7 @@ def test_every_node_without_a_link_out_answers_nothing_and_so_do_unknown_symbols
 @real_petta
 @pytest.mark.parametrize("stack", ["patient", "linage2"])
 def test_infer_and_explain_read_one_table(pln, stack):
-    rows = contract_links(stack)
+    rows = current_links(stack)
     closure = legacy_closure(rows)
     pairs = sorted((c[0], c[-1]) for c in closure)
     groups, _ = run(_stack(stack), None, [f"!(infer &self {a} {b})" for a, b in pairs] + [f"!(explain &self {a} {b})" for a, b in pairs])
@@ -1212,7 +1189,6 @@ def composite():
     chainer and under the legacy chainer on the same runtime, one program each."""
     import tempfile
     mp = pytest.MonkeyPatch()
-    mp.setattr(config, "PLN_RUNTIME", "petta")
     mp.setattr(config, "LOGS_DIR", Path(tempfile.mkdtemp(prefix="pln_chainer_logs_")))
     out = {}
     try:
@@ -1360,7 +1336,8 @@ def test_the_32_built_in_patient_cases_equal_the_pln_golden_exactly_and_the_lega
 def test_the_pln_goldens_are_not_the_legacy_ones():
     """The legacy goldens are untouched and stay legacy: the last digits differ, which is why these exist."""
     golden = json.loads((FIXTURES / "closure_pln.json").read_text(encoding="utf-8"))
-    legacy = {tuple(d["chain"]): (d["strength"], d["confidence"]) for d in CLOSURE["patient"]["derivations"]}
+    legacy = {chain: (strength, confidence) for chain, (_, strength, confidence)
+              in current_recorded_closure("patient").items()}
     pln_ = {tuple(d["chain"]): (d["strength"], d["confidence"]) for d in golden["patient"]}
     assert legacy.keys() == pln_.keys()
     differing = sum(1 for k in legacy if legacy[k] != pln_[k])
@@ -1478,17 +1455,17 @@ def test_the_order_of_the_query_candidates_cannot_change_the_ranking(pln):
 
 @real_petta
 def test_no_state_survives_a_request(pln):
-    q = ["!(explain &self CallerA $x)", "!(match &self (PLNAnswer $a $c $s $t $n $i) $a)"]
+    q = ["!(explain &self CallerA $x)", "!(match &self (PLNAnswer CallerA $c $s $t $n $i) $c)"]
     first, _ = run(_stack("minimal"), "(Effect CallerA CallerB Pos (stv 0.9 0.8))\n", q)
-    pid1 = get_runtime("petta").last_pid
+    pid1 = get_runtime().last_pid
     second, _ = run(_stack("minimal"), "(Effect CallerA CallerZ Pos (stv 0.5 0.5))\n", q)
-    pid2 = get_runtime("petta").last_pid
+    pid2 = get_runtime().last_pid
     third, _ = run(_stack("minimal"), None, q)
     assert pid1 != pid2
     assert len(first[0]) == 1 and "CallerB" in first[0][0] and "CallerZ" not in first[0][0]
     assert len(second[0]) == 1 and "CallerZ" in second[0][0] and "CallerB" not in second[0][0]
     assert third == [[], []]
-    assert first[1] == ["CallerA"] and second[1] == ["CallerA"]
+    assert first[1] == ["CallerB"] and second[1] == ["CallerZ"]
 
 
 @real_petta
@@ -1588,12 +1565,13 @@ def test_the_space_is_locked_after_the_step(pln):
 def test_the_summary_says_how_the_table_was_derived(pln):
     groups, _ = run(_stack("patient"), None, ["!(infer &self $a CoronaryHeartDisease)"])     # an unbound source: every source is derived
     s = last_chain()
-    assert (s["links"], s["sources"], s["routes"], s["derive_runs"]) == (28, 20, 100, 40) and s["demand"] is None
+    assert s["links"] == len(s["evidence"]) and s["sources"] == len(s["status"])
+    assert s["routes"] >= GRAPHS["patient"]["count"] and s["derive_runs"] == 2 * s["sources"]
+    assert s["demand"] is None
     assert s["complete"] is True and s["leak"] == pytest.approx(0.02) and s["discount"] == 0.9 and s["skipped"] == []
     assert s["queue_max"] == 256 and s["attempts_max"] == 1 and s["chain_confidence"] == "legacy"
     assert set(s["timing_s"]) == {"library", "links", "plan", "derive", "facts", "total"}
     assert all(v["complete"] and v["queue"] == 256 and v["attempts"] == 1 for v in s["status"].values())
-    assert len(s["evidence"]) == 28
 
 
 @real_petta
@@ -1601,10 +1579,10 @@ def test_every_evidence_id_says_which_atom_it_stands_for(pln):
     groups, _ = run(_stack("patient"), None, ["!(match &self (PLNEvidence $id $kind $where $tier) ($id $kind $where $tier))",
                                               "!(match &self (PLNStatus $s $st $k) ($s $st $k))",
                                               "!(match &self (PLNAnswer DasatinibPlusQuercetin CoronaryHeartDisease $g $t $n $i) ($g $n $i))"])
-    ev = [tuple(a.strip("()").split(" ", 3)) for a in groups[0]]
-    assert len(ev) == 28 and sorted(int(e[0]) for e in ev) == list(range(1, 29))
-    kinds = {e[1] for e in ev}
-    assert kinds == {"curated", "record"}
+    from ontology.inventory import split_args
+    ev = [split_args(atom[1:-1]) for atom in groups[0]]
+    assert sorted(int(e[0]) for e in ev) == list(range(1, len(ev) + 1))
+    assert {"curated", "record"} <= {e[1] for e in ev}
     by_id = {int(e[0]): e for e in ev}
     # the route D+Q -> CS -> SASP -> DNAmPAI1 -> CHD: three curated atoms and the Lu 2019 record, by id
     (route,) = groups[2]
@@ -1616,16 +1594,18 @@ def test_every_evidence_id_says_which_atom_it_stands_for(pln):
     assert "AnimalStudies_Replicated" in {by_id[i][3] for i in ids}
     # file:line is the line the atom starts on
     for e in ev:
+        if e[1] not in {"curated", "record"}:
+            continue
         name, line = e[2].strip('"').rsplit(":", 1)
         assert (REPO / name).read_text(encoding="utf-8").splitlines()[int(line) - 1].lstrip().startswith(("(Effect", "(EffectValue"))
-    assert len(groups[1]) == 20 and all(" complete 256" in a for a in groups[1])
+    assert len(groups[1]) == last_chain()["sources"] and all(" complete 256" in a for a in groups[1])
 
 
 @real_petta
 def test_a_caller_fact_is_labelled_a_caller_fact_in_the_evidence_table(pln):
     groups, _ = run(_stack("minimal"), "(Effect CallerA CallerB Pos (stv 0.9 0.8))\n",
-                    ["!(match &self (PLNEvidence $id $kind $where $tier) ($kind $where))"])
-    assert groups[0] == ['(caller "extra_atoms:1")']
+                    ["!(match &self (PLNEvidence $id caller $where $tier) $where)"])
+    assert groups[0] == ['"extra_atoms:1"']
 
 
 _UNCHAINABLE = """
@@ -1861,9 +1841,9 @@ def test_the_fold_pools_papers_and_gives_each_direction_its_own_stamp(pln):
                                               "!(match &self (PLNEvidence $id drugage $where $tier) ($id $where))"])
     chains = [_STV_CHAIN.match(a).group(2, 3, 4) for a in groups[0]]
     assert sorted(c[0] for c in chains) == ["Neg", "Pos"]                     # one result per direction, both survive the chain
-    assert len(groups[1]) == 2                                                # two links, each with its own evidence id
+    assert any("P0" in atom for atom in groups[1])
     ids = last_chain()["evidence"]
-    drug = [v for v in ids.values() if v["kind"] == "drugage"]
+    drug = [v for v in ids.values() if v["kind"] == "drugage" and v["from"] == "PoolDrug"]
     assert sorted(v["sign"] for v in drug) == ["Neg", "Pos"]
     assert sorted(sorted(v["papers"]) for v in drug) == [["PMID_1", "PMID_2"], ["PMID_1", "PMID_3"]]   # PMID_1 stands behind both
     assert len({tuple(v["stamp"]) for v in drug}) == 2                                                 # ... under two stamps
@@ -1872,11 +1852,9 @@ def test_the_fold_pools_papers_and_gives_each_direction_its_own_stamp(pln):
 @real_petta
 def test_the_fold_is_not_limited_by_the_hyperon_era_row_cap(pln):
     pytest.importorskip("ontology.drugage_fold")
-    from ontology.drugage_selector import MAX_ROWS
-    assert MAX_ROWS == 150
     specs = [("Mus_musculus", 5.0 + (i % 9), "Significant", False, f"PMID_{1000 + i // 3}") for i in range(170)]
     groups, _ = run(_stack("drugage"), _drugage_rows("R", "Resv", specs), ["!(explain &self Resv Mortality)"])
     s = last_chain()
-    drug = [v for v in s["evidence"].values() if v["kind"] == "drugage"]
+    drug = [v for v in s["evidence"].values() if v["kind"] == "drugage" and v["from"] == "Resv"]
     assert len(drug) == 1 and drug[0]["rows_covered"] == 170 and len(drug[0]["papers"]) == 57      # 170 rows, 57 papers
     assert len(groups[0]) == 1

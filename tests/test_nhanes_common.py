@@ -17,11 +17,9 @@ reference rather than against the implementation's own output:
     missing values become NaN, character columns decode;
   * the honesty guards — degenerate input yields None rather than a number, unreliable
     cells are suppressed, a missing variable raises and names the columns that do exist,
-    non-finite values are refused before they can reach a KB file, and the atom budget
-    trips before hyperon's uncatchable abort threshold.
+    non-finite values are refused before they can reach a KB file, and explicit output budgets are enforced.
 
-Unlike the other suites here these need no ``hyperon``: they are pure Python. They do need
-``pandas``, which is already a declared repo dependency (pln_chat/requirements.txt).
+The lookup tests use PeTTa. The data preparation tests use pandas.
 
 Run:  pytest tests/ -v       (from the repo root)
 """
@@ -70,7 +68,7 @@ from nhanes_common import (  # noqa: E402
     weighted_moments,
 )
 from nhanes_xport_writer import CHAR, NUM, ieee_to_ibm, write_xport  # noqa: E402
-from runtime_harness import new_kb, on_petta, require_runtime  # noqa: E402
+from runtime_harness import new_kb, require_runtime  # noqa: E402
 
 TOL = 1e-12
 
@@ -681,7 +679,7 @@ def test_strings_are_escaped():
     assert mstr('a "b" \\c') == '"a \\"b\\" \\\\c"'
 
 
-def test_atom_budget_trips_before_hyperons_uncatchable_abort():
+def test_explicit_atom_budget_limits_emission():
     writer = MettaWriter(budget=3)
     for i in range(3):
         writer.atom(f"(Foo bar{i})")
@@ -708,15 +706,13 @@ def test_writer_emits_a_trailing_newline_and_counts_atoms(tmp_path):
     assert ";; header" in text and "(A b)" in text
 
 
-def test_byte_budget_matches_the_chat_apps_silent_skip_threshold():
-    """pln_chat drops an oversized .metta file from execution with only a print(), so the
-    app answers 'empty' and nothing raises. The writer must refuse first."""
-    from nhanes_common import DEFAULT_BYTE_BUDGET
-
-    config = (REPO / "pln_chat" / "config.py").read_text(encoding="utf-8")
-    assert f'"{DEFAULT_BYTE_BUDGET}"' in config, (
-        "DEFAULT_BYTE_BUDGET must track PLN_MAX_KB_FILE_BYTES in pln_chat/config.py"
-    )
+def test_writer_emits_a_large_file_without_default_budgets(tmp_path):
+    writer = MettaWriter()
+    for i in range(3500):
+        writer.atom(f"(RefMarker NHANESRef_CRP_Male_50_59_9902_{i} CRP)")
+    target = tmp_path / "out.metta"
+    assert writer.write(target) == 3500
+    assert target.stat().st_size == writer.byte_size > 60_000
 
 
 def test_oversized_emission_is_refused_before_it_is_written(tmp_path):
@@ -730,60 +726,36 @@ def test_oversized_emission_is_refused_before_it_is_written(tmp_path):
     assert not target.exists()          # nothing half-written
 
 
-def test_a_mismatched_rule_head_returns_the_unreduced_expression_not_empty():
-    """MeTTa semantics that the baseline lookup design depends on: relying on a rule head
-    failing to match as a way of 'yielding nothing' is wrong -- the unreduced expression
-    propagates into arithmetic. Only `match` or an explicit (superpose ()) yield nothing."""
+def test_a_mismatched_rule_head_and_explicit_empty_return_no_answers():
+    """A missing clause or baseline yields no value, including in arithmetic."""
     require_runtime()
-    # PeTTa does not compile `(superpose ())`; the knowledge base says `(empty)` (patient_profile.metta), which
-    # hyperon also reads as "no result". The hyperon program stays the one this test was written with.
-    nothing = "(empty)" if on_petta() else "(superpose ())"
-
-    with new_kb(extra_text=f"""
+    with new_kb(extra_text="""
         (= (only-chd CoronaryHeartDisease $age) 0.08)
         (BaseRec R1 AllCauseMortality 0.11)
         (= (via-match $o) (match &self (BaseRec $r $o $v) $v))
-        (= (guarded $o) (if (== $o AllCauseMortality) 0.11 {nothing}))
+        (= (guarded $o) (if (== $o AllCauseMortality) 0.11 (empty)))
     """) as metta:
-        if on_petta():
-            # The measured difference: on PeTTa a known function with no clause for its arguments yields
-            # NOTHING (and so does arithmetic on it), where hyperon hands the call back unreduced.
-            assert metta.run("!(only-chd AllCauseMortality 61)")[0] == []
-            assert metta.run("!(* 2 (only-chd AllCauseMortality 61))")[0] == []
-        else:
-            mismatched = str(metta.run("!(only-chd AllCauseMortality 61)")[0][0])
-            assert mismatched == "(only-chd AllCauseMortality 61)"        # not empty
-            propagated = str(metta.run("!(* 2 (only-chd AllCauseMortality 61))")[0][0])
-            assert "only-chd" in propagated                              # and it spreads
-
+        assert metta.run("!(only-chd AllCauseMortality 61)")[0] == []
+        assert metta.run("!(* 2 (only-chd AllCauseMortality 61))")[0] == []
         assert metta.run("!(via-match CoronaryHeartDisease)")[0] == []
         assert metta.run("!(guarded CoronaryHeartDisease)")[0] == []
         assert float(str(metta.run("!(guarded AllCauseMortality)")[0][0])) == pytest.approx(0.11)
 
 
-def test_log_math_fails_silently_so_the_guard_must_be_on_the_input():
-    """A raw 0.0 on a log-scaled marker becomes -inf, which z->status reads as Low -- a
-    fabricated finding. See docs/nhanes_integration.md section 4."""
+def test_log_math_rejects_nonpositive_inputs_and_the_guard_returns_empty():
+    """Guard log-scaled markers before evaluation so invalid inputs yield no status."""
     require_runtime()
 
     with new_kb(["patient_profile.metta"]) as metta:
-        if on_petta():
-            from core.metta_runtime import MettaRuntimeError
-            # PeTTa does not fail silently: the grounded arithmetic raises (float_overflow / undefined),
-            # so an unguarded 0.0 is a loud error and never a fabricated "Low".
-            for query in ("!(log-math 10 0)", "!(log-math 10 -5)", "!(z->status (log-math 10 0))"):
-                with pytest.raises(MettaRuntimeError) as raised:
-                    metta.run(query)
-                assert raised.value.kind == "expression", query
-            nothing = "(empty)"             # PeTTa does not compile `(superpose ())`
-        else:
-            assert str(metta.run("!(log-math 10 0)")[0][0]) == "-inf"
-            assert str(metta.run("!(log-math 10 -5)")[0][0]) == "NaN"
-            # -inf is ordered, so it passes the Low comparison and invents a finding
-            assert str(metta.run("!(z->status (log-math 10 0))")[0][0]) == "Low"
-            nothing = "(superpose ())"
+        from core.metta_runtime import MettaRuntimeError
+        # PeTTa does not fail silently: the grounded arithmetic raises (float_overflow / undefined),
+        # so an unguarded 0.0 is a loud error and never a fabricated "Low".
+        for query in ("!(log-math 10 0)", "!(log-math 10 -5)", "!(z->status (log-math 10 0))"):
+            with pytest.raises(MettaRuntimeError) as raised:
+                metta.run(query)
+            assert raised.value.kind == "expression", query
         # a correct guard on the raw value yields nothing instead
-        metta.run(f"(= (guarded-z $raw) (if (> $raw 0.0) (log-math 10 $raw) {nothing}))")
+        metta.run("(= (guarded-z $raw) (if (> $raw 0.0) (log-math 10 $raw) (empty)))")
         assert metta.run("!(guarded-z 0.0)")[0] == []
         assert metta.run("!(guarded-z -5.0)")[0] == []
         assert float(str(metta.run("!(guarded-z 100.0)")[0][0])) == pytest.approx(2.0)

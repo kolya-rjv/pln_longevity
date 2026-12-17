@@ -1,11 +1,4 @@
-"""The answer comparator (tests/runtime_compare.py) is exactly as loose as it says and no looser.
-
-Its whole value is what it refuses: under hyperon it is string equality; under PeTTa it forgives a whole number
-printed as `3` for `3.0` and the order of a tuple that `ORDER_FREE` names as a set, and nothing else. These tests
-pin both halves, on either runtime (the runtime is switched by patching `on_petta`; no engine runs here).
-
-    pytest tests/test_runtime_compare.py -q
-"""
+"""PeTTa answer comparisons preserve values, multiplicity and ranking order."""
 from __future__ import annotations
 
 import pytest
@@ -20,43 +13,7 @@ HYP_PETTA = ("((Hypothesis CellularSenescence (stv 0.595 0.6253054502923161) 3 0
              "0.9425000000000001 (SupportedBy (DNAmGDF15 CRP))))")
 
 
-@pytest.fixture
-def petta(monkeypatch):
-    monkeypatch.setattr(rc, "on_petta", lambda: True)
-
-
-@pytest.fixture
-def hyperon(monkeypatch):
-    monkeypatch.setattr(rc, "on_petta", lambda: False)
-
-
-# ═══════════════════════════ hyperon: string equality ═════════════════════════
-
-def test_under_hyperon_the_comparison_is_string_equality(hyperon):
-    assert rc.same_answer(HYP, HYP)
-    assert not rc.same_answer(HYP_PETTA, HYP), "the PeTTa rendering is not the recorded hyperon one"
-    assert not rc.same_answer("(a 3)", "(a 3.0)")
-    assert not rc.same_answer("(SupportedBy (a b))", "(SupportedBy (b a))")
-    assert rc.same_answers(["(a)", "(b)"], ["(a)", "(b)"]) and not rc.same_answers(["(a)", "(b)"], ["(b)", "(a)"])
-
-
-def test_under_hyperon_the_fragment_helpers_are_the_plain_string_operations(hyperon):
-    assert rc.contains("(x 2.0 y)", " 2.0 ") and not rc.contains("(x 2 y)", " 2.0 ")
-    assert not rc.contains("(SupportedBy (a b))", "(SupportedBy (b a))")
-    assert rc.startswith("((H (stv 0.5 0.6) 1.0", "((H (stv 0.5 0.6) 1.0")
-    assert not rc.startswith("((H (stv 0.5 0.6) 1 0.3", "((H (stv 0.5 0.6) 1.0")
-
-
-def test_assert_same_answer_raises_under_hyperon_where_petta_would_forgive(hyperon):
-    with pytest.raises(AssertionError):
-        rc.assert_same_answer("(a 3)", "(a 3.0)")
-    with pytest.raises(AssertionError):
-        rc.assert_same_answers(["(a)"], ["(a)", "(b)"])
-
-
-# ═══════════════════════════ petta: the two allowances ════════════════════════
-
-def test_the_recorded_hyperon_answer_and_the_petta_rendering_are_the_same_answer(petta):
+def test_the_recorded_answer_and_the_petta_rendering_are_the_same_answer():
     assert rc.same_answer(HYP_PETTA, HYP) and rc.same_answer(HYP, HYP_PETTA)
     assert rc.first_difference(HYP_PETTA, HYP) is None
     rc.assert_same_answer(HYP_PETTA, HYP)
@@ -64,7 +21,7 @@ def test_the_recorded_hyperon_answer_and_the_petta_rendering_are_the_same_answer
 
 @pytest.mark.parametrize("a, b", [("(n 3)", "(n 3.0)"), ("(n 1.0e-05)", "(n 1e-05)"), ("(n -2)", "(n -2.0)"),
                                   ("(n 0.1)", "(n 0.10000000000000001)"), ("(n 58)", "(n 58.0)")])
-def test_a_number_is_a_number_whatever_its_rendering(petta, a, b):
+def test_a_number_is_a_number_whatever_its_rendering(a, b):
     assert rc.same_answer(a, b)
 
 
@@ -76,28 +33,28 @@ def test_a_number_is_a_number_whatever_its_rendering(petta, a, b):
     ("(n 3)", "(n 4)"),
     ("(n true)", "(n True)"),                          # the adapter's job (normalise_result), not this module's
 ])
-def test_a_different_value_stays_different(petta, a, b):
+def test_a_different_value_stays_different(a, b):
     assert not rc.same_answer(a, b)
 
 
-def test_the_members_of_a_named_set_may_come_in_any_order(petta):
+def test_the_members_of_a_named_set_may_come_in_any_order():
     assert rc.same_answer("(SupportedBy (a b c))", "(SupportedBy (c b a))")
     assert rc.same_answer("(SuppRec Fisetin (Targets (DNAmPAI1 DNAmGDF15 CRP)))", "(SuppRec Fisetin (Targets (CRP DNAmGDF15 DNAmPAI1)))")
 
 
-def test_a_set_is_a_multiset_not_a_set(petta):
+def test_a_set_is_a_multiset_not_a_set():
     assert not rc.same_answer("(SupportedBy (a a b))", "(SupportedBy (a b b))")
     assert not rc.same_answer("(SupportedBy (a b))", "(SupportedBy (a b b))")
     assert not rc.same_answer("(SupportedBy (a b))", "(SupportedBy (a c))")
 
 
-def test_a_tuple_that_is_not_named_keeps_its_order(petta):
+def test_a_tuple_that_is_not_named_keeps_its_order():
     assert not rc.same_answer("(Tier1HighConfidence (a b))", "(Tier1HighConfidence (b a))")
     assert not rc.same_answer("(Foo (a b))", "(Foo (b a))")
     assert not rc.same_answer("(SupportedBy x (a b))", "(SupportedBy x (b a))"), "only position 1 is the set"
 
 
-def test_a_ranked_list_keeps_its_order_even_when_every_member_is_the_same(petta):
+def test_a_ranked_list_keeps_its_order_even_when_every_member_is_the_same():
     swapped = HYP_PETTA.replace("CellularSenescence", "@@").replace("ChronicInflammation", "CellularSenescence") \
                        .replace("@@", "ChronicInflammation")
     assert swapped != HYP_PETTA
@@ -107,7 +64,7 @@ def test_a_ranked_list_keeps_its_order_even_when_every_member_is_the_same(petta)
     assert not rc.same_answer(first_wins, second_wins)
 
 
-def test_the_answers_of_a_query_keep_their_number_and_their_order(petta):
+def test_the_answers_of_a_query_keep_their_number_and_their_order():
     assert rc.same_answers(["(a 1)", "(b 2)"], ["(a 1.0)", "(b 2.0)"])
     assert not rc.same_answers(["(a)", "(b)"], ["(b)", "(a)"])
     assert not rc.same_answers(["(a)"], ["(a)", "(b)"])
@@ -115,7 +72,7 @@ def test_the_answers_of_a_query_keep_their_number_and_their_order(petta):
         rc.assert_same_answers(["(a)"], ["(a)", "(b)"])
 
 
-def test_a_difference_is_reported_where_it_is(petta):
+def test_a_difference_is_reported_where_it_is():
     where = rc.first_difference("((Hypothesis A (stv 0.5 0.6) 1 0.3 (SupportedBy (x))))",
                                 "((Hypothesis A (stv 0.5 0.61) 1 0.3 (SupportedBy (x))))")
     assert where is not None and "0.6" in where and "0.61" in where and "stv" in where
@@ -123,7 +80,7 @@ def test_a_difference_is_reported_where_it_is(petta):
         rc.assert_same_answer("(a 1)", "(a 2)")
 
 
-def test_fragments_are_compared_as_numbers_and_as_subtrees(petta):
+def test_fragments_are_compared_as_numbers_and_as_subtrees():
     answer = HYP_PETTA
     assert rc.contains(answer, "(Hypothesis ChronicInflammation (stv 0.8 0.8775) 2.0 ")
     assert rc.contains(answer, " 3.0 ")

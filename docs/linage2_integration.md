@@ -1,6 +1,6 @@
 # LinAge2 Integration — Design (v1)
 
-**Status:** v1, verified against `hyperon 0.2.10`; regression-guarded in
+**Status:** v1; regression-guarded in
 `tests/test_linage2.py`. Implementation: `linage2_core.metta`,
 `linage2_fong2025_evidence.metta`, `pln_linage2.metta`, `pln_chat/core/linage2_builder.py`,
 `pln_chat/core/linage2_router.py`, and the `linage2` block of a caller-supplied patient in
@@ -10,13 +10,8 @@ of Fong et al. 2025, as served by `Rejuve/LinAge2-Python` — enter the knowledg
 request-scoped patient, and let the inference stack do with it what the service cannot:
 credit years to causes under evidence, price the delta as a hazard, and answer "what would
 remove those years" through the causal graph. **Patients stay stateless**: nothing is
-written to disk; the atoms live in one request's space(s) — the LinAge2 atoms only in
-the LinAge2 scoped space (§5, decision 4).
-
-> **Dependency / base.** Built on the `nhanes_integration` branch: it reuses `patient-z`
-> (raw-or-standardized lookup), the outcome-keyed `patient-baseline`, and the
-> query-scoped-stack pattern that branch measured its way to. It changes **no** existing
-> `.metta` file and adds **nothing** to the shared execution space.
+written to disk. PeTTa loads the complete patient atom block alongside the
+application KB for each request.
 
 ---
 
@@ -85,11 +80,12 @@ LinAge2 service ──/predict──▶ app ──patient.linage2──▶ pln_c
                                                             │   (LinAgeDelta P d) (MeasuredZ P LinAgeAccel z)
                                                             │   (LinAgeContribution P <Input> y Measured|Imputed)
                                                             ▼
-                    LINAGE2_PATIENT_STACK (query-scoped) ── pln_linage2.metta ──▶ atoms ──▶ JSON / LLM
+                    full application KB (PeTTa) ── pln_linage2.metta ──▶ atoms ──▶ JSON / LLM
 ```
 
-The **stack is query-scoped** and **minimal** (`core/pln_runner.py` lists each file's
-job). It is *not* the NHANES patient stack plus LinAge2 — see §5.
+PeTTa evaluates programs containing LinAge2, GrimAge, and other forms together.
+Mixed programs preserve expression order and return `routed: "linage2"` if
+they call a LinAge2 form.
 
 ## 3. The ontology (`linage2_core.metta`)
 
@@ -108,9 +104,8 @@ job). It is *not* the NHANES patient stack plus LinAge2 — see §5.
   `SerumAlbumin → LowSerumAlbumin` (the albumin DEFICIT; §7 item 3).
 * **One Effect edge**: `SmokingCessation ⊣ CurrentTobaccoExposure`, strength 0.95
   (cotinine's ~17 h half-life, Dempsey 2013; SRNT 2002 on cotinine as the verification
-  biomarker), tier `MultipleHumanTrials`. It lands on a node no GrimAge component reads,
-  so the DNAm counterfactuals are unchanged — `resolve-lever` still finds
-  `SmokingPackYears` first (asserted).
+  biomarker), tier `MultipleHumanTrials`. The cotinine readout belongs to LinAge2.
+  The GrimAge rules return a cessation status without a numerical effect.
 
 ## 4. The rules (`pln_linage2.metta`) — what the KB adds
 
@@ -148,15 +143,14 @@ a +20-year delta is a ×6 multiplier, so the linear form leaves [0, 1]. Without 
 baseline the form yields nothing and the API says why.
 
 **Counterfactual, in years.** `(linage-counterfactual-patient &self <P> <Lever>)`
-resolves the lever to **all** the drivers it stands for (not the first, as
-`resolve-lever` does — `SmokingCessation` now reduces two exposures), reaches each
+resolves the lever to its drivers, reaches each
 measured input's readout biomarker by identity or `pos-transmission`, composes the
 lever's own evidence edge (`s_l × s`, `c_l × c × chain-discount`, as
 `pln_counterfactual.metta §4`), and removes `s × years` from each **witnessed, positive**
 input. `SmokingCessation` on the fixture smoker: **−2.79 years** (0.95 × 2.93), c 0.765,
 `Via (SerumCotinine)`; on the same atoms for a never smoker: **0, `Via ()`** — the
-`LeverRequiresSmoking` precondition `pln_counterfactual.metta §3b` could not afford to
-enforce in the shared space is enforced here by the engine. `Metformin`: −0.45 years via
+LinAge2 rule credits cotinine only for a recorded current smoker. The GrimAge
+cessation query separately returns a status without a numerical estimate. `Metformin`: −0.45 years via
 `HbA1c` only (glucose is measured but no glucose z was sent, so it is unwitnessed). `Elamipretide`: omitted.
 `(linage-project-risk-patient …)` restates a counterfactual in absolute risk when a
 baseline is loaded; `(linage-scenarios-patient …)` runs the four standing levers.
@@ -165,7 +159,12 @@ baseline is loaded; `(linage-scenarios-patient …)` runs the four standing leve
 33 measured records took 23 s and over 59 bare numbers 16 s; `foldl-atom` sums 59 in
 15 ms. The full `/linage2/analyze` program runs in ~8 s without a baseline.
 
-## 5. The engine budget, again, and what it forced
+## 5. Hyperon-era engine limits
+
+The measurements and routing below describe the earlier Hyperon implementation.
+PeTTa loads the application KB and one complete patient atom block into the same
+request-local space. The block includes LinAge2 facts, medications, and reported
+conditions and is also used for previews and downloads.
 
 `docs/nhanes_integration.md §8` established that hyperon 0.2.10 aborts the process on
 **distinct head symbols**, not atoms, and that the shared space has none to spare. This
@@ -181,7 +180,7 @@ layer re-measured, and the picture is subtler than a head count:
 | a fresh space with 1,000 heads, or 300 children under one node | runs — the trigger is an interaction, not a simple cap |
 | **shared** space + one LinAge2 **patient's** atoms (61: `LinAgeDelta`, 59 `LinAgeContribution`, the `LinAgeAccel` z) | **abort** on `diagnose-patient`, `predict-risk-patient`, `recommend-supplements-patient` for that patient; the same three answer without those 61 |
 
-Four decisions follow, each asserted in `tests/test_linage2.py`:
+The measurements led to four decisions:
 
 1. **Scoped, not shared.** The LinAge2 files are never in `_INFERENCE_STACK`.
 2. **Minimal underneath.** `LINAGE2_PATIENT_STACK` drops `pln_intervention_ranking`,
@@ -195,11 +194,9 @@ Four decisions follow, each asserted in `tests/test_linage2.py`:
    still injected every atom of a LinAge2 patient into it, so any non-LinAge2 question
    about that patient — risk, differential, supplements — aborted (last row above;
    measured on the server's process-per-query path, not only under pytest).
-   `BuiltPatient.shared_atoms` is the patient minus its LinAge2 atoms, and it is what
-   the shared space gets; `atoms` (everything) goes to the scoped space, the preview and
-   the translator's prompt. A subprocess test asserts both halves: the three forms answer
-   with `shared_atoms`, and still abort with `atoms` — the control that keeps the first
-   assertion meaningful.
+   `BuiltPatient.shared_atoms` supplied the shared space, and `atoms` supplied
+   the LinAge2 space. A subprocess test checked that the three forms answered
+   with the reduced block and reproduced the abort with the larger block.
 
 **Mixed programs.** A question that asks for both — "my LinAge2 drivers and my
 supplement plan" — used to route *wholesale* to the scoped space, whose minimal stack has
@@ -245,7 +242,7 @@ about a caller-supplied patient reported its own id as "not found in loaded onto
 | `patient.linage2` on `/query`, `/metta/run`, `/patients/preview` | the `/predict` body, forwarded; becomes the `LinAgeAccel` marker + the contribution atoms |
 | `GET /linage2/features` | the 59 inputs, codes, descriptions, readouts, how a cause is credited, the stack, whether a baseline is loaded |
 | `POST /linage2/analyze` | LLM-free: decomposition, hazard, risk (if baseline), counterfactuals per lever, as JSON |
-| `routed: "linage2"` | a `linage-*` form was validated against and run in the scoped space |
+| `routed: "linage2"` | the program contains a LinAge2 form and executes in the full PeTTa KB |
 | `routed: "linage2+generic"` | a program mixing `linage-*` forms with others: each part ran in its own space, answers joined in order |
 | `markers.LinAgeAccel` | the bare delta (years or z) — hazard only; mutually exclusive with the block |
 

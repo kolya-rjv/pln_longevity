@@ -75,10 +75,7 @@
 ;;             only symbol the two share is Metformin, whose `Inheritance` typing
 ;;             lives there, and nothing in this file evaluates at load time.
 ;;
-;; STATUS: v1, intended for hyperon 0.2.10. Ground facts plus two accessor
-;;         rules — small, additive, and safe to load into the runtime space
-;;         (30-odd atoms, nowhere near the ~250-row match ceiling that aborts
-;;         hyperon). Regression-guarded in tests/test_hallmark_targeting.py.
+;; Ground facts and accessor rules for hallmark targeting. See tests/test_hallmark_targeting.py.
 
 ;; ================================================================
 ;; 1. Publication provenance for the facts added in §3
@@ -228,12 +225,7 @@
 ;; an intervention or hallmark with no targeting link — no placeholder, no
 ;; fabricated "none found" atom.
 ;;
-;; NOTE (hyperon 0.2.10): these deliberately carry NO `(: f (-> Atom Atom Atom))`
-;; signature. Declaring one makes the interpreter treat the arguments and the
-;; result as unreduced atoms, and the call comes back as the literal
-;; `(match ModuleSpace(...) (TargetsHallmark Rapamycin $h) $h)` instead of the
-;; hallmarks — measured, not guessed. The other layers' accessors
-;; (patient-age, supp-evidence-cat) are undeclared for the same reason.
+;; These accessors match facts in the space passed by the caller.
 
 ;; (hallmarks-of <space> <intervention>) -> each hallmark it targets.
 (= (hallmarks-of $space $intv)

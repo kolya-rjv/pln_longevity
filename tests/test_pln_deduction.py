@@ -1,4 +1,4 @@
-"""Smoke tests for the calibration + PLN deduction layers against the live engine (hyperon or PeTTa).
+"""Smoke tests for the calibration + PLN deduction layers against the PeTTa runtime.
 
 These load the real .metta knowledge-base files into one shared MeTTa space
 (the same one-space strategy pln_chat/core/pln_runner.py uses) and assert that:
@@ -10,7 +10,7 @@ These load the real .metta knowledge-base files into one shared MeTTa space
   * a novel cross-source inference is derived with an auditable path;
   * unconnected concepts yield NO chain (no false positives).
 
-Runs on the selected runtime (PLN_RUNTIME: hyperon, the default, or petta; tests/runtime_harness.py)
+Runs on PeTTa
 and is skipped automatically if that runtime is not installed.
 
 Run:  pytest tests/ -v       (from the repo root)
@@ -23,9 +23,7 @@ from typing import Iterator
 
 import pytest
 
-from runtime_harness import Kb, new_kb, require_runtime
-
-require_runtime()
+from runtime_harness import Kb, new_kb
 
 REPO = Path(__file__).resolve().parent.parent
 

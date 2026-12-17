@@ -43,7 +43,7 @@ absent — bare `vitamin e` is not mapped to any one tocopherol row, and a name
 that legitimately matches several DrugAge symbols is returned as `ambiguous`
 with the candidates rather than silently collapsed to one.
 
-Kept free of any FastAPI / Gradio / hyperon import so it is unit-testable
+Kept free of any FastAPI / Gradio / PeTTa import so it is unit-testable
 standalone and usable from the selector, the HTTP layer and the LLM prompt
 builder alike.
 """
