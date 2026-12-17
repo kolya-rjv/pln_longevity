@@ -55,7 +55,7 @@ from ontology.registry import OntologyRegistry  # noqa: E402
 @pytest.fixture(autouse=True)
 def deterministic_asgi_execution(monkeypatch):
     """Same setup as tests/test_api.py: run endpoints inline, write no logs."""
-    async def run_inline(function, *args, **kwargs):
+    async def run_inline(function, /, *args, **kwargs):
         return function(*args, **kwargs)
 
     monkeypatch.setattr(api_module, "log_http_request", Mock())

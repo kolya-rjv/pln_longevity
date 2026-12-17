@@ -227,15 +227,11 @@ def test_relevance_names_a_condition_the_pc_rows_use_and_cites_its_definition():
         assert f'(BiomarkerRelevanceSource {b} {cnd} "{r["source"]}"' in text
 
 
-def test_the_file_is_in_the_atlas_stack_only():
-    assert "atlas_biomarkers_cvd.metta" in pln_runner.ATLAS_DATA_FILES
+def test_the_file_is_shared_with_the_application():
+    from core.knowledge_base import full_kb_paths
+    assert METTA.name in pln_runner.ATLAS_DATA_FILES
     assert METTA in pln_runner.ATLAS_STACK
-    for name in dir(pln_runner):
-        val = getattr(pln_runner, name)
-        if name.endswith("STACK") and name != "ATLAS_STACK" and isinstance(val, (list, tuple)):
-            assert not any(Path(str(p)).name == METTA.name for p in val), name
-    import api
-    assert not any(Path(str(p)).name == METTA.name for p in api._INFERENCE_STACK)
+    assert METTA in full_kb_paths()
 
 
 # ── the ranker honours shared ids and biomarker relevance (PeTTa) ──────────────
