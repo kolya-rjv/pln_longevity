@@ -21,7 +21,7 @@ import fastapi.routing as fastapi_routing  # noqa: E402
 
 
 def test_ui_and_rest_api_share_one_origin(monkeypatch):
-    async def run_inline(function, *args, **kwargs):
+    async def run_inline(function, /, *args, **kwargs):
         return function(*args, **kwargs)
 
     monkeypatch.setattr(fastapi_routing, "run_in_threadpool", run_inline)

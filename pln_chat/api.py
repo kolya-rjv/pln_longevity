@@ -2393,7 +2393,7 @@ class AtlasEngineOut(BaseModel):
     drugage_source: Optional[str] = Field(default=None, description="The DrugAge file the candidates' rows were read from "
                                                                      "(build/drugage_etl.metta in service).")
     drugage_path: Optional[str] = Field(default=None, description="Its path, relative to the repository when inside it.")
-    drugage_rows: int = Field(default=0, description="How many DrugAge rows of the pool's compounds the slice holds.")
+    drugage_rows: int = Field(default=0, description="Number of DrugAge rows loaded from the generated table.")
 
 
 class AtlasRankResponse(_OmitWhenNone):
@@ -4422,7 +4422,7 @@ def atlas_rank(req: AtlasRankRequest) -> AtlasRankResponse:
     """Rank one risk area's candidate interventions by PLN truth values, each with its routes and evidence.
 
     The contract is docs/atlas_pln/CONTRACT.md. The ranking runs on PeTTa with the pln chainer (patham9's PLN.Derive) for this
-    route only; the global PLN_RUNTIME/PLN_CHAINER defaults of every other route are untouched. Without PeTTa it fails (503
+    route only; the global PLN_CHAINER settings of every other route are untouched. Without PeTTa it fails (503
     `petta_unavailable`), never falls back to the legacy chainer's numbers. See API.md, "The atlas ranker".
     """
     from core.atlas_ranker import AtlasError, AtlasRequest, rank_atlas_outcome
