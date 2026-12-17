@@ -254,6 +254,7 @@ _SYNONYM_SOURCE: dict[str, tuple[str, str]] = {
     "mitoquinone": ("MitoQ", "chemical name for the mitochondria-targeted ubiquinone"),
     # Botanicals
     "green tea": ("Green_tea_extract", "DrugAge records the extract"),
+    "GDF11": ("Intervention_GDF11", "DrugAge protein intervention"),
     "curcuma": ("Curcumin", "the active principle DrugAge records"),
     "resveratrol trans": ("Resveratrol", "trans isomer, the supplemented form"),
     "trans-resveratrol": ("Resveratrol", "trans isomer, the supplemented form"),
