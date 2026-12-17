@@ -9,7 +9,7 @@
 #   useradd --system --home-dir /nonexistent --shell /usr/sbin/nologin pln
 #
 # Needs systemd >= 248 (LoadCredential= with the %d specifier) and cgroup v2 for MemoryMax=/MemorySwapMax=.
-# The same memory arithmetic as the compose file: parent 768 + 2 x (2048 + 320) + tmpfs 320 = 5824 MB <= MemoryMax 3G.
+# The same memory arithmetic as the compose file: parent 768 + 2 x (2048 + 320) + tmpfs 320 = 5824 MB <= MemoryMax 6G.
 
 [Unit]
 Description=PLN longevity HTTP API (PeTTa runtime, POST /atlas/rank)
