@@ -68,7 +68,7 @@
 ;; §1's `patient-baseline` tests for a BaselineRiskRecord atom before it ever names a
 ;; rule from that layer, so the missing symbol is never evaluated.
 ;;
-;; STATUS: v1, verified against hyperon 0.2.10; regression-guarded in
+;; STATUS: v1; regression-guarded in
 ;; tests/test_risk_prediction.py. Uses only core MeTTa builtins plus the grounded
 ;; math ops (+,-,*,/,>,<,==,car-atom/cdr-atom, pow-math). As in every layer the
 ;; space $space is threaded explicitly (never a bare &self — a (match &self ...)
@@ -380,18 +380,21 @@
 ;;   (ProjectedRisk <lever> <outcome> (point p') (reduction Δrisk)
 ;;       (delta-clock d) (confidence c) (Via (M …)))
 (= (project-risk $space $patient $outcome $lever)
-   (let $cf (counterfactual-patient $space $patient $lever)
-      (let* (($d     (cf-delta-of $cf))
-             ($cc    (cf-conf-of $cf))
-             ($via   (cf-via-of $cf))
-             ($z     (clock-z $space $patient))
+   (project-counterfactual $space $patient $outcome (counterfactual-patient $space $patient $lever)))
+
+(= (project-counterfactual $space $patient $outcome (CounterfactualStatus $lever $clock $status))
+   (ProjectedRiskStatus $lever $outcome $status))
+
+(= (project-counterfactual $space $patient $outcome
+      (Counterfactual $lever $clock (expected-delta $d) (signed $sign (stv $s $cc)) (Via $via)))
+      (let* (($z     (clock-z $space $patient))
              ($znew  (+ $z $d))                                  ; d ≤ 0 lowers the clock
              ($p     (absolute-risk-at $space $patient $outcome $z))
              ($pnew  (absolute-risk-at $space $patient $outcome $znew))
              ($red   (- $p $pnew)))
          (ProjectedRisk $lever $outcome
             (point $pnew) (reduction $red)
-            (delta-clock $d) (confidence $cc) (Via $via)))))
+            (delta-clock $d) (confidence $cc) (Via $via))))
 
 ;; ================================================================
 ;; 6. Patient drivers (default the outcome to CoronaryHeartDisease)

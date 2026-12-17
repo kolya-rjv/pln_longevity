@@ -1,6 +1,6 @@
 # PLN Deduction Layer — Design (v1)
 
-**Status:** v1, verified against `hyperon 0.2.10`. Implementation:
+**Status:** v1. Implementation:
 `pln_deduction.metta`; curated bridge priors: `mechanistic_bridges.metta`;
 regression tests: `tests/test_pln_deduction.py` (13 tests).
 **Scope:** the inference rule — transitive deduction that chains **signed**

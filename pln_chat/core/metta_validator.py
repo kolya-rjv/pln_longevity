@@ -1,6 +1,6 @@
 """Syntax, symbol and grounding validation for generated MeTTa queries.
 
-Three checks, no MeTTa evaluation (which would need the Hyperon runtime):
+These checks run without evaluating MeTTa.
 
 1. balanced parentheses;
 2. every symbol is known — measured against the ACTUAL ground atoms when a
@@ -10,8 +10,7 @@ Three checks, no MeTTa evaluation (which would need the Hyperon runtime):
    empty predicate is well-formed and returns nothing, which is the single most
    confusing failure mode the 2026-09-18 API evaluation reported.
 
-Two more checks apply only when the selected runtime is PeTTa (PLN_RUNTIME=petta);
-under hyperon the validator behaves exactly as it always did:
+Two checks enforce the PeTTa runtime restrictions.
 
 4. the program uses none of the forms PeTTa must not be given
    (`core.metta_runtime.PETTA_REFUSED_FORMS`, the literal-spelling text scan
@@ -41,9 +40,10 @@ from dataclasses import dataclass, field
 from typing import List, Optional, Sequence
 
 from core.metta_runtime import (
-    PETTA_ALLOWED_FUN_NAMES, PETTA_KNOWN_FUN_NAMES, petta_refused_forms, selected_runtime_name,
+    PETTA_ALLOWED_FUN_NAMES, PETTA_KNOWN_FUN_NAMES, petta_refused_forms,
 )
 from core.pln_chainer import answer_head_refusal, audit_symbols
+from ontology.expansion_schema import find_host_access
 from ontology.inventory import RuntimeInventory
 from ontology.registry import OntologyRegistry
 
@@ -51,14 +51,12 @@ from ontology.registry import OntologyRegistry
 _BUILTINS: set[str] = {
     # Control flow
     "match", "let", "let*", "if", "empty", "case",
-    # Non-determinism and tuple surgery. These are hyperon stdlib names the
+    # Non-determinism and tuple surgery. These are MeTTa names the
     # CURATED LAYERS THEMSELVES use — `resolve-lever` is built out of
     # `collapse`/`car-atom`/`superpose`, `cf-vias` out of `cons-atom` — so a
     # caller writing an idiomatic query against this KB got a 422 naming a
     # symbol the engine ships. Same false negative as the 71 ground-fact
-    # arguments the registry did not harvest, in a different place. Each name
-    # below was checked against `!(get-type …)` on hyperon 0.2.10 and has a
-    # real arrow type; `flip` was checked too and does NOT, so it is absent.
+    # arguments the registry did not harvest, in a different place.
     "superpose", "collapse", "car-atom", "cdr-atom", "cons-atom", "decons-atom",
     "size-atom", "index-atom", "min-atom", "max-atom", "quote", "unify",
     # Spaces and types — a caller inspecting the KB rather than querying it.
@@ -98,16 +96,8 @@ _NUMBER_RE = re.compile(r"(?<![A-Za-z0-9_])[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\
 # into four "unknown symbols" and a 422 on /metta/run.
 _STRING_RE = re.compile(r'"[^"]*"')
 
-# The head of each top-level application in the query — i.e. the predicates and
-# functions the query actually calls.
-_HEAD_RE = re.compile(r"\(\s*([A-Za-z][A-Za-z0-9_\-]*)")
-# The same, for the PeTTa check below, with a trailing `!`: PeTTa's own naming convention for a
-# mutating/effectful builtin (`add-translator-rule!`, `change-state!`, `bind!`, `import!`, `println!`, ...),
-# and exactly the shape of name that check exists to catch — `_HEAD_RE` would turn
-# `(add-translator-rule! ...)`'s head into `add-translator-rule`, which matches nothing in
-# PETTA_KNOWN_FUN_NAMES and would never be flagged. Kept apart from `_HEAD_RE` so that the hyperon path
-# reads exactly the heads it always read, whatever a name ends in.
-_PETTA_HEAD_RE = re.compile(r"\(\s*([A-Za-z][A-Za-z0-9_\-]*!?)")
+# Preserve a trailing bang in names such as add-translator-rule!.
+_HEAD_RE = re.compile(r"\(\s*([A-Za-z][A-Za-z0-9_\-]*!?)")
 
 
 @dataclass
@@ -187,7 +177,6 @@ def validate(
     metta_query: str,
     registry: OntologyRegistry,
     inventory: Optional[RuntimeInventory] = None,
-    runtime: Optional[str] = None,
 ) -> ValidationResult:
     """Check a MeTTa query for syntax, symbol and GROUNDING issues.
 
@@ -208,9 +197,6 @@ def validate(
     When an inventory is supplied, an unknown symbol means unknown to the ACTUAL
     atoms, and using a declared-but-empty predicate becomes an explicit warning
     instead of a silent empty result.
-
-    `runtime` names the runtime the program will run on ("hyperon" | "petta" |
-    "auto"); None means the one PLN_RUNTIME selects. Only "petta" adds a check.
     """
     metta_query = strip_metta_comments(metta_query)
     if not metta_query.strip():
@@ -227,13 +213,21 @@ def validate(
     if forged:
         issues.append(forged)
 
-    petta_selected = selected_runtime_name(runtime) == "petta"
-    if petta_selected:
-        refused = petta_refused_forms(metta_query)
-        if refused:
-            issues.append(
-                f"Form(s) not allowed under the PeTTa runtime: {', '.join(refused)}"
-            )
+    refused = petta_refused_forms(metta_query)
+    if refused:
+        issues.append(
+            f"Form(s) not allowed under the PeTTa runtime: {', '.join(refused)}"
+        )
+
+    # Never run on a caller's behalf, whatever the inventory knows: the unknown-
+    # symbol check below is not a security control (a caller's own injected
+    # atoms can make any symbol "known").
+    host_access = find_host_access(metta_query)
+    if host_access:
+        issues.append(
+            "Operation(s) that reach the host are not allowed in a query: "
+            + ", ".join(host_access)
+        )
 
     # Blank out string and numeric literals first: the words inside a quoted
     # string are data, and `2.0e-75` must not contribute `e-75`.
@@ -266,7 +260,7 @@ def validate(
     _petta_unallowed_builtins = PETTA_KNOWN_FUN_NAMES - PETTA_ALLOWED_FUN_NAMES
     if inventory is not None:
         petta_builtin_heads: list[str] = []
-        for head in sorted(set((_PETTA_HEAD_RE if petta_selected else _HEAD_RE).findall(metta_query))):
+        for head in sorted(set(_HEAD_RE.findall(metta_query))):
             if head in _BUILTINS:
                 continue
             # A symbol is "known" here because SOME .metta text declared it — the trusted KB files, or
@@ -281,7 +275,7 @@ def validate(
             # (it does not return nothing: `_install_petta_sandbox` refuses it). A caller declaring such a
             # symbol via `extra_atoms` — exactly how the verifier's own reproduction made an otherwise
             # "unknown symbol" head read as known to this function — must not make it validate as callable.
-            if petta_selected and head in _petta_unallowed_builtins:
+            if head in _petta_unallowed_builtins:
                 petta_builtin_heads.append(head)
                 continue
             # `declared_only` is checked FIRST: a declared predicate is also in

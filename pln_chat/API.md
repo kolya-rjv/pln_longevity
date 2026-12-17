@@ -9,26 +9,79 @@ exact same pipeline as the "PLN Query" and "Ontology Expander" tabs in
 
 The KB is now a curated inference stack — calibration, deduction, abductive
 diagnosis, intervention ranking, patient grounding, counterfactual analysis,
-risk prediction, supplement recommendations — plus a scoped DrugAge
-lifespan-ranking engine. See "Demo query forms" below for what's reachable
+risk prediction, supplement recommendations — plus a DrugAge
+lifespan-ranking route. See "Demo query forms" below for what's reachable
 and how.
 
 ## Run it
 
-```bash
-cd pln_chat
-pip install -r requirements.txt
-cp .env.example .env   # then fill in OPENAI_API_KEY
+Run these commands from your existing repository in a Mamba-enabled Bash shell.
 
-python app.py
-# UI:               http://localhost:7860/
-# interactive docs: http://localhost:7860/docs
-# raw OpenAPI schema (useful for pointing an agent at the API's shape):
-#   http://localhost:7860/openapi.json
-```
+1. Create and activate a clean environment. The compiler builds the Janus
+   Python bridge for SWI-Prolog.
 
-Equivalent importable combined app:
-`uvicorn server:app --host 127.0.0.1 --port 7860`
+   ```bash
+   mamba create -n pln-petta -c conda-forge python=3.12 'swi-prolog>=9.3' c-compiler pip
+   mamba activate pln-petta
+   ```
+
+2. Install the pinned PeTTa runtime and the Python application from the repository root.
+
+   ```bash
+   bash scripts/setup_petta.sh
+   python -m pip install -r pln_chat/requirements.txt
+   python -m pip check
+   ```
+
+   Setup fetches PeTTa into `.petta/PeTTa`. The Python requirements include the
+   Janus bridge. The PLN library is already in `vendor/pln_fork/`.
+
+3. On Linux, expose the active SWI-Prolog shared library to the dynamic loader
+   before starting Python. Run these lines in each new server shell after
+   activating the environment. Mamba places `libswipl.so` in an
+   architecture-specific subdirectory.
+
+   ```bash
+   swipl_libdir=$(swipl --dump-runtime-variables | sed -n 's/^PLLIBDIR="\(.*\)";$/\1/p')
+   export LD_LIBRARY_PATH="${swipl_libdir}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+   python -c 'import janus_swi; print(janus_swi.query_once("true"))'
+   ```
+
+   Expect `{'truth': True}`. Start the combined Gradio and API server from the
+   same shell with the vendored PLN chainer.
+
+   ```bash
+   PLN_CHAINER=pln python pln_chat/app.py
+   ```
+
+4. In a browser, open [health](http://127.0.0.1:7860/health). Expect
+   `runtime_name` to be `petta` and `runtime_ready` to be `true`. Then open
+   [interactive API docs](http://127.0.0.1:7860/docs), expand **POST /metta/run**,
+   click **Try it out**, enter this JSON, and click **Execute**.
+
+   ```json
+   {"metta_query":"!(infer &self CellularSenescence CoronaryHeartDisease)","confidence_threshold":0,"trace_level":2}
+   ```
+
+   Expect HTTP 200, `validation_valid: true`, `pln_status: "ok"` and
+   `pln_trace.chainer` equal to `pln`. On the committed KB, the positive result
+   has strength 0.357 and confidence approximately 0.29089125. This check
+   runs locally with the committed KB and requires no OpenAI key.
+
+5. Open the [Gradio UI](http://127.0.0.1:7860/) and select **PLN Query**.
+   To exercise natural-language translation as well, set a valid
+   `OPENAI_API_KEY` in `pln_chat/.env` (use `pln_chat/.env.example` as a template), restart the server, choose a model available to your account,
+   and ask “What is the evidence confidence for RCT_Human?” The expected
+   numeric confidence is 1.
+
+Equivalent launch from the repository root:
+`PLN_CHAINER=pln uvicorn --app-dir pln_chat server:app --host 127.0.0.1 --port 7860 --no-proxy-headers`
+
+Keep `--no-proxy-headers` on any bare `uvicorn` command: uvicorn's own default
+trusts `X-Forwarded-For` from 127.0.0.1, which lets a local caller choose the
+address the rate limit and the log see. The `python app.py` / `server.py` /
+`api.py` launchers turn it off themselves unless `PLN_FORWARDED_ALLOW_IPS` is
+set (see "Forwarded headers" below).
 
 Point ngrok at that one listener:
 
@@ -85,6 +138,39 @@ out what it is missing, either. None of those routes touch the LLM, the
 knowledge base or the disk, so exempting them costs nothing a limit would have
 protected.
 
+#### Revoking a key without a restart (`PLN_API_KEYS_FILE`)
+
+The env keys above are read once, at start-up, so revoking one needs a restart.
+Keys in a file named by `PLN_API_KEYS_FILE` do not:
+
+```bash
+PLN_API_KEYS_FILE=/etc/pln/api_keys      # one key per line, '#' comments allowed
+PLN_KEYS_FILE_RELOAD_SECONDS=5           # re-read at most this often (the default)
+```
+
+* The file's keys are **added to** `PLN_API_KEY(S)`; they do not replace them.
+  The env keys still need a restart to revoke, so a deployment that wants every
+  key revocable keeps them all in the file and leaves the env variables unset.
+* Delete a line and that key is refused (401 `api_key_invalid`) within
+  `PLN_KEYS_FILE_RELOAD_SECONDS`. The file is re-read whole at each check (it is
+  a few lines; an mtime with one-second granularity would miss a same-length
+  edit), never more than once per interval.
+* **It fails closed.** A configured file turns the key check on even when it is
+  empty, missing, unreadable or malformed; such a file contributes **no** keys
+  (the env keys keep working) and never opens access. Malformed means larger
+  than 64 KiB, not UTF-8, or a key containing whitespace, a comma or a control
+  character, and a malformed file is rejected whole, so a half-edited file
+  cannot keep a key valid that was meant to go. Breaking the file after a
+  revocation does not bring the revoked key back.
+* Keys are compared in constant time and never logged; a warning names the
+  path, the line number and the reason, once per change.
+
+`PLN_OPERATOR_KEYS_FILE` does the same for the operator keys of the ontology
+write routes (below), with the same reload interval. A configured operator file
+counts as "operator keys set" even while it is empty, so emptying it refuses
+every write rather than opening them; a configured but empty API key file
+likewise counts as "API keys set" for the write rule.
+
 **Setting a key also locks the browser UI.** Gradio is mounted at `/` on the
 same application and cannot send the header, so a combined deployment is either
 open or API-only. That is deliberate: exempting the UI's own routes would leave
@@ -108,25 +194,71 @@ Retry-After: 30
             "retry_after_seconds": 30, "message": "…"}}
 ```
 
-Only this API's own routes are metered, and not the always-open ones above;
-Gradio's static assets and queue polls are not metered either (its mount is not
-a FastAPI route). `slowapi` is deliberately not a dependency.
+Only this API's own routes are metered by this limit, and not the always-open
+ones above. `slowapi` is deliberately not a dependency.
+
+#### The Gradio UI's work routes (`PLN_GRADIO_RATE_LIMIT_PER_MINUTE`)
+
+Gradio's own API reaches the same pipeline, LLM calls included, so it has the
+same limiter with its own allowance and its own buckets (2026-11 security
+review, finding 5: Gradio answered while the API limiter was returning 429):
+
+```bash
+PLN_GRADIO_RATE_LIMIT_PER_MINUTE=20   # unset: follows PLN_RATE_LIMIT_PER_MINUTE; 0 = off
+```
+
+* **Metered:** every non-`GET`/`HEAD`/`OPTIONS` request to the Gradio mount
+  except `/gradio_api/cancel`, `/gradio_api/reset` and
+  `/gradio_api/stream/{id}/close`. In gradio 6.29 that is `queue/join` (what
+  the browser UI sends for every click), `run/{api_name}`, `api/{api_name}`,
+  `call/{api_name}` (and `call/v2`), `upload`, `component_server`,
+  `stream/{event_id}`, `process_recording`, the `vibe-*` routes and `/login`.
+  The rule is deny-by-default, so a POST route a later Gradio adds is metered.
+* **Never metered:** the page itself, `/assets`, `/static`, `/theme.css`,
+  `/config`, `/gradio_api/info`, the queue's result stream (`GET queue/data`),
+  heartbeats and cancelling — the UI always loads, and a caller over the limit
+  can still stop what it started. None of these starts work.
+* Over the limit: the same 429, `Retry-After` and `{"detail": {"code":
+  "rate_limited", "surface": "UI", ...}}` as above (API refusals carry
+  `"surface": "API"`). Spending the UI allowance does not spend the API
+  allowance, and vice versa.
+* Unset, it follows `PLN_RATE_LIMIT_PER_MINUTE`, so a deployment that turned
+  the API limit on has the UI metered too without a new setting. With keys on,
+  the key check runs first, so an unkeyed caller gets 401 and spends nothing.
 
 **This is a courtesy limit, not a security control** — the honesty contract is
 in [`core/rate_limit.py`](core/rate_limit.py). It is per process, so two
 uvicorn workers mean twice the configured rate. Behind ngrok or any reverse
-proxy, `request.client.host` is the proxy, so every caller shares one bucket;
-nothing here reads `X-Forwarded-For`, because trusting a client-settable header
-would make the limit both evadable and abusable. It stops one enthusiastic
-agent or a runaway retry loop, which is the failure mode the evaluation hit. It
-does not stop an adversary.
+proxy, `request.client.host` is the proxy, so every caller shares one bucket.
+It stops one enthusiastic agent or a runaway retry loop, which is the failure
+mode the evaluation hit. It does not stop an adversary.
+
+### Forwarded headers
+
+**Correction.** This page used to say nothing here reads `X-Forwarded-For`. The
+application code does not, but uvicorn does, before the application sees the
+request: its default is `proxy_headers=True` with `forwarded_allow_ips=127.0.0.1`,
+so any request arriving from 127.0.0.1 could name its own client address in one
+header, evading the rate limit and forging the logged `client`. Every launcher
+in this repo (`python app.py`, `python server.py`, `python api.py`) now passes
+`config.uvicorn_proxy_kwargs()`:
+
+| `PLN_FORWARDED_ALLOW_IPS` | uvicorn                                   | `request.client.host` |
+|---------------------------|-------------------------------------------|-----------------------|
+| unset (default)           | `proxy_headers=False`                     | the socket peer       |
+| e.g. `127.0.0.1`          | `proxy_headers=True`, trusts that address | the forwarded client  |
+
+Set it only when a proxy that overwrites `X-Forwarded-For` (ngrok, a local
+nginx) is the sole way in; then each caller gets its own rate-limit bucket. A
+bare `uvicorn …` command must pass `--no-proxy-headers` (or
+`--forwarded-allow-ips <proxy>`) itself.
 
 ### Versioned responses
 
 Every response carries `X-API-Version`; `GET /health` reports the same string
 as `version`, and so does `info.version` in `/openapi.json`. It is **3.0.0**: the
 third major changed `POST /patients/from-text` (a model reads the text; see "Or just
-type it"). The second major was not cosmetic either: in 1.x an upstream outage, a hyperon
+type it"). The second major was not cosmetic either: in 1.x an upstream outage, an inference
 exception or an oversized prompt came back as HTTP 200 with
 `intent: "clarification"`. They are 4xx/5xx with a machine-readable `code` now
 (see "Failures are HTTP failures"), which breaks any client that branched on
@@ -159,15 +291,9 @@ checkout, `drugage_etl_short.metta` is ~26,900 estimated tokens verbatim and
 ~340 as a card), and anything still too large is refused with **413
 `prompt_too_large`** before a call is billed.
 
-The default selection measures **308,717 characters, about 77,179 estimated
+The default selection measures **291,366 characters, about 72,841 estimated
 tokens** (25 files; `tests/test_prompt_size.py` pins that figure against the
 real `build_system_prompt`, so this sentence cannot drift from the code again).
-It came down from 301,035 (to 297,671) when execution was scoped to the curated stack:
-`cellage_calibration.metta` left the runtime inventory the prompt reports, since
-the CellAge feature builds its own query-scoped space and the translator was
-never shown that file anyway. It has grown again since, to the figure above, with
-the patient layers' rules and few-shots (rules 12-17: the default diagnosis, the
-heart-risk and first-event rules, the single-supplement flag, the no-lever rule, the reported-CHD observation).
 Every `/query` response also reports its own `prompt_tokens_estimate`, which is
 the number to size `PLN_MAX_PROMPT_TOKENS` against — it must be comfortably
 ABOVE this figure or every default query is refused with a 413 before the LLM
@@ -182,34 +308,11 @@ else. It belongs in its own change.
 
 ## PLN execution runs in a worker process
 
-hyperon 0.2.10 holds the GIL for the whole of `MeTTa.run()` — measured, two
-MeTTa runs in two Python threads take exactly as long as two runs in sequence
-(ratio 0.998), and a canary thread gets 3 of ~386 expected ticks during one
-2.3-second query. So while a query runs, the event loop and every other caller
-is starved: a `GET /health` issued 0.4 s into a 3.9 s request took 3.5 s, and
-one 35-compound ranking blocked the whole service for 115 s. No threadpool
-size, `async def` conversion or asyncio timeout can fix that — you cannot
-preempt a Rust call that holds the GIL.
-
-MeTTa therefore runs in a separate PROCESS — one forked per query
-(`pln_chat/core/executor.py`). Not a shared pool: a pool cannot aim a kill. A
-timed-out query there forced a pool-wide shutdown, and a healthy 3-second
-ranking well inside its own budget was SIGKILLed by an unrelated caller's
-1-second deadline, then handed a 500 blaming a hyperon abort that never
-happened to it. One process per query makes the kill precise; a
-`BoundedSemaphore` caps how many run at once (`PLN_WORKER_POOL_SIZE`).
-
-Three things follow:
-
-* **The API stays responsive.** `/health` during a 3.7 s hyperon call: 0.007 s.
-* **Deadlines are enforceable.** A query past `PLN_QUERY_TIMEOUT_SECONDS`
-  (default 60) returns **504** `pln_timeout`, and the worker is *killed* — an
-  abandoned divergent recursion pins a core and grows without bound (measured
-  3.7 GB within two minutes), so a signal is the only way to stop it.
-* **A hyperon abort no longer takes the API down.** hyperon aborts the
-  interpreter with a non-unwinding Rust panic on some query shapes past a few
-  hundred rows; `except Exception` cannot catch it. Out of process it is a
-  **500** `pln_worker_crashed` and the service keeps serving.
+Each request runs in a dedicated worker process. A deadline stops that worker
+while other requests continue. PeTTa runs the MeTTa program in its own child.
+A failure inside that child returns `502 runtime_error`. A worker failure
+returns `500 pln_worker_crashed`. A request that exhausts its worker budget
+returns `504 pln_timeout`.
 
 When more than `PLN_MAX_INFLIGHT_QUERIES` PLN tasks are queued or running, new
 ones get **503** `pln_overloaded` with `Retry-After` rather than piling up
@@ -221,25 +324,28 @@ under `pln_execution`.
 | `PLN_WORKER_POOL_SIZE`           | 2       | concurrent query processes; **0 runs inline** (below) |
 | `PLN_QUERY_TIMEOUT_SECONDS`      | 60      | per-request PLN budget; 0 disables                    |
 | `PLN_MAX_INFLIGHT_QUERIES`       | 0       | admission limit; 0 derives 4x `PLN_WORKER_POOL_SIZE`  |
-| `PLN_RUNTIME`                    | hyperon | the MeTTa engine: `hyperon` \| `petta` \| `auto` (hyperon when importable, else petta) |
-| `PETTA_HOME`                     | `<repo>/.petta/PeTTa` | the PeTTa checkout (`src/main.pl`, `python/`); only read for `petta` |
+| `PETTA_HOME`                     | `<repo>/.petta/PeTTa` | the PeTTa checkout containing `src/main.pl` and `python/` |
 | `PETTA_STACK_LIMIT_MB`           | 2048    | SWI-Prolog's stack limit in a PeTTa process; a runaway recursion dies of it. **It does not bound memory** (a string or an atom is on the heap, outside the stacks): that is `PETTA_MEMORY_LIMIT_MB` |
-| `PETTA_MEMORY_LIMIT_MB`          | 512     | how far a PeTTa process's memory may grow while it runs one program (MB); past it the process is ended and the request is a `502 runtime_error`. Raised to 128 when smaller; `0` turns it off; an unreadable value is ignored with a warning and the default applies. See "What the memory limit is, and is not" |
+| `PETTA_MEMORY_LIMIT_MB`          | 2048    | how far a PeTTa process's memory may grow while it runs one program (MB); past it the process is ended and the request is a `502 runtime_error`. Raised to 128 when smaller; `0` turns it off; an unreadable value is ignored with a warning and the default applies. See "What the memory limit is, and is not" |
 | `PLN_PETTA_CHILD_ENV_KEEP`       | (none)  | extra environment variable names a PeTTa child keeps (comma-separated); it keeps `PATH`, `LANG`, `LC_*` and the library-path and `SWI_HOME_DIR` names and drops the rest, API keys included |
 | `PLN_MAX_RANK_COMPOUNDS`         | 60      | cap on a ranking's compound pool, at every entrance    |
 | `PLN_MAX_METTA_SORT_COMPOUNDS`   | 10      | the much smaller cap for `strategy="metta_sort"`       |
 | `PLN_MAX_ONTOLOGY_FILES`         | 64      | cap on an `ontology_files` selection (deduped)        |
 | `PLN_ALLOW_CURATED_WRITES`       | 0       | let `/ontology/apply` append to a CURATED `.metta`     |
 | `PLN_MAX_APPLY_BYTES`            | 32000   | largest block one ontology write may append            |
+| `PLN_OPERATOR_KEYS`              | unset   | keys for the ontology write routes (`X-Operator-Key`)  |
+| `PLN_API_KEYS_FILE`              | unset   | re-read file of extra API keys, revocable live (above) |
+| `PLN_OPERATOR_KEYS_FILE`         | unset   | the same for operator keys                             |
+| `PLN_KEYS_FILE_RELOAD_SECONDS`   | 5       | how often a key file is re-read, at most               |
+| `PLN_GRADIO_RATE_LIMIT_PER_MINUTE` | = `PLN_RATE_LIMIT_PER_MINUTE` | per-address limit on Gradio work routes; 0 = off |
+| `PLN_MAX_REQUEST_BYTES`          | 2097152 | larger API request bodies get 413, unread              |
+| `PLN_LOG_BODY_MAX_BYTES`         | 16384   | how much of a request body reaches the session log     |
+| `PLN_FORWARDED_ALLOW_IPS`        | unset   | proxies uvicorn trusts for `X-Forwarded-For`; unset = none |
+| `PLN_CORS_ORIGINS`               | unset   | browser origins allowed cross-origin; unset = none     |
 
-**`PLN_WORKER_POOL_SIZE=0` turns off the deadline and the admission limit**, not
-just the subprocess. Neither is enforceable in-process — you cannot preempt a
-GIL-holding Rust call — so inline mode gets no 504 and no 503, and a hyperon
-abort takes the whole service down again. `GET /health` says so rather than
-advertising protections it is not applying: `pln_execution.timeout_enforced` and
-`admission_control` read `false`, and `timeout_seconds` is `null`. Inline mode
-exists for the in-process contract tests (a forked child cannot see a
-monkeypatched module global) and for debugging; it is not a deployment setting.
+Setting `PLN_WORKER_POOL_SIZE=0` runs the worker task inline and disables the
+worker deadline and admission limit. PeTTa still runs in a bounded child.
+`GET /health` reports the worker limits under `pln_execution`.
 
 `PLN_MAX_RANK_COMPOUNDS` is now applied at every entrance to the ranking engine,
 not just on `DrugAgeRankRequest`. The pool can arrive as a JSON field
@@ -265,9 +371,25 @@ differently.
 
 OpenAI calls have a 60-second timeout and one SDK retry by default; configure
 `OPENAI_TIMEOUT_SECONDS` / `OPENAI_MAX_RETRIES` as needed. Every HTTP request,
-its raw body, each raw chat prompt, and each translated MeTTa query are written
-to `pln_chat/logs/session_*.jsonl`. For browser clients, set
-`PLN_CORS_ORIGINS` to a comma-separated origin allowlist.
+each raw chat prompt, and each translated MeTTa query are written to
+`pln_chat/logs/session_*.jsonl`. **Request bodies are logged truncated** to
+`PLN_LOG_BODY_MAX_BYTES` (16 KB) with a note of the full size, and multipart
+uploads to the UI are not logged at all: a body can carry patient data, and a
+whole body in the log made the log grow by the size of the largest request.
+
+**Request size cap.** An API request body larger than `PLN_MAX_REQUEST_BYTES`
+(2 MB) is refused with **413 `request_too_large`** before it is buffered,
+validated or logged, whether it declares a `Content-Length` or arrives chunked.
+It used to be read whole first: a 20 MB body to `/patients/preview` was held in
+memory and written into the session log, then rejected.
+
+**CORS: no origins by default.** `PLN_CORS_ORIGINS` used to default to `*`,
+which let any web page open in the operator's browser call this service,
+including the ontology write routes, and read the answers. **This is a
+behaviour change** for a browser client on another origin only: set
+`PLN_CORS_ORIGINS` to a comma-separated allowlist (or `*` knowingly). Scripts
+and agents are not browsers and are unaffected, and the Gradio UI is served
+from the same origin.
 
 ## Endpoints
 
@@ -288,7 +410,7 @@ to `pln_chat/logs/session_*.jsonl`. For browser clients, set
 | GET    | `/patients/markers`| Which biomarkers a caller-supplied patient may carry, and in what units |
 | POST   | `/patients/preview`| Validate your own patient and see the atoms it becomes — no inference |
 | POST   | `/patients/from-text`| A few lines of plain text (age, sex, smoking, labs with units, diagnoses) -> what was read, and a patient with LinAge2 scored in-process — the UI's "My Patient" tab; fixed rules, no LLM, unless `reader: "model"` |
-| GET    | `/linage2/features`| The LinAge2 clinical clock's 59 inputs (NHANES codes, KB symbols, which read out a KB biomarker), the forms, the scoped stack, whether an all-cause baseline is loaded |
+| GET    | `/linage2/features`| The LinAge2 clinical clock's 59 inputs (NHANES codes, KB symbols, which read out a KB biomarker), the forms, the loaded KB files, whether an all-cause baseline is loaded |
 | POST   | `/linage2/analyze` | A patient's LinAge2 result, analysed without an LLM: per-lab years with causes credited under evidence, mortality hazard, absolute risk when a baseline exists, counterfactuals in years |
 | POST   | `/query`           | Ask a natural-language question of the KB (goes through the LLM translator) |
 | POST   | `/metta/run`       | Validate + execute a raw MeTTa query directly (no LLM call)  |
@@ -317,6 +439,7 @@ never noticed. Every failure now carries its own status and a structured
 | `context_length_exceeded` | 413    | upstream rejected the prompt anyway                |
 | `api_key_required`        | 401    | the deployment sets `PLN_API_KEY` and none was sent |
 | `api_key_invalid`         | 401    | the `X-API-Key` header was not recognised          |
+| `request_too_large`       | 413    | the body is over `PLN_MAX_REQUEST_BYTES`; it was not read |
 | `rate_limited`            | 429    | this address' own budget (`Retry-After` is set)    |
 | `rate_limit`              | 429    | upstream throttling (`Retry-After` is set)         |
 | `timeout`                 | 504    | upstream did not answer in time                    |
@@ -324,9 +447,10 @@ never noticed. Every failure now carries its own status and a structured
 | `connection`              | 502    | could not reach upstream                           |
 | `upstream_error`          | 502    | any other OpenAI-side failure                      |
 | `bad_json`                | 502    | the model answered with something unparseable      |
-| `runtime_error`           | 502    | the MeTTa runtime raised (hyperon: an exception; PeTTa: a failed load, an expression that raised, a process that died, one that used more than `PETTA_MEMORY_LIMIT_MB` of memory, or — in inline mode, or a late `run_query_parts` part — one killed at its deadline) |
+| `runtime_unavailable`     | 503    | PeTTa could not start. Check SWI-Prolog, Janus and `PETTA_HOME`. |
+| `runtime_error`           | 502    | PeTTa failed to load the KB or evaluate the query, crashed or hit its process deadline or memory limit. |
 | `refused_form`            | 422    | PeTTa only: the program asked for something the PeTTa runtime does not run (a form outside its allowed set, a change to the space, a call by name); the program is at fault, a retry gives the same answer |
-| `pln_worker_crashed`      | 500    | the MeTTa WORKER process itself died (under hyperon, almost always a hyperon abort; under petta a PeTTa-internal crash is already `runtime_error` and never reaches this, so this means the worker process itself died) |
+| `pln_worker_crashed`      | 500    | the MeTTa worker process itself died |
 | `missing_api_key` / `auth`| 503    | the service has no usable OpenAI credential        |
 | `drugage_build_missing`   | 503    | `build/drugage_etl.metta` has not been generated   |
 | `pln_overloaded`          | 503    | too many PLN tasks in flight (`Retry-After` is set)|
@@ -356,8 +480,8 @@ changing: it reads `PatientAge`, `PatientSex` and `MeasuredZ` and nothing else.
 What was missing was a typed surface and sanitisation.
 
 `/query` and `/metta/run` now take a `patient` object. It is loaded into that
-request's space(s) only and never written to disk (a `linage2` block's atoms go
-only to the LinAge2 scoped space — see "…and your LinAge2 result"):
+request's PeTTa space and remains in memory. A `linage2` block's atoms join
+the same request-local KB.
 
 ```bash
 curl -X POST localhost:7860/query -H 'Content-Type: application/json' -d '{
@@ -395,22 +519,11 @@ My Patient tab reads with); the age-acceleration markers, the LinAge2 delta
 /patients/preview` shows the atoms and each marker's Elevated/Normal/Low status
 without running anything.
 
-**Where a patient question runs.** A program that names a patient — a built-in
-`Patient00N` or your `Caller_<id>` — runs in the *patient stack*: the shared
-runtime stack minus seven files no patient form reads (the DrugAge species and
-short entries, the DrugAge calibration, the human-evidence and hallmark-targeting
-layers, the López-Otín anchors, the measurement-type vocabulary). The full shared
-space sits at hyperon 0.2.10's head-symbol limit, and there the patient forms
-abort the interpreter depending on details as small as one float — built-in
-patients included (`rank-interventions-for-patient` for Patient001). In the
-patient stack they answer, with at least 64 head symbols of margin, and wherever
-the full stack answers at all the answer is byte-identical
-(`tests/test_patient_stack.py`). A program that names no patient runs in the
-*generic stack*: the shared runtime stack minus the four patient layers
-(`patient_profile`, `pln_counterfactual`, `pln_risk_prediction`,
-`pln_supplement_recommendation`), which no such program needs; one that uses a
-patient layer's form without naming a patient still runs in the patient stack
-(`core.pln_runner.needs_patient_layers`). Nothing runs in the full shared space.
+**Where a patient question runs.** PeTTa loads the complete application KB and
+the caller's patient atom block into one request-local space. The block includes
+demographics, markers, LinAge2 facts, medications, and reported conditions.
+`/patients/preview` returns that same block in `atoms`, and My Patient uses it
+for the UI preview and `.metta` download.
 
 **A z you send and a z we derive are not the same thing, and the atom cannot
 say which is which.** `Reference.to_z` standardises against a single POOLED
@@ -467,9 +580,8 @@ against the raw `extra_atoms` path:
   `unpersonalized` — `rank-interventions-for-patient` otherwise returns a
   confident population-level ranking for a typo'd id.
 * `medications` (`["Metformin"]`, from the drugs the KB holds an interaction fact for; anything else is a
-  422 naming them) becomes `(CurrentMedication <id> <drug>)` in the **shared** space only — not in `atoms`, not
-  in the LinAge2 space — so a supplement plan, and `(supplement-for-patient …)`, flag a supplement that
-  interacts with it. It changes no ranking and no LinAge2 number ("already taking" is not modelled).
+  422 naming them) adds `(CurrentMedication <id> <drug>)` to `atoms`. A supplement plan or
+  `(supplement-for-patient …)` uses that fact to flag a relevant interaction.
 * a patient with no **elevated** value the KB has a curated edge into (CRP, DNAmGDF15,
   DNAmPACKYRS, DNAmPAI1, FastingGlucose, HbA1c, LowSerumAlbumin, RDW, Triglycerides) is told so: `patient.warnings` says its
   diagnosis returns `()`, every supplement tier is empty and its ranking is the population
@@ -479,7 +591,7 @@ against the raw `extra_atoms` path:
   (creatinine, blood pressure, cholesterol), a low value, and a glucose or a triglyceride not typed as fasting count for
   none of them. One exception: a reported heart disease (`prevalent_chd`) is an observation the diagnosis alone explains
   (a prevalence item, never a measured value), so for such a patient the diagnosis answers and the plan and ranking
-  still have nothing to work from. `PatientCondition` is in the shared space only and is not in `atoms`.
+  still have nothing to work from. The builder includes one `PatientCondition` fact in `atoms`.
 
 ### …and your LinAge2 result
 
@@ -504,19 +616,9 @@ curl -X POST localhost:7860/query -H 'Content-Type: application/json' -d '{
 What it becomes: the `LinAgeAccel` clock marker (`z = delta / linage-sd-to-years`,
 8.66 years per SD, the spread of the delta across the model's training cohort) plus
 one `(LinAgeContribution <Patient> <Input> <years> Measured|Imputed)` atom per
-input. What it unlocks — the dedicated forms, which the translator emits for
-matching questions and which run in their own **query-scoped space**
-(`routed: "linage2"`; see "Demo query forms"). A program may mix them with other
-forms — "my LinAge2 drivers and my supplement plan" — and is then split per
-top-level expression: the `linage-*` forms run in the scoped space, the rest in the
-generic one, in one request (one deadline), and the answers come back in program
-order (`routed: "linage2+generic"`). Put each form on its own line: an expression
-that nests a LinAge2 form inside another form cannot be split, and the response
-warns about it. The generic
-space receives the patient **without** the LinAge2 atoms (`LinAgeDelta`,
-`LinAgeContribution`, the `LinAgeAccel` z): with them, hyperon 0.2.10 aborts on
-`diagnose-patient`, `predict-risk-patient` and `recommend-supplements-patient` for
-that patient, and nothing there reads them anyway.
+input. A program can mix `linage-*` forms with diagnosis or supplement forms.
+The API reports `routed: "linage2"`, and PeTTa evaluates the entire program in
+order against the same complete patient block.
 
 | form | answers |
 |---|---|
@@ -609,10 +711,7 @@ Protozoa), `itp_only=`, `significant_only=`, `min_confidence=`, `n=`, and
 `direction=harmful` to rank the compounds that SHORTENED lifespan, most harmful
 first.
 
-This one is scored in Python rather than in MeTTa, and the reason is not
-performance: ranking 1,043 compounds would be 1,043 engine calls, and loading
-the rows to rank them in one space **aborts** hyperon (a non-unwinding panic
-past a few hundred rows in a variable-slot match). The scorer reads its
+The discovery endpoint scores the full build in one Python pass. The scorer reads its
 constants out of `drugage_calibration.metta` / `epistemic_calibration.metta` /
 `species_taxonomy.metta` at load time — tuning a knob retunes both paths — and
 `tests/test_drugage_discovery.py` asserts it reproduces the engine bit for bit.
@@ -738,92 +837,20 @@ In MeTTa, the same thing:
 !(human-evidence-interventions &self)
 ```
 
-**"What would his risk look like if he had never smoked?"** — recorded as an
-honest Gap, and it was one. `PatientSmoking` reached **zero** inference paths:
-before `lifestyle_evidence.metta` it appeared in its type declaration, two
-patient facts, one doc line and a regex in `api.py`, and nothing consumed it.
+**GrimAge and smoking cessation.** A measured `DNAmPACKYRS` contributes to
+`decompose-grimage` for any patient. For a cessation query, PeTTa reads the
+patient's recorded smoking status. For example,
 
-The fix is not a `smoking -> CHD` edge. The risk model reads exactly one
-predictor — the composite clock `AgeAccelGrim` — and a parallel smoking term
-would double-count an exposure the clock already carries. GrimAge carries it
-explicitly: `DNAmPACKYRS` is a GrimAge component built from 172 CpGs and is the
-DNAm surrogate *for* pack-years. So the wiring is the one the clock's own
-construction implies:
-
-```
-SmokingCessation --Neg--> SmokingPackYears --Pos--> DNAmPACKYRS  (PartOf GrimAge)
-```
-
-and the existing machinery does the rest — `resolve-lever` routes the lever to
-the driver it reduces, `cf-parts` finds `DNAmPACKYRS` among the clock's
-components, and `project-risk` turns the clock reduction into absolute risk.
-Not one line of the counterfactual or risk layer changed.
-
-```
+```metta
 !(counterfactual-patient &self Patient003 SmokingCessation)
-;; => (Counterfactual SmokingCessation AgeAccelGrim (expected-delta -0.21)
-;;       (signed Neg (stv 0.21 0.85)) (Via (DNAmPACKYRS)))
-
-!(project-risk-patient &self Patient003 SmokingCessation)
-;; => (ProjectedRisk SmokingCessation CoronaryHeartDisease
-;;       (point 0.2226…) (reduction 0.01369…) (delta-clock -0.21)
-;;       (confidence 0.85) (Via (DNAmPACKYRS)))
-;;    23.63% -> 22.27% absolute over ten years.
+;; (CounterfactualStatus SmokingCessation AgeAccelGrim ApplicableEffectUnquantified)
+!(project-risk-patient &self Patient001 SmokingCessation)
+;; (ProjectedRiskStatus SmokingCessation CoronaryHeartDisease (Inapplicable NeverSmoker))
 ```
 
-`Patient003` is a new, **synthetic** smoking-dominant profile in
-`lifestyle_evidence.metta` — a 64-year-old male CURRENT smoker with a strongly
-elevated `DNAmPACKYRS` and normal senescence, inflammation and metabolic
-markers, the third axis alongside senescence-dominant `Patient001` and
-metabolic-dominant `Patient002`. `Patient002` was NOT edited to demo this,
-although he is a `FormerSmoker`: his numbers are quoted in the evaluation and
-pinned by a test, and rewriting a published patient to make a new feature look
-good is how a knowledge base stops being trustworthy. (`Patient003` was written
-a former smoker too, at first — which made the file's own flagship demo a case
-the lever does not apply to, and it returned the full benefit only because the
-precondition did not exist yet.)
-`Patient001`'s and `Patient002`'s answers are byte-identical before and after.
-
-Two consequences worth reading literally:
-
-* The lever acts on `DNAmPACKYRS`, not on the status string. A caller-supplied
-  smoker who sends no `DNAmPACKYRS` gets an expected delta of 0 and an empty
-  `(Via ())`, and `POST /patients/preview` warns about exactly that — the zero
-  means "no measured pack-years signal to act on", not "quitting would not
-  help".
-* **And the symmetric case, which is the one that mattered.** `DNAmPACKYRS` is
-  an elastic-net estimate with real error that also responds to second-hand
-  exposure, so an elevated value in a NEVER SMOKER is an ordinary data state —
-  and it used to buy them a quantified benefit from quitting, byte-identical to
-  a smoker's, silently. The knowledge base now declares
-  `(LeverRequiresSmoking SmokingCessation CurrentSmoker)`, and `/query`,
-  `/metta/run`, `/patients/preview` and the chat tab all warn when a query
-  names a lever the patient cannot pull. The ENGINE does not yet enforce it:
-  the curated KB is at hyperon 0.2.10's ceiling (four more trivial rule
-  definitions before it aborts — measured, and asserted by
-  `tests/test_smoking_lever.py`), and the composition below spends that budget.
-  A caller talking to hyperon directly still gets the ungated number. That gap
-  is recorded in `pln_counterfactual.metta` §3b rather than papered over.
-* Quitting does not restore a never-smoker, and **the engine now applies that
-  discount instead of only documenting it.** The cessation edge's strength is
-  0.39, anchored on Duncan 2019's HR of 0.61 (95% CI 0.49–0.76) for quitting
-  within 5 years versus continuing (PMID 31429895). `resolve-lever` routed the
-  lever to the driver it reduces and DROPPED that edge, so the counterfactual
-  answered "if the exposure burden vanished" for a question that asked "if he
-  quits" — the exact claim the file's own `Limitation` fact says it does not
-  make. Measured on Patient003: **−0.21 at confidence 0.85 before, −0.0819 at
-  0.324 now**, and a projected 10-year CHD reduction of 0.54 percentage points
-  rather than 1.37. It agrees exactly with
-  `!(infer &self SmokingCessation DNAmPACKYRS)`, which it used to contradict.
-  The same silent discard affected every intervention lever:
-  `DasatinibPlusQuercetin` returned the senescence driver's number byte for
-  byte, and now carries its own `(stv 0.70 …)`.
-* Joehanes 2016 is tiered **Epidemiological (0.60)**, not `MultipleHumanTrials`
-  (0.85). It is an observational 16-cohort EWAS meta-analysis, and this ladder
-  orders DESIGNS, not sample sizes — `Epidemiological` sits below
-  `SingleHumanTrial` precisely because pooling observational cohorts does not
-  make them a trial. Duncan 2019, in the same file, was already tiered that way.
-  Two observational studies cannot sit 0.25 apart on a design ladder.
+Former smokers also receive `Inapplicable`. Missing or unknown status returns
+`SmokingStatusNeeded`. The KB retains Duncan's cohort finding for incident
+cardiovascular disease. It supplies no quantitative GrimAge response to quitting.
 
 **"Which genes drive cellular senescence?"**, **"GenAge human genes"** and
 **"CellAge ∩ GenAge"** — the first returned four hallmark *components*
@@ -861,9 +888,7 @@ weighted or derived.
 Four things about the shape are deliberate:
 
 * **It is read from the CSVs under `data/`, not from the generated MeTTa.**
-  `build/` is gitignored and is not on `_discover_metta_files`'s path, the files
-  are 8-14x over `PLN_MAX_KB_FILE_BYTES`, and loading one into a hyperon space
-  aborts the interpreter. There is also a data reason:
+  The source tables preserve identifiers and metadata for discovery.
   `genage_models_parser.py:57` writes the sanitised atom back out as the gene
   name, so `aak-2` is emitted as `(GeneSymbol aak_2 "aak_2")` and the real
   symbol is gone. The index keeps `aak-2`. When the unpacked tables are missing
@@ -908,11 +933,8 @@ curl 'localhost:7860/genes/SIRT1?infer=true'
 # -> (Effect Gene_SIRT1 CellularSenescence Neg (stv 0.7 0.35))
 ```
 
-This is the one place in the gene stack a number is produced. It selects the
-gene's CellAge rows, injects them into a query-scoped hyperon space with
-`cellage_calibration.metta`, and lifts each into a signed, calibrated link — the
-same architecture as the DrugAge lift, with a smaller stack
-(`pln_runner.CELLAGE_STACK`). In MeTTa:
+The endpoint selects the gene's CellAge rows and lifts them into signed,
+calibrated links in the full PeTTa KB. In MeTTa:
 
 ```
 !(cellage-effect &self CellAgeRow_869)
@@ -920,19 +942,9 @@ same architecture as the DrugAge lift, with a smaller stack
 !(genes-affecting-senescence &self Increases)
 ```
 
-**These three run inside the query-scoped space that `GET /genes/{symbol}
-?infer=true` builds — not through `POST /metta/run`.** The rules are loaded in
-the generic space, but the CellAge rows they match are not (a variable-slot
-match over ~900 of them aborts hyperon 0.2.10, which is why the slice is capped
-at 100 and built per query). Sent to `/metta/run`, the first two are a 422
-naming `CellAgeRow_869` / `Gene_TP53` — symbols the generic space does not hold
-— and the third used to be the worse case: a 200 with `pln_status: "empty"`,
-`pln_results: []` and an EMPTY `ungrounded_predicates`, which by the reading
-rule two sections below says "no genes increase senescence". It now carries a
-warning saying the space holds no rows for that rule and naming the endpoint
-that does. The same warning covers the `drugage-*` accessors, and is derived
-from the runtime inventory rather than a hand-kept list, so a new scoped layer
-is covered the day it lands.
+These forms also work through `POST /metta/run` when the generated CellAge
+records are present. When required data is missing, the response can warn that
+a loaded rule has no rows to read.
 
 The returned `semantics` block says where both numbers come from, every time:
 
@@ -965,12 +977,9 @@ damaging in an ageing tissue. The KB holds no evidence that fixes that sign, so
 no gene falls out of a mortality ranking on the strength of a CellAge row. Same
 stance as `TargetsHallmark`.
 
-The slice is capped at **100 rows**, enforced before hyperon is called, because
-the failure it prevents is an abort rather than an exception. Measured on this
-machine against `!(genes-affecting-senescence &self Increases)`: 125 rows fine,
-150 rows abort. `build/` being gitignored, the selector falls back to a
-committed 25-row fixture and the response says which one it used — a sample is
-never presented as the corpus.
+The inference response includes the complete application file list in `stack`
+and reports `rows_cap: null`. When the generated build is absent, the endpoint
+uses the committed 25-row fixture and reports that source.
 
 **"List your data sources and counts"** — `GET /kb/schema`, below.
 
@@ -996,7 +1005,7 @@ Two changes remove that failure mode:
   `validation_warnings`. An empty `pln_results` next to a non-empty
   `ungrounded_predicates` means *the KB cannot express this relation*, not *no*.
 * and the third case, which this rule used to misread: a rule that IS loaded
-  whose DATA lives in a scoped space. `ungrounded_predicates` is empty there,
+  whose required generated data is unavailable. `ungrounded_predicates` is empty there,
   because the predicate is declared and the rule is real — so those responses
   now carry an explicit `warnings` entry naming the predicates that hold no
   facts here and the endpoint that does serve them. **An empty `pln_results` is
@@ -1012,67 +1021,11 @@ to queries the engine would have served. Validation is now measured against the
 actual ground atoms. (A p-value written as `2.0e-75` also no longer contributes
 two imaginary "unknown symbols".)
 
-**A note on KB size:** hyperon 0.2.10 panics once a space gets too large, so
-any `.metta` file over `PLN_MAX_KB_FILE_BYTES` (default 60 KB — currently
-just `drugage_etl_short.metta`) is excluded from execution (`run_query`,
-`/metta/run`'s default validation) but still listed by `/ontology/files`
-under `excluded_from_runtime`. It's still queryable in stub mode (no
-`hyperon` installed / `PLN_RUNTIME_AVAILABLE=false`).
-
-There is a second, sharper limit on the same space, and it is not about file
-size — nor, as this document said until the 2026-09-28 re-test, about how many
-expressions or rows the KB holds. **It is the number of distinct key atoms in
-the space** — every distinct symbol, variable, number and string, so in practice
-distinct predicates and values. hyperon 0.2.10 (the latest release) decodes its
-trie keys wrongly past about 1,024 of them (upstream issues #1076 and #1095; the
-one-line fix, PR #1081, is unreleased): such a space loads and answers exact
-lookups, and aborts when a query reads back an atom stored past that point — a
-match that binds it, or a result template the interpreter evaluates, such as
-`(pair $i $h)`. The full shared stack holds about 1,064, which is why
-`(match &self (TargetsHallmark $i $h) (pair $i $h))` aborted it; the generic
-stack holds about 804 and keeps a margin of 77 rows of three new key atoms
-(`tests/test_generic_stack.py`). Measured earlier in units of head symbols, with
-`predict-risk-patient` for Patient001:
-
-| Added to the space the query runs in | Result |
-| --- | --- |
-| patient stack + 400 atoms under ONE new head symbol | answers |
-| patient stack + 86 new head symbols | answers |
-| patient stack + 87 new head symbols | non-unwinding panic, process dies |
-| full shared stack + 1 new head symbol | non-unwinding panic, process dies |
-
-`tests/test_kb_head_symbol_budget.py` asserts the mechanism in the stack the app
-actually runs each query in: 400 atoms under one new head symbol answer, 256 new
-head symbols abort.
-
-The panic is in `hyperon-space/src/index/trie.rs` and no `except` can catch it.
-In the API it surfaces as a 500 and a replaced worker (`core/executor.py`
-exists for exactly this); in the test suite it killed the run with "Fatal
-Python error: Aborted" and no failing test to point at.
-
-**Why this matters more than the atom count.** Trimming rows buys nothing:
-reshaping the human-evidence records to one atom per study rather than one per
-field helped because it removed *predicates*, not because it removed
-expressions. The full shared stack has no margin at all, which is why no query
-runs in it: a program that names a patient runs in the patient stack, every other
-program in the generic stack (see "Where a patient question runs" above), a
-program made only of human-evidence forms in its own four files, and the LinAge2
-and DrugAge forms in theirs (`core.pln_runner`).
-
-**Why a generated file in the root no longer crashes it.** Execution loads only
-the curated stack (`_INFERENCE_STACK`), never every `.metta` in the root. The
-deployment the 2026-09-28 re-test ran against loaded the whole root, so a
-generated ETL file left there — a head symbol per field predicate — took every
-inference query to a 500 at once, while the endpoints that do not go through
-the shared space (`/drugage/*`, `/genes*`, `/evidence/human`, `/hallmarks`)
-kept working. `scripts/run_etl.sh` still refuses to write to the repo root, for
-this build's own reasons: the NHANES reference ETL's output would overwrite the
-committed rules in `nhanes_reference.metta`, and the code reads generated
-records from `./build`. `tests/test_kb_head_symbol_budget.py` checks the
-refusal.
-
-`tests/test_human_evidence.py` also carries the query that died, re-run in a
-**subprocess**, so the next regression is a red test rather than a dead process.
+PeTTa loads every application `.metta` file in the repository root, `build/`,
+and the custom ontology directory. The ontology writer still enforces its
+configured append and file-size limits. `scripts/run_etl.sh` writes generated
+files to `build/` by default and protects the curated files in the repo root
+from overwrite.
 
 The same size question applies to the **prompt**, and used to be fatal there.
 The LLM context pasted every selected file verbatim; selecting a CellAge or
@@ -1092,34 +1045,30 @@ above — and an operator sizing `PLN_MAX_PROMPT_TOKENS` off them (say, 60,000 a
 generous headroom) gets a **413 on every default query**. The number is now
 asserted by a test rather than written down twice.
 
-## The PeTTa runtime (optional)
+## The PeTTa runtime
 
-MeTTa runs on **hyperon-experimental 0.2.10** unless told otherwise. With
-`PLN_RUNTIME=petta` it runs on [PeTTa](https://github.com/trueagi-io/PeTTa)
-instead, MeTTa compiled to SWI-Prolog, through the single seam
+MeTTa runs on [PeTTa](https://github.com/trueagi-io/PeTTa), which compiles MeTTa
+to SWI-Prolog, through the single seam
 `pln_chat/core/metta_runtime.py` (`get_runtime().run_program(kb_text,
-expressions)`). Nothing else changes: the stacks, the routing, the validator's
-symbol checks, the executor and every response shape are the same, and
-`GET /health` reports which engine answered:
+expressions)`). PeTTa loads the complete application KB for every execution:
+all `.metta` files in the repository root, `build/`, and the custom ontology
+directory.
+The same space contains all loaded facts, rules and request-specific patient data.
+Mixed LinAge2/generic programs run together in that one space. `GET /health`
+reports the runtime and its availability:
 
 ```
-"runtime_name": "hyperon"        # or "petta"; `auto` is reported as the one it resolved to
-"runtime_importable": true       # the SELECTED engine is available here
+"runtime_name": "petta"
+"runtime_importable": true
 ```
 
-`pln_mode`, `runtime_ready` and every other key keep their meaning.
-`PLN_RUNTIME_AVAILABLE` is true when the selected runtime can run (for petta:
-`janus_swi` is importable and `PETTA_HOME` holds a PeTTa checkout; nothing is
-imported to find out).
+`pln_mode` is always `"runtime"`. The health check looks for `janus_swi` and a
+PeTTa checkout at `PETTA_HOME` without importing the engine. `runtime_ready`
+also requires at least one discovered KB file. Inference returns HTTP 503 with
+`runtime_unavailable` if PeTTa cannot start. Remove obsolete `PLN_RUNTIME` and
+`PLN_RUNTIME_AVAILABLE` entries from deployment configuration.
 
-**Install.** hyperon stays the default and needs none of this.
-
-```bash
-brew install swi-prolog                       # SWI-Prolog >= 9.3 (Homebrew ships 10.0.2)
-bash scripts/setup_petta.sh                   # clones the pinned PeTTa into ./.petta/PeTTa
-pip install janus-swi                         # or: pip install -r pln_chat/requirements-petta.txt
-PLN_RUNTIME=petta python app.py               # PETTA_HOME=/elsewhere/PeTTa to use another checkout
-```
+See [Run it](#run-it) for the clean installation and browser checks.
 
 **One KB load per process.** PeTTa's space and its compiled clauses are
 process-global and cannot be reset, and a second load in the same process
@@ -1128,18 +1077,12 @@ a process of its own: each `run_program` forks a fresh child that imports janus
 and PeTTa, loads the knowledge base once, evaluates each `!` expression with its
 own call (which keeps the per-expression result grouping) and sends the strings
 back; the child is then gone. The API process never imports janus or PeTTa
-(forking after SWI-Prolog has started is unsafe), and a program that runs in two
-stacks (`run_query_parts`, the LinAge2 mixed program) gets one child per stack
-and one shared deadline. Measured on the development Mac (arm64, SWI-Prolog
-10.0.2): 1-3 ms to fork, 0.14 s to import janus and consult PeTTa's `main.pl`
-(0.024 + 0.118 s), then 0.04 s (the ten-file smoke stack) to 0.32 s (the LinAge2
-stack) to load the knowledge base, and a child peak RSS of 33-110 MB. A whole
-`run_program` is 0.19-0.48 s on those stacks, against 0.01-2.1 s on hyperon
-(hyperon is faster to load, PeTTa to answer the patient and LinAge2 forms).
+(forking after SWI-Prolog has started is unsafe). Explicit `run_query_parts`
+calls still get one child per part and one shared deadline, but each PeTTa child
+loads the complete KB.
 
 **Deadlines and crashes.** The child is killed with SIGKILL at the deadline
-(`PLN_QUERY_TIMEOUT_SECONDS`), also in inline mode (`PLN_WORKER_POOL_SIZE=0`),
-where hyperon cannot be stopped; its Prolog stacks are capped by `PETTA_STACK_LIMIT_MB`,
+(`PLN_QUERY_TIMEOUT_SECONDS`), also in inline mode (`PLN_WORKER_POOL_SIZE=0`). Its Prolog stacks are capped by `PETTA_STACK_LIMIT_MB`,
 its memory by `PETTA_MEMORY_LIMIT_MB` (below), and,
 if the process that started it disappears (the executor SIGKILLs a worker at
 its own deadline, which leaves the worker's PeTTa child behind), by a CPU-time
@@ -1154,20 +1097,14 @@ spent. With the default pooled executor the executor's OWN deadline (the same `P
 started earlier) fires first and the caller gets **504** `pln_timeout`; the CPU-time backstop above then
 ends the now-orphaned PeTTa child a little later, with nobody left to read its answer.
 
-**What PeTTa changes in an answer.** `true`/`false` are spelled `True`/`False`
-as on hyperon (the one normaliser, `normalise_result`; the raw strings stay in
-`PettaRuntime.last_raw`). Numbers keep PeTTa's rendering (`3`, `1.0e-05`); every
-parser in the repo accepts both. A stored call such as
-`(Effect A B Pos (stv 0.7 (evidence-confidence RCT_Human)))` is reduced to
-`(stv 0.7 1.0)` in the KB text before the load, from the tier table in the same
-text, because PeTTa does not evaluate a call stored in a fact (hyperon is not
-touched). Results come back in assertion order where hyperon often returns the
-reverse.
+**Result format and timing.** The adapter maps unquoted PeTTa booleans to
+`True` and `False`. Numbers retain PeTTa's rendering, including integers and
+scientific notation. Raw results are available in `PettaRuntime.last_raw`.
+Before loading the KB, the adapter resolves stored evidence-confidence calls
+using the KB's tier table. Match results follow assertion order.
 
-`pln_query_time_ms`/`query_time_ms` (every response that reports one) now also includes, for hyperon, the
-cost of `import hyperon` and constructing `MeTTa()` — previously excluded. Measured in a fresh process:
-about 15-17 ms on the first query, 11-12 ms on later ones (import stays cached, construction does not); a
-few ms either way does not change what the service answers, only this one timing field.
+The reported query time includes the runtime call. For a breakdown of engine
+startup, KB loading and expression evaluation, see `PettaRuntime.last_run`.
 
 **What the petta runtime does not run: the engine decides, the text scan explains.**
 PeTTa compiles MeTTa to Prolog, so a program that can make it call a predicate
@@ -1244,7 +1181,7 @@ every such route and the one place each is closed).
    character, and cannot miss one. It is not a boundary and nothing relies on it
    being one.
 
-Under hyperon the validator is unchanged. **Not done:** an operating-system
+**Not done:** an operating-system
 profile for the child (seccomp, `sandbox_init`) differs per platform and could
 not be tested on more than one; a deployment that wants a third line should run
 the API in a container with the platform's default seccomp profile, with a
@@ -1261,10 +1198,9 @@ can still be made to take the machine's memory: about 900 bytes of `let*` and
 child held 1 GB after half a second under a 64 MB `PETTA_STACK_LIMIT_MB` (a
 string is on the heap; the stack limit covers only Prolog's stacks). Each
 PeTTa child is therefore bounded in memory, by `PETTA_MEMORY_LIMIT_MB`
-(default 512: every PeTTa test in the suite, the PLN chainer lane included,
-passes with 128, and all 33 `.metta` files of the repository loaded together
-peak at about 116 MB. A deployment that loads much bigger ETL files raises it:
-a knowledge base costs about 0.2 MB per KB of text):
+(default 2048 MB). The full local KB including generated ETL data has about
+82,000 unique top-level forms and peaks around 1.2 GB on Linux; larger datasets
+may need a higher operator-set limit:
 
 - *A watchdog in the child, on every platform.* A thread samples the child's
   peak resident set every 5 ms and ends the process, with an exit code the
@@ -1286,8 +1222,7 @@ a knowledge base costs about 0.2 MB per KB of text):
   double. On macOS only the watchdog applies.
 - *Not covered, and not claimed.* The limit is per child. N concurrent
   children (`PLN_WORKER_POOL_SIZE`, plus the inline mode's one) can use N times
-  it, and the hyperon runtime, which runs in the worker process itself, has no
-  limit but the executor's kill at the deadline. The memory of the whole
+  the per-child budget. The memory of the whole
   service has to be capped from outside: a cgroup (`MemoryMax=` under systemd,
   `docker run --memory`, a Kubernetes memory limit) around the API and its
   workers, so that the kernel kills one service before it takes the machine.
@@ -1317,9 +1252,8 @@ that found nothing. The guard also records the refused name in a side channel
 `PLN_CHAINER=pln` the same two questions are answered through **patham9's PLN**: every answer is a conclusion of the fork's
 `PLN.Derive` loop, run on the vendored library under `vendor/pln_fork/` (PeTTa's `lib/lib_pln.metta` @ fea83178, the fork's
 code ported by its author, MIT; one hunk, the per-step trace, is removed; the rule set is restricted to Revision, Modus
-Ponens and Negation-elimination by a form-level filter, `scripts/make_pln_restricted.py`). It is **opt-in,
-needs `PLN_RUNTIME=petta`, and is not the default**: the owner and Ben Goertzel sign that off later. With the default
-(`PLN_CHAINER=legacy`) nothing in this section applies and nothing changed.
+Ponens and Negation-elimination by a form-level filter, `scripts/make_pln_restricted.py`).
+The default `PLN_CHAINER=legacy` runs the original equations on PeTTa.
 
 **What that does and does not mean.** The mapping is built so that the answers EQUAL the legacy ones: the reported strength is
 the product of the link strengths (recovered exactly from the difference of two Modus Ponens runs, whose fixed 0.02 leak
@@ -1330,19 +1264,30 @@ bounded, confidence-ranked queues and the proof that nothing was dropped. A piec
 behind two hops) is counted twice, as in the legacy chainer: the evidence ids are one per link.
 
 ```bash
-PLN_RUNTIME=petta PLN_CHAINER=pln python app.py
+PLN_CHAINER=pln python app.py
 ```
 
 | setting | values, default | meaning |
 |---|---|---|
-| `PLN_CHAINER` | `legacy` (default), `pln` | `pln` on any runtime but `petta` is a configuration error, not a fall-back |
+| `PLN_CHAINER` | `legacy` (default), `pln` | selects the inference chainer within PeTTa |
 | `PLN_CHAIN_CONFIDENCE` | `legacy` (default), `native` | `legacy`: the library's confidence times `(chain-discount)` = 0.9 once per combination, so every pinned `(s, c)` and ordering holds. `native`: the library's own `c1*c2`; Patient001's personalised order then flips its 4th and 5th places and `diagnose`'s c(CellularSenescence) moves 0.625 to 0.696 |
 | `PLN_QUEUE_SIZE` | integer >= 16, 256 | K, the size of BOTH queues of `PLN.Derive` for the first attempt. A source whose walks need more starts at the first of 256, 2048, 16384 that fits; one that still drops something fails the request; one whose walks cannot fit 16384 at all is refused before any derivation (below) |
 | `PLN_MAX_STEPS` | integer, 0 | tasks one run may expand; 0 = 4 x K of the attempt; clamped to 1..1,000,000. Environment only: no request can set it |
 | `PLN_RULESET` | `restricted` (default), `full` | `full` is a **research lane**: all seventeen rules with uniform node probabilities on a fixed 150/100/400 budget. It concludes things no link licenses and its tables are `partial` by design; do not serve with it |
+| `PLN_TRACE` | `on` (default), `off` | record the reasoning trace of every query (below). Environment only |
 
-These four are read only under `PLN_CHAINER=pln`. Under the default chainer a malformed value (an empty `PLN_QUEUE_SIZE=`, a typo) is
+These five are read only under `PLN_CHAINER=pln`. Under the default chainer a malformed value (an empty `PLN_QUEUE_SIZE=`, a typo) is
 ignored with a logged warning, so it cannot stop the legacy service from starting; under `pln` it is a configuration error at start.
+
+**The reasoning trace.** `trace_level` on `POST /query` and `POST /metta/run` (and "PLN trace" in the chat) says how much of it to
+return: `0` none (default), `1` the route of every conclusion the program read, `2` plus every rule application along it with its
+truth values, `3` plus the evidence behind each link (file:line, tier, hazard-ratio record, DrugAge rows and papers). `/query` puts it
+in `answer`; both return it as `pln_trace`. Each Modus Ponens and Negation-elimination step shows the truth values `PLN.Derive` left in
+its belief list, for both runs (the intervention at level 1 and 0), and is recomputed with the library's own `Truth_*` function
+(`checked`; totals in `check`). `readout` is this application's conversion of the two levels into the reported `(stv s c)`, which is
+not a PLN rule. `no_route` lists the pairs the program asked about that are not connected. The calls are recorded inside the engine, so a
+ranking or a diagnosis is covered as far as it calls `infer`; what it does with the conclusions afterwards, and a plain `match`, is not PLN
+inference and is not traced. The whole trace goes to the session log whatever the level. Under the legacy chainer there is none.
 
 **What a request sees.** The same `(signed Pos|Neg (stv s c))` and `(Chain (n0 .. nk) (signed ..))` shapes, from the same
 `(infer &self A C)` and `(explain &self A C)` calls: no consumer changed. Every pinned sign, strength, confidence, chain and
@@ -1354,11 +1299,11 @@ same runtime to 1.1e-16). What differs, and why:
   exact-string golden of the legacy chainer cannot hold under `pln`. The pln goldens are separate files
   (`tests/fixtures/pln_chainer/`); the legacy ones are untouched.
 * **The order of results.** Routes come back sorted by (hops, evidence ids), whatever order the atoms were written in. The legacy
-  chainer returns them in the order it enumerates them (the engine's match order, which differs between hyperon and PeTTa). The SET
+  chainer returns them in the order it enumerates them. The SET
   of results is the same; the first one is not necessarily: with a Pos route and a Neg route to one target the two chainers can list them in
   opposite orders. **Do not take the first result of `infer` as the answer**; read all of them. (One consumer in the knowledge base does take a
   first result: `pos-transmission` uses the first positive route. A driver has one on the shipped graphs, so nothing changes; with a second positive
-  route injected it takes the shorter one under `pln` and the engine's match order under the legacy chainer, where hyperon and PeTTa already differ.)
+  route injected it takes the shorter one under `pln` and the engine's match order under the legacy chainer.)
 * **A cycle terminates, and costs.** The legacy chainer has no visited set and hangs on a feedback edge or a self-loop; here a derivation
   uses each link once and answers are node-simple routes (a record, which is terminal, may close a route on any node, the source included:
   `explain A A` over `A -> B` and a record `B -> A` is answered, as legacy answers it). The shipped graphs have no cycle; with the edge
@@ -1451,7 +1396,7 @@ the ids of its route. `PLNAnswer` may not be WRITTEN by a caller (the validator 
 it can be read, for instance through a variable head next to an `infer` of the same program, and then returns the rows `infer` reads (a program that never asks for an answer has none derived). `PLNEvidence` and `PLNSkipped` are written for every
 program; `PLNStatus` and `PLNAnswer` only for the sources that were derived.
 
-**Not done.** `GET /health` does not report the chainer. A PeTTa `session()` (the test harness) and hyperon have no step: the
+**Not done.** `GET /health` does not report the chainer. A PeTTa `session()` (the test harness) bypasses the chainer step: the
 chainer runs in `run_program` only, which is every request. The default is untouched: `PLN_CHAINER=legacy` hands the runtime exactly
 the text and the call it always got (`tests/test_pln_chainer.py` asserts it).
 
@@ -1496,9 +1441,8 @@ curl -X POST localhost:7860/metta/run \
   -d '{"metta_query": "!(predict-risk-patient &self Patient001)"}'
 ```
 
-This only runs `validate` + `run_query` (no OpenAI call), so it's free and
-instant. `ontology_files` (optional) scopes symbol validation; execution
-always runs against the same runtime-safe file set either way.
+The server validates the form and executes it on PeTTa without calling OpenAI. If supplied, `ontology_files` names are checked against the available files.
+Symbol validation and PeTTa execution use the full KB.
 
 Rank real compounds by lifespan/mortality effect — either ask in natural
 language (`/query` detects a "rank X, Y by lifespan" question and routes it
@@ -1663,25 +1607,81 @@ docstring lists as one of the four it exists to catch.) A refused
 block comes back **422 `block_failed_schema_gate`** with a `refusals` list
 naming what each entry broke — reported, never silently dropped.
 
-Three further refusals, each with a measured reason:
+Two additional write checks.
 
 * **403 `curated_file_is_read_only`.** The path was already confined to the two
   ontology roots; the CONTENT was not. One unauthenticated request appending
   `(= (evidence-confidence RCT_Human) 0.05)` to `epistemic_calibration.metta`
   re-tiers every human trial in the knowledge base, permanently, for every
   later caller — and the response says `applied: true` and nothing else.
-  Caller-generated entries go to `pln_chat/ontology/metta_files/`, which is
-  loaded the same way. Set `PLN_ALLOW_CURATED_WRITES=1` to override, knowing
-  what it means.
+  Caller-generated entries go to `pln_chat/ontology/metta_files/`. Set
+  `PLN_ALLOW_CURATED_WRITES=1` to override, knowing what it means.
 * **422 `block_too_large`** over `PLN_MAX_APPLY_BYTES` (32 KB; the canonical
   taurine block is ~2 KB).
-* **422 `file_would_exceed_kb_cap`** when the append would push the file past
-  `PLN_MAX_KB_FILE_BYTES`. Over that size the runtime stops loading the file —
-  no error, the layer just leaves the knowledge base and answers get quietly
-  thinner. A refusal is the better failure.
+The size limit applies to each append. PeTTa loads application KB files
+regardless of their accumulated size.
 
 The Gradio "Apply to Ontology" button goes through the identical gate: it is
 mounted on this same ASGI app, so "it is only the local UI" was never true.
+
+### Written blocks are data, and written names are never a stack file's (2026-11)
+
+A security review found that one unauthenticated request could run code on the
+server. `POST /ontology/apply` with `target_file: "cellage_metadata.metta"` and
+a block whose first line was `!((py-atom os.makedirs) "<dir>")` returned 200:
+the schema gate never looked at `!` lines, `cellage_metadata.metta` was named in
+the runtime stack but had no file in the repo root, so the custom file filled
+its slot, and the next unrelated `/metta/run` loaded it with `metta.run`, which
+executes a top-level `!`. The same review found `/ontology/expand` creating a
+custom twin of `epistemic_calibration.metta` (names were compared before the
+`.metta` suffix was added) and the Gradio expander writing
+`../../../../GRADIO_ESCAPE.metta` outside the tree. All of it is closed in
+depth, and every one of these is now refused before anything is written:
+
+* **422 `block_is_not_data`** on every write (`/ontology/apply`,
+  `/ontology/expand` with `apply: true`, the Gradio button), schema-checked or
+  not: any `!`, any token ending in `!` (`import!`, `bind!`, `println!`, ...),
+  any space reference (`&self`), any `py-` bridge, and `include`, `add-atom`,
+  `remove-atom`, `match` and the other operations listed in
+  `ontology/expansion_schema.py` (`SIDE_EFFECTING_OPERATIONS`). Strings may not
+  hold a backslash or a line break and parentheses must balance, so no block
+  reads one way to the gate and another to hyperon. The same check runs inside
+  `check_entry`, so the extractor refuses such entries too.
+* **One file-name rule for both surfaces** (`ontology/write_gate.py`): strip
+  whitespace, remove one `.metta` suffix (any case), then the stem must match
+  `[A-Za-z0-9_]+`; path separators, `..` and absolute paths are **422
+  `invalid_ontology_filename`**. Names are compared case-insensitively. A name
+  that exists in the repo root means that curated file (so 403 above, never a
+  custom twin); a new name that any runtime stack lists is **403
+  `reserved_ontology_filename`**; `new_filename` (and the UI's "create new file")
+  must be new, else **409 `ontology_file_exists`**. Names with `-` or `.` in the
+  stem, which the old rule allowed, are now refused.
+* **The runtime never lets a custom file stand in for a stack file.** A stack
+  entry is read from the repo root or not at all; a custom file of the same name
+  is ignored with a logged warning. And any file from `metta_files/` that reaches
+  execution is scanned with the same check and, if it holds code, is refused
+  with a logged warning rather than loaded, so a file planted before this fix
+  cannot run. Files in `metta_files/` are kept for review and for the prompt
+  context; they are not part of the execution stack.
+* **`cellage_metadata.metta` left the runtime stack.** It is a generated CellAge
+  ETL output (type declarations only, written to `build/`), was never committed,
+  is read by no rule of the shared stack, and when present in the root it
+  aborted most synthesis forms; the CellAge forms run in their own
+  `CELLAGE_STACK`, which never used it.
+* **`/metta/run` `extra_atoms` is data too: 422 `extra_atoms_not_data`.** Found
+  while fixing the above: a data atom naming `py-atom os makedirs` made those
+  symbols known to the validator, and a `!((py-atom …) …)` line beside it ran.
+  `extra_atoms` may not execute, reach the host or change the space (with
+  `allow_definitions: true`, rule bodies may still `match` over `&self`), and
+  any query that names a host-reaching operation is a validation failure.
+* **Operator key.** When the deployment sets `PLN_API_KEY(S)`, the write routes
+  (`/ontology/apply`, `/ontology/expand` with `apply: true`, the Gradio button)
+  also need a key from `PLN_OPERATOR_KEYS` in an `X-Operator-Key` header: **403
+  `operator_key_required`**, or **403 `ontology_writes_disabled`** when no
+  operator key is configured. With no keys configured at all, writes stay open
+  as before; setting `PLN_OPERATOR_KEYS` alone also gates them. The key files
+  (`PLN_API_KEYS_FILE`, `PLN_OPERATOR_KEYS_FILE`, see "Revoking a key without a
+  restart") count as set whenever they are configured, even when empty.
 
 ### Extracted knowledge now lands in a schema the rules read
 
@@ -1748,13 +1748,13 @@ walks into both of its holes: expressions are now compared whole (the canonical
 `Effect` form is written over **two** lines, and the old line-anchored
 STV-stripper matched neither half, so re-extracting an existing bridge looked
 net-new), and the name fallback asks the runtime inventory instead of
-regex-searching 290 KB of raw text — which included `;;` comments and the 107 KB
-ETL dump the runtime excludes, so a symbol mentioned once in prose was reported
+regex-searching 290 KB of raw text — which included `;;` comments and a large
+ETL dump, so a symbol mentioned once in prose was reported
 as an existing duplicate and discarded.
 
 `tests/test_ontology_expansion.py` builds the canonical taurine block by hand
 (Singh 2023, *Science*, PMID 37289866, doi 10.1126/science.abn9257), loads it
-into hyperon beside the runtime KB and asserts that `infer`, `explain`,
+into PeTTa alongside its test KB and asserts that `infer`, `explain`,
 `rank-interventions`, `hallmarks-of` and `drugage-effect` all consume it — and
 that the evaluation's own block, in the same engine, still answers nothing.
 
@@ -1782,7 +1782,7 @@ a known ID from `GET /patients` (currently `Patient001` / `Patient002` /
 | "rank omega3, fisetin and nmn for `<Patient>`"                | `(recommend-supplements &self <Patient> (<Supplement> …))`  |
 | "which hallmarks does `<Intervention>` target"                | `(hallmarks-of &self <Intervention>)`                        |
 | "which interventions target `<Hallmark>`"                     | `(interventions-for &self <Hallmark>)`                        |
-| "what if `<Patient>` had never smoked / had quit"              | `(counterfactual-patient &self <Patient> SmokingCessation)`   |
+| "what if `<Patient>` quit smoking"              | `(counterfactual-patient &self <Patient> SmokingCessation)`   |
 | "what does the evidence say about `<Intervention>` in humans" | `(human-evidence &self <Intervention>)` — or just call `GET /evidence/human` |
 | "rank rapamycin, metformin by lifespan benefit"               | `(rank-drugage-lifespan (<Compound1> <Compound2> …))` — or just call `POST /drugage/rank` |
 | "which labs make me biologically older (LinAge2)"              | `(linage-decomposition-patient &self <Patient>)` — needs a `patient.linage2` block |
@@ -1827,7 +1827,8 @@ and what was measured. The fast HTTP + combined-mount subset is
 `pytest tests/test_api.py tests/test_combined_app.py -q`, and
 `scripts/test_pln_api.py` is the black-box runner for a live deployment.
 
-You need `hyperon==0.2.10`, `fastapi`, `httpx`, `pytest` and `pandas`. `gradio`
+After setting up PeTTa, install the test dependencies with
+`pip install -r pln_chat/requirements-dev.txt`. `gradio`
 is optional — its tests skip without it — and `bash scripts/run_etl.sh`
 generates `build/`, without which the DrugAge-ranking tests skip and the
 endpoints answer 503 rather than guessing.

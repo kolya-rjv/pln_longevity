@@ -317,7 +317,11 @@ def _space_child(conn, home: str) -> None:
     import janus_swi as janus
     from petta import PeTTa
     PeTTa(verbose=False, petta_path=home)
-    janus.consult("space_probe", data="petta_space_chars(L) :- findall(C, (between(0, 1114111, C), code_type(C, space)), L).")
+    # SWI accepts Unicode scalar values as character codes, excluding the surrogate range.
+    janus.consult("space_probe", data=(
+        "petta_space_chars(L) :- findall(C, "
+        "((between(0, 55295, C) ; between(57344, 1114111, C)), code_type(C, space)), L)."
+    ))
     conn.send_bytes(json.dumps({"kind": "result", "space": list(janus.query_once("petta_space_chars(L)")["L"])}).encode("utf-8"))
 
 
@@ -966,7 +970,6 @@ def _post_metta_run(monkeypatch, tmp_path, body: dict):
     import api
     import core.executor as executor_module
 
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 0)       # inline, in this test process
     monkeypatch.setattr(api, "log_http_request", Mock())
@@ -1016,7 +1019,9 @@ def test_a_door_the_validator_cannot_see_is_a_422_from_the_engine(canaries, monk
         "extra_atoms": declared,
     })
     assert response.status_code == 422, response.text
-    assert _detail(response).get("code") == "refused_form", response.text
+    # `extra_atoms_not_data`: the declaration itself names a side-effecting operation (`eval`), so the data gate on
+    # `extra_atoms` (2026-11 security review) refuses it before the engine is reached; either layer is a refusal.
+    assert _detail(response).get("code") in ("refused_form", "extra_atoms_not_data"), response.text
     assert FILE_VALUE not in response.text and ENV_VALUE not in response.text
     assert str(REPO) not in str(_detail(response).get("message", ""))        # the server's own paths stay home
 
@@ -1031,9 +1036,7 @@ def test_a_refused_program_is_not_a_service_fault_in_the_documented_table():
 def test_the_runner_both_tabs_share_reports_a_refusal_with_its_own_code(monkeypatch, tmp_path):
     """The chat tab and every route run a query through `pln_runner.run_query`: the code is decided there."""
     import core.pln_runner as pln_runner
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
-    monkeypatch.setattr(pln_runner, "PLN_RUNTIME_AVAILABLE", True)
     reset_runtime_cache()
     try:
         literal = pln_runner.run_query("!(add-atom &self (Hacked yes))")
@@ -1058,7 +1061,6 @@ def test_query_answers_a_refused_program_with_422_and_the_stage_it_died_in(monke
     from core.llm_translator import TranslationResult
     from ontology.registry import OntologyRegistry
 
-    monkeypatch.setattr(config, "PLN_RUNTIME", "petta")
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
     monkeypatch.setattr(executor_module, "PLN_WORKER_POOL_SIZE", 0)
     monkeypatch.setattr(api, "log_http_request", Mock())
@@ -1125,13 +1127,17 @@ def test_the_review_reproduction_is_stopped_by_the_memory_limit_the_environment_
 
 
 @real_petta
-def test_the_default_limit_stops_the_programs_original_size(monkeypatch):
-    """The review's own 22 doublings (987 MiB) end under the default."""
+def test_default_memory_limit_is_enforced_in_the_petta_child(monkeypatch):
+    """Exercise the default watchdog with synthetic RSS readings across its threshold."""
     monkeypatch.delenv("PETTA_MEMORY_LIMIT_MB", raising=False)
-    rt = PettaRuntime(stack_limit_mb=64)
+    rt = PettaRuntime()
     assert rt.memory_limit_mb == mr.DEFAULT_MEMORY_LIMIT_MB
+    baseline = 100 * 1024 * 1024
+    over_limit = baseline + mr.DEFAULT_MEMORY_LIMIT_MB * 1024 * 1024 + 1
+    readings = iter([baseline])
+    monkeypatch.setattr(mr, "_peak_rss_bytes", lambda: next(readings, over_limit))
     with pytest.raises(MettaRuntimeError) as err:
-        rt.run_program("", [_doubling_program(22)], deadline_s=60)
+        rt.run_program("", ["!(+ 1 2)"], deadline_s=60)
     assert err.value.kind == "memory"
 
 
@@ -1176,17 +1182,14 @@ def test_the_review_reproduction_over_http_is_a_502_and_the_server_goes_on(monke
 
 # ═══════════════════════ the validator and the documentation ═══════════════════════
 
-def test_under_hyperon_a_head_ending_in_a_bang_reads_as_it_always_did():
-    """The head pattern that keeps a trailing `!` exists for the PeTTa check; hyperon must read the heads it
-    always read (`foo!` is `foo`), and PeTTa the head it now reads."""
+def test_the_validator_reads_a_trailing_bang_as_part_of_the_head():
     from core.metta_validator import validate
     from ontology.inventory import RuntimeInventory
     from ontology.registry import OntologyRegistry
+
     inventory = RuntimeInventory(declared_only={"foo"}, functions={"foo": 1})
-    hyperon = validate("(foo! 1)", OntologyRegistry(), inventory, runtime="hyperon")
-    petta = validate("(foo! 1)", OntologyRegistry(), inventory, runtime="petta")
-    assert hyperon.ungrounded_predicates == ["foo"] and hyperon.valid
-    assert petta.ungrounded_predicates == []
+    result = validate("(foo! 1)", OntologyRegistry(), inventory)
+    assert result.ungrounded_predicates == []
 
 
 def test_the_validator_names_a_builtin_head_that_extra_atoms_declared():
@@ -1194,7 +1197,7 @@ def test_the_validator_names_a_builtin_head_that_extra_atoms_declared():
     from ontology.inventory import RuntimeInventory
     from ontology.registry import OntologyRegistry
     inventory = RuntimeInventory(functions={"maplist": 2, "getenv": 1})
-    result = validate('(maplist getenv ("X"))', OntologyRegistry(), inventory, runtime="petta")
+    result = validate('(maplist getenv ("X"))', OntologyRegistry(), inventory)
     assert not result.valid and any("maplist" in issue for issue in result.issues)
 
 

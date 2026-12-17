@@ -11,7 +11,7 @@ of POST /query.
 The KB now includes a curated inference stack (calibration, deduction,
 abductive diagnosis, intervention ranking, patient grounding, counterfactual
 analysis, risk prediction, supplement recommendations — see app.py's
-_INFERENCE_STACK) plus a scoped DrugAge lifespan-ranking engine reachable
+_INFERENCE_STACK) and a dedicated DrugAge lifespan-ranking route reachable
 via POST /drugage/rank (or a `(rank-drugage-lifespan (...))` form through
 /query or /metta/run). See API.md for the full picture.
 
@@ -20,7 +20,7 @@ Run standalone:
     # -> http://0.0.0.0:8000  (interactive docs at /docs, schema at /openapi.json)
 
 Or with uvicorn directly (e.g. for --reload during development):
-    uvicorn api:app --host 0.0.0.0 --port 8000 --reload
+    uvicorn api:app --host 0.0.0.0 --port 8000 --reload --no-proxy-headers
 
 When `app.py` starts, it mounts Gradio at `/` on this FastAPI application, so
 the UI and these routes share one port and ngrok origin. This module can still
@@ -29,7 +29,7 @@ be run on its own when an API-only process is useful.
 from __future__ import annotations
 
 import importlib.util
-from functools import lru_cache
+import math
 import re
 import secrets
 import sys
@@ -42,11 +42,15 @@ _ROOT = Path(__file__).parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from typing import Callable, Literal, Optional
+from typing import Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.utils import is_body_allowed_for_status_code
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.routing import APIRoute
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -60,24 +64,34 @@ from config import (
     ONTOLOGY_DIR,
     OPENAI_API_KEY,
     PLN_API_KEYS,
+    PLN_API_KEYS_FILE,
     PLN_API_VERSION,
     PLN_CORS_ORIGINS,
+    PLN_LOG_BODY_MAX_BYTES,
+    PLN_MAX_REQUEST_BYTES,
+    PLN_GRADIO_RATE_LIMIT_PER_MINUTE,
+    PLN_KEYS_FILE_RELOAD_SECONDS,
+    PLN_OPERATOR_KEYS,
+    PLN_OPERATOR_KEYS_FILE,
     PLN_RATE_LIMIT_PER_MINUTE,
     PLN_CHARS_PER_TOKEN,
-    PLN_MAX_KB_FILE_BYTES,
     PLN_MAX_ONTOLOGY_FILES,
     PLN_MAX_PROMPT_TOKENS,
     PLN_PROMPT_FILE_MAX_BYTES,
     PLN_MAX_METTA_SORT_COMPOUNDS,
     PLN_MAX_RANK_COMPOUNDS,
     PLN_MAX_RANK_ROWS,
-    PLN_RUNTIME_AVAILABLE,
 )
 from ontology.hallmarks import hallmark_index
 from ontology.human_evidence import human_evidence_index
-from ontology.lever_gate import lever_warnings
 from ontology.scoped_forms import scoped_form_warnings
-from ontology.write_gate import OntologyWriteRefused, guard_ontology_write
+from ontology.write_gate import (
+    OPERATOR_KEY_HEADER_NAME,
+    OntologyWriteRefused,
+    operator_write_refusal,
+    guard_ontology_write,
+    resolve_ontology_target,
+)
 from ontology.inventory import (
     inventory_for,
     schema_card,
@@ -102,6 +116,7 @@ from core.patient_builder import (
     marker_catalog,
 )
 from core.rate_limit import TokenBucketLimiter
+from core.key_file import shared_key_file
 from core.executor import (
     PLNExecutionTimeout,
     PLNOverloaded,
@@ -123,46 +138,35 @@ from core.drugage_router import (
 )
 from core.llm_translator import translate
 from core.metta_runtime import get_runtime
-from core.metta_validator import ValidationResult, merge_validation_results, validate
+from core.knowledge_base import full_kb_paths
+from core.metta_validator import ValidationResult, validate
 from core.pln_runner import (
-    CELLAGE_STACK,
-    LINAGE2_GENERATED_BASELINE,
     PLNRunResult,
-    linage2_patient_kb,
-    merge_run_results,
-    generic_stack,
-    human_evidence_stack,
-    is_human_evidence_program,
-    needs_patient_layers,
-    patient_stack,
     run_cellage_effects,
     run_query,
-    run_query_parts,
 )
 from core.linage2_builder import feature_listing as linage2_feature_listing
 from core.patient_extract import OpenAIExtractor
 from core.patient_read import read_patient
+from core.pln_trace import limit_trace
 from core.patient_context import (
     build_caller_patient,
-    patient_atoms_for,
     patient_form_warnings,
-    reads_patients,
     patient_knobs,
     patient_prompt_section,
     validation_text,
     with_injected,
 )
 from core.linage2_router import (
+    LINAGE2_GENERATED_BASELINE,
     DEFAULT_LEVERS as LINAGE2_DEFAULT_LEVERS,
     LINAGE2_FORMS,
     analysis_program as linage2_analysis_program,
     collect_analysis as linage2_collect_analysis,
-    SplitProgram,
     linage2_form_warnings,
-    nesting_warnings,
-    split_linage2_program,
+    parse_linage2_query,
 )
-from ontology.inventory import inventory_for as _inventory_for_paths
+from ontology.expansion_schema import find_executable_code
 from utils.formatting import format_bot_response
 from utils.logging import log_http_request, log_turn
 
@@ -175,7 +179,9 @@ def _discover_metta_files() -> dict[str, Path]:
     for base in (ONTOLOGY_DIR, CUSTOM_ONTOLOGY_DIR):
         if base.exists():
             for p in sorted(base.glob("*.metta")):
-                files[p.name] = p
+                # The root (curated) file wins a name collision: a custom file
+                # never stands in for a curated one, in the prompt or anywhere.
+                files.setdefault(p.name, p)
     return files
 
 
@@ -192,7 +198,11 @@ _INFERENCE_STACK: list[str] = [
     "species_taxonomy.metta",
 
     "drugage_entries.metta",
-    "cellage_metadata.metta",
+    # cellage_metadata.metta was listed here. It is a generated CellAge ETL output
+    # (cellage_etl.py writes it to build/), never committed, read by no rule of this
+    # stack, and when present in the root it aborted 11 of 14 synthesis forms. Absent,
+    # its slot was filled by a custom file of the same name (2026-11 security review).
+    # The CellAge forms run in core.pln_runner.CELLAGE_STACK, which never needed it.
 
     "grim_age_core.metta",
     "grim_age_lu2019_evidence.metta",
@@ -211,12 +221,7 @@ _INFERENCE_STACK: list[str] = [
     "drugage_calibration.metta",
 
     "patient_profile.metta",
-    # The NHANES grounding and baseline layers are NOT here. They run in their own
-    # query-scoped space (core.pln_runner.NHANES_PATIENT_STACK), for the reason measured
-    # below _runtime_kb_paths: this shared space is saturated on DISTINCT HEAD SYMBOLS,
-    # 201 of them, with no margin — adding the ~9 those layers introduce aborts the
-    # process. Narrowing execution to this stack bought thousands of rule definitions of
-    # headroom but no head-symbol headroom, which is a different budget.
+    # NHANES sources are available to execution through full_kb_paths().
     "pln_counterfactual.metta",
     "pln_risk_prediction.metta",
 
@@ -240,55 +245,15 @@ def _default_selection(choices: list[str]) -> list[str]:
     )
 
 
-# KB files actually usable at EXECUTION time: every discovered file MINUS any
-# over PLN_MAX_KB_FILE_BYTES. hyperon 0.2.10 panics (or silently mis-matches)
-# once a space exceeds a few thousand atoms, and e.g. the ~107 KB
-# drugage_etl_short.metta dump trips it. Mirrors app.py's _runtime_kb_paths();
-# excluded files stay queryable in stub mode and are listed by GET /ontology/files.
-# EXECUTION RUNS THE CURATED STACK, not every .metta in the repo root.
-#
-# This used to load every discovered file under PLN_MAX_KB_FILE_BYTES, which left the
-# engine almost no room: hyperon 0.2.10 aborts the process — a non-unwinding Rust panic in
-# its space trie, uncatchable from Python — once one space holds too many rule
-# definitions. Measured on this KB, appending trivial definitions:
-#
-#     full repo root (26 files)   -> aborts with NO padding at all
-#     curated stack  (25 files)   -> still answering at +4,096 definitions
-#
-# Three orders of magnitude, from ONE file: cellage_calibration.metta was in the root set
-# but not in the curated stack, so execution paid for it while the translator never saw
-# it. It does not need to be here — the CellAge feature builds its own query-scoped space
-# (core.pln_runner.CELLAGE_STACK) and loads that file itself, which is the pattern that
-# makes this safe, and is why /genes inference keeps working.
-#
-# A per-file byte limit cannot express this constraint, because the failure belongs to the
-# whole space rather than to any one file. Scoping execution to the stack the translator
-# is shown is both the smaller space and the more honest one: what runs is now what the
-# LLM was told exists. The byte filter is kept as a second line of defence.
-#
-# Mirrors app.py; keep in sync. Files outside the stack stay discoverable and queryable in
-# stub mode, and a feature needing one at runtime should scope its own space.
 def _runtime_kb_paths() -> list[Path]:
-    discovered = _discover_metta_files()
-    kept: list[Path] = []
-    for name in _INFERENCE_STACK:
-        path = discovered.get(name)
-        if path is None:
-            continue                      # a stack entry that is not on disk (generated)
-        try:
-            too_big = path.stat().st_size > PLN_MAX_KB_FILE_BYTES
-        except OSError:
-            too_big = False
-        if not too_big:
-            kept.append(path)
-    return kept
+    return full_kb_paths()
 
 
 def _build_context(selected_files: list[str]) -> tuple[OntologyRegistry, dict[str, str]]:
     """Load selected .metta files for the LLM system-prompt context.
 
     Mirrors app.py: the selection only controls what the LLM sees. Execution
-    against the KB always uses the runtime-safe file set (_runtime_kb_paths),
+    against the KB always uses the full KB (_runtime_kb_paths),
     regardless of this selection — see /query and /metta/run.
 
     A selected file over PLN_PROMPT_FILE_MAX_BYTES is replaced by its schema
@@ -374,12 +339,7 @@ def _validate_ontology_files(selected_files: list[str]) -> None:
 
 
 def _runtime_registry() -> OntologyRegistry:
-    """Registry built from every file actually used at execution time
-    (_runtime_kb_paths) — the default for validating a raw MeTTa query in
-    /metta/run when the caller hasn't scoped `ontology_files`. Deliberately NOT
-    "every discovered file": a file excluded from execution (oversized) would
-    otherwise validate symbols that then silently fail to resolve at runtime.
-    """
+    """Symbol registry for the application knowledge base used at execution."""
     paths = _runtime_kb_paths()
     if not paths:
         return BUILTIN_REGISTRY
@@ -387,59 +347,79 @@ def _runtime_registry() -> OntologyRegistry:
     return registry
 
 
-_SAFE_METTA_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.metta$")
+def _write_refusal(exc: OntologyWriteRefused) -> HTTPException:
+    return HTTPException(status_code=exc.status_code, detail=exc.as_detail())
 
 
-def _normalise_metta_name(value: str, *, field: str) -> str:
-    """Return a safe basename ending in .metta, or reject the request."""
-    name = value.strip()
-    if not name.endswith(".metta"):
-        name = f"{name}.metta"
-    if not _SAFE_METTA_NAME.fullmatch(name) or Path(name).name != name:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "invalid_ontology_filename",
-                "message": f"{field} must be a plain .metta filename without path separators.",
-            },
-        )
-    return name
+def _resolve_target_path(
+    target_file: Optional[str], new_filename: Optional[str] = None,
+) -> Path:
+    """Return the Path a write to `target_file` / `new_filename` may use.
 
-
-def _ensure_allowed_target(path: Path) -> Path:
-    """Confine ontology writes to direct children of the two ontology roots."""
-    resolved = path.resolve(strict=False)
-    allowed_parents = {
-        ONTOLOGY_DIR.resolve(strict=False),
-        CUSTOM_ONTOLOGY_DIR.resolve(strict=False),
-    }
-    if resolved.parent not in allowed_parents:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "invalid_ontology_filename",
-                "message": "Ontology target resolves outside an allowed ontology directory.",
-            },
-        )
-    return path
-
-
-def _resolve_target_path(target_file: Optional[str], new_filename: Optional[str]) -> Path:
-    """Return an absolute Path for a .metta file to append extracted entries to.
-
-    If `target_file` names an existing .metta file, append to it in place.
-    Otherwise treat it (or `new_filename`) as the stem of a new file created
-    under CUSTOM_ONTOLOGY_DIR — same behaviour as the "create new file…"
-    option in the Gradio Ontology Expander tab.
+    `target_file` names an existing .metta file to append to, or a new file in
+    CUSTOM_ONTOLOGY_DIR. `new_filename` is always a NEW file (the Gradio
+    "create new file…" option) and is refused if that name already exists.
+    Both go through write_gate's one normaliser and one resolver, the same code
+    the Gradio expander uses: names are compared after normalising, so
+    `epistemic_calibration` and `Epistemic_Calibration.METTA` both mean the
+    curated file, and a name a runtime stack loads is never a custom file.
     """
-    metta_files = _discover_metta_files()
-    if target_file and target_file in metta_files:
-        return _ensure_allowed_target(metta_files[target_file])
+    if target_file:
+        value, must_be_new, field_name = target_file, False, "target_file"
+    elif new_filename:
+        value, must_be_new, field_name = new_filename, True, "new_filename"
+    else:
+        value, must_be_new, field_name = "expanded_ontology", False, "target_file"
+    try:
+        return resolve_ontology_target(
+            value,
+            discovered=_discover_metta_files(),
+            stack_names=_INFERENCE_STACK,
+            ontology_dir=ONTOLOGY_DIR,
+            custom_dir=CUSTOM_ONTOLOGY_DIR,
+            must_be_new=must_be_new,
+            field_name=field_name,
+        )
+    except OntologyWriteRefused as exc:
+        raise _write_refusal(exc) from None
 
-    raw_name = target_file or new_filename or "expanded_ontology"
-    name = _normalise_metta_name(raw_name, field="target_file/new_filename")
-    CUSTOM_ONTOLOGY_DIR.mkdir(parents=True, exist_ok=True)
-    return _ensure_allowed_target(CUSTOM_ONTOLOGY_DIR / name)
+
+def _require_operator(request: Request) -> None:
+    """Ontology writes need an operator key whenever the deployment uses keys
+    (config.PLN_OPERATOR_KEYS; the Gradio button applies the same rule)."""
+    refusal = operator_refusal(request.headers.get(OPERATOR_KEY_HEADER_NAME))
+    if refusal is not None:
+        raise _write_refusal(refusal)
+
+
+#: Revocable keys (core/key_file.py): added to the env keys, re-read at most
+#: every PLN_KEYS_FILE_RELOAD_SECONDS. Tests replace these objects directly.
+_API_KEY_FILE = shared_key_file(
+    PLN_API_KEYS_FILE, reload_seconds=PLN_KEYS_FILE_RELOAD_SECONDS, label="PLN_API_KEYS_FILE")
+_OPERATOR_KEY_FILE = shared_key_file(
+    PLN_OPERATOR_KEYS_FILE, reload_seconds=PLN_KEYS_FILE_RELOAD_SECONDS,
+    label="PLN_OPERATOR_KEYS_FILE")
+
+
+def _api_keys_required() -> bool:
+    """Keys are required when the env sets any OR a key file is configured —
+    an empty, missing or malformed file never turns authentication off."""
+    return bool(PLN_API_KEYS) or _API_KEY_FILE.configured
+
+
+def _current_api_keys() -> list[str]:
+    return [*PLN_API_KEYS, *_API_KEY_FILE.keys()]
+
+
+def operator_refusal(presented: Optional[str]) -> Optional[OntologyWriteRefused]:
+    """The operator-key rule with the CURRENT keys; the Gradio button calls this too."""
+    return operator_write_refusal(
+        presented,
+        api_keys=_current_api_keys(),
+        operator_keys=[*PLN_OPERATOR_KEYS, *_OPERATOR_KEY_FILE.keys()],
+        api_keys_configured=_api_keys_required(),
+        operator_keys_configured=_OPERATOR_KEY_FILE.configured,
+    )
 
 
 def _guard_ontology_write(target_path: Path, block: str, *, schema_checked: bool) -> None:
@@ -449,9 +429,12 @@ def _guard_ontology_write(target_path: Path, block: str, *, schema_checked: bool
             target_path, block,
             inventory=_runtime_inventory(),
             schema_checked=schema_checked,
+            stack_names=_INFERENCE_STACK,
+            ontology_dir=ONTOLOGY_DIR,
+            custom_dir=CUSTOM_ONTOLOGY_DIR,
         )
     except OntologyWriteRefused as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.as_detail()) from exc
+        raise _write_refusal(exc) from exc
 
 
 def _append_metta_block(target_path: Path, block: str) -> Optional[str]:
@@ -535,7 +518,7 @@ def _build_caller_patient(payload: Optional[dict]) -> Optional[BuiltPatient]:
 
 
 # Rule and constant REDEFINITIONS in caller-supplied atoms. `(= (f …) …)` does
-# not shadow the KB's definition — hyperon keeps both and every call becomes
+# not shadow the KB's definition — multiple definitions can make calls
 # non-deterministic — so a payload carrying one silently corrupts OTHER
 # patients' answers in the same request. Verified: injecting
 # `(= (baseline-risk-chd $a $s) 0.999)` made `patient-baseline` return two
@@ -574,7 +557,28 @@ def _strip_metta_comments(text: str) -> str:
 
 
 def _guard_extra_atoms(text: Optional[str], *, allow_definitions: bool) -> None:
-    if not text or allow_definitions:
+    if not text:
+        return
+    # `extra_atoms` are loaded with `metta.run`, which EXECUTES a top-level `!`.
+    # Found with the 2026-11 security review: a data atom naming `py-atom os
+    # makedirs` made those symbols "known" to the validator, and a `!((py-atom
+    # os.makedirs) …)` line beside it then ran on the server. Facts only (or,
+    # with allow_definitions, rules that still cannot execute or reach the host).
+    findings = find_executable_code(text, allow_rules=allow_definitions)
+    if findings:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "extra_atoms_not_data",
+                "message": (
+                    "`extra_atoms` is loaded into the space as data. It may not "
+                    "execute anything (`!`), reach the host (`py-atom`, `import!`, "
+                    "`include`, ...) or change the space; nothing was run."
+                ),
+                "refusals": [f.as_dict() for f in findings],
+            },
+        )
+    if allow_definitions:
         return
     if _DEFINITION_RE.search(_strip_metta_comments(text)):
         raise HTTPException(
@@ -636,9 +640,11 @@ app = FastAPI(
     version=PLN_API_VERSION,
 )
 
-# Permissive by default so a local agent/script can call this without CORS
-# friction during experimentation. Set PLN_CORS_ORIGINS to a comma-separated
-# allowlist when a browser client reaches this beyond localhost.
+# No cross-origin browser access by default (config.PLN_CORS_ORIGINS). It used to
+# be `*`, which let any page open in the operator's browser call the write routes.
+# Scripts and agents are not browsers and are unaffected; the Gradio UI is
+# same-origin. Set PLN_CORS_ORIGINS to a comma-separated allowlist for a browser
+# client on another origin.
 # `expose_headers` matters for the two headers a browser client has to act on:
 # the version it is coded against, and how long to wait after a 429.
 app.add_middleware(
@@ -699,6 +705,26 @@ _HTTP_OPERATIONS = frozenset({
 #: restart (tests replace this object directly).
 _RATE_LIMITER = TokenBucketLimiter(per_minute=PLN_RATE_LIMIT_PER_MINUTE)
 
+#: The same limiter for the Gradio UI's work routes, with its own allowance and
+#: its own buckets (2026-11 security review, finding 5: with the API limiter
+#: returning 429, the whole pipeline — LLM calls included — was still reachable
+#: unmetered through Gradio's API). Same per-process, per-address caveats.
+_GRADIO_RATE_LIMITER = TokenBucketLimiter(per_minute=PLN_GRADIO_RATE_LIMIT_PER_MINUTE)
+
+#: Methods that, on the Gradio mount, never start work: the page, the static
+#: assets, /gradio_api/info and /config, the queue's result stream
+#: (GET queue/data) and the heartbeat. Metering them would break the UI's
+#: loading and polling without protecting anything the LLM bill depends on.
+_GRADIO_READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+#: Gradio POSTs that stop or tidy up work rather than start it. Everything else
+#: POSTed to the mount is metered — deny-by-default, so a route a later Gradio
+#: version adds is metered until someone decides otherwise. In gradio 6.29 the
+#: metered set is queue/join, run/{api_name}, api/{api_name}, call/{api_name}
+#: (and call/v2), upload, component_server, stream/{event_id},
+#: process_recording, the vibe-* editor routes and /login.
+_GRADIO_UNMETERED_POST = re.compile(r"/gradio_api/(?:cancel|reset|stream/[^/]+/close)/?$")
+
 
 def _is_api_path(path: str) -> bool:
     """True when `path` is one of THIS module's routes.
@@ -716,6 +742,42 @@ def _is_api_path(path: str) -> bool:
     return False
 
 
+def _is_gradio_work_request(request: Request) -> bool:
+    """True for a request to the Gradio mount that can start work.
+
+    "The Gradio mount" is everything that is not one of this module's routes or
+    an open path (Gradio is mounted at `/`, after the REST routes).
+    """
+    if request.method in _GRADIO_READ_METHODS:
+        return False
+    path = request.url.path
+    if path in _OPEN_PATHS or _is_api_path(path):
+        return False
+    return _GRADIO_UNMETERED_POST.search(path) is None
+
+
+def _rate_limited(limiter: TokenBucketLimiter, request: Request, *, surface: str) -> Optional[JSONResponse]:
+    """A 429 with Retry-After when this address is over `limiter`'s allowance."""
+    client = request.client.host if request.client else "unknown"
+    retry_after = limiter.check(client)
+    if retry_after is None:
+        return None
+    return JSONResponse(
+        status_code=429,
+        headers={"Retry-After": str(retry_after)},
+        content={"detail": {
+            "code": "rate_limited",
+            "message": (
+                f"More than {limiter.per_minute} {surface} requests per "
+                f"minute from this address; retry in {retry_after}s."
+            ),
+            "surface": surface,
+            "limit_per_minute": limiter.per_minute,
+            "retry_after_seconds": retry_after,
+        }},
+    )
+
+
 def _api_key_accepted(presented: Optional[str]) -> bool:
     if not presented:
         return False
@@ -725,9 +787,11 @@ def _api_key_accepted(presented: Optional[str]) -> bool:
     # `compare_digest` raises TypeError on a non-ASCII str — which would turn a
     # header containing one high byte into a 500 instead of a 401.
     offered = presented.encode("utf-8", "surrogateescape")
-    return any(
-        secrets.compare_digest(offered, key.encode("utf-8")) for key in PLN_API_KEYS
-    )
+    # Every key is compared (no short-circuit), so the response time does not
+    # say which position in the list matched.
+    matches = [secrets.compare_digest(offered, key.encode("utf-8"))
+               for key in _current_api_keys()]
+    return any(matches)
 
 
 def _guard_request(request: Request) -> Optional[JSONResponse]:
@@ -744,7 +808,7 @@ def _guard_request(request: Request) -> Optional[JSONResponse]:
     if request.method == "OPTIONS":
         return None
 
-    if PLN_API_KEYS and path not in _OPEN_PATHS:
+    if _api_keys_required() and path not in _OPEN_PATHS:
         presented = request.headers.get(API_KEY_HEADER_NAME)
         if not _api_key_accepted(presented):
             code = "api_key_invalid" if presented else "api_key_required"
@@ -764,22 +828,9 @@ def _guard_request(request: Request) -> Optional[JSONResponse]:
             )
 
     if _RATE_LIMITER.enabled and path not in _OPEN_PATHS and _is_api_path(path):
-        client = request.client.host if request.client else "unknown"
-        retry_after = _RATE_LIMITER.check(client)
-        if retry_after is not None:
-            return JSONResponse(
-                status_code=429,
-                headers={"Retry-After": str(retry_after)},
-                content={"detail": {
-                    "code": "rate_limited",
-                    "message": (
-                        f"More than {_RATE_LIMITER.per_minute} requests per "
-                        f"minute from this address; retry in {retry_after}s."
-                    ),
-                    "limit_per_minute": _RATE_LIMITER.per_minute,
-                    "retry_after_seconds": retry_after,
-                }},
-            )
+        return _rate_limited(_RATE_LIMITER, request, surface="API")
+    if _GRADIO_RATE_LIMITER.enabled and _is_gradio_work_request(request):
+        return _rate_limited(_GRADIO_RATE_LIMITER, request, surface="UI")
     return None
 
 
@@ -795,7 +846,7 @@ _default_openapi = app.openapi
 
 
 def _openapi_with_optional_auth() -> dict:
-    enabled = bool(PLN_API_KEYS)
+    enabled = _api_keys_required()
     cached = app.openapi_schema
     if cached is not None and cached.get(_AUTH_FLAG) == enabled:
         return cached
@@ -821,6 +872,28 @@ def _openapi_with_optional_auth() -> dict:
 
 
 app.openapi = _openapi_with_optional_auth
+
+
+def _loggable_body(raw: bytes) -> str:
+    """At most PLN_LOG_BODY_MAX_BYTES of a body, with a note of what was cut."""
+    if len(raw) <= PLN_LOG_BODY_MAX_BYTES:
+        return raw.decode("utf-8", errors="replace")
+    prefix = raw[:PLN_LOG_BODY_MAX_BYTES].decode("utf-8", errors="replace")
+    return f"{prefix}…<truncated: {len(raw)} bytes in all, {PLN_LOG_BODY_MAX_BYTES} logged>"
+
+
+def _payload_too_large() -> JSONResponse:
+    return JSONResponse(
+        status_code=413,
+        content={"detail": {
+            "code": "request_too_large",
+            "message": (
+                f"The request body is larger than {PLN_MAX_REQUEST_BYTES} bytes "
+                f"(PLN_MAX_REQUEST_BYTES), so it was not read."
+            ),
+            "max_bytes": PLN_MAX_REQUEST_BYTES,
+        }},
+    )
 
 
 @app.middleware("http")
@@ -852,8 +925,61 @@ async def log_api_request(request: Request, call_next):
         )
         return refusal
 
-    raw_body = await request.body()
-    body = raw_body.decode("utf-8", errors="replace")
+    def refuse_and_log(response: JSONResponse, note: str) -> JSONResponse:
+        response.headers["X-API-Version"] = PLN_API_VERSION
+        log_http_request(
+            method=request.method,
+            path=request.url.path,
+            query=request.url.query,
+            body=note,
+            status_code=response.status_code,
+            duration_ms=int((time.monotonic() - started) * 1000),
+            client=request.client.host if request.client else None,
+            content_type=request.headers.get("content-type"),
+            user_agent=request.headers.get("user-agent"),
+            error=None,
+        )
+        return response
+
+    if not _is_api_path(request.url.path):
+        # The Gradio mount. Its uploads (a paper PDF for the expander) are
+        # multipart and can be large; they are not buffered here a second time,
+        # and never logged. Anything else is read and logged truncated.
+        content_type = (request.headers.get("content-type") or "").lower()
+        if content_type.startswith("multipart/"):
+            raw_body = b""
+            body = (f"<multipart body not read or logged: "
+                    f"{request.headers.get('content-length', 'unknown')} bytes>")
+        else:
+            raw_body = await request.body()
+            body = _loggable_body(raw_body)
+    else:
+        # A size cap BEFORE the body is buffered or logged: an API body larger
+        # than PLN_MAX_REQUEST_BYTES is refused with 413. A 20 MB body used to be
+        # read whole and written whole into the session log, before validation.
+        too_large = _payload_too_large()
+        declared = request.headers.get("content-length")
+        try:
+            declared_size = int(declared) if declared is not None else None
+        except ValueError:
+            declared_size = None
+        if declared_size is not None and declared_size > PLN_MAX_REQUEST_BYTES:
+            return refuse_and_log(
+                too_large, f"<not read: declared {declared_size} bytes, cap {PLN_MAX_REQUEST_BYTES}>")
+        chunks: list[bytes] = []
+        received = 0
+        async for chunk in request.stream():
+            received += len(chunk)
+            if received > PLN_MAX_REQUEST_BYTES:
+                return refuse_and_log(
+                    too_large, f"<not read: more than {PLN_MAX_REQUEST_BYTES} bytes>")
+            chunks.append(chunk)
+        raw_body = b"".join(chunks)
+        # BaseHTTPMiddleware replays a body it finds cached on the request to the
+        # route (starlette.middleware.base._CachedRequest.wrapped_receive); this
+        # is the cache `request.body()` itself would have filled.
+        request._body = raw_body
+        body = _loggable_body(raw_body)
     status_code = 500
     error: Optional[str] = None
     try:
@@ -938,10 +1064,10 @@ def _guard_prompt_size(system_prompt: str, message: str, history: list[dict],
     return total
 
 
-#: The same idea for PLN execution failures: a hyperon exception or a missing
-#: DrugAge build are not "a successful query that happened to be empty".
+#: Execution errors preserve their failure class in the HTTP response.
 _PLN_ERROR_STATUS: dict[str, int] = {
     "runtime_error":         502,
+    "runtime_unavailable":   503,
     "refused_form":          422,   # PeTTa only: the caller's program asked for something the runtime does not run
     "drugage_build_missing": 503,   # the service is not ready, not the caller's fault
 }
@@ -1016,6 +1142,44 @@ async def _pln_worker_crashed_handler(request: Request, exc: PLNWorkerCrashed):
     )
 
 
+def _json_safe(value):
+    """`value` with every NaN / ±Infinity float replaced by its name as a string.
+
+    JSON has no spelling for them, so Starlette's renderer raises on one, and a
+    refusal that ECHOES the caller's bad number (`received: NaN`) turned a 422
+    into a 500. Python's json module parses `NaN` and `Infinity` in a request
+    body, so a caller can always send one.
+    """
+    if isinstance(value, float) and not math.isfinite(value):
+        return repr(value)
+    if isinstance(value, dict):
+        return {k: _json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(v) for v in value]
+    return value
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_exception_handler(request: Request, exc: StarletteHTTPException):
+    # fastapi.exception_handlers.http_exception_handler, plus _json_safe.
+    headers = getattr(exc, "headers", None)
+    if not is_body_allowed_for_status_code(exc.status_code):
+        return Response(status_code=exc.status_code, headers=headers)
+    return JSONResponse(
+        {"detail": _json_safe(exc.detail)}, status_code=exc.status_code, headers=headers,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def _request_validation_handler(request: Request, exc: RequestValidationError):
+    # A non-finite number fails `ge`/`le` (NaN compares false with everything)
+    # and the error echoes it as `input`; the same 500 as above, the same cure.
+    return JSONResponse(
+        status_code=422,
+        content={"detail": _json_safe(jsonable_encoder(exc.errors()))},
+    )
+
+
 # ── Schemas ──────────────────────────────────────────────────────────────────
 
 class HistoryTurn(BaseModel):
@@ -1075,11 +1239,9 @@ class LinAge2In(BaseModel):
 class PatientIn(BaseModel):
     """A patient the CALLER supplies, scored for this request only.
 
-    Nothing is written to disk: the atoms live in the query's hyperon space(s) and
-    disappear with them. (A LinAge2 block's atoms go only to the LinAge2 scoped
-    space; the shared space gets the rest — BuiltPatient.shared_atoms.) The id is namespaced `Caller_…` so it can never collide
-    with a curated patient — submitting a second `Patient001` does not replace
-    the first, it unions both and makes every answer non-deterministic.
+    The complete patient atom block is loaded alongside the application knowledge
+    base in one request-local PeTTa space. The `Caller_…` namespace keeps supplied
+    IDs distinct from curated patient IDs.
 
     `extra="forbid"` is load-bearing. `/query` and `/metta/run` take this object
     NESTED, under a `patient` key; `/patients/preview` takes it at the top
@@ -1115,15 +1277,14 @@ class PatientIn(BaseModel):
                     "from ['coronary heart disease', 'angina', 'heart attack']. The 10-year CHD risk "
                     "model does not read it and estimates a FIRST coronary event, so for someone who "
                     "reports one its answer carries a note that the number does not apply to them. "
-                    "It IS one observation for diagnose-patient alone: (PatientCondition <id> "
-                    "CoronaryHeartDisease) goes to the shared space only (never `atoms`, the LinAge2 "
-                    "space or the full stack); the supplement plan and the ranking do not read it.",
+                    "The patient atom block includes one (PatientCondition <id> "
+                    "CoronaryHeartDisease) observation for diagnose-patient.",
     )
     medications: list[str] = Field(
         default_factory=list, max_length=10,
         description="Drugs the person takes NOW that the knowledge base types a Pharmaceutical and "
-                    "holds an interaction fact for (today ['Metformin']). Becomes `(CurrentMedication <id> <drug>)` "
-                    "in the shared space only; a supplement plan, or supplement-for-patient, flags a "
+                    "holds an interaction fact for (today ['Metformin']). The patient atom block includes "
+                    "`(CurrentMedication <id> <drug>)` so a supplement plan or supplement-for-patient flags a "
                     "supplement that interacts with it. Changes no ranking and no LinAge2 number.",
     )
     markers: dict[str, object] = Field(
@@ -1163,8 +1324,8 @@ class QueryRequest(BaseModel):
                     "(see GET /ontology/files for choices). Defaults to the curated inference "
                     "stack (calibration, deduction, diagnosis, ranking, patient grounding, "
                     "counterfactual, risk, supplement layers) so the LLM knows about the demo "
-                    "functions. PLN execution always runs against every runtime-safe .metta "
-                    "file (GET /ontology/files -> excluded_from_runtime) regardless of this.",
+                    "functions. PeTTa always executes against the full application KB, "
+                    "regardless of the prompt selection.",
     )
     model: str = Field(default=DEFAULT_MODEL, description=f"One of {AVAILABLE_MODELS}.")
     temperature: float = Field(default=DEFAULT_TEMPERATURE, ge=0.0, le=1.0)
@@ -1175,14 +1336,19 @@ class QueryRequest(BaseModel):
     patient: Optional[PatientIn] = Field(
         default=None,
         description="Ask about YOUR patient instead of a built-in one. The atoms "
-                    "are injected into this request's space(s) only — a LinAge2 "
-                    "block's into the LinAge2 scoped space, the rest into the "
-                    "shared one. Mention the returned id (or just say 'my "
-                    "patient') in `message`.",
+                    "are injected into this request's knowledge base. Mention "
+                    "the returned id (or just say 'my patient') in `message`.",
     )
     show_metta: bool = Field(default=True, description="Include the generated MeTTa query in `answer`.")
     show_explanation: bool = Field(default=True, description="Include the NL explanation in `answer`.")
     show_debug: bool = Field(default=False, description="Include token usage / raw LLM response in `answer`.")
+    trace_level: int = Field(
+        default=0, ge=0, le=3,
+        description="How much of the PLN reasoning trace to return: 0 none, 1 the route of every "
+                    "conclusion read, 2 plus the rule applied at each step with its truth values, "
+                    "3 plus the evidence behind each link. Recorded only under PLN_CHAINER=pln; "
+                    "under the legacy chainer `pln_trace` stays null.",
+    )
 
     @field_validator("model")
     @classmethod
@@ -1245,16 +1411,19 @@ class QueryResponse(BaseModel):
         default=None,
         description="Set when pln_status is 'error' (the `answer` text also embeds this).",
     )
+    pln_trace: Optional[dict] = Field(
+        default=None,
+        description="The reasoning trace at the requested `trace_level` (null at level 0, under the "
+                    "legacy chainer and when PLN_TRACE is off). Covers conclusions read through "
+                    "infer/explain; scoring done afterwards and plain lookups are not traced.",
+    )
     routed: Optional[str] = Field(
         default=None,
         description="Set to 'drugage_ranking' when the generated MeTTa was a "
-                    "`(rank-drugage-lifespan ...)` form and got dispatched to the scoped "
-                    "DrugAge engine instead of the generic KB (see POST /drugage/rank); "
-                    "'linage2' when it called a `(linage-… &self <Patient> …)` form and "
-                    "ran in the LinAge2 scoped space (see GET /linage2/features); "
-                    "'linage2+generic' when it mixed such forms with others — the "
-                    "LinAge2 forms ran in the scoped space, the rest in the generic "
-                    "one, and the results are joined in program order.",
+                    "`(rank-drugage-lifespan ...)` form and got dispatched to the dedicated "
+                    "DrugAge ranking route (see POST /drugage/rank); "
+                    "'linage2' when the generated program calls a LinAge2 form "
+                    "(see GET /linage2/features). Mixed programs run in one space.",
     )
     usage: Optional[dict] = None
     patient: Optional["PatientPreviewResponse"] = Field(
@@ -1289,17 +1458,13 @@ class MettaRunRequest(BaseModel):
         description="Raw MeTTa expression(s) to validate and execute directly — "
                     "skips the LLM translator entirely (no OpenAI call). A "
                     "`(rank-drugage-lifespan (Compound1 Compound2 ...))` form is "
-                    "detected and dispatched to the scoped DrugAge engine, same as /query.",
+                    "detected and dispatched to the DrugAge ranking route, same as /query.",
     )
     ontology_files: Optional[list[str]] = Field(
         default=None,
         max_length=PLN_MAX_ONTOLOGY_FILES,
-        description="Which .metta files to check symbols against for validation "
-                    "(see GET /ontology/files). Defaults to every runtime-safe file — "
-                    "unlike /query, there's no LLM context window to economize here, "
-                    "but an oversized file excluded from execution is still excluded "
-                    "from validation too, so a 'valid' query is one that will actually "
-                    "find data. Execution always runs against the same runtime-safe set.",
+        description="Optional file names checked against GET /ontology/files. Symbol validation "
+                    "and PeTTa execution use the full application KB.",
     )
     confidence_threshold: float = Field(
         default=DEFAULT_CONFIDENCE_THRESHOLD, ge=0.0, le=1.0,
@@ -1326,6 +1491,13 @@ class MettaRunRequest(BaseModel):
         description="Optional raw MeTTa text injected into the same space after the KB "
                     "files and before the query runs — e.g. a scratch fact to test a "
                     "hypothetical without writing it to a .metta file.",
+    )
+    trace_level: int = Field(
+        default=0, ge=0, le=3,
+        description="How much of the PLN reasoning trace to return: 0 none, 1 the route of every "
+                    "conclusion read, 2 plus the rule applied at each step with its truth values, "
+                    "3 plus the evidence behind each link. Recorded only under PLN_CHAINER=pln; "
+                    "under the legacy chainer `pln_trace` stays null.",
     )
 
 
@@ -1363,16 +1535,20 @@ class MettaRunResponse(BaseModel):
     pln_error: Optional[str] = Field(
         default=None,
         description="Set when pln_status is 'error' — e.g. the DrugAge ETL "
-                    "output hasn't been generated yet, or the hyperon runtime raised.",
+                    "output hasn't been generated yet, or PeTTa reported an error.",
+    )
+    pln_trace: Optional[dict] = Field(
+        default=None,
+        description="The reasoning trace at the requested `trace_level` (null at level 0, under the "
+                    "legacy chainer and when PLN_TRACE is off). Covers conclusions read through "
+                    "infer/explain; scoring done afterwards and plain lookups are not traced.",
     )
     routed: Optional[str] = Field(
         default=None,
         description="Set to 'drugage_ranking' when metta_query was a "
                     "`(rank-drugage-lifespan ...)` form (see POST /drugage/rank); "
-                    "'linage2' when it called a `linage-*` form, which runs in the "
-                    "LinAge2 query-scoped space rather than the generic one; "
-                    "'linage2+generic' when it mixed `linage-*` forms with others, "
-                    "each part running in its own space.",
+                    "'linage2' when the program calls a `linage-*` form. "
+                    "Mixed programs also execute in one space.",
     )
 
 
@@ -1381,8 +1557,7 @@ class OntologyFilesResponse(BaseModel):
     default_selection: list[str]
     excluded_from_runtime: list[str] = Field(
         default_factory=list,
-        description="Discovered files over PLN_MAX_KB_FILE_BYTES, skipped at PLN execution "
-                    "time to avoid a hyperon panic. Still queryable in stub mode.",
+        description="Discovered files outside the application knowledge base.",
     )
 
 
@@ -1439,7 +1614,7 @@ class ResolvedMarkerOut(BaseModel):
 
 class PatientPreviewResponse(BaseModel):
     patient_id: str
-    atoms: str = Field(description="The MeTTa facts this patient becomes.")
+    atoms: str = Field(description="The complete MeTTa fact block injected for this patient.")
     markers: list[ResolvedMarkerOut]
     warnings: list[str]
     can_predict_risk: bool = Field(
@@ -1455,8 +1630,7 @@ class PatientPreviewResponse(BaseModel):
     )
     medications: list[str] = Field(
         default_factory=list,
-        description="The current medications recorded (PatientIn.medications). NOT in `atoms`: the "
-                    "`(CurrentMedication …)` fact goes only to the shared space.",
+        description="The current medications also represented as CurrentMedication facts in atoms.",
     )
     has_linage2: bool = Field(
         default=False,
@@ -1491,7 +1665,7 @@ class LinAge2FeaturesResponse(BaseModel):
     )
     clock: dict
     forms: list[str] = Field(description="The MeTTa forms the LinAge2 layer defines.")
-    stack: list[str] = Field(description="The query-scoped files those forms run in.")
+    stack: list[str] = Field(description="The application knowledge base files available to these forms.")
     baseline_available: bool = Field(
         description="True when the generated NHANES all-cause baseline is present, so "
                     "linage-risk-patient returns an absolute risk; otherwise only the "
@@ -1719,7 +1893,7 @@ class ExpandRequest(BaseModel):
         description="Stem for a new .metta file, used when target_file isn't an existing file.",
     )
     model: str = Field(default=DEFAULT_MODEL)
-    temperature: float = Field(default=0.1, ge=0.0, le=1.0)
+    temperature: float = Field(default=DEFAULT_TEMPERATURE, ge=0.0, le=1.0)
     apply: bool = Field(
         default=False,
         description="If true, write the extracted entries to disk immediately. "
@@ -1854,22 +2028,19 @@ class HealthResponse(BaseModel):
                     "you are talking to.",
     )
     api_key_required: bool = Field(
-        description="True when PLN_API_KEY/PLN_API_KEYS is set and every other "
+        description="True when PLN_API_KEY/PLN_API_KEYS or PLN_API_KEYS_FILE is set and every other "
                     "route needs an `X-API-Key` header.",
     )
     rate_limit_per_minute: int = Field(description="0 when off (the default).")
-    pln_mode: str = Field(description="'runtime' | 'stub'.")
+    pln_mode: str = Field(description="The execution mode, always 'runtime'.")
     runtime_name: str = Field(
-        description="The MeTTa runtime PLN_RUNTIME selects: 'hyperon' (the default) | 'petta'. "
-                    "`auto` is reported as the one it resolved to.",
+        description="The MeTTa runtime: 'petta'.",
     )
     runtime_importable: bool = Field(
-        description="Is the selected runtime's engine available here? For hyperon: is `hyperon` "
-                    "importable. For petta: is `janus_swi` importable and PETTA_HOME a PeTTa checkout "
-                    "(nothing is imported to find out).",
+        description="Whether `janus_swi` is importable and PETTA_HOME holds a PeTTa checkout.",
     )
     runtime_ready: bool = Field(
-        description="Importable AND enabled AND at least one KB file loadable.",
+        description="PeTTa prerequisites are present and at least one KB file was discovered.",
     )
     runtime_kb_file_count: int
     openai_key_configured: bool = Field(
@@ -1888,21 +2059,21 @@ class HealthResponse(BaseModel):
 def health() -> dict:
     """Liveness + config check — confirm the server is reachable before querying."""
     runtime = get_runtime()
-    runtime_importable = runtime.available()        # hyperon: importlib.util.find_spec("hyperon") is not None
-    runtime_ready = PLN_RUNTIME_AVAILABLE and runtime_importable and bool(_runtime_kb_paths())
+    runtime_importable = runtime.available()
+    kb_file_count = len(_runtime_kb_paths())
     return {
         "status": "ok",
         # Same string as `info.version` in /openapi.json and the X-API-Version
         # header, so one unauthenticated call tells a caller which contract it
         # is talking to — and whether it has to send a key to talk further.
         "version": PLN_API_VERSION,
-        "api_key_required": bool(PLN_API_KEYS),
+        "api_key_required": _api_keys_required(),
         "rate_limit_per_minute": _RATE_LIMITER.per_minute,
-        "pln_mode": "runtime" if PLN_RUNTIME_AVAILABLE else "stub",
+        "pln_mode": "runtime",
         "runtime_name": runtime.name,
         "runtime_importable": runtime_importable,
-        "runtime_ready": runtime_ready,
-        "runtime_kb_file_count": len(_runtime_kb_paths()),
+        "runtime_ready": runtime_importable and kb_file_count > 0,
+        "runtime_kb_file_count": kb_file_count,
         "openai_key_configured": bool(OPENAI_API_KEY),
         "available_models": AVAILABLE_MODELS,
         "drugage_build_available": BUILD_DRUGAGE.exists(),
@@ -2142,9 +2313,7 @@ def drugage_top_endpoint(
     study itself reports as NotSignificant — which used to be
     counted as protective because the MeTTa sign convention has no zero.
 
-    Scoring is done in Python because it cannot be done in the engine: 1,043
-    compounds would be 1,043 MeTTa calls, and loading the rows to rank them in
-    one space aborts hyperon. It uses the calibration layer's own constants,
+    The Python ranking scans the DrugAge build and uses the calibration layer's own constants,
     parsed from the .metta files, and a test asserts it agrees with the engine
     bit for bit.
     """
@@ -2385,7 +2554,7 @@ def human_evidence(intervention: Optional[str] = None) -> HumanEvidenceResponse:
 # was empty; "CellAge ∩ GenAge" could not be expressed; and selecting a gene ETL
 # as `ontology_files` blew the prompt past OpenAI's limit. The prompt half is
 # fixed (an oversized file becomes a schema card). These routes are the other
-# half: the data, answered directly, with no LLM and no hyperon in the default
+# half: the data, answered directly, with no LLM or inference in the default
 # path. See ontology/gene_index.py for why the CSVs and not the generated MeTTa.
 
 #: Which columns each source contributes to a gene record. Returned by
@@ -2497,7 +2666,7 @@ class GeneLookupResponse(BaseModel):
     inference: Optional[dict] = Field(
         default=None,
         description="Present only with `infer=true`: the CellAge rows lifted into "
-                    "calibrated (Effect … CellularSenescence …) links by hyperon.",
+                    "calibrated (Effect … CellularSenescence …) links by PeTTa.",
     )
     unavailable_sources: list[str] = Field(default_factory=list)
     note: Optional[str] = None
@@ -2709,7 +2878,7 @@ def gene_list(
     limit: int = 50,
     offset: int = 0,
 ) -> GeneListResponse:
-    """Filtered listing across CellAge and GenAge. No LLM, no hyperon.
+    """Filtered listing across CellAge and GenAge. Reads the gene index directly.
 
     **"Which genes drive cellular senescence?"** is
     `?source=cellage_curated&effect=Induces` — 417 curated rows, each with the
@@ -2797,8 +2966,8 @@ def gene_lookup(symbol_or_entrez: str, infer: bool = False) -> GeneLookupRespons
     source picked.
 
     `infer=true` additionally runs the ONE piece of real inference available
-    here: it selects this gene's CellAge rows, injects them into a query-scoped
-    hyperon space with `cellage_calibration.metta`, and lifts each into
+    here: PeTTa uses `cellage_calibration.metta` in the full KB to lift each
+    selected CellAge row for this gene into
     `(Effect <gene> CellularSenescence <sign> (stv s c))`. The strength is a
     curated prior identical for every row (CellAge reports a direction and no
     effect size) and the confidence is `(evidence-confidence InVitro)` — the
@@ -2850,9 +3019,8 @@ def _cellage_inference(symbols: list[str], entrez: Optional[int], records) -> di
     * no CellAge curated record for this gene -> nothing to lift;
     * `build/cellage_genes.metta` absent -> the slice comes off the committed
       25-row fixture, which is said so in `source`, or off nothing at all;
-    * the hyperon runtime disabled -> reported, not faked.
     """
-    from ontology.cellage_selector import MAX_ROWS, build_available, resolved_source
+    from ontology.cellage_selector import build_available, resolved_source
 
     keys: list[str] = list(symbols)
     if entrez is not None:
@@ -2886,8 +3054,8 @@ def _cellage_inference(symbols: list[str], entrez: Optional[int], records) -> di
 
     result, rows, effects = run_offloaded(
         "cellage_effects",
-        {"genes": keys, "limit": MAX_ROWS},
-        lambda: run_cellage_effects(keys, limit=MAX_ROWS),
+        {"genes": keys},
+        lambda: run_cellage_effects(keys),
     )
     if result.status == "error":
         _raise_pln_failure(result, stage="cellage_inference",
@@ -2909,11 +3077,11 @@ def _cellage_inference(symbols: list[str], entrez: Optional[int], records) -> di
         "available": True,
         "effects": [e.as_dict() for e in effects],
         "rows_injected": len(rows),
-        "rows_cap": MAX_ROWS,
+        "rows_cap": None,
         "source": source,
         "mode": result.mode,
         "query_time_ms": result.query_time_ms,
-        "stack": [p.name for p in CELLAGE_STACK],
+        "stack": [p.name for p in _runtime_kb_paths()],
         "semantics": CELLAGE_EFFECT_SEMANTICS,
         "note": note,
     }
@@ -2935,7 +3103,7 @@ def kb_schema() -> KbSchemaResponse:
     (and flagged per-query as `ungrounded_predicates`), because "the KB has no
     such relation" and "the answer is no" are very different statements.
 
-    Counted from the ground atoms of the runtime-safe file set, not from type
+    Counted from the ground atoms of the full KB, not from type
     declarations.
     """
     paths = _runtime_kb_paths()
@@ -3139,9 +3307,7 @@ def patients_from_text(req: PatientTextIn) -> PatientTextResponse:
 # ── LinAge2: the clinical clock ─────────────────────────────────────────────
 # A caller's LinAge2 /predict response arrives under `patient.linage2` and is
 # rendered to request-scoped atoms by core.linage2_builder. The forms that read
-# them live in pln_linage2.metta and run in core.pln_runner.LINAGE2_PATIENT_STACK,
-# a query-scoped space — the shared space cannot take the layer's head symbols
-# (linage2_core.metta header). core/linage2_router.py recognises the forms.
+# them live in pln_linage2.metta. core/linage2_router.py recognises the forms.
 
 _LINAGE2_BASELINE_NOTE_PRESENT = (
     "A generated NHANES all-cause-mortality baseline (build/nhanes_mortality_baseline"
@@ -3177,21 +3343,6 @@ def _linage2_block_description() -> dict:
     }
 
 
-@lru_cache(maxsize=1)
-def _linage2_context():
-    """Registry + inventory over the LinAge2 scoped stack (static files; cached)."""
-    paths = linage2_patient_kb()
-    registry, _ = load_specific_files(paths)
-    return registry, _inventory_for_paths(paths)
-
-
-def _validate_linage2_query(metta_query: str, injected: Optional[str]) -> ValidationResult:
-    """Validate a LinAge2 form against the space it will actually run in."""
-    base_registry, base_inventory = _linage2_context()
-    registry, inventory = with_injected(base_registry, base_inventory, injected)
-    return validate(validation_text(injected, metta_query), registry, inventory)
-
-
 def _offloaded_run(
     metta_query: str, confidence_threshold: float, kb_files: list[Path],
     extra_atoms: Optional[str],
@@ -3211,105 +3362,10 @@ def _offloaded_run(
     )
 
 
-def _generic_kb(metta_query: str) -> list[Path]:
-    """Where a program that is not a LinAge2 or DrugAge form runs. Never the full shared
-    space: it holds more distinct key atoms than hyperon 0.2.10 can read back
-    (core.pln_runner, "Generic stack"). A program made only of human-evidence forms runs
-    in their stack; one that names a patient, reads patient facts or uses a patient
-    layer's form in the patient stack; every other program in the generic stack."""
-    runtime = _runtime_kb_paths()
-    if is_human_evidence_program(metta_query):
-        return human_evidence_stack(runtime)
-    if reads_patients(metta_query) or needs_patient_layers(metta_query, runtime):
-        return patient_stack(runtime)
-    return generic_stack(runtime)
-
-
-def _join_atoms(*parts: Optional[str]) -> Optional[str]:
-    return "\n".join(part for part in parts if part) or None
-
-
-def _validate_generic_with(
-    metta_query: str, registry: OntologyRegistry, injected: Optional[str]
-) -> ValidationResult:
-    """Validate against the shared space as it will actually run: its KB PLUS the
-    atoms injected into it. Without them a caller's own patient id (Caller_W58) is
-    "not found in loaded ontology", and every answer about that patient carried a
-    validation issue on /query."""
-    merged, inventory = with_injected(registry, _runtime_inventory(), injected)
-    return validate(validation_text(injected, metta_query), merged, inventory)
-
-
-_SPACE_LABELS = ("LinAge2 space", "shared space")
-
-
-def _run_linage2_program(
-    metta_query: str,
-    split: SplitProgram,
-    *,
-    linage_atoms: Optional[str],
-    shared_atoms: Optional[str],
-    confidence_threshold: float,
-    validate_generic: Callable[[str], ValidationResult],
-    strict: bool,
-    extra_atoms: Optional[str] = None,
-) -> tuple[str, ValidationResult, PLNRunResult]:
-    """Run a program that calls at least one LinAge2 form.
-
-    A pure LinAge2 program runs in the LinAge2 scoped space with every patient
-    atom. A MIXED one ("my LinAge2 drivers and my supplement plan") is split per
-    top-level expression (`split_linage2_program`): the LinAge2 forms run there, the
-    rest in the shared space with `shared_atoms` — the patient minus its LinAge2
-    atoms, which that space cannot hold (BuiltPatient.shared_atoms), and only if that
-    rest reads patients (`patient_atoms_for`) — plus the caller's own `extra_atoms`.
-    Both halves
-    run in ONE offloaded task (one worker, one deadline, one admission) and the
-    answers come back in program order. `strict` refuses an invalid program with a
-    422 before anything runs (/metta/run); otherwise the verdict travels with the
-    answer (/query).
-    """
-    if not split.mixed:
-        validation = _validate_linage2_query(metta_query, linage_atoms)
-    else:
-        validation = merge_validation_results(
-            _validate_linage2_query(split.linage2, linage_atoms),
-            validate_generic(split.generic),
-            labels=_SPACE_LABELS,
-        )
-    validation.warnings.extend(nesting_warnings(split))
-    if strict and not validation.valid:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "invalid_metta_query",
-                "message": (
-                    "MeTTa validation failed against the LinAge2 scoped space; the "
-                    "query was not executed." if not split.mixed else
-                    "MeTTa validation failed (the program mixes LinAge2 forms, validated "
-                    "against the LinAge2 scoped space, with forms validated against the "
-                    "shared one — each issue names its space); the query was not executed."
-                ),
-                "issues": validation.issues,
-            },
-        )
-    if not split.mixed:
-        result = _offloaded_run(
-            metta_query, confidence_threshold, linage2_patient_kb(), linage_atoms
-        )
-        return "linage2", validation, result
-
-    parts = [
-        {"metta_query": split.linage2, "kb_files": linage2_patient_kb(),
-         "extra_atoms": linage_atoms},
-        {"metta_query": split.generic, "kb_files": _generic_kb(split.generic),
-         "extra_atoms": _join_atoms(patient_atoms_for(split.generic, shared_atoms), extra_atoms)},
-    ]
-    results = run_offloaded(
-        "run_query_parts",
-        {"parts": parts, "confidence_threshold": confidence_threshold},
-        lambda: run_query_parts(parts, confidence_threshold=confidence_threshold),
-    )
-    return "linage2+generic", validation, merge_run_results(results, split.positions())
+def _validate_with_patient(metta_query: str, injected: Optional[str]) -> ValidationResult:
+    """Validate against the execution KB and the facts injected for this request."""
+    registry, inventory = with_injected(_runtime_registry(), _runtime_inventory(), injected)
+    return validate(validation_text(injected, metta_query), registry, inventory)
 
 
 @app.get("/linage2/features", response_model=LinAge2FeaturesResponse)
@@ -3335,7 +3391,7 @@ def linage2_features() -> LinAge2FeaturesResponse:
             "publication": "Fong et al. 2025, npj Aging 11:29, PMID 40268972",
         },
         forms=list(LINAGE2_FORMS[:7]),
-        stack=[p.name for p in linage2_patient_kb()],
+        stack=[p.name for p in _runtime_kb_paths()],
         baseline_available=LINAGE2_GENERATED_BASELINE.exists(),
     )
 
@@ -3346,8 +3402,8 @@ def linage2_analyze(req: LinAge2AnalyzeRequest) -> LinAge2AnalyzeResponse:
 
     Takes the patient at the TOP LEVEL like /patients/preview, with the `linage2`
     block required. Runs the decomposition, the hazard, the absolute risk (when a
-    baseline is loaded) and one counterfactual per lever in the LinAge2 scoped
-    space, in one MeTTa program, and returns them as JSON rather than atoms.
+    baseline is loaded) and one counterfactual per lever in one MeTTa program,
+    and returns them as JSON rather than atoms.
     """
     payload = req.model_dump(exclude={"levers"})
     if payload.get("linage2") is None:
@@ -3361,7 +3417,7 @@ def linage2_analyze(req: LinAge2AnalyzeRequest) -> LinAge2AnalyzeResponse:
     assert built is not None and built.linage2 is not None
 
     levers = tuple(req.levers) if req.levers else LINAGE2_DEFAULT_LEVERS
-    _, inventory = _linage2_context()
+    inventory = _runtime_inventory()
     unknown = [lv for lv in levers if not inventory.knows_symbol(lv)]
     if unknown:
         raise HTTPException(
@@ -3381,7 +3437,7 @@ def linage2_analyze(req: LinAge2AnalyzeRequest) -> LinAge2AnalyzeResponse:
     except ValueError as exc:
         raise HTTPException(status_code=422, detail={"code": "invalid_lever", "message": str(exc)})
 
-    kb_files = linage2_patient_kb()
+    kb_files = _runtime_kb_paths()
     atoms = built.atoms
     pln_result = run_offloaded(
         "run_query",
@@ -3395,7 +3451,7 @@ def linage2_analyze(req: LinAge2AnalyzeRequest) -> LinAge2AnalyzeResponse:
     analysis = linage2_collect_analysis(program, pln_result)
 
     warnings = list(built.warnings)
-    warnings.extend(lever_warnings(program, extra_atoms=atoms, known_patients={built.patient_id}))
+    warnings.extend(patient_form_warnings(program, built))
     return LinAge2AnalyzeResponse(
         patient_id=built.patient_id,
         atoms=atoms,
@@ -3423,7 +3479,7 @@ def query(req: QueryRequest) -> QueryResponse:
     translate -> validate -> run_query -> format_bot_response and returns
     every intermediate result as structured JSON (not just the rendered text).
     A translated `(rank-drugage-lifespan ...)` query is dispatched to the
-    scoped DrugAge engine instead (see `routed` in the response).
+    DrugAge ranking route instead (see `routed` in the response).
     """
     if not req.message.strip():
         raise HTTPException(
@@ -3484,32 +3540,14 @@ def query(req: QueryRequest) -> QueryResponse:
                 confidence_threshold=req.confidence_threshold,
             ),
         )
-    elif (split := split_linage2_program(translation.metta_query)).linage2:
-        # A LinAge2 form. Its layer cannot live in the shared space (head-symbol
-        # budget — linage2_core.metta header), so it is validated against and run
-        # in the LinAge2 scoped stack, with the caller's atoms; anything else the
-        # program asks for runs in the shared space beside it. Same worker pool,
-        # same deadline, same admission limit as everything else.
-        routed, validation, pln_result = _run_linage2_program(
-            translation.metta_query,
-            split,
-            linage_atoms=patient.atoms if patient is not None else None,
-            shared_atoms=patient.shared_atoms if patient is not None else None,
-            confidence_threshold=req.confidence_threshold,
-            validate_generic=lambda q: _validate_generic_with(
-                q, registry, patient.shared_atoms if patient is not None else None),
-            strict=False,
-        )
     else:
-        # The shared space gets the patient WITHOUT its LinAge2 atoms: with them
-        # it aborts on the patient forms (BuiltPatient.shared_atoms) — and only when
-        # the program reads patients (patient_atoms_for).
-        shared = patient_atoms_for(translation.metta_query,
-                                   patient.shared_atoms if patient is not None else None)
-        validation = _validate_generic_with(translation.metta_query, registry, shared)
+        if parse_linage2_query(translation.metta_query):
+            routed = "linage2"
+        atoms = patient.atoms if patient is not None else None
+        validation = _validate_with_patient(translation.metta_query, atoms)
         pln_result = _offloaded_run(
             translation.metta_query, req.confidence_threshold,
-            _generic_kb(translation.metta_query), shared,
+            _runtime_kb_paths(), atoms,
         )
 
     if pln_result.status == "error":
@@ -3529,6 +3567,7 @@ def query(req: QueryRequest) -> QueryResponse:
         show_metta=req.show_metta,
         show_explanation=req.show_explanation,
         show_debug=req.show_debug,
+        trace_level=req.trace_level,
     )
 
     known_ids = _known_patient_ids() | (
@@ -3540,16 +3579,7 @@ def query(req: QueryRequest) -> QueryResponse:
         warnings.append(patient_warning)
     if patient is not None:
         warnings.extend(patient.warnings)
-    # A lever the named patient cannot pull. The engine cannot check this
-    # (pln_counterfactual.metta §3b: the KB is at hyperon's ceiling), so the
-    # number comes back unqualified and the qualification is attached here.
-    warnings.extend(lever_warnings(
-        translation.metta_query,
-        extra_atoms=patient.atoms if patient is not None else None,
-        known_patients=known_ids,
-    ))
-    # A rule whose data lives in a scoped space. Without this the response is
-    # a well-formed, validated, structurally empty answer that reads as "no".
+    # Explain an empty answer when a rule's data hasn't been generated.
     warnings.extend(scoped_form_warnings(
         translation.metta_query, _runtime_kb_paths(), _runtime_inventory()
     ))
@@ -3608,6 +3638,7 @@ def query(req: QueryRequest) -> QueryResponse:
             for r in pln_result.results
         ],
         pln_error=pln_result.error,
+        pln_trace=limit_trace(pln_result.trace, req.trace_level),
         routed=routed,
         usage=translation.usage,
         error=translation.error,
@@ -3625,10 +3656,8 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
     iterating on queries) — no OpenAI call, and no risk of the translator
     reinterpreting a query you already wrote correctly. Equivalent to the
     validate -> run_query half of /query, skipping the translate step. A
-    `(rank-drugage-lifespan ...)` form is dispatched to the scoped DrugAge
-    engine, same as /query (see `routed` in the response) — writing that form
-    by hand and expecting the generic path to see DrugAge data will not work,
-    since that data is deliberately excluded from the generic runtime KB.
+    `(rank-drugage-lifespan ...)` form is dispatched to the DrugAge ranking
+    handler, as on /query (see `routed` in the response).
     """
     if not req.metta_query.strip():
         raise HTTPException(
@@ -3642,23 +3671,6 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
     injected = "\n".join(
         part for part in (patient.atoms if patient else None, req.extra_atoms) if part
     ) or None
-    # What the SHARED space gets: the patient without its LinAge2 atoms, which
-    # abort that space on the patient forms (BuiltPatient.shared_atoms), and only
-    # for a program that reads patients (patient_atoms_for); the caller's own
-    # extra_atoms always.
-    patient_shared = patient.shared_atoms if patient else None
-    injected_shared = _join_atoms(patient_shared, req.extra_atoms)
-
-    def validate_generic(metta_query: str) -> ValidationResult:
-        if req.ontology_files is not None:
-            _validate_ontology_files(req.ontology_files)
-        registry = (
-            _runtime_registry()
-            if req.ontology_files is None
-            else _build_context(req.ontology_files)[0]
-        )
-        return _validate_generic_with(metta_query, registry, injected_shared)
-
     routed: Optional[str] = None
     drugage_compounds = parse_drugage_query(req.metta_query)
     if drugage_compounds is not None:
@@ -3682,21 +3694,12 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
                 confidence_threshold=req.confidence_threshold,
             ),
         )
-    elif (split := split_linage2_program(req.metta_query)).linage2:
-        # A LinAge2 form runs in its own scoped space (see /query for why); the
-        # rest of a mixed program runs in the shared space beside it.
-        routed, validation, pln_result = _run_linage2_program(
-            req.metta_query,
-            split,
-            linage_atoms=injected,
-            shared_atoms=patient_shared,
-            extra_atoms=req.extra_atoms,
-            confidence_threshold=req.confidence_threshold,
-            validate_generic=validate_generic,
-            strict=True,
-        )
     else:
-        validation = validate_generic(req.metta_query)
+        if parse_linage2_query(req.metta_query):
+            routed = "linage2"
+        if req.ontology_files is not None:
+            _validate_ontology_files(req.ontology_files)
+        validation = _validate_with_patient(req.metta_query, injected)
         if not validation.valid:
             raise HTTPException(
                 status_code=422,
@@ -3707,8 +3710,7 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
                 },
             )
         pln_result = _offloaded_run(
-            req.metta_query, req.confidence_threshold, _generic_kb(req.metta_query),
-            _join_atoms(patient_atoms_for(req.metta_query, patient_shared), req.extra_atoms),
+            req.metta_query, req.confidence_threshold, _runtime_kb_paths(), injected,
         )
 
     if pln_result.status == "error":
@@ -3723,11 +3725,6 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
     run_warnings = (
         ([patient_warning] if patient_warning else [])
         + (patient.warnings if patient is not None else [])
-        + lever_warnings(
-            req.metta_query,
-            extra_atoms=injected,
-            known_patients=known_ids,
-        )
         + scoped_form_warnings(
             req.metta_query, _runtime_kb_paths(), _runtime_inventory()
         )
@@ -3757,6 +3754,7 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
             for r in pln_result.results
         ],
         pln_error=pln_result.error,
+        pln_trace=limit_trace(pln_result.trace, req.trace_level),
         routed=routed,
     )
 
@@ -3765,7 +3763,7 @@ def metta_run(req: MettaRunRequest) -> MettaRunResponse:
 def drugage_rank(req: DrugAgeRankRequest) -> DrugAgeRankResponse:
     """Rank real DrugAge compounds by calibrated, signed effect on lifespan/mortality.
 
-    Direct structured entry point to the same scoped engine /query and
+    Direct structured entry point to the same ranking route /query and
     /metta/run dispatch to for a `(rank-drugage-lifespan ...)` form — skip the
     LLM translator (and MeTTa syntax) entirely when you already know the
     compound names. Requires build/drugage_etl.metta (run scripts/run_etl.sh
@@ -3862,7 +3860,7 @@ def _entry_out(entry) -> ExtractedEntryOut:
 
 
 @app.post("/ontology/expand", response_model=ExpandResponse)
-def ontology_expand(req: ExpandRequest) -> ExpandResponse:
+def ontology_expand(req: ExpandRequest, request: Request) -> ExpandResponse:
     """Extract new PLN ontology entries from pasted paper text.
 
     Equivalent to the "Ontology Expander" tab's Extract step (and, if
@@ -3881,7 +3879,13 @@ def ontology_expand(req: ExpandRequest) -> ExpandResponse:
                     "message": "paper_text must not be empty."},
         )
 
+    if req.apply:
+        _require_operator(request)
     target_path = _resolve_target_path(req.target_file, req.new_filename)
+    if req.apply:
+        # A target the write would refuse (a curated file, say) is refused
+        # before the paid extraction call, not after it.
+        _guard_ontology_write(target_path, "", schema_checked=True)
 
     # Extraction never writes. The write is done HERE, after the same gate
     # /ontology/apply passes, so both doors refuse the same things — and so an
@@ -3932,7 +3936,7 @@ def ontology_expand(req: ExpandRequest) -> ExpandResponse:
 
 
 @app.post("/ontology/apply", response_model=ApplyResponse)
-def ontology_apply(req: ApplyRequest) -> ApplyResponse:
+def ontology_apply(req: ApplyRequest, request: Request) -> ApplyResponse:
     """Write a previously-previewed MeTTa block to disk.
 
     Equivalent to the "Apply to Ontology" button — pairs with a prior
@@ -3945,10 +3949,8 @@ def ontology_apply(req: ApplyRequest) -> ApplyResponse:
                     "message": "metta_block must not be empty."},
         )
 
-    metta_files = _discover_metta_files()
-    name = _normalise_metta_name(req.target_file, field="target_file")
-    target_path = metta_files.get(name) or (CUSTOM_ONTOLOGY_DIR / name)
-    target_path = _ensure_allowed_target(target_path)
+    _require_operator(request)
+    target_path = _resolve_target_path(req.target_file)
     # The block arrived as text. Nothing so far has required it to be the one
     # /ontology/expand produced, so it faces that endpoint's schema gate here.
     _guard_ontology_write(target_path, req.metta_block, schema_checked=False)
@@ -3963,6 +3965,7 @@ def ontology_apply(req: ApplyRequest) -> ApplyResponse:
 if __name__ == "__main__":
     import uvicorn
 
-    from config import PLN_API_HOST, PLN_API_PORT
+    from config import PLN_API_HOST, PLN_API_PORT, uvicorn_proxy_kwargs
 
-    uvicorn.run(app, host=PLN_API_HOST, port=PLN_API_PORT)
+    # X-Forwarded-For is ignored unless PLN_FORWARDED_ALLOW_IPS is set.
+    uvicorn.run(app, host=PLN_API_HOST, port=PLN_API_PORT, **uvicorn_proxy_kwargs())

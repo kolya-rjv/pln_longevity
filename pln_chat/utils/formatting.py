@@ -4,6 +4,24 @@ from __future__ import annotations
 from core.llm_translator import TranslationResult
 from core.metta_validator import ValidationResult
 from core.pln_runner import PLNRunResult
+from core.pln_trace import render_trace, unavailable_reason
+from ontology.inventory import split_args
+
+
+_CESSATION_MESSAGES = {
+    "ApplicableEffectUnquantified": "Quitting applies. The KB cannot quantify this patient's GrimAge change after quitting.",
+    "(Inapplicable FormerSmoker)": "This patient has already quit smoking.",
+    "(Inapplicable NeverSmoker)": "Smoking cessation is inapplicable for a patient who has never smoked.",
+    "SmokingStatusNeeded": "Current smoking status is needed to assess whether quitting applies.",
+}
+
+
+def _cessation_message(atom: str) -> str:
+    if atom.startswith(("(CounterfactualStatus ", "(ProjectedRiskStatus ")):
+        fields = split_args(atom[1:-1])
+        if len(fields) == 4 and fields[1] == "SmokingCessation":
+            return _CESSATION_MESSAGES.get(fields[3], "")
+    return ""
 
 
 def format_bot_response(
@@ -13,6 +31,7 @@ def format_bot_response(
     show_metta: bool,
     show_explanation: bool,
     show_debug: bool,
+    trace_level: int = 0,
 ) -> str:
     parts: list[str] = []
 
@@ -48,8 +67,7 @@ def format_bot_response(
         elif pln_result.status == "empty":
             parts.append("**PLN Result:** No matching atoms found.")
         elif pln_result.results:
-            mode_label = " *(stub)*" if pln_result.mode == "stub" else ""
-            header = f"**PLN Results**{mode_label} — {pln_result.query_time_ms} ms:"
+            header = f"**PLN Results** — {pln_result.query_time_ms} ms:"
             result_lines = [header]
             for r in pln_result.results:
                 if r.stv:
@@ -57,8 +75,15 @@ def format_bot_response(
                         f"- `{r.atom}` → stv({r.stv['strength']:.2f}, {r.stv['confidence']:.2f})"
                     )
                 else:
-                    result_lines.append(f"- `{r.atom}`")
+                    message = _cessation_message(r.atom)
+                    result_lines.append(f"- {message}" if message else f"- `{r.atom}`")
             parts.append("\n".join(result_lines))
+
+    # The reasoning trace of the PLN part (core/pln_trace.py)
+    if trace_level and translation.metta_query and pln_result.status != "error":
+        trace_text = render_trace(pln_result.trace, trace_level, unavailable_reason())
+        if trace_text:
+            parts.append(trace_text)
 
     # Debug / token usage
     if show_debug:

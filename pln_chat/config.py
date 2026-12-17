@@ -16,8 +16,13 @@ LOGS_DIR = BASE_DIR / "logs"
 # ── OpenAI ─────────────────────────────────────────────────────────────────────
 OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
 DEFAULT_MODEL: str = os.getenv("PLN_MODEL", "gpt-5.4-mini")
-AVAILABLE_MODELS: list[str] = ["gpt-5.4-mini", "gpt-5.4", "gpt-4o", "gpt-4-turbo"]
-DEFAULT_TEMPERATURE: float = 0.2
+# gpt-6-astra is left out on purpose: at $10 / $50 per million tokens one query with the
+# full ~62k-token knowledge prompt costs about $0.70, five times gpt-6.1-sol.
+AVAILABLE_MODELS: list[str] = ["gpt-5.4-mini", "gpt-5.4", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-luna",
+                               "gpt-4o", "gpt-4-turbo"]
+# The gpt-6 models refuse any temperature but 1 (a 400; checked live, 2026-11-02), and every
+# older model takes 1 too, so 1 is the default for the translator and the expander alike.
+DEFAULT_TEMPERATURE: float = 1.0
 OPENAI_TIMEOUT_SECONDS: float = float(os.getenv("OPENAI_TIMEOUT_SECONDS", "60"))
 OPENAI_MAX_RETRIES: int = max(0, int(os.getenv("OPENAI_MAX_RETRIES", "1")))
 # The model that reads the My Patient text (core/patient_extract.py) has its own
@@ -50,38 +55,17 @@ PLN_CHARS_PER_TOKEN: float = float(os.getenv("PLN_CHARS_PER_TOKEN", "4.0"))
 # token the translator could be shown. 0 disables summarisation.
 PLN_PROMPT_FILE_MAX_BYTES: int = int(os.getenv("PLN_PROMPT_FILE_MAX_BYTES", "25000"))
 
-# ── PLN runtime ────────────────────────────────────────────────────────────────
-# Which MeTTa engine runs the knowledge base (core/metta_runtime.py):
-#   hyperon  hyperon-experimental 0.2.10, in process. The default, and exactly what the service always did.
-#   petta    PeTTa (MeTTa compiled to SWI-Prolog) through janus, in a forked child per program. Needs
-#            SWI-Prolog, `pip install janus-swi` and a PeTTa checkout (PETTA_HOME); see API.md.
-#   auto     hyperon when it is importable, else petta.
-# An unknown value is a configuration error, not a silent fall-back.
-def _runtime_choice() -> str:
-    choice = os.getenv("PLN_RUNTIME", "hyperon").strip().lower() or "hyperon"
-    if choice not in ("hyperon", "petta", "auto"):
-        raise ValueError(f"PLN_RUNTIME must be hyperon, petta or auto; got {choice!r}")
-    return choice
-
-PLN_RUNTIME: str = _runtime_choice()
-
 # ── PLN chainer ────────────────────────────────────────────────────────────────
 # Which engine answers `infer` and `explain` (core/pln_chainer.py):
 #   legacy  the MeTTa equations of pln_deduction.metta (and DrugAge's third `infer` equation). The default, and
 #           exactly what the service always did; every setting below is ignored.
 #   pln     patham9's PLN (the vendored fork library, vendor/pln_fork/): each `infer`/`explain` answer is derived by
 #           his Modus Ponens, Negation-elimination and Revision formulas, his stamp rule and his confidence-ranked
-#           PLN.Derive queue, run inside the PeTTa child before the first query. OPT-IN, and it needs
-#           PLN_RUNTIME=petta (the library is PeTTa-only; hyperon never loads it). It does not become a default
-#           until the owner and Ben Goertzel sign it off. An unknown value, or `pln` on another runtime, is a
-#           configuration error, not a silent fall-back.
+#           PLN.Derive queue, run inside the PeTTa child before the first query. Opt in with PLN_CHAINER=pln.
 def _chainer_choice() -> str:
     choice = os.getenv("PLN_CHAINER", "legacy").strip().lower() or "legacy"
     if choice not in ("legacy", "pln"):
         raise ValueError(f"PLN_CHAINER must be legacy or pln; got {choice!r}")
-    if choice == "pln" and PLN_RUNTIME != "petta":
-        raise ValueError(f"PLN_CHAINER=pln needs PLN_RUNTIME=petta (patham9's PLN runs on PeTTa only); "
-                         f"PLN_RUNTIME is {PLN_RUNTIME!r}")
     return choice
 
 PLN_CHAINER: str = _chainer_choice()
@@ -146,56 +130,23 @@ def _ruleset_choice() -> str:
     return choice
 
 PLN_RULESET: str = _under_pln_only("PLN_RULESET", "restricted", _ruleset_choice)
+
+# The reasoning trace (PLN_CHAINER=pln; core/pln_trace.py): which conclusions a program read through infer/explain, the rule
+# applications that derived each, and the evidence behind every link. Recorded for every query while on (the default) and
+# written to the session log; a caller chooses how much of it to see (`trace_level`, the "PLN trace" setting of the chat).
+def _trace_choice() -> bool:
+    choice = os.getenv("PLN_TRACE", "on").strip().lower() or "on"
+    if choice not in ("on", "off", "true", "false", "1", "0"):
+        raise ValueError(f"PLN_TRACE must be on or off; got {choice!r}")
+    return choice in ("on", "true", "1")
+
+PLN_TRACE: bool = _under_pln_only("PLN_TRACE", True, _trace_choice)
 # The PeTTa checkout: it holds src/main.pl, python/helper.pl and python/petta/. scripts/setup_petta.sh clones
-# the pinned commit to <repo>/.petta/PeTTa, which is the default. Only read when PLN_RUNTIME needs PeTTa.
+# the pinned commit to <repo>/.petta/PeTTa, which is the default.
 PETTA_HOME: Path = Path(os.getenv("PETTA_HOME") or (ONTOLOGY_DIR / ".petta" / "PeTTa"))
 # SWI-Prolog stack limit of a PeTTa child, in MB. PeTTa's own default is 8 GB; a runaway recursion should die
 # of this long before it takes the machine, as an exception the API answers with a 502.
 PETTA_STACK_LIMIT_MB: int = max(64, int(os.getenv("PETTA_STACK_LIMIT_MB", "2048")))
-
-# Auto-detected: true when the SELECTED runtime can run here (`hyperon` is importable; for petta,
-# `janus_swi` is importable and PETTA_HOME holds a PeTTa checkout). Nothing is imported to find out.
-# Override with PLN_RUNTIME_AVAILABLE=false in .env to force stub mode.
-def _detect_runtime_available() -> bool:
-    _env = os.getenv("PLN_RUNTIME_AVAILABLE", "").lower()
-    if _env == "false":
-        return False
-    if _env == "true":
-        return True
-    try:
-        from core.metta_runtime import runtime_available_for
-        available = runtime_available_for(PLN_RUNTIME, PETTA_HOME)
-    except Exception:
-        # core.metta_runtime could not be imported (an odd sys.path): decide as the service always did.
-        if PLN_RUNTIME == "petta":
-            available = False
-        else:
-            try:
-                import importlib.util  # NB: submodule must be imported explicitly
-                available = importlib.util.find_spec("hyperon") is not None
-            except Exception:
-                available = False
-    if not available:
-        # Not an override (PLN_RUNTIME_AVAILABLE is unset here) and not the implicit default either: the
-        # service falls back to stub (mock) results silently otherwise, which reads as "it works" until a
-        # real query is sent. One line at import time, so an operator sees it in the startup log.
-        import logging
-        logging.getLogger(__name__).warning(
-            "PLN_RUNTIME=%s was selected but cannot run here; PLN_RUNTIME_AVAILABLE is false and the "
-            "service answers with stub (mock) results until this is fixed.", PLN_RUNTIME)
-    return available
-
-PLN_RUNTIME_AVAILABLE: bool = _detect_runtime_available()
-
-# Max size (bytes) of a .metta file loaded into the hyperon runtime space.
-# Files larger than this are SKIPPED at execution time: hyperon 0.2.10 panics
-# (hyperon-space trie: "Option::unwrap() on None") — or silently mis-matches —
-# once a space grows past a few thousand atoms, and the ~107 KB
-# drugage_etl_short.metta dump trips it. A size cap excludes that (and any future
-# oversized ETL output) generically while keeping every hand-written ontology /
-# inference file (all < 10 KB). Such bulk data stays queryable in stub mode.
-# Raise this (or set PLN_MAX_KB_FILE_BYTES) once the runtime handles larger spaces.
-PLN_MAX_KB_FILE_BYTES: int = int(os.getenv("PLN_MAX_KB_FILE_BYTES", "60000"))
 
 # ── DrugAge ranking ────────────────────────────────────────────────────────────
 # Hard cap on the compound pool one ranking request may ask for. The MeTTa
@@ -236,27 +187,19 @@ PLN_MAX_ONTOLOGY_FILES: int = int(os.getenv("PLN_MAX_ONTOLOGY_FILES", "64"))
 PLN_ALLOW_CURATED_WRITES: bool = os.getenv(
     "PLN_ALLOW_CURATED_WRITES", "0"
 ).strip().lower() in {"1", "true", "yes", "on"}
-# Largest block a single write may append. Generous for an extracted paper
-# (the canonical taurine block is ~2 KB) and far below PLN_MAX_KB_FILE_BYTES,
-# so no one write can push a file past the size at which the runtime stops
-# loading it.
+# Largest block a single ontology write may append. This bounds work per request.
 PLN_MAX_APPLY_BYTES: int = int(os.getenv("PLN_MAX_APPLY_BYTES", "32000"))
 
 # ── PLN execution workers ──────────────────────────────────────────────────────
-# hyperon 0.2.10 HOLDS THE GIL for the whole of MeTTa.run() (measured: two runs
-# in two threads take exactly as long as two runs in sequence, ratio 0.998), so
-# a MeTTa query starves the event loop and every other request with it — one
-# 35-compound ranking blocked the whole API for 115 s. A thread pool cannot fix
-# that; a process pool can, and it also makes a per-request timeout enforceable
-# and contains hyperon's non-unwinding Rust abort (which kills the interpreter
-# in-process but only a worker out-of-process).
+# Dedicated worker processes keep inference off the API event loop and let the executor
+# terminate a timed-out request independently of other callers.
 # The value is the number of MeTTa queries that may run AT ONCE — each one gets
 # its own forked process, because a shared pool cannot kill a single task and a
 # timeout there takes other callers' healthy requests down with it (measured).
 #   0 = run inline, in the request thread (the pre-2026-09 behaviour; used by
 #       the in-process contract tests, which monkeypatch module globals a child
-#       process could never see). Inline mode CANNOT enforce the timeout or the
-#       admission limit — GET /health says so under pln_execution.
+#       process could never see). PeTTa enforces its own deadline in inline mode. The executor
+#       applies its admission limit only in pooled mode — GET /health says so under pln_execution.
 PLN_WORKER_POOL_SIZE: int = max(0, int(os.getenv("PLN_WORKER_POOL_SIZE", "2")))
 # Per-request PLN budget in seconds. 0 disables. 60 s is deliberately generous:
 # a legitimate 20-compound ranking is a few seconds, so this only catches the
@@ -283,11 +226,43 @@ PLN_API_PORT: int = int(os.getenv("PLN_API_PORT", "8000"))
 # original Gradio listener so an existing ngrok tunnel to port 7860 keeps working.
 PLN_SERVER_HOST: str = os.getenv("PLN_SERVER_HOST", "127.0.0.1")
 PLN_SERVER_PORT: int = int(os.getenv("PLN_SERVER_PORT", "7860"))
+# Browser origins allowed to call the API cross-origin. DEFAULT: NONE. It used to
+# be `*`, which let any web page open in the operator's browser POST to this
+# service (including the ontology write routes) and read the answer. The Gradio
+# UI is served from the same origin and needs no CORS. Set a comma-separated
+# allowlist (e.g. `http://localhost:3000`) for a browser client on another
+# origin, or `*` to restore the old behaviour knowingly.
 PLN_CORS_ORIGINS: list[str] = [
     origin.strip()
-    for origin in os.getenv("PLN_CORS_ORIGINS", "*").split(",")
+    for origin in os.getenv("PLN_CORS_ORIGINS", "").split(",")
     if origin.strip()
-] or ["*"]
+]
+
+# Largest request body the API accepts, in bytes; larger is refused with 413
+# before it is buffered or logged. The largest legitimate bodies are a pasted
+# paper for /ontology/expand and a long /query history, both well under 2 MB.
+PLN_MAX_REQUEST_BYTES: int = int(os.getenv("PLN_MAX_REQUEST_BYTES", str(2 * 1024 * 1024)))
+# At most this many bytes of a request body reach the session log; the rest is
+# replaced by a note giving the full size. Bodies can carry patient data, and a
+# whole body in the log made the log as large as the largest request.
+PLN_LOG_BODY_MAX_BYTES: int = max(0, int(os.getenv("PLN_LOG_BODY_MAX_BYTES", "16384")))
+
+# Which peers uvicorn trusts to set X-Forwarded-For / X-Forwarded-Proto. DEFAULT:
+# NONE, so the client address the rate limit and the log use is the real socket
+# peer. uvicorn's own default trusts 127.0.0.1, which on a host where anything
+# local can connect (or behind a tunnel that does not overwrite the header) lets
+# a caller pick its own address with one header. Set this to the proxy's address
+# (e.g. `127.0.0.1` for ngrok or a local nginx that overwrites X-Forwarded-For)
+# only when such a proxy is the sole way in. Read by server.py, `python app.py`
+# and `python api.py` (see uvicorn_proxy_kwargs).
+PLN_FORWARDED_ALLOW_IPS: str = os.getenv("PLN_FORWARDED_ALLOW_IPS", "").strip()
+
+
+def uvicorn_proxy_kwargs() -> dict:
+    """`proxy_headers` / `forwarded_allow_ips` for every `uvicorn.run` in this repo."""
+    if not PLN_FORWARDED_ALLOW_IPS:
+        return {"proxy_headers": False}
+    return {"proxy_headers": True, "forwarded_allow_ips": PLN_FORWARDED_ALLOW_IPS}
 
 # ── HTTP API: version ────────────────────────────────────────────────────────
 # Reported three ways: the FastAPI `info.version` in /openapi.json, a `version`
@@ -296,7 +271,7 @@ PLN_CORS_ORIGINS: list[str] = [
 # string instead of diffing the OpenAPI document.
 #
 # 2.0.0 is a deliberate MAJOR bump, not a courtesy one. 1.1.0 answered an
-# upstream outage, a hyperon exception and an oversized prompt with HTTP 200 and
+# upstream outage, an inference error and an oversized prompt with HTTP 200 and
 # `intent: "clarification"`; those are now 4xx/5xx with a machine-readable
 # `code` (see API.md "Failures are HTTP failures"). Any client that branched on
 # `status == 200` is broken by that, which is exactly what a major version is
@@ -336,7 +311,45 @@ def _collect_api_keys() -> list[str]:
     return keys
 
 PLN_API_KEYS: list[str] = _collect_api_keys()
+# Operator keys for the ontology WRITE routes (POST /ontology/apply, POST
+# /ontology/expand with apply=true, and the Gradio "Apply to Ontology" button),
+# sent in an `X-Operator-Key` header. A write changes what every later caller is
+# answered from, so it is a different privilege from asking a question:
+#   * no API keys and no operator keys (the default): writes stay open, as before;
+#   * API keys set, no operator keys: writes are refused (403) — a deployment
+#     that locked its API did not mean to leave its knowledge base writable;
+#   * operator keys set: a write needs one of them, whatever else is set.
+def _collect_operator_keys() -> list[str]:
+    keys: list[str] = []
+    for raw in (os.getenv("PLN_OPERATOR_KEY", ""), os.getenv("PLN_OPERATOR_KEYS", "")):
+        for candidate in raw.split(","):
+            value = candidate.strip()
+            if value and value not in keys:
+                keys.append(value)
+    return keys
+
+PLN_OPERATOR_KEYS: list[str] = _collect_operator_keys()
 # Requests per minute per client address, 0 = off (the default). This is a
 # per-process courtesy limit keyed on `request.client.host`; see the HONESTY
 # CONTRACT in core/rate_limit.py for what it does and does not defend against.
 PLN_RATE_LIMIT_PER_MINUTE: int = max(0, int(os.getenv("PLN_RATE_LIMIT_PER_MINUTE", "0")))
+# The same limit for the Gradio UI's WORK routes (queue/join, run, call, api,
+# upload, ... — every non-GET request to the Gradio mount except cancel/reset/
+# heartbeat-style ones; see api._is_gradio_work_request). Separate bucket, so
+# using the UI does not spend a caller's API allowance and vice versa. Unset, it
+# follows PLN_RATE_LIMIT_PER_MINUTE, so a deployment that turned the API limit
+# on gets the UI metered too; 0 turns it off. The page, its static assets and
+# the queue's result stream are never metered, so the UI always loads.
+PLN_GRADIO_RATE_LIMIT_PER_MINUTE: int = max(0, int(
+    os.getenv("PLN_GRADIO_RATE_LIMIT_PER_MINUTE", "").strip() or PLN_RATE_LIMIT_PER_MINUTE))
+
+# Revocable keys (2026-11 security review, finding 8). A file named here holds
+# one key per line ('#' comments allowed); its keys are ADDED to the env keys
+# above and the file is re-read at most every PLN_KEYS_FILE_RELOAD_SECONDS, so
+# removing a line revokes that key without a restart. Env keys still need a
+# restart to revoke. A configured file always turns its key check on: a missing,
+# empty or malformed file contributes no keys and never opens access. See
+# core/key_file.py.
+PLN_API_KEYS_FILE: str = os.getenv("PLN_API_KEYS_FILE", "").strip()
+PLN_OPERATOR_KEYS_FILE: str = os.getenv("PLN_OPERATOR_KEYS_FILE", "").strip()
+PLN_KEYS_FILE_RELOAD_SECONDS: float = max(0.0, float(os.getenv("PLN_KEYS_FILE_RELOAD_SECONDS", "5")))

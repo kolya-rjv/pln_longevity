@@ -1,343 +1,17 @@
-"""Execute MeTTa queries against the PLN knowledge base.
-
-Two modes:
-  stub    — returns pattern-matched mock results; no runtime dependency.
-  runtime — delegates to the selected MeTTa runtime (core/metta_runtime.py):
-            hyperon (the default) or PeTTa, chosen by PLN_RUNTIME.
-
-PLN_RUNTIME_AVAILABLE is true when the selected runtime can run here (for
-hyperon: the `hyperon` package is importable). Set it to false in your .env to
-force stub mode.
-"""
+"""Execute queries against the complete application knowledge base on PeTTa."""
 from __future__ import annotations
 
 import contextvars
 import re
 import time
-from functools import lru_cache
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from config import ONTOLOGY_DIR, PLN_QUERY_TIMEOUT_SECONDS, PLN_RUNTIME_AVAILABLE
-from core import pln_chainer
+from config import PLN_QUERY_TIMEOUT_SECONDS
+from core import pln_chainer, pln_trace
 from core.metta_runtime import MettaRuntimeError, get_runtime
-
-# ── Scoped DrugAge inference stack ───────────────────────────────────────────────
-# The MINIMAL set of hand-written layers needed to lift + rank DrugAge rows,
-# loaded into a QUERY-SCOPED space alongside a filtered row slice (see
-# run_drugage_ranking). It deliberately EXCLUDES grim_age / hallmarks /
-# mechanistic_bridges: those are the CHD axis, add atoms, and would let compound
-# names collide with curated Effect bridges. Keeping the stack minimal is what
-# keeps the space under the hyperon panic threshold.
-DRUGAGE_STACK: list[Path] = [
-    ONTOLOGY_DIR / f for f in (
-        "system_types.metta",
-        "logical_predicates.metta",
-        "epistemic_calibration.metta",
-        "species_taxonomy.metta",
-        "evidence_calibration.metta",
-        "pln_deduction.metta",
-        "pln_intervention_ranking.metta",
-        "drugage_calibration.metta",
-    )
-]
-
-
-# ── Scoped CellAge inference stack ───────────────────────────────────────────────
-# The MINIMAL set of layers needed to lift a CellAge curated senescence row into
-# an (Effect <gene> CellularSenescence <sign> (stv s c)) link, loaded into a
-# QUERY-SCOPED space alongside a filtered row slice (see run_cellage_effects).
-# It is even smaller than DRUGAGE_STACK: no species taxonomy (CellAge is human
-# cell lines only) and no intervention ranking (a gene is not an intervention,
-# and this layer deliberately does NOT bridge CellularSenescence to mortality —
-# see cellage_calibration.metta §2). Keeping the stack minimal is what keeps the
-# space under the hyperon abort boundary, which for this query shape is between
-# 125 and 150 data rows (measured; ontology.cellage_selector.MAX_ROWS).
-CELLAGE_STACK: list[Path] = [
-    ONTOLOGY_DIR / f for f in (
-        "system_types.metta",
-        "logical_predicates.metta",
-        "epistemic_calibration.metta",
-        "evidence_calibration.metta",
-        "pln_deduction.metta",
-        "cellage_calibration.metta",
-    )
-]
-
-
-# ── NHANES patient-grounding stack ────────────────────────────────────────────
-#
-# A QUERY-SCOPED space, for the same reason CELLAGE_STACK is one, and measured rather
-# than assumed. hyperon 0.2.10 aborts the process — a non-unwinding Rust panic in its
-# space trie, uncatchable from Python — once one space carries too many DISTINCT HEAD
-# SYMBOLS. The app's shared execution space already holds 201 of them with no margin:
-# adding the ~9 the NHANES layers introduce aborts it at once, while thousands of extra
-# rule DEFINITIONS in that same space are harmless. Head symbols and definitions are
-# different budgets, and only the first is exhausted.
-#
-# So the NHANES grounding does not join the shared space. This list is the minimal set
-# that answers a patient question, and with both NHANES layers in it the space runs
-# patient-z, diagnose-patient and predict-risk-patient cleanly (verified in
-# tests/test_nhanes_integration.py).
-#
-# Add a file here only if a patient query needs it: the whole point is that this space
-# stays small enough for the engine.
-NHANES_PATIENT_STACK: list[Path] = [
-    ONTOLOGY_DIR / f for f in (
-        "system_types.metta",
-        "logical_predicates.metta",
-        "epistemic_calibration.metta",
-        "grim_age_core.metta",
-        "grim_age_lu2019_evidence.metta",
-        "evidence_calibration.metta",
-        "hallmarks_core.metta",
-        "hallmarks_lopezotin2023_intervention_evidence.metta",
-        "mechanistic_bridges.metta",
-        "pln_deduction.metta",
-        "pln_intervention_ranking.metta",
-        "pln_abductive_diagnosis.metta",
-        "patient_profile.metta",
-        "nhanes_reference.metta",
-        "pln_counterfactual.metta",
-        "pln_risk_prediction.metta",
-        "nhanes_baseline.metta",
-    )
-]
-
-
-def nhanes_patient_kb(*generated: Path) -> list[Path]:
-    """NHANES_PATIENT_STACK plus any ETL-generated record files that exist.
-
-    The generated files (build/nhanes_reference.metta, build/nhanes_mortality_baseline
-    .metta, build/nhanes_dnam_clocks.metta) are what carry the actual numbers; without
-    them the layers are inert and every lookup correctly yields nothing. Missing paths
-    are skipped rather than raising, so a partial ETL run still works for what it did
-    produce.
-    """
-    return list(NHANES_PATIENT_STACK) + [p for p in generated if p.exists()]
-
-
-# ── Patient stack ─────────────────────────────────────────────────────────────
-#
-# Where every question that NAMES A PATIENT runs: the shared runtime stack minus the
-# files no patient form reads. Measured, like the stacks above, and for the same
-# reason: the full shared space carries its 201 distinct head symbols with no
-# margin, and at that edge whether a query aborts hyperon 0.2.10 (a panic in its
-# space index, hyperon-space/src/index/trie.rs:179, `unwrap()` on a missing hashed
-# atom) depends on details as small as one float. Observed in the full space:
-#   * built-in patients: rank-interventions-for-patient (Patient001, Patient002),
-#     recommend-supplements-patient (Patient001, Patient002), supplement-for-patient
-#     (Patient001) all abort;
-#   * a caller-supplied patient: diagnose-patient, recommend-supplements-patient and
-#     rank-interventions-for-patient abort for CRP/HbA1c z in {0.31, 1.2, 2.0, 0.73,
-#     2.6} — 15 of 15 — while z = 0.3 or 0.5 happen to run; dropping any one of a
-#     dozen unrelated files also makes it run.
-# In this stack all of those answer, and wherever the full stack answers, this one
-# gives a BYTE-IDENTICAL answer (33 patient-form runs over the three built-in
-# patients), with at least 64 head symbols of margin on top of a caller patient
-# (tests/test_patient_stack.py). What it leaves out: the DrugAge species taxonomy and
-# short entries (the DrugAge ranking runs in its own DRUGAGE_STACK anyway), the
-# DrugAge calibration, the human-evidence and hallmark-targeting layers, the López-
-# Otín anchors and the measurement-type vocabulary — none of which a patient form reads.
-PATIENT_STACK_EXCLUDED: tuple[str, ...] = (
-    "measurement_types.metta",
-    "species_taxonomy.metta",
-    "drugage_entries.metta",
-    "hallmarks_lopezotin2023_anchors.metta",
-    "hallmark_targeting.metta",
-    "drugage_calibration.metta",
-    "human_evidence.metta",
-)
-
-
-def patient_stack(runtime_paths: list[Path]) -> list[Path]:
-    """The runtime stack, in its order, minus PATIENT_STACK_EXCLUDED."""
-    return [p for p in runtime_paths if p.name not in PATIENT_STACK_EXCLUDED]
-
-
-# ── Generic stack ─────────────────────────────────────────────────────────────
-#
-# Where every program that reads no patient runs: the shared runtime stack minus the four patient
-# layers.
-#
-# What actually aborts is a bug in hyperon 0.2.10, the latest release (upstream issues #1076 and
-# #1095; the one-line fix, PR #1081, is not released). `TrieKey::value()` decodes a stored key as
-# `raw & TK_VALUE_MASK - TK_MAX_EXPRESSION_SIZE`, which Rust reads as `raw & (TK_VALUE_MASK - 1024)`.
-# For the first 1,024 distinct KEY ATOMS a space stores — every distinct symbol, variable, number and
-# string in it, not rows — the two errors cancel; from about the 1,025th on, a key decodes to a storage
-# id that does not exist. Inserts and exact lookups never decode, so such a space loads and answers
-# (TargetsHallmark Metformin $h). Whatever READS BACK a late-stored atom — a match that binds it, a
-# result template the interpreter evaluates ((pair $i $h) looks up (= (pair …) $r)), get-atoms —
-# calls get_atom_unchecked on the missing id and aborts the process (trie.rs:179). That is the
-# "head-symbol edge" the stacks above were measured against: a new predicate is a new key atom, and so
-# is one new float.
-#
-# The full shared stack holds about 1,064 distinct key atoms, so a program aborted whenever its answer
-# read back one stored late: (match &self (TargetsHallmark $i $h) (pair $i $h)) — the very template
-# the translator is taught (system prompt rule 10) — (match &self (SupportedByPublication $i $p) $i),
-# (match &self (PartOf $c GrimAge) (pair $c …)). Without the patient layers it holds about 804, answers
-# all of those, and survives 77 more rows of three new key atoms each (tests/test_generic_stack.py keeps
-# 48 of them). A program that reads no patient needs none of those layers: they define only the patient
-# forms and their helpers, and no other file of the stack uses one of their definitions (the test checks
-# that too). A program that names one of their definitions runs in the patient stack, which has them
-# (needs_patient_layers).
-GENERIC_STACK_EXCLUDED: tuple[str, ...] = (
-    "patient_profile.metta",
-    "pln_counterfactual.metta",
-    "pln_risk_prediction.metta",
-    "pln_supplement_recommendation.metta",
-)
-#: what a line of a .metta file defines: the function of (= (name …) …), or the head of a fact
-_DEFINED_HEAD_RE = re.compile(r"^\((?:=\s+\()?([^\s()]+)", re.M)
-_PROGRAM_TOKEN_RE = re.compile(r'[^\s()"]+')
-_STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"')
-
-
-def generic_stack(runtime_paths: list[Path]) -> list[Path]:
-    """The runtime stack, in its order, minus GENERIC_STACK_EXCLUDED."""
-    return [p for p in runtime_paths if p.name not in GENERIC_STACK_EXCLUDED]
-
-
-def defined_heads(path: Path) -> set[str]:
-    """The functions and fact heads a .metta file defines (comments aside)."""
-    text = "\n".join(line.split(";")[0] for line in path.read_text(encoding="utf-8").splitlines())
-    return {h for h in _DEFINED_HEAD_RE.findall(text) if h not in ("=", ":")}
-
-
-@lru_cache(maxsize=8)
-def patient_layer_symbols(runtime_paths: tuple[Path, ...]) -> frozenset[str]:
-    """What only the patient layers define: a function or fact head that no other file of the
-    runtime stack defines. Read from the files, so a new patient form is covered without a list."""
-    layers = [p for p in runtime_paths if p.name in GENERIC_STACK_EXCLUDED]
-    rest = [p for p in runtime_paths if p.name not in GENERIC_STACK_EXCLUDED]
-    elsewhere = set().union(*(defined_heads(p) for p in rest)) if rest else set()
-    return frozenset(set().union(*(defined_heads(p) for p in layers)) - elsewhere) if layers else frozenset()
-
-
-def needs_patient_layers(program: str, runtime_paths: list[Path]) -> bool:
-    """Does `program` use a form only the patient layers define? It then runs in the patient stack
-    (even without naming a patient), the only stack that holds them."""
-    tokens = set(_PROGRAM_TOKEN_RE.findall(_STRING_RE.sub(" ", program or "")))     # a word in a string is no form
-    return bool(tokens & patient_layer_symbols(tuple(runtime_paths)))
-
-
-# ── Human-evidence stack ──────────────────────────────────────────────────────
-#
-# `(human-evidence &self Metformin)` aborts hyperon 0.2.10 in the FULL shared space (the same
-# head-symbol edge as the patient forms: rc -6, trie.rs:179 — measured for Metformin, Rapamycin and
-# Berberine), so the chat's rule 14 ("what does the evidence say about X in humans") crashed the worker
-# (500 pln_worker_crashed). The layer needs only the types, the logical predicates and the evidence
-# tiers, and answers all its forms in these four files — including the cross-reference to
-# supplement_evidence for Omega3 (a text pointer, not a lookup). A program made ONLY of these forms runs
-# there (api._generic_kb, app._generic_kb); one that mixes them with other layers' forms runs in the
-# generic stack below, which answers them too (it used to run in the full space and abort there).
-HUMAN_EVIDENCE_FILES: tuple[str, ...] = (
-    "system_types.metta", "logical_predicates.metta", "epistemic_calibration.metta", "human_evidence.metta",
-)
-_HUMAN_EVIDENCE_FORM_RE = re.compile(r"^\s*!?\s*\(\s*human-evidence(?:-interventions|-absent)?[\s)]")
-
-
-def human_evidence_stack(runtime_paths: list[Path]) -> list[Path]:
-    """The runtime stack's human-evidence files, in its order."""
-    return [p for p in runtime_paths if p.name in HUMAN_EVIDENCE_FILES]
-
-
-def is_human_evidence_program(program: str) -> bool:
-    """Is every top-level expression of `program` a human-evidence form?"""
-    exprs = split_top_level_exprs(program)
-    return bool(exprs) and all(_HUMAN_EVIDENCE_FORM_RE.match(e) for e in exprs)
-
-
-# ── LinAge2 clinical-clock stack ──────────────────────────────────────────────
-#
-# A QUERY-SCOPED space for the LinAge2 forms (pln_linage2.metta), routed to by
-# core/linage2_router.py. Scoped for the same measured reason as NHANES_PATIENT_STACK:
-# the shared space is saturated on distinct head symbols, and the LinAge2 layer adds
-# three (MeasuresBiomarker, and the per-request LinAgeDelta / LinAgeContribution).
-#
-# It is NOT "the NHANES patient stack plus LinAge2". Measured with the whole
-# NHANES_PATIENT_STACK underneath, the LinAge2 layer loaded with ZERO head-symbol
-# margin — two more heads and any query aborted — which also means a generated
-# NHANES baseline file (12 field heads) could never join it, and an absolute risk
-# would have been unreachable forever. Dropping what no LinAge2 form reads
-# (pln_intervention_ranking, pln_abductive_diagnosis, the López-Otín intervention
-# records, nhanes_reference) bought a margin of 32+ heads, enough for the generated
-# all-cause baseline with room to spare (tests/test_linage2.py asserts both the
-# canary queries and the margin). So this list is minimal on purpose; add a file
-# only if a LinAge2 form needs it, and re-run the margin test when you do.
-#
-# What each entry is for:
-#   types / predicates / evidence tiers ............ system_types, logical_predicates,
-#                                                    epistemic_calibration
-#   ExposureBiomarker, SmokingPackYears, Outcomes .. grim_age_core, grim_age_lu2019_evidence
-#   calibrate-tv ................................... evidence_calibration
-#   the hallmark list the causes are drawn from ..... hallmarks_core
-#   the causal graph (CRP / glucose / HbA1c axes) ... mechanistic_bridges
-#   infer, chain-discount .......................... pln_deduction
-#   patient-z, unique-tuple, elevated-z-threshold .. patient_profile
-#   pos-transmission, cf-tv-s / cf-tv-c ............ pln_counterfactual
-#   patient-baseline, risk-conf-discount, risk-ci-k  pln_risk_prediction
-#   the outcome-keyed data baseline lookup ......... nhanes_baseline
-#   SmokingCessation, SmokingPackYears edges ....... lifestyle_evidence
-#   the clock, its inputs, the hazard record, rules  linage2_core, linage2_fong2025_evidence,
-#                                                    pln_linage2
-LINAGE2_PATIENT_STACK: list[Path] = [
-    ONTOLOGY_DIR / f for f in (
-        "system_types.metta",
-        "logical_predicates.metta",
-        "epistemic_calibration.metta",
-        "grim_age_core.metta",
-        "grim_age_lu2019_evidence.metta",
-        "evidence_calibration.metta",
-        "hallmarks_core.metta",
-        "mechanistic_bridges.metta",
-        "pln_deduction.metta",
-        "patient_profile.metta",
-        "pln_counterfactual.metta",
-        "pln_risk_prediction.metta",
-        "nhanes_baseline.metta",
-        "lifestyle_evidence.metta",
-        "linage2_core.metta",
-        "linage2_fong2025_evidence.metta",
-        "pln_linage2.metta",
-    )
-]
-
-#: The three files that ARE the LinAge2 layer. Never in _INFERENCE_STACK (api.py /
-#: app.py) — the shared space cannot take their head symbols — and asserted absent
-#: from it by tests/test_linage2.py.
-LINAGE2_LAYER_FILES: tuple[str, ...] = (
-    "linage2_core.metta", "linage2_fong2025_evidence.metta", "pln_linage2.metta",
-)
-
-#: The one ETL output the LinAge2 stack picks up when present: the survey-weighted
-#: all-cause-mortality baseline (scripts/run_etl.sh -> nhanes_mortality_etl.py). It
-#: is what turns `linage-hazard-patient` (always available) into `linage-risk-patient`
-#: (an absolute ten-year risk). The reference-distribution and DNAm-clock outputs are
-#: deliberately NOT here: no LinAge2 form reads them, nhanes_reference.metta is not in
-#: this stack, and their 12-21 head symbols each would spend the margin for nothing.
-LINAGE2_GENERATED_BASELINE: Path = ONTOLOGY_DIR / "build" / "nhanes_mortality_baseline.metta"
-
-
-def linage2_patient_kb(*generated: Path) -> list[Path]:
-    """LINAGE2_PATIENT_STACK plus the generated all-cause baseline, when it exists.
-
-    Extra `generated` paths are appended if present, the same contract as
-    `nhanes_patient_kb`. With no baseline file the stack is complete and every
-    LinAge2 form except the absolute risk answers; `linage-risk-patient` then
-    yields nothing, which is the honest answer to "what is my risk" without a
-    baseline to multiply.
-    """
-    extras = [LINAGE2_GENERATED_BASELINE, *generated]
-    seen: set[Path] = set()
-    out = list(LINAGE2_PATIENT_STACK)
-    for p in extras:
-        if p.exists() and p not in seen:
-            seen.add(p)
-            out.append(p)
-    return out
-
+from core.knowledge_base import full_kb_paths, unique_fact_blocks
 
 @dataclass
 class PLNAtomResult:
@@ -353,20 +27,21 @@ class PLNRunResult:
     status: str                              # "ok" | "empty" | "error"
     results: list[PLNAtomResult] = field(default_factory=list)
     query_time_ms: int = 0
-    mode: str = "stub"                       # "stub" | "runtime"
+    mode: str = "runtime"                    # public response field
     error: Optional[str] = None
     #: Machine-readable failure class when status == "error", so the HTTP layer
     #: can pick a status code without grepping the message.
-    #:   runtime_error       — the MeTTa runtime raised (hyperon: an exception; PeTTa: a failed load,
-    #:                          an expression that raised, a process that died or hit its deadline)
+    #:   runtime_unavailable — PeTTa could not start
+    #:   runtime_error       — failed load, evaluation error, crash or deadline
     #:   refused_form       — PeTTa only: the program asked for something the PeTTa runtime does not run
     #:                          (a form outside its allowed set, a change to the space, a call by name); the
     #:                          caller's program is at fault, not the service
     #:   drugage_build_missing — build/drugage_etl.metta has not been generated
     error_code: Optional[str] = None
-    #: Which MeTTa runtime produced a "runtime"-mode result ("hyperon" | "petta"); None for stub results and
-    #: for results built outside the runner. Not part of any API response: /health reports `runtime_name`.
+    #: Engine used by the runner. /health reports the configured runtime to API callers.
     runtime_name: Optional[str] = None
+    #: The reasoning trace (core/pln_trace.py). Only under PLN_CHAINER=pln with PLN_TRACE on; None otherwise.
+    trace: Optional[dict] = None
 
     @property
     def ok(self) -> bool:
@@ -448,30 +123,6 @@ def parse_scored(atom: str) -> list[ScoredCompound]:
     return out
 
 
-# ── Stub mode ──────────────────────────────────────────────────────────────────
-
-_STUB_DATA: list[PLNAtomResult] = [
-    PLNAtomResult("RCT_Human",                {"strength": 1.00, "confidence": 1.00}),
-    PLNAtomResult("ITP_Positive",             {"strength": 0.90, "confidence": 0.90}),
-    PLNAtomResult("ITP_Negative",             {"strength": 0.90, "confidence": 0.90}),
-    PLNAtomResult("MultipleHumanTrials",      {"strength": 0.85, "confidence": 0.85}),
-    PLNAtomResult("SingleHumanTrial",         {"strength": 0.70, "confidence": 0.70}),
-    PLNAtomResult("AnimalStudies_Replicated", {"strength": 0.65, "confidence": 0.65}),
-    PLNAtomResult("Epidemiological",          {"strength": 0.60, "confidence": 0.60}),
-    PLNAtomResult("AnimalStudies_Single",     {"strength": 0.50, "confidence": 0.50}),
-    PLNAtomResult("Preprint",                 {"strength": 0.40, "confidence": 0.40}),
-    PLNAtomResult("InVitro",                  {"strength": 0.35, "confidence": 0.35}),
-    PLNAtomResult("TraditionalUse",           {"strength": 0.20, "confidence": 0.20}),
-]
-
-_STUB_DRUGS: list[PLNAtomResult] = [
-    PLNAtomResult("Rapamycin",   {"strength": 0.90, "confidence": 0.90}),
-    PLNAtomResult("Metformin",   {"strength": 0.75, "confidence": 0.70}),
-    PLNAtomResult("Resveratrol", {"strength": 0.55, "confidence": 0.50}),
-    PLNAtomResult("Acarbose",    {"strength": 0.65, "confidence": 0.65}),
-]
-
-
 # A collapsed MeTTa result (a ranking, a diagnosis, a tiered recommendation)
 # arrives as ONE atom holding a TUPLE of sub-expressions, each with its own
 # `(stv s c)`. `_stv_from_atom` reads only the FIRST one, so an atom-level
@@ -549,49 +200,9 @@ def _apply_threshold(results: list[PLNAtomResult], threshold: float) -> list[PLN
     return kept
 
 
-def _stub_run(metta_query: str, confidence_threshold: float) -> PLNRunResult:
-    """Return plausible mock results based on simple keyword matching."""
-    start = time.monotonic()
-    time.sleep(0.05)   # simulate slight latency
-    q = metta_query.lower()
+# ── Runtime mode ─────────────────────────────────────────────────────
 
-    if "evidence-confidence" in q:
-        # Try to match a specific constant first
-        for atom in _STUB_DATA:
-            if atom.atom.lower() in q:
-                results = [PLNAtomResult(str(atom.stv["confidence"] if atom.stv else "?"))]
-                break
-        else:
-            results = list(_STUB_DATA)
-    elif "apply-tv" in q:
-        # Extract strength from query text
-        m = re.search(r"apply-tv\s+([\d.]+)", metta_query)
-        strength = float(m.group(1)) if m else 0.8
-        # Find evidence type
-        evidence = next(
-            (a.atom for a in _STUB_DATA if a.atom in metta_query),
-            "AnimalStudies_Replicated",
-        )
-        conf = next((a.stv["confidence"] for a in _STUB_DATA if a.atom == evidence), 0.65)
-        results = [PLNAtomResult(f"(stv {strength:.2f} {conf:.2f})")]
-    elif any(kw in q for kw in ("lifespan", "lifespanextender", "extends-lifespan")):
-        results = list(_STUB_DRUGS)
-    else:
-        results = [PLNAtomResult("(stub-result)", {"strength": 0.50, "confidence": 0.30})]
-
-    results = _apply_threshold(results, confidence_threshold)
-    elapsed = int((time.monotonic() - start) * 1000)
-    return PLNRunResult(
-        status="ok" if results else "empty",
-        results=results,
-        query_time_ms=elapsed,
-        mode="stub",
-    )
-
-
-# ── Runtime mode (Hyperon) ─────────────────────────────────────────────────────
-
-#: hyperon prints a small magnitude in scientific notation (0.00001 -> 1e-05),
+#: MeTTa results can use scientific notation (0.00001 -> 1e-05),
 #: and `[\d.]+` cannot match an exponent or a sign. An unparsed truth value
 #: reads as "no STV", which `_apply_threshold` treats as "keep unconditionally"
 #: — so the lowest-confidence results were exactly the ones a confidence filter
@@ -695,7 +306,7 @@ def merge_run_results(
     runtime tagged its atoms with `expr_index`; atoms without a tag keep piece order.
     """
     if not parts:
-        return PLNRunResult(status="empty", mode="runtime" if PLN_RUNTIME_AVAILABLE else "stub")
+        return PLNRunResult(status="empty", mode="runtime")
     for part in parts:
         if part.status == "error":
             return part
@@ -715,6 +326,7 @@ def merge_run_results(
         query_time_ms=sum(part.query_time_ms for part in parts),
         mode=parts[0].mode,
         runtime_name=parts[0].runtime_name,
+        trace=pln_trace.merge_traces([part.trace for part in parts], positions),
     )
 
 
@@ -726,18 +338,11 @@ _SHARED_DEADLINE: contextvars.ContextVar[Optional[float]] = contextvars.ContextV
 
 
 def run_query_parts(parts: list[dict], confidence_threshold: float = 0.0) -> list[PLNRunResult]:
-    """Run several programs, each against its own KB, one after another in THIS
-    process — so a program split across spaces costs one worker, one deadline and
-    one admission, like any other request. Each part: {metta_query, kb_files,
-    extra_atoms}. (Measured: the LinAge2 scoped stack and the shared stack run back
-    to back in one process in either order.)
+    """Run several PeTTa programs under a single request deadline.
 
-    Every part gets a fresh interpreter (hyperon: a new `MeTTa()`; PeTTa: a new
-    child process, because a second KB load in one process would duplicate every
-    clause). The parts share ONE deadline, PLN_QUERY_TIMEOUT_SECONDS from the
-    first part's start: a part gets what is left of it. A runtime that cannot
-    enforce a deadline in process (hyperon) ignores it; the executor's kill is
-    its deadline."""
+    Each part supplies its query, optional additional KB files and injected
+    atoms. Each runs in a fresh child with the remaining time budget.
+    """
     budget = PLN_QUERY_TIMEOUT_SECONDS
     token = _SHARED_DEADLINE.set(time.monotonic() + budget if budget and budget > 0 else None)
     try:
@@ -770,13 +375,16 @@ def _remaining_deadline() -> Optional[float]:
     return None if deadline is None else deadline - time.monotonic()
 
 
+_RUNTIME_ERROR_CODES = {"refused": "refused_form", "unavailable": "runtime_unavailable"}
+
+
 def _runtime_run(
     metta_query: str,
     confidence_threshold: float,
     kb_files: Optional[list[Path]],
     extra_atoms: Optional[str] = None,
 ) -> PLNRunResult:
-    """Execute query on the selected MeTTa runtime (core/metta_runtime.py): hyperon by default.
+    """Execute a query on PeTTa with the complete application KB.
 
     The knowledge base is loaded by concatenating every KB file's content into
     one shared space, then the query is run separately against it:
@@ -793,8 +401,7 @@ def _runtime_run(
 
     The runtime gets the KB text and the list of `!` expressions and returns the
     result atoms of each as strings; everything after that (the threshold, the
-    PLNRunResult) is runtime-independent. A runtime failure — hyperon raising, a
-    PeTTa load that fails, a deadline that kills the PeTTa child — is reported
+    PLNRunResult) happens here. A load error or a deadline that stops the PeTTa child is reported
     as status="error", error_code="runtime_error", with the runtime's message.
 
     Parameters
@@ -815,22 +422,15 @@ def _runtime_run(
             return PLNRunResult(status="empty", mode="runtime")
         normalized = "\n".join(expressions)
 
-        # Concatenate every KB file's content into one block. A missing or
-        # unreadable file is skipped rather than aborting the whole query.
-        kb_blocks: list[str] = []
-        kb_names: list[str] = []
-        for path in (kb_files or []):
-            try:
-                kb_blocks.append(path.read_text(encoding="utf-8"))
-                kb_names.append(path.name)
-            except OSError:
-                pass
-        # A caller-supplied slice (e.g. a filtered set of DrugAge rows selected
-        # per-query) is injected into the SAME space after the files. This is how
-        # a query-scoped space is assembled without loading a whole ETL dump.
+        runtime = get_runtime()
+        runtime_name = runtime.name
+        kb_files = full_kb_paths(kb_files or ())
+        kb_blocks = [path.read_text(encoding="utf-8") for path in kb_files]
+        kb_names = [path.name for path in kb_files]
         if extra_atoms:
             kb_blocks.append(extra_atoms)
             kb_names.append("extra_atoms")
+        kb_blocks = unique_fact_blocks(kb_blocks)
         kb_text = "\n".join(kb_blocks)
 
         # Log the query (and which KB files were loaded) for debugging. The KB
@@ -844,38 +444,27 @@ def _runtime_run(
         except Exception:  # noqa: BLE001
             pass  # logging must never break query execution
 
-        try:
-            runtime = get_runtime()
-            runtime_name = runtime.name
-            # ---- PLN_CHAINER=pln (core/pln_chainer.py; opt-in, needs PeTTa): `infer`/`explain` are answered by
-            # patham9's PLN. The legacy equations are filtered out of the text, the equations that read the answer
-            # table are appended, and a step runs in the PeTTa child after the load. Under the default (legacy) none
-            # of this is touched: kb_text and the call below are exactly what they always were.
-            run_kwargs: dict = {}
-            if pln_chainer.chainer_mode() == "pln":
-                prepared = pln_chainer.prepare(list(zip(kb_names, kb_blocks)), expressions=expressions)
-                kb_text = prepared.kb_text
-                if prepared.step is not None:
-                    run_kwargs["after_load"] = prepared.step
-            # ---- end of PLN_CHAINER=pln ----
-            # Only a runtime that can stop a program itself is given the shared budget: hyperon cannot
-            # (the executor's kill is its deadline), and it keeps running a part however late it starts.
-            remaining = _remaining_deadline() if getattr(runtime, "enforces_deadline", False) else None
-            if remaining is not None and remaining <= 0:
-                raise MettaRuntimeError(
-                    "the request's time budget was used up before this part of the program could run",
-                    kind="timeout")
-            if "after_load" in run_kwargs and remaining is not None:
-                run_kwargs["after_load"].deadline_s = remaining         # the step plans against the time this part has left
-            start = time.monotonic()
-            raw: list[list[str]] = runtime.run_program(kb_text, expressions, deadline_s=remaining, **run_kwargs)
-            elapsed = int((time.monotonic() - start) * 1000)
-        except Exception as run_exc:
-            return PLNRunResult(
-                status="error", mode="runtime", error=str(run_exc),
-                error_code="refused_form" if getattr(run_exc, "kind", "") == "refused" else "runtime_error",
-                runtime_name=runtime_name,
-            )
+        # ---- PLN_CHAINER=pln (core/pln_chainer.py; opt-in, needs PeTTa): `infer`/`explain` are answered by
+        # patham9's PLN. The legacy equations are filtered out of the text, the equations that read the answer
+        # table are appended, and a step runs in the PeTTa child after the load. Under the default (legacy) none
+        # of this is touched: kb_text and the call below are exactly what they always were.
+        run_kwargs: dict = {}
+        if pln_chainer.chainer_mode() == "pln":
+            prepared = pln_chainer.prepare(list(zip(kb_names, kb_blocks)), expressions=expressions)
+            kb_text = prepared.kb_text
+            if prepared.step is not None:
+                run_kwargs["after_load"] = prepared.step
+        # ---- end of PLN_CHAINER=pln ----
+        remaining = _remaining_deadline()
+        if remaining is not None and remaining <= 0:
+            raise MettaRuntimeError(
+                "the request's time budget was used up before this part of the program could run",
+                kind="timeout")
+        if "after_load" in run_kwargs and remaining is not None:
+            run_kwargs["after_load"].deadline_s = remaining         # the step plans against the time this part has left
+        start = time.monotonic()
+        raw: list[list[str]] = runtime.run_program(kb_text, expressions, deadline_s=remaining, **run_kwargs)
+        elapsed = int((time.monotonic() - start) * 1000)
 
         results: list[PLNAtomResult] = []
         for index, result_group in enumerate(raw):
@@ -890,16 +479,14 @@ def _runtime_run(
             query_time_ms=elapsed,
             mode="runtime",
             runtime_name=runtime_name,
+            trace=getattr(run_kwargs.get("after_load"), "trace", None),
         )
     except Exception as exc:   # noqa: BLE001
         return PLNRunResult(
-            status="error", mode="runtime", error=str(exc), error_code="runtime_error",
+            status="error", error=str(exc),
+            error_code=_RUNTIME_ERROR_CODES.get(getattr(exc, "kind", ""), "runtime_error"),
             runtime_name=runtime_name,
         )
-
-
-#: The execution site's old name, kept so an importer (or a test that patches it) keeps working.
-_hyperon_run = _runtime_run
 
 
 # ── Public API ─────────────────────────────────────────────────────────────────
@@ -910,7 +497,7 @@ def run_query(
     kb_files: Optional[list[Path]] = None,
     extra_atoms: Optional[str] = None,
 ) -> PLNRunResult:
-    """Execute a MeTTa query, using stub or runtime mode as configured.
+    """Execute a MeTTa query on PeTTa.
 
     Parameters
     ----------
@@ -919,23 +506,11 @@ def run_query(
     confidence_threshold:
         Minimum STV confidence for results to be included.
     kb_files:
-        .metta KB files to load into the Hyperon space (runtime mode only).
+        Additional .metta files to load alongside the application KB.
     extra_atoms:
-        Optional raw MeTTa text injected into the SAME space after the files —
-        used to scope a query to a selected data slice (e.g. DrugAge rows).
+        Optional MeTTa text added after the KB files.
     """
-    if not metta_query.strip():
-        return PLNRunResult(status="empty", mode="stub" if not PLN_RUNTIME_AVAILABLE else "runtime")
-    if PLN_RUNTIME_AVAILABLE:
-        # Through the alias, not _runtime_run directly, so a test (or an importer) that patches
-        # pln_runner._hyperon_run still intercepts this call — a plain module-level name lookup, resolved
-        # at call time, not bound to _runtime_run's object at def time.
-        return _hyperon_run(metta_query, confidence_threshold, kb_files, extra_atoms)
-    return _stub_run(metta_query, confidence_threshold)
-
-
-#: no row cap (the pln path): the hyperon-era `MAX_ROWS` is a safety constant of the hyperon runtime, not a property of the evidence
-_NO_ROW_CAP = 10_000_000
+    return _runtime_run(metta_query, confidence_threshold, kb_files, extra_atoms)
 
 
 def _pln_selected() -> bool:
@@ -985,12 +560,9 @@ def run_drugage_ranking(
 ) -> tuple[PLNRunResult, list]:
     """Rank real DrugAge compounds by calibrated, signed effect on lifespan.
 
-    Assembles a QUERY-SCOPED hyperon space = the DrugAge inference stack
-    (DRUGAGE_STACK) + only the DrugAge rows matching `compounds` (selected by
-    ontology.drugage_selector, capped under the panic threshold), then scores
-    each compound against `outcome` (default Mortality — the compound ->
-    Lifespan -> Mortality chain keeps the Neg=beneficial convention; see
-    docs/etl_inference_wiring.md).
+    Selects DrugAge rows matching `compounds` and passes them to the application
+    KB. Scores each compound against `outcome` (default Mortality, preserving
+    the Neg=beneficial convention of the Lifespan-to-Mortality link).
 
     Two strategies, same arithmetic:
 
@@ -1014,47 +586,47 @@ def run_drugage_ranking(
     which rows were injected.
 
     Under ``PLN_CHAINER=pln`` (core/pln_chainer.py) the ranking is by THE NET of ontology/drugage_fold.py: the slice holds
-    EVERY row of the requested compounds (``best_per_compound`` is not used and the hyperon-era row cap does not apply, since
-    the fold pools a compound's rows by paper and needs all of them), the engine derives a protective and a harmful item per
+    every row of the requested compounds by default, because the fold pools rows by paper. The engine derives a protective and a harmful item per
     compound, and each compound is listed once, by the net of its two. ``strategy="metta_sort"`` then ranks the same way
     (the MeTTa insertion sort cannot combine two derivations of one compound).
     """
-    from ontology.drugage_selector import MAX_ROWS, build_drugage_slice
+    from ontology.drugage_selector import build_drugage_slice, ranking_selection_metta
 
     pln = _pln_selected()
     slice_text, rows = build_drugage_slice(
         compounds,
         best_per_compound=False if pln else best_per_compound,
-        limit=limit if limit is not None else (_NO_ROW_CAP if pln else MAX_ROWS),
+        limit=limit,
         source=source,
     )
     # Candidate atoms = the compounds actually present in the slice (a requested
     # compound with no matching row simply drops out — no false ranking).
     cands = sorted({r.compound for r in rows})
     if not cands:
-        return PLNRunResult(status="empty", mode="runtime" if PLN_RUNTIME_AVAILABLE else "stub"), rows
+        return PLNRunResult(status="empty", mode="runtime"), rows
+
+    # Keep the entire KB available for chaining, with the DrugAge portion of
+    # the ranking limited to the evidence rows reported to the caller.
+    selected_atoms = "\n".join([slice_text, ranking_selection_metta(rows)])
 
     if strategy == "metta_sort" and not pln:
         query = f"!(rank-interventions &self ({' '.join(cands)}) {outcome})"
         result = run_query(
             query,
             confidence_threshold=confidence_threshold,
-            kb_files=DRUGAGE_STACK,
-            extra_atoms=slice_text,
+            extra_atoms=selected_atoms,
         )
         return result, rows
 
     if strategy not in ("linear", "metta_sort"):
         raise ValueError(f"unknown ranking strategy: {strategy!r}")
 
-    # One expression per compound. `_normalize_query` splits them and hyperon
-    # returns one result group each, so every compound arrives as its own atom.
+    # One expression per compound gives each compound its own result group.
     query = "\n".join(f"!(score-candidate &self {c} {outcome})" for c in cands)
     raw = run_query(
         query,
         confidence_threshold=0.0,          # filtered per compound below
-        kb_files=DRUGAGE_STACK,
-        extra_atoms=slice_text,
+        extra_atoms=selected_atoms,
     )
     if raw.status == "error":
         return raw, rows
@@ -1085,6 +657,7 @@ def run_drugage_ranking(
             status="empty",
             mode=raw.mode,
             query_time_ms=raw.query_time_ms,
+            trace=raw.trace,
         ), rows
 
     ranked_tuple = "(" + " ".join(sc.atom for sc in kept) + ")"
@@ -1096,6 +669,7 @@ def run_drugage_ranking(
         results=results,
         query_time_ms=raw.query_time_ms,
         mode=raw.mode,
+        trace=raw.trace,
     ), rows
 
 
@@ -1175,11 +749,9 @@ def run_cellage_effects(
 ) -> tuple[PLNRunResult, list, list[CellAgeEffect]]:
     """Lift the CellAge rows for `genes` into calibrated senescence Effect links.
 
-    Assembles a QUERY-SCOPED hyperon space = CELLAGE_STACK + only the CellAge
-    rows naming one of `genes` (selected by ontology.cellage_selector, capped
-    under the abort boundary), then evaluates `(cellage-effect &self <row>)` once
-    per selected row — one expression per row, so each link comes back as its own
-    atom with its own truth value, exactly as the `linear` DrugAge strategy does.
+    Selects CellAge rows for `genes` and evaluates `(cellage-effect &self <row>)`
+    once per row in the application KB. One expression per row preserves the
+    truth value and provenance of each link.
 
     Per-row rather than per-gene on purpose: a gene with three curated rows (TP53
     has three, one per senescence type) yields three links, and merging them into
@@ -1189,18 +761,18 @@ def run_cellage_effects(
     reported as `status="empty"` — an absence of CURATED ROWS, never an assertion
     that the gene does not affect senescence.
     """
-    from ontology.cellage_selector import MAX_ROWS, build_cellage_slice
+    from ontology.cellage_selector import build_cellage_slice
 
     slice_text, rows = build_cellage_slice(
         genes,
-        limit=limit if limit is not None else MAX_ROWS,
+        limit=limit,
         source=source,
     )
     if not rows:
         return (
             PLNRunResult(
                 status="empty",
-                mode="runtime" if PLN_RUNTIME_AVAILABLE else "stub",
+                mode="runtime",
             ),
             rows,
             [],
@@ -1210,22 +782,18 @@ def run_cellage_effects(
     raw = run_query(
         query,
         confidence_threshold=confidence_threshold,
-        kb_files=CELLAGE_STACK,
         extra_atoms=slice_text,
     )
     effects: list[CellAgeEffect] = []
     for atom in raw.results:
-        effects.extend(parse_cellage_effects(atom.atom))
-
-    # Align each link to the row it came from. One expression per row, each
-    # yielding exactly one link (every selected row is `liftable`), so the
-    # engine's result order is the row order. The equal-length check is the
-    # guard: if that assumption ever breaks the links come back WITHOUT row
-    # provenance rather than with someone else's.
-    if len(effects) == len(rows):
-        for effect, row in zip(effects, rows):
-            effect.row_id = row.row_id
-            effect.senescence_type = row.senescence_type
-            effect.cell_context = row.cell_context
-            effect.pmid = row.pmid
+        for effect in parse_cellage_effects(atom.atom):
+            # Expression indices retain provenance when a row has no answer or
+            # confidence filtering drops its answer.
+            if atom.expr_index is not None and 0 <= atom.expr_index < len(rows):
+                row = rows[atom.expr_index]
+                effect.row_id = row.row_id
+                effect.senescence_type = row.senescence_type
+                effect.cell_context = row.cell_context
+                effect.pmid = row.pmid
+            effects.append(effect)
     return raw, rows, effects

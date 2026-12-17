@@ -13,6 +13,7 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 import gradio as gr
+from core.knowledge_base import full_kb_paths
 
 from config import (
     AVAILABLE_MODELS,
@@ -21,7 +22,6 @@ from config import (
     DEFAULT_MODEL,
     DEFAULT_TEMPERATURE,
     ONTOLOGY_DIR,
-    PLN_MAX_KB_FILE_BYTES,
     PLN_PROMPT_FILE_MAX_BYTES,
     SHOW_DEBUG_DEFAULT,
     SHOW_EXPLANATION_DEFAULT,
@@ -30,9 +30,13 @@ from config import (
 from ontology.loader import load_specific_files, read_raw
 from ontology.registry import OntologyRegistry, BUILTIN_REGISTRY
 from ontology.expander import run_expansion_pipeline
-from ontology.lever_gate import lever_warnings
 from ontology.scoped_forms import scoped_form_warnings
-from ontology.write_gate import OntologyWriteRefused, guard_ontology_write
+from ontology.write_gate import (
+    OntologyWriteRefused,
+    guard_ontology_write,
+    OPERATOR_KEY_HEADER_NAME,
+    resolve_ontology_target,
+)
 from ontology.inventory import inventory_for, summarise_oversized
 from core.context_builder import build_system_prompt
 from core.drugage_router import (
@@ -44,9 +48,7 @@ from core.drugage_router import (
 from core.patient_builder import PatientSpecError
 from core.patient_context import (
     build_caller_patient,
-    patient_atoms_for,
     patient_form_warnings,
-    reads_patients,
     patient_prompt_section,
     validation_text,
     with_injected,
@@ -58,24 +60,15 @@ from core.executor import (
     run_offloaded,
 )
 from core.llm_translator import translate
-from core.metta_validator import ValidationResult, merge_validation_results, validate
+from core.metta_validator import ValidationResult, validate
 from core.linage2_router import (
     linage2_form_warnings,
-    nesting_warnings,
-    split_linage2_program,
 )
 from core.pln_runner import (
     PLNRunResult,
-    linage2_patient_kb,
-    merge_run_results,
-    generic_stack,
-    human_evidence_stack,
-    is_human_evidence_program,
-    needs_patient_layers,
-    patient_stack,
     run_query,
-    run_query_parts,
 )
+from core.pln_trace import LEVEL_LABELS
 from patient_tab import build_tab as build_patient_tab, render_banner as render_patient_banner
 from utils.formatting import format_bot_response
 from utils.logging import log_query, log_turn
@@ -94,7 +87,9 @@ def _discover_metta_files() -> dict[str, Path]:
     for base in search_roots:
         if base.exists():
             for p in sorted(base.glob("*.metta")):
-                files[p.name] = p
+                # The root (curated) file wins a name collision: a custom file
+                # never stands in for a curated one, in the prompt or anywhere.
+                files.setdefault(p.name, p)
     return files
 
 
@@ -108,12 +103,7 @@ _ONTOLOGY_CHOICES = list(_METTA_FILES.keys()) or ["(no .metta files found)"]
 # (calibrate-tv / infer / explain / rank-interventions / diagnose-patient /
 # decompose-grimage / counterfactual / predict-risk / recommend-supplements) and the
 # entity names they operate on, and so the symbol validator recognises them. Execution
-# runs against the full KB (_ALL_KB_PATHS) regardless of this selection, minus any
-# file too large for the runtime (see _ALL_KB_PATHS below). pln_counterfactual,
-# pln_risk_prediction and pln_supplement_recommendation are small and on this focused
-# stack, so Demos 4, 5 & 6 ride the ordinary run_query path — no scoped space needed
-# (unlike the DrugAge slice); see docs/counterfactual_analysis.md,
-# docs/risk_prediction.md and docs/supplement_recommendations.md.
+# runs against the full application KB regardless of this selection.
 _INFERENCE_STACK: list[str] = [
     "system_types.metta",
     "logical_predicates.metta",
@@ -122,8 +112,7 @@ _INFERENCE_STACK: list[str] = [
     "species_taxonomy.metta",
 
     "drugage_entries.metta",
-    "cellage_metadata.metta",
-    
+    # cellage_metadata.metta was listed here; see api.py's copy for why it is not.
 
     "grim_age_core.metta",
     "grim_age_lu2019_evidence.metta",
@@ -142,12 +131,7 @@ _INFERENCE_STACK: list[str] = [
     "drugage_calibration.metta",
 
     "patient_profile.metta",
-    # The NHANES grounding and baseline layers are NOT here. They run in their own
-    # query-scoped space (core.pln_runner.NHANES_PATIENT_STACK), for the reason measured
-    # below _runtime_kb_paths: this shared space is saturated on DISTINCT HEAD SYMBOLS,
-    # 201 of them, with no margin — adding the ~9 those layers introduce aborts the
-    # process. Narrowing execution to this stack bought thousands of rule definitions of
-    # headroom but no head-symbol headroom, which is a different budget.
+    # NHANES sources are available to execution through full_kb_paths().
     "pln_counterfactual.metta",
     "pln_risk_prediction.metta",
 
@@ -167,95 +151,15 @@ _DEFAULT_SELECTION = (
 
 # ── Registry helper ────────────────────────────────────────────────────────────
 
-# KB files loaded into the hyperon space for EXECUTION. The full discovered set
-# MINUS any file over PLN_MAX_KB_FILE_BYTES: hyperon 0.2.10 panics (or silently
-# mis-matches) once a space exceeds a few thousand atoms, and the ~107 KB
-# drugage_etl_short.metta dump trips it — which otherwise crashes the whole app
-# on the first query. Excluded files stay available for queries in stub mode.
-# EXECUTION RUNS THE CURATED STACK, not every .metta in the repo root.
-#
-# This used to load every discovered file under PLN_MAX_KB_FILE_BYTES, and that left the
-# engine with almost no room: hyperon 0.2.10 aborts the process — a non-unwinding Rust
-# panic in its space trie, uncatchable from Python — once one space holds too many rule
-# definitions. Measured on this KB, appending trivial definitions to the full root set:
-#
-#     full repo root (26 files)   -> aborts with NO padding at all
-#     curated stack  (25 files)   -> still answering at +4,096 definitions
-#
-# Three orders of magnitude, from ONE file: cellage_calibration.metta was in the root set
-# but not in the curated stack, so execution paid for it while the translator never saw
-# it. It does not need to be here — the CellAge feature builds its own query-scoped space
-# (core.pln_runner.CELLAGE_STACK) and loads that file itself, which is exactly the
-# pattern that makes this safe.
-#
-# A per-file byte limit cannot express this constraint, because the failure belongs to the
-# whole space rather than to any one file. Scoping execution to the stack the translator
-# is shown is both the smaller space and the more honest one: what runs is now what the
-# LLM was told exists. The byte filter is kept as a second line of defence.
-#
-# Files outside the stack stay discoverable and queryable in stub mode, and any feature
-# needing one at runtime should follow CELLAGE_STACK and scope its own space.
 def _runtime_kb_paths() -> list[Path]:
-    kept: list[Path] = []
-    oversized: list[str] = []
-    for name in _INFERENCE_STACK:
-        path = _METTA_FILES.get(name)
-        if path is None:
-            continue                      # a stack entry that is not on disk (generated)
-        try:
-            too_big = path.stat().st_size > PLN_MAX_KB_FILE_BYTES
-        except OSError:
-            too_big = False
-        if too_big:
-            oversized.append(path.name)
-        else:
-            kept.append(path)
-    if oversized:
-        print(
-            f"PLN runtime: skipping {len(oversized)} .metta file(s) over "
-            f"{PLN_MAX_KB_FILE_BYTES} bytes that destabilise hyperon 0.2.10 "
-            f"({', '.join(oversized)}) — query this data in stub mode."
-        )
-    return kept
-
-
-_ALL_KB_PATHS: list[Path] = _runtime_kb_paths()
-
-
-_LINAGE2_CONTEXT: Optional[tuple] = None
-
-
-def _linage2_context() -> tuple:
-    """Registry + inventory over the LinAge2 scoped stack, built once.
-
-    The UI's patient is the one built in the My Patient tab (patient_tab.py), held in
-    the session state and injected per query exactly as the API injects `patient`;
-    without one, a LinAge2 form can only name a curated patient — none of whom
-    carries a LinAge2 result — and the honest answer is empty, and warned.
-    """
-    global _LINAGE2_CONTEXT
-    if _LINAGE2_CONTEXT is None:
-        paths = linage2_patient_kb()
-        registry, _ = load_specific_files(paths)
-        _LINAGE2_CONTEXT = (registry, inventory_for(paths))
-    return _LINAGE2_CONTEXT
-
-
-def _generic_kb(metta_query: str) -> list[Path]:
-    """As api._generic_kb: the human-evidence stack, the patient stack, or the generic
-    stack — never the full shared space (core.pln_runner, "Generic stack")."""
-    if is_human_evidence_program(metta_query):
-        return human_evidence_stack(_ALL_KB_PATHS)
-    if reads_patients(metta_query) or needs_patient_layers(metta_query, _ALL_KB_PATHS):
-        return patient_stack(_ALL_KB_PATHS)
-    return generic_stack(_ALL_KB_PATHS)
+    return full_kb_paths()
 
 
 def _build_context(selected_files: list[str]) -> tuple[OntologyRegistry, dict[str, str]]:
     """Load selected .metta files for the LLM system prompt context.
 
     The UI selection controls what the LLM sees (system prompt / symbol index).
-    Execution always uses the full KB (_ALL_KB_PATHS) regardless of selection.
+    Execution always uses the full application KB regardless of selection.
 
     Mirrors api.py's `_build_context`, INCLUDING the oversized-file guard: a
     selected file over PLN_PROMPT_FILE_MAX_BYTES is replaced by its schema card
@@ -275,7 +179,7 @@ def _build_context(selected_files: list[str]) -> tuple[OntologyRegistry, dict[st
 
 def _runtime_inventory():
     """What the EXECUTION KB actually holds (see ontology/inventory.py)."""
-    return inventory_for(_ALL_KB_PATHS)
+    return inventory_for(_runtime_kb_paths())
 
 
 # ── Core chat handler ──────────────────────────────────────────────────────────
@@ -291,6 +195,7 @@ def chat(
     show_explanation: bool,
     show_debug: bool,
     patient_state: Optional[dict] = None,
+    trace_level: int = 0,
 ) -> tuple[list[dict], str]:
     if not user_message.strip():
         return history, ""
@@ -303,8 +208,7 @@ def chat(
 
     # The "My Patient" tab's patient: a plain dict in this browser session's state,
     # rebuilt into atoms for this one query — exactly what /query does with a
-    # `patient` object (core.patient_context), so the two surfaces agree. The
-    # LinAge2 atoms go only to the LinAge2 space; the shared space gets the rest.
+    # `patient` object (core.patient_context), so the two surfaces agree.
     patient = None
     patient_note = None
     if patient_state:
@@ -315,7 +219,6 @@ def chat(
             patient_note = (f"Your session patient could not be rebuilt ({exc.message}); this "
                             f"answer did not use it. Rebuild it in **My Patient**.")
     full_atoms = patient.atoms if patient is not None else None
-    shared_atoms = patient.shared_atoms if patient is not None else None
     if patient is not None:
         system_prompt += patient_prompt_section(patient)
 
@@ -330,24 +233,12 @@ def chat(
         temperature=temperature,
     )
 
-    # ── DrugAge lifespan/mortality ranking — dedicated scoped route ────────────
-    # A `(rank-drugage-lifespan (C1 C2 …))` query must NOT go through the generic
-    # run_query: that space excludes the DrugAge build/ rows and includes the
-    # colliding CHD bridges (and would risk the hyperon panic). Detect the form
-    # and dispatch to the scoped run_drugage_ranking instead; everything else
-    # keeps the existing path. See core/drugage_router.py + docs §8.5.
-    # Every MeTTa call below goes through core.executor, exactly as the HTTP API
-    # does. It is the SAME PROCESS: Gradio is mounted on the FastAPI app, and
-    # hyperon holds the GIL for the whole of MeTTa.run() — so a query typed into
-    # this UI froze every REST caller, and a REST ranking froze this UI. Routing
-    # both through the worker pool is what makes the deadline, the admission
-    # limit and the abort containment apply to all of the traffic instead of
-    # half of it.
+    # The ranking form uses the dedicated DrugAge selector. Other programs run
+    # together with the full knowledge base and the request's patient facts.
     drugage_compounds = parse_drugage_query(translation.metta_query)
     try:
         if drugage_compounds is not None:
-            # The routed form is validated by the selector (does a row match?), not by
-            # the generic symbol index, which lacks the scoped DrugAge symbols/names.
+            # The ranking route resolves requested compound names against its data source.
             validation = ValidationResult(valid=True)
             # Cap the pool HERE, in the parent: the guard inside
             # route_drugage_ranking would otherwise fire in the worker process
@@ -362,78 +253,23 @@ def chat(
                     confidence_threshold=confidence_threshold,
                 ),
             )
-        elif (split := split_linage2_program(translation.metta_query)).linage2:
-            # A LinAge2 form (pln_linage2.metta). Its layer cannot join the shared
-            # space — hyperon's head-symbol budget, linage2_core.metta header — so
-            # it runs in core.pln_runner.LINAGE2_PATIENT_STACK, validated against
-            # that space, exactly as the HTTP API does (tests/test_ui_api_parity).
-            # A program that also asks for something else is split, that part runs
-            # in the shared space, both in ONE offloaded task, answers in program
-            # order (api._run_linage2_program).
-            linage_registry, linage_inventory = with_injected(*_linage2_context(), full_atoms)
-            shared_registry, shared_inventory = with_injected(registry, inventory, shared_atoms)
-            linage_kb = linage2_patient_kb()
-            if split.mixed:
-                validation = merge_validation_results(
-                    validate(validation_text(full_atoms, split.linage2),
-                             linage_registry, linage_inventory),
-                    validate(validation_text(shared_atoms, split.generic),
-                             shared_registry, shared_inventory),
-                    labels=("LinAge2 space", "shared space"),
-                )
-                parts = [
-                    {"metta_query": split.linage2, "kb_files": linage_kb,
-                     "extra_atoms": full_atoms},
-                    {"metta_query": split.generic, "kb_files": _generic_kb(split.generic),
-                     "extra_atoms": patient_atoms_for(split.generic, shared_atoms)},
-                ]
-                pln_result = merge_run_results(
-                    run_offloaded(
-                        "run_query_parts",
-                        {"parts": parts, "confidence_threshold": confidence_threshold},
-                        lambda: run_query_parts(parts, confidence_threshold=confidence_threshold),
-                    ),
-                    split.positions(),
-                )
-            else:
-                validation = validate(validation_text(full_atoms, translation.metta_query),
-                                      linage_registry, linage_inventory)
-                pln_result = run_offloaded(
-                    "run_query",
-                    {"metta_query": translation.metta_query,
-                     "confidence_threshold": confidence_threshold,
-                     "kb_files": linage_kb,
-                     "extra_atoms": full_atoms},
-                    lambda: run_query(
-                        metta_query=translation.metta_query,
-                        confidence_threshold=confidence_threshold,
-                        kb_files=linage_kb,
-                        extra_atoms=full_atoms,
-                    ),
-                )
-            validation.warnings.extend(nesting_warnings(split))
         else:
-            # The inventory is what tells a real symbol (MTORC1, Mouse) from an
-            # invented one, and a populated predicate from a declared-but-empty
-            # one — the UI used the registry alone and inherited both errors.
-            # The patient enters only a program that reads patients (patient_atoms_for):
-            # the full shared space aborts holding a caller when one enumerates them.
-            generic_atoms = patient_atoms_for(translation.metta_query, shared_atoms)
-            shared_registry, shared_inventory = with_injected(registry, inventory, generic_atoms)
-            validation = validate(validation_text(generic_atoms, translation.metta_query),
-                                  shared_registry, shared_inventory)
-            generic_kb = _generic_kb(translation.metta_query)
+            kb_files = _runtime_kb_paths()
+            execution_registry, _ = load_specific_files(kb_files)
+            query_registry, query_inventory = with_injected(execution_registry, inventory, full_atoms)
+            validation = validate(validation_text(full_atoms, translation.metta_query),
+                                  query_registry, query_inventory)
             pln_result = run_offloaded(
                 "run_query",
                 {"metta_query": translation.metta_query,
                  "confidence_threshold": confidence_threshold,
-                 "kb_files": generic_kb,
-                 "extra_atoms": generic_atoms},
+                 "kb_files": kb_files,
+                 "extra_atoms": full_atoms},
                 lambda: run_query(
                     metta_query=translation.metta_query,
                     confidence_threshold=confidence_threshold,
-                    kb_files=generic_kb,
-                    extra_atoms=generic_atoms,
+                    kb_files=kb_files,
+                    extra_atoms=full_atoms,
                 ),
             )
     except (
@@ -457,18 +293,12 @@ def chat(
         show_metta=show_metta,
         show_explanation=show_explanation,
         show_debug=show_debug,
+        trace_level=int(trace_level or 0),
     )
-    # The same qualification the REST surfaces attach. A lever the named patient
-    # cannot pull returns a number the engine cannot gate
-    # (pln_counterfactual.metta §3b), so the gate is applied here — and it has
-    # to be applied on BOTH surfaces or they answer the same question
-    # differently, which is the whole point of this file's parity tests.
     if patient_note:
         bot_response += f"\n\n> **Note.** {patient_note}"
-    known = {patient.patient_id} if patient is not None else ()
     for warning in (
-        lever_warnings(translation.metta_query, extra_atoms=full_atoms, known_patients=known)
-        + scoped_form_warnings(translation.metta_query, _ALL_KB_PATHS, inventory)
+        scoped_form_warnings(translation.metta_query, _runtime_kb_paths(), inventory)
         + linage2_form_warnings(translation.metta_query, full_atoms)
         + patient_form_warnings(translation.metta_query, patient)
     ):
@@ -496,14 +326,26 @@ _EXPANDER_CHOICES = _expander_target_choices()
 
 
 def _resolve_target_path(dropdown_val: str, new_name_val: str) -> Path:
-    """Return an absolute Path for the chosen target .metta file."""
-    if dropdown_val == "(create new file…)":
-        stem = (new_name_val or "expanded_ontology").strip().rstrip(".metta")
-        stem = stem if stem else "expanded_ontology"
-        # Write new files into CUSTOM_ONTOLOGY_DIR
-        CUSTOM_ONTOLOGY_DIR.mkdir(parents=True, exist_ok=True)
-        return CUSTOM_ONTOLOGY_DIR / f"{stem}.metta"
-    return _METTA_FILES.get(dropdown_val, ONTOLOGY_DIR / dropdown_val)
+    """Return the Path for the chosen target .metta file, or raise OntologyWriteRefused.
+
+    The same normaliser and resolver POST /ontology/expand uses
+    (ontology.write_gate). This used to be `strip().rstrip(".metta")`, which
+    strips CHARACTERS rather than a suffix and refused nothing, so a new name of
+    `../../../../GRADIO_ESCAPE` wrote outside the tree. Both values come from
+    the browser (a dropdown value is just a string in the request), so both are
+    resolved, never trusted.
+    """
+    creating = dropdown_val == "(create new file…)"
+    value = ((new_name_val or "").strip() or "expanded_ontology") if creating else dropdown_val
+    return resolve_ontology_target(
+        value,
+        discovered=_discover_metta_files(),
+        stack_names=_INFERENCE_STACK,
+        ontology_dir=ONTOLOGY_DIR,
+        custom_dir=CUSTOM_ONTOLOGY_DIR,
+        must_be_new=creating,
+        field_name="new file name" if creating else "target file",
+    )
 
 
 def run_extraction(
@@ -541,7 +383,10 @@ def run_extraction(
     else:
         return "**Please upload a file or paste paper text before extracting.**", "", "", {}
 
-    target_path = _resolve_target_path(target_dropdown, new_filename)
+    try:
+        target_path = _resolve_target_path(target_dropdown, new_filename)
+    except OntologyWriteRefused as exc:
+        return f"**Refused:** {exc}", "", "", {}
 
     result = run_expansion_pipeline(
         paper_data=raw_bytes,
@@ -611,7 +456,18 @@ def run_extraction(
     )
 
 
-def apply_to_ontology(state: dict) -> tuple[str, gr.Button]:
+def _operator_refusal(request: Optional[gr.Request]) -> Optional[OntologyWriteRefused]:
+    """The HTTP routes' operator-key rule, for the button mounted beside them."""
+    headers = getattr(request, "headers", None) or {}
+    presented = headers.get(OPERATOR_KEY_HEADER_NAME.lower()) or headers.get(OPERATOR_KEY_HEADER_NAME)
+    # The API module owns the key state (env keys plus the re-read key files of
+    # core/key_file.py), so the button and POST /ontology/apply cannot disagree.
+    from api import operator_refusal
+
+    return operator_refusal(presented)
+
+
+def apply_to_ontology(state: dict, request: Optional[gr.Request] = None) -> tuple[str, gr.Button]:
     """Handler for the 'Apply to Ontology' button.
 
     Writes the previously-extracted MeTTa block to disk.
@@ -626,8 +482,17 @@ def apply_to_ontology(state: dict) -> tuple[str, gr.Button]:
     # public ASGI app, so "it is only the local UI" was never true: appending to
     # a curated file here changes every future answer for every REST caller too.
     # schema_checked, because these entries came from the extraction pipeline.
+    # It also re-checks the path (state is server-held, but the check is cheap
+    # and is the one place both surfaces share) and scans the block for code.
+    refusal = _operator_refusal(request)
+    if refusal is not None:
+        return f"**Refused:** {refusal}", gr.update(interactive=False)
     try:
-        guard_ontology_write(target_path, metta_block, schema_checked=True)
+        guard_ontology_write(
+            target_path, metta_block, schema_checked=True,
+            stack_names=_INFERENCE_STACK,
+            ontology_dir=ONTOLOGY_DIR, custom_dir=CUSTOM_ONTOLOGY_DIR,
+        )
     except OntologyWriteRefused as exc:
         return f"**Refused:** {exc}", gr.update(interactive=True)
 
@@ -801,7 +666,7 @@ with gr.Blocks(
                         minimum=0.0, maximum=1.0, step=0.05,
                         value=DEFAULT_TEMPERATURE,
                         label="Temperature",
-                        info="Lower = more deterministic MeTTa output.",
+                        info="gpt-6 models accept only 1; lower values work on older models only.",
                     )
 
                     gr.Markdown("### Result Filtering")
@@ -816,13 +681,19 @@ with gr.Blocks(
                     show_metta_toggle       = gr.Checkbox(value=SHOW_METTA_DEFAULT,       label="Show MeTTa query")
                     show_explanation_toggle = gr.Checkbox(value=SHOW_EXPLANATION_DEFAULT, label="Show explanation")
                     show_debug_toggle       = gr.Checkbox(value=SHOW_DEBUG_DEFAULT,        label="Show debug info")
+                    trace_level_dropdown    = gr.Dropdown(
+                        choices=list(LEVEL_LABELS),
+                        value=0,
+                        label="PLN trace",
+                        info="How each PLN conclusion was derived: its path, the rule applied at every step, the evidence.",
+                    )
 
             # ── Chat event wiring ──────────────────────────────────────────
             _chat_inputs = [
                 user_input, chatbot,
                 ontology_checkboxes, model_dropdown, temperature_slider,
                 confidence_slider, show_metta_toggle, show_explanation_toggle, show_debug_toggle,
-                patient_state,
+                patient_state, trace_level_dropdown,
             ]
             _chat_outputs = [chatbot, user_input]
 
@@ -929,9 +800,9 @@ with gr.Blocks(
                     )
                     exp_temperature_slider = gr.Slider(
                         minimum=0.0, maximum=1.0, step=0.05,
-                        value=0.1,
+                        value=DEFAULT_TEMPERATURE,
                         label="Temperature",
-                        info="Lower = more consistent MeTTa syntax.",
+                        info="gpt-6 models accept only 1; lower values work on older models only.",
                     )
 
             # Show/hide the "new filename" box based on dropdown selection
@@ -1031,10 +902,11 @@ def create_combined_app():
 if __name__ == "__main__":
     import uvicorn
 
-    from config import PLN_SERVER_HOST, PLN_SERVER_PORT
+    from config import PLN_SERVER_HOST, PLN_SERVER_PORT, uvicorn_proxy_kwargs
 
     uvicorn.run(
         create_combined_app(),
         host=PLN_SERVER_HOST,
         port=PLN_SERVER_PORT,
+        **uvicorn_proxy_kwargs(),     # X-Forwarded-For is ignored unless PLN_FORWARDED_ALLOW_IPS is set
     )

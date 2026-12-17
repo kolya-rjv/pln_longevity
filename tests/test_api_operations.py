@@ -180,7 +180,21 @@ def test_discovery_and_readiness_are_not_metered_either(client, metered, path):
     assert statuses == [200] * 6
 
 
-def test_a_cors_preflight_is_not_answered_with_401(client, protected):
+@pytest.fixture
+def cors_allow_all(monkeypatch):
+    """Configure `PLN_CORS_ORIGINS=*` for one test. The default is now NO origins
+    (2026-11 security review), and CORSMiddleware reads its options when the
+    middleware stack is built, so the stack is rebuilt around the test."""
+    from fastapi.middleware.cors import CORSMiddleware
+
+    entry = next(m for m in api_module.app.user_middleware if m.cls is CORSMiddleware)
+    monkeypatch.setitem(entry.kwargs, "allow_origins", ["*"])
+    monkeypatch.setattr(api_module.app, "middleware_stack", None)
+    yield
+    api_module.app.middleware_stack = None
+
+
+def test_a_cors_preflight_is_not_answered_with_401(client, protected, cors_allow_all):
     """A preflight carries no credentials by construction; refusing it makes a
     browser client see an opaque failure instead of the real request's 401."""
     response = client.options(
@@ -318,11 +332,8 @@ def test_one_version_string_is_reported_three_ways(client):
     schema = client.get("/openapi.json").json()["info"]["version"]
 
     assert header == health == schema == api_module.PLN_API_VERSION
-    assert api_module.PLN_API_VERSION.startswith("2."), (
-        "the 1.x contract answered upstream and runtime failures with HTTP 200; "
-        "they are 4xx/5xx now, which is a breaking change for any client that "
-        "branched on the status code"
-    )
+    # Version 2 introduced HTTP error status codes for runtime failures.
+    assert int(header.split(".")[0]) >= 2
 
 
 def test_a_refusal_is_versioned_too(client, protected):

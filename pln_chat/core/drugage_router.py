@@ -1,34 +1,8 @@
-"""Route a `rank-drugage-lifespan` intent to the scoped DrugAge ranking engine.
+"""Resolve DrugAge names, run PeTTa rankings and report their evidence.
 
-Why this module exists
-----------------------
-The generic chat path is `translate(NL) -> metta_query -> run_query(…,
-kb_files=_ALL_KB_PATHS)`. That path is WRONG for ranking real compounds by
-lifespan/mortality effect:
-
-  * `_ALL_KB_PATHS` does NOT contain the DrugAge `build/` rows (they are excluded
-    for being too big — hyperon 0.2.10 panics on a multi-thousand-atom space), so
-    a generic `rank-interventions … Mortality` sees no DrugAge evidence; and
-  * it DOES contain the grim_age / hallmarks / mechanistic_bridges curated Effect
-    links the DrugAge stack deliberately excludes (name collisions + panic risk).
-
-`core.pln_runner.run_drugage_ranking` already does the right thing — a SCOPED
-space (DRUGAGE_STACK + a small filtered DrugAge slice) ranked by protective
-effect on Mortality. This module is the thin glue that lets the chat app REACH
-it: the LLM translator emits a dedicated `(rank-drugage-lifespan (C1 C2 …))`
-form, `parse_drugage_query` recognises it, and `route_drugage_ranking` dispatches
-to `run_drugage_ranking` and packages the result (ranking + provenance) as a
-`PLNRunResult` the existing `format_bot_response` renders unchanged.
-
-Caller spellings are resolved to DrugAge symbols FIRST, by the shared
-`ontology.compound_names.CompoundResolver`, so `sirolimus`, `NMN`, `EGCG`,
-`NAC` and `17-alpha-estradiol` reach the rows they name instead of silently
-dropping out of the ranking (the single most misleading behaviour the
-2026-09-18 API evaluation found).
-
-Kept free of any Gradio import so it is unit-testable without the UI stack.
-
-See docs/etl_inference_wiring.md §8.5.
+The ranking request selects evidence rows from the DrugAge build and uses the
+full KB for calibration and inference. This module formats the ranking and
+provenance for the API and chat, and provides whole-build discovery in Python.
 """
 from __future__ import annotations
 
@@ -37,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from config import PLN_MAX_RANK_COMPOUNDS, PLN_RUNTIME_AVAILABLE
+from config import PLN_MAX_RANK_COMPOUNDS
 from core import pln_chainer
 from core.pln_runner import (
     PLNAtomResult,
@@ -61,7 +35,7 @@ from ontology.drugage_selector import (
 
 # The dedicated NL-facing symbol the translator emits for this intent. A DISTINCT
 # symbol (not the generic `rank-interventions`) is what lets the app route
-# unambiguously to the scoped DrugAge engine — see the module docstring.
+# unambiguously to the DrugAge ranking route — see the module docstring.
 DRUGAGE_RANK_SYMBOL = "rank-drugage-lifespan"
 
 # `(rank-drugage-lifespan (C1 C2 …))` — capture the FIRST parenthesised group
@@ -100,10 +74,7 @@ class DrugAgePoolTooLarge(ValueError):
     model. The SAME ranking is reachable from three other places, all of which
     take the compound list out of a MeTTa form rather than a JSON field:
     `/query` (whatever the translator emits), `/metta/run` (whatever the caller
-    writes by hand) and the Gradio chat tab. Measured: a hand-written
-    `(rank-drugage-lifespan (C1 … C400))` went straight past the cap into the
-    scoped engine at ~70 ms of GIL-held work per compound. The cap belongs next
-    to the ranking, not next to one of its four front doors.
+    writes by hand) and the Gradio chat tab. All four entry points enforce the same limit.
     """
 
     def __init__(self, count: int, limit: int = PLN_MAX_RANK_COMPOUNDS) -> None:
@@ -148,7 +119,6 @@ def _missing_build_result() -> PLNRunResult:
     """Graceful degradation when the DrugAge ETL output has not been generated."""
     return PLNRunResult(
         status="error",
-        mode="runtime" if PLN_RUNTIME_AVAILABLE else "stub",
         error=(
             "DrugAge data not found at `build/drugage_etl.metta`. This ranking "
             "reads the regenerated ETL rows — run `bash scripts/run_etl.sh` to "
@@ -341,10 +311,7 @@ def rank_drugage(
 
     if not compounds:
         return DrugAgeRanking(
-            result=PLNRunResult(
-                status="empty",
-                mode="runtime" if PLN_RUNTIME_AVAILABLE else "stub",
-            ),
+            result=PLNRunResult(status="empty"),
             source=str(src),
         )
 
@@ -358,7 +325,6 @@ def rank_drugage(
         return DrugAgeRanking(
             result=PLNRunResult(
                 status="empty",
-                mode="runtime" if PLN_RUNTIME_AVAILABLE else "stub",
                 results=[
                     PLNAtomResult(note)
                     for note in (r.warning for r in resolutions) if note
@@ -381,7 +347,6 @@ def rank_drugage(
         return DrugAgeRanking(
             result=PLNRunResult(
                 status="error",
-                mode="runtime" if PLN_RUNTIME_AVAILABLE else "stub",
                 error=f"DrugAge ranking failed: {exc}",
             ),
             resolutions=resolutions,
@@ -405,7 +370,7 @@ def rank_drugage(
     all_rows = rows
     if include_all_rows:
         selected = {r.compound for r in rows}
-        all_rows = select_rows(load_rows(src), compounds=selected, limit=10_000)
+        all_rows = select_rows(load_rows(src), compounds=selected)
 
     provenance = pooled_provenance(rows) if pln_chainer_selected() else None
     return DrugAgeRanking(
@@ -476,6 +441,7 @@ def _render(
         results=atoms,
         query_time_ms=result.query_time_ms,
         mode=result.mode,
+        trace=result.trace,
     )
 
 
@@ -486,7 +452,7 @@ def route_drugage_ranking(
     source: Optional[Path] = None,
     strategy: str = "linear",
 ) -> PLNRunResult:
-    """Run the scoped DrugAge ranking for `compounds` and package it for display.
+    """Run the DrugAge ranking for `compounds` and package it for display.
 
     The atom view of `rank_drugage`, for the chat path (`/query`, `/metta/run`)
     whose formatter renders `PLNRunResult` atoms. Atoms are, in order:
@@ -578,17 +544,9 @@ def drugage_top(
     the same filters. Each entry's `row` is then the lead row of its pooled item, and `papers_neg/papers_pos/rows_neg/
     rows_pos` say how many papers and rows stand behind each direction.
 
-    This is the "strongest evidence overall" question the evaluation called the
-    one people ask first and found unanswerable: the translator invented a
-    four-compound pool and ranked only those, and a generic MeTTa match returned
-    nothing because DrugAge rows are excluded from the runtime space.
-
-    It cannot go through the engine. Ranking 1,043 compounds would be 1,043
-    MeTTa calls, and loading the rows to do it in one space aborts the
-    interpreter (hyperon 0.2.10 panics on a variable-slot match past a few
-    hundred rows). The arithmetic is therefore applied in Python, using the
-    calibration layer's OWN constants — see ontology/drugage_scoring.py, and the
-    equality test against the engine in tests/test_drugage_discovery.py.
+    Python scores the entire corpus in one pass using the MeTTa calibration
+    constants. The equality test in tests/test_drugage_discovery.py compares
+    its arithmetic with the engine.
     """
     src = _resolve_top_source(source)
     rows = load_rows(src)
