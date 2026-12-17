@@ -281,7 +281,7 @@ For ALIS:
 
 ## How this page was made
 
-- `python -m scripts.atlas.examples.record_genage` wrote [`recorded/genage.json`](recorded/genage.json): the records read from the committed archives, the atoms the two parsers write for them (run into a temporary folder, as `scripts/run_etl.sh` runs them into `build/`), the table of weights with file and line, the search of the `.metta` files, the 7 queries run on PeTTa, and the ranker's run for somatropin (knowledge base version `10f6350ff23f`, engine petta, rule set `legacy`).
+- `python -m scripts.atlas.examples.record_genage` wrote [`recorded/genage.json`](recorded/genage.json): the records read from the committed archives, the atoms the two parsers write for them (run into a temporary folder, as `scripts/run_etl.sh` runs them into `build/`), the table of weights with file and line, the search of the `.metta` files, the 7 queries run on PeTTa, and the ranker's run for somatropin (knowledge base version `715352adec28`, engine petta, rule set `legacy`).
 - The proposed link is computed by the DrugAge row rule itself (`ontology.drugage_fold.lift_row`), not restated.
 - M2 and M3 are read from the recorded rapamycin run ([`recorded/rapamycin.json`](recorded/rapamycin.json)).
 - Tables 4.3, 4.4 and 4.5 are computed by `pln_chat/core/tv_policy.py`; nothing in them is typed.
