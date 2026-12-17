@@ -10,7 +10,7 @@ host. It adds the protections the 2026-11 security review asked for before outsi
 
 | file | what it is |
 |---|---|
-| `Dockerfile` | four stages: SWI-Prolog 10.0.2 built from source, the venv (janus-swi compiled against it), the app tree (PeTTa pinned by `scripts/setup_petta.sh`, `build/drugage_etl.metta` generated, secrets scrubbed), and a runtime image with no compiler or git that runs as uid 10001 |
+| `Dockerfile` | four stages: SWI-Prolog 10.0.2 built from source, the venv (janus-swi compiled against it), the app tree (PeTTa pinned by `scripts/setup_petta.sh`, all HAGR tables generated, secrets scrubbed), and a runtime image with no compiler or git that runs as uid 10001 |
 | `Dockerfile.dockerignore` | BuildKit's ignore file for this Dockerfile (the context is the repo root) |
 | `docker-compose.yml` | memory, pids and CPU caps, read-only root, tmpfs, `cap_drop: [ALL]`, `no-new-privileges`, keys as a secret |
 | `entrypoint.sh` | reads `*_FILE` secrets into the environment and refuses to start without an API key, or with one shorter than 24 characters |
@@ -157,8 +157,7 @@ sudo git clone <this repo> /opt/pln-longevity && cd /opt/pln-longevity
 sudo python3.12 -m venv .venv
 sudo .venv/bin/pip install -c deploy/constraints.txt -r pln_chat/requirements.txt -r pln_chat/requirements-petta.txt
 sudo sh scripts/setup_petta.sh
-sudo .venv/bin/python -m zipfile -e data/drugage/dataset.zip /tmp/drugage
-sudo .venv/bin/python drugage_etl.py --input /tmp/drugage/drugage.csv --output build/drugage_etl.metta
+sudo env PYTHON=.venv/bin/python bash scripts/run_etl.sh
 sudo install -d -m 0755 /etc/pln-longevity
 sudo install -m 0644 deploy/systemd/pln.env.example /etc/pln-longevity/pln.env
 openssl rand -base64 32 | sudo install -m 0600 /dev/stdin /etc/pln-longevity/api_keys
@@ -198,15 +197,12 @@ others.
   compose file and the unit have not been built or started. The `RLIMIT_AS` checks have never run on a Linux kernel.
   `linux_memory_test.sh` is how to find out; until it passes on the target host, treat the wall as unproven.
 - **No TLS, no authentication beyond shared keys, no per-key quotas.** The rate limit is per process and per address.
-- **Hyperon queries are not bounded per process** (see "Memory"). The cgroup bounds them, and an OOM kill inside the
-  container is the failure mode.
 - **Ontology writes do not persist.** The root filesystem is read-only and `pln_chat/ontology/metta_files` is not
   mounted. With API keys set and no operator keys, writes are refused (403). To allow them, mount a volume there and
   set `PLN_OPERATOR_KEYS_FILE`.
 - **Session logs are on a tmpfs** (64 MB) in the container and are lost on restart. They can hold patient data. To
   keep them, mount a volume on `/app/pln_chat/logs` and decide who may read it.
-- **Only the DrugAge build is generated.** The GenAge, CellAge and NHANES ETL outputs (`scripts/run_etl.sh`) are not in
-  the image. `/atlas/rank` does not need them, but routes that read them answer without them.
+- The image generates DrugAge, GenAge and CellAge. Optional NHANES microdata is absent.
 - **Not checked:** `SystemCallFilter=` and `MemoryDenyWriteExecute=` (left out of the unit), a seccomp or AppArmor
   profile beyond Docker's default, the image's CVE scan, arm64 builds (written for both architectures, built on
   neither), and the base image digest and SWI-Prolog checksum (your job, above).

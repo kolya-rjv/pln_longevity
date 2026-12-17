@@ -1412,17 +1412,16 @@ python scripts/regen_pln_chainer_goldens.py                  # rewrite tests/fix
 ALIS's Intervention Atlas sends, for one risk area, the disease, the sex, the contributing LinAge2 PC groups (strongest
 first) and optionally the risk window. `POST /atlas/rank` returns the disease's candidate interventions ranked by PLN truth
 values, each with the routes and evidence behind it. The contract is `docs/atlas_pln/CONTRACT.md`; the code is
-`core/atlas_ranker.py`, the read-out rule `atlas_ranking.metta`, the stack `core.pln_runner.ATLAS_STACK` (its own; nothing
-in it joins the shared stack, and hyperon never loads it).
+`core/atlas_ranker.py`, the read-out rule `atlas_ranking.metta`, and the complete application KB discovered by
+`core.knowledge_base.full_kb_paths`. Explicit snapshots isolate fixtures and held-out evaluations.
 
 ```json
 {"disease": "Cardiovascular disease including congestive cardiac failure",
  "sex": "M", "pc_groups": ["PC1M", "PC5M"], "pc_contributions": {"PC1M": 2.1, "PC5M": 0.7}, "risk_window": "early"}
 ```
 
-**It always runs on PeTTa with the pln chainer, for its own run only.** It asks for the PeTTa runtime by name and builds
-its own chainer settings; `PLN_RUNTIME` and `PLN_CHAINER` keep their defaults for every other route. Without PeTTa it
-answers 503 `petta_unavailable`: there is no fallback to the legacy chainer's numbers.
+**It always runs on PeTTa with the pln chainer, for its own run only.** It keeps the global
+`PLN_CHAINER` setting intact. Without PeTTa the endpoint returns 503 `petta_unavailable`.
 
 How a score is made (the one read-out rule):
 
@@ -1497,10 +1496,10 @@ hypercholesterolemia"). `sources` lists every study the text cites; each is in t
 row made each relevance decision. The Gradio UI's **Atlas** tab (`pln_chat/atlas_tab.py`) shows the same ranking, run through
 the same `run_offloaded("atlas_rank", ...)` call, as two tables with an expandable explanation per item.
 
-**DrugAge rows.** The service reads the candidates' DrugAge rows from `build/drugage_etl.metta`, which is git-ignored:
+**DrugAge rows.** The service reads all DrugAge rows from `build/drugage_etl.metta`, which is git-ignored:
 generate it with `bash scripts/run_etl.sh`. Without it the request fails with 503 `atlas_kb_missing` naming that command;
 there is no silent fallback to the committed sample. `engine.drugage_source`, `engine.drugage_path` and
-`engine.drugage_rows` say which file was read and how many of its rows the candidates have. A link with confidence 1.0
+`engine.drugage_rows` say which file was read and how many rows it supplied. A link with confidence 1.0
 (contract rule 5; only the definitional `Lifespan -> Mortality` may carry it) is left out and named in `engine.warnings`
 and `engine.skipped`; the rest is ranked. `lifestyle` lists the rows' `PCRecommends`, `screening` their
 `PCScreening`. The disease may be the symbol, ALIS's label (`DiseaseLabel` in `atlas_ranking.metta`) or the table's own
@@ -1555,7 +1554,7 @@ request when the modelled time is over 80 percent of its budget (422 `atlas_refu
 refused. By default (`require_complete: true`) an incomplete ranking is never returned: the request fails with 502
 `atlas_incomplete`, naming the candidates. With `require_complete: false` a refused or failed candidate is listed in
 `not_scored`, a `partial` one stays in `items`, scored from the routes it derived, with `complete: false`, and
-`engine.complete` is false. `engine.kb_version` is the sha256 of the loaded text (the stack's files, the DrugAge slice,
+`engine.complete` is false. `engine.kb_version` is the sha256 of the loaded text (the KB files including DrugAge,
 the vendored library and `atlas_ranking.metta`, in load order).
 
 | code                    | status | meaning |

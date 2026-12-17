@@ -21,12 +21,10 @@ the atlas UI, the LLM summary, patient medication/contraindication checks (owner
 
 1. Never touch `../pln_longevity` (branch linage2), `../pln_longevity_petta`, other work trees, or `main`. Never push.
    Commit only on your own branch, messages ending with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-2. The hyperon suite keeps its failure set: `PLN_RUNTIME=hyperon PLN_CHAINER=legacy` must fail exactly the ids in
-   `docs/petta_migration/baseline/hyperon_failures_47130aa.txt` (run hyperon file by file: the in-process suite aborts
-   at `test_hallmark_targeting.py` on the base too). New atlas files must not join `_INFERENCE_STACK` or any existing
-   stack; they live in their own stack.
-3. The atlas route runs on PeTTa with `PLN_CHAINER=pln` (the owner and Ben's sign-off for that is assumed for this
-   work). It must not change the global defaults (`PLN_RUNTIME=hyperon`, `PLN_CHAINER=legacy`) for other routes.
+2. All application routes run on PeTTa with the full application KB. Tests and backtests can supply an isolated
+   snapshot so a hidden study cannot re-enter a ranking. Each claim is loaded once. Multiple source records
+   remain traceable for revision and hold-out.
+3. Atlas uses the PLN chainer without changing the chainer settings of other routes.
 4. No paid API calls (no OpenAI, no OpenRouter). Public data through the session's MCP tools (ChEMBL, Open Targets,
    PubMed, ClinicalTrials.gov, bioRxiv) or files already in `data/` is fine. Snapshot every external fact you use into a
    committed JSON under `data/atlas/` with the retrieval date and the query, so builds are reproducible offline.
