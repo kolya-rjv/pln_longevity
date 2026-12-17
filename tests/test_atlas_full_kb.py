@@ -55,3 +55,13 @@ def test_generated_kb_distinguishes_gene_and_intervention_and_matches_scoped_sco
     assert actual["engine"]["drugage_rows"] == drug.count("(UsesIntervention ")
     assert [(x["name"], x["score"]) for x in actual["items"]] == [
         (x["name"], x["score"]) for x in baseline["items"]]
+
+
+@pytest.mark.petta
+def test_atlas_disease_nodes_are_usable_as_grimage_outcomes():
+    if not PettaRuntime().available():
+        pytest.skip("Needs PeTTa")
+    from core.pln_runner import run_query
+    answer = run_query("!(predict-risk-patient &self Patient001)")
+    assert answer.ok, answer.error
+    assert any("(RiskPrediction Patient001 CoronaryHeartDisease " in r.atom for r in answer.results)
