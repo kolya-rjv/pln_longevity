@@ -20,7 +20,7 @@ Three layers, cheapest first:
   to the legacy chainer in sign, strength, confidence and chain, none extra, none missing; the D+Q levels; the
   pure-Python simulator `docs/petta_migration/fork_design/sim/fork_sim.py` as an independent oracle.
 
-No test calls a model. Nothing here runs under hyperon: the library is PeTTa-only.
+All live library tests run on PeTTa.
 
     pytest tests/test_pln_vendor.py -q                 # everything that can run here
     pytest tests/test_pln_vendor.py -q -m "not petta"  # the vendoring checks only
@@ -43,12 +43,13 @@ PLN_CHAT = REPO / "pln_chat"
 if str(PLN_CHAT) not in sys.path:
     sys.path.insert(0, str(PLN_CHAT))
 
+from config import PETTA_HOME
+
 VENDOR = REPO / "vendor" / "pln_fork"
 FORK_DESIGN = REPO / "docs" / "petta_migration" / "fork_design"
 CONTRACT = FORK_DESIGN / "contract"
 LIB_FULL = VENDOR / "lib_pln_fork.metta"
 LIB_RESTRICTED = VENDOR / "lib_pln_restricted.metta"
-PETTA_HOME = REPO / ".petta" / "PeTTa"
 
 #: PeTTa lib/lib_pln.metta @ fea83178af3722666d2948d074591d10a3134f56
 UPSTREAM_SHA256 = "d864c3cf376ad1f9252d153306d92b7aae72a184701c2eb4805c9661eed27ece"

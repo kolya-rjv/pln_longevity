@@ -34,8 +34,7 @@ is the single source of truth for three things:
    much, instead of a flat list where a declaration and 400 facts look alike;
 3. a compact substitute for pasting a multi-megabyte ETL dump into the prompt.
 
-Nothing here evaluates MeTTa — it is a text scan, so it costs milliseconds and
-cannot panic the way loading the same data into hyperon would.
+Nothing here evaluates MeTTa — the inventory scans KB text directly.
 """
 from __future__ import annotations
 

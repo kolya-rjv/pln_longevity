@@ -6,26 +6,22 @@ once the few-shot-primed translator has emitted its MeTTa form:
 
     NL --(translate, few-shot deterministic)--> metta_query
        --parse_drugage_query--> [compounds]
-       --route_drugage_ranking--> PLNRunResult   (scoped hyperon 0.2.10 space)
+       --route_drugage_ranking--> PLNRunResult   (PeTTa)
 
-`translate()` itself is an OpenAI call (needs a key), but it is a thin,
-low-temperature mapping pinned by the few-shots in
-prompts/few_shot_examples.json — so the `metta_query` below is what it emits.
-Everything downstream (the routing decision AND the scoped DrugAge inference) is
-executed here for real against `build/drugage_etl.metta`; nothing is hypothetical.
+The driver uses the reference MeTTa translations from the chat examples.
+It runs the router and PeTTa inference against the generated DrugAge build
+without calling the language model.
 
 Usage:
     bash scripts/run_etl.sh                 # generate build/drugage_etl.metta
-    PLN_RUNTIME_AVAILABLE=true python scripts/drive_drugage_chat_queries.py
+    python scripts/drive_drugage_chat_queries.py
 """
 from __future__ import annotations
 
-import os
 import re
 import sys
 from pathlib import Path
 
-os.environ.setdefault("PLN_RUNTIME_AVAILABLE", "true")
 _REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO / "pln_chat"))
 

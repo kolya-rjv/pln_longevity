@@ -90,10 +90,10 @@ def test_a_declared_predicate_with_no_facts_is_told_apart_from_a_populated_one(i
     # machinery has to put it on the other side of the line.
     assert inventory.is_grounded("TargetsHallmark")
     assert "TargetsHallmark" not in inventory.declared_only
-    # A DrugAge row predicate is declared but deliberately absent from the
-    # generic runtime KB — the translator emitted these three times.
-    assert "UsesIntervention" in inventory.declared_only
-    assert "AvgLifespanChangePercent" in inventory.declared_only
+    # The committed DrugAge sample also contributes facts to the full KB.
+    for predicate in ("UsesIntervention", "AvgLifespanChangePercent"):
+        assert inventory.is_grounded(predicate)
+        assert predicate not in inventory.declared_only
 
 
 def test_a_function_the_rules_define_is_not_an_empty_predicate(inventory):
@@ -294,50 +294,34 @@ def test_metta_run_reports_an_ungrounded_predicate_instead_of_an_empty_answer(mo
 
 # ── a rule whose data lives elsewhere must not answer "no" ───────────────────
 
-def test_a_form_with_no_rows_in_the_generic_space_says_so():
-    """The silent-empty that API.md's own reading rule turns into a wrong answer.
+@pytest.fixture
+def kb_without_generated_data(monkeypatch, tmp_path):
+    import config
 
-    `!(genes-affecting-senescence &self Increases)` validates, executes, and
-    returns `pln_status: "empty"` with `ungrounded_predicates: []` — and
-    API.md tells an agent that an empty result WITHOUT ungrounded predicates is
-    a real "no". The data exists: `GET /genes/TP53?infer=true` returns three
-    `(Effect Gene_TP53 CellularSenescence Pos …)` links from the same rules.
-    """
+    for path in config.ONTOLOGY_DIR.glob("*.metta"):
+        (tmp_path / path.name).symlink_to(path)
+    monkeypatch.setattr(config, "ONTOLOGY_DIR", tmp_path)
+    monkeypatch.setattr(config, "CUSTOM_ONTOLOGY_DIR", tmp_path / "custom")
+    monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
+
+
+def test_a_loaded_rule_warns_when_its_evidence_is_missing(kb_without_generated_data):
     from ontology.scoped_forms import dataless_forms, scoped_form_warnings
 
     inventory = api_module._runtime_inventory()
     kb = api_module._runtime_kb_paths()
-
-    # Derived, not listed: every CellAge and DrugAge accessor whose predicates
-    # hold no facts in the generic space.
     dataless = dataless_forms(kb, inventory)
-    assert "genes-affecting-senescence" in dataless
-    assert "cellage-effect" in dataless
-    assert "drugage-effect" in dataless
-    # …and nothing that IS backed by facts.
-    assert "predict-risk-patient" not in dataless
-    assert "counterfactual-patient" not in dataless
-
-    warned = scoped_form_warnings(
-        "!(genes-affecting-senescence &self Increases)", kb, inventory
-    )
+    assert {"genes-affecting-senescence", "cellage-effect"} <= dataless.keys()
+    assert {"drugage-effect", "predict-risk-patient", "counterfactual-patient"}.isdisjoint(dataless)
+    warned = scoped_form_warnings("!(genes-affecting-senescence &self Increases)", kb, inventory)
     assert warned and "GET /genes" in warned[0]
-    assert not scoped_form_warnings(
-        "!(predict-risk-patient &self Patient001)", kb, inventory
-    )
+    assert not scoped_form_warnings("!(predict-risk-patient &self Patient001)", kb, inventory)
 
 
-def test_the_warning_reaches_the_http_response():
-    """The warning has to survive the trip through the HTTP layer.
+def test_the_warning_reaches_the_http_response(kb_without_generated_data):
+    from runtime_harness import require_runtime
 
-    Needs a working engine, unlike its companion above, which drives the pure
-    Python helpers. `/metta/run` has to EXECUTE for a MettaRunResponse (and so
-    for `warnings`) to come back at all; without hyperon the query fails and the
-    caller gets 502 `runtime_error` instead, with no response body to inspect.
-    Reported on macOS as `assert 502 == 200` before this guard existed.
-    """
-    pytest.importorskip("hyperon")
-
+    require_runtime()
     async def send():
         transport = httpx.ASGITransport(app=api_module.app)
         async with httpx.AsyncClient(
@@ -352,6 +336,6 @@ def test_the_warning_reaches_the_http_response():
     assert response.status_code == 200
     body = response.json()
     assert body["pln_status"] == "empty"
-    assert any("no rows" in w.lower() or "NO facts" in w for w in body["warnings"]), (
+    assert any("no facts" in w.lower() for w in body["warnings"]), (
         "an empty result from a data-less form must not look like a real 'no'"
     )

@@ -10,7 +10,9 @@ the questions (which chains, which pairs), the pins as the arithmetic expression
 a measurement), and the definitions of the twelve orderings. `tests/test_pln_number_table.py` re-renders every block from the stored data and fails if this
 file disagrees with it. The prose between the blocks was written by me from the blocks; if prose and block ever disagree, the block is right.
 
-Regenerate everything: `python scripts/pln_number_table.py all` (about 5 minutes), then `python scripts/pln_number_table.py render`.
+To rerun the five PeTTa lanes, use `python scripts/pln_number_table.py all` and
+then `python scripts/pln_number_table.py render`. The renderer reads the
+`legacy-hyperon` column from the committed `lane_legacy-hyperon.json` recording.
 
 ## 0. What the table says, in seven lines
 

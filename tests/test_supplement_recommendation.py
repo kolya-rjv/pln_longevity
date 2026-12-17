@@ -17,7 +17,7 @@ things pipeline.md §4.6 / Table 2 say an LLM cannot do:
   (v)   PROVENANCE + DETERMINISM — each recommendation carries the elevated markers it
         targets, and identical inputs give identical output.
 
-Runs on the selected runtime (PLN_RUNTIME: hyperon, the default, or petta; tests/runtime_harness.py)
+Runs on PeTTa
 and is skipped automatically if that runtime is not installed.
 
 Run:  pytest tests/ -v       (from the repo root)
@@ -30,9 +30,7 @@ from typing import Iterator
 
 import pytest
 
-from runtime_harness import Kb, new_kb, require_runtime
-
-require_runtime()
+from runtime_harness import Kb, new_kb
 
 REPO = Path(__file__).resolve().parent.parent
 

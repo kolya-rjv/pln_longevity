@@ -28,6 +28,11 @@ def parse_why(raw) -> list[str]:
     return [t for t in tokens if t in VALID_SELECTION_BASES]
 
 
+def gene_id(symbol: str) -> str:
+    """Keep the reported symbol, distinguishing the gene from the DrugAge intervention."""
+    return "Gene_GDF11" if symbol == "GDF11" else symbol
+
+
 def emit_gene_entities(df: pd.DataFrame) -> list[str]:
     lines = [
         ";; -----------------------------------------------",
@@ -36,13 +41,14 @@ def emit_gene_entities(df: pd.DataFrame) -> list[str]:
         "",
     ]
     for _, row in df.drop_duplicates(subset="symbol").iterrows():
-        symbol  = sanitize_atom(str(row["symbol"]))
+        reported = sanitize_atom(str(row["symbol"]))
+        symbol = gene_id(reported)
         name    = str(row["name"]).replace('"', '\\"')
         entrez  = row.get("entrez gene id")
         uniprot = str(row.get("uniprot", "")).strip()
 
         lines.append(f"(: {symbol} Gene)")
-        lines.append(f'(GeneSymbol {symbol} "{symbol}")')
+        lines.append(f'(GeneSymbol {symbol} "{reported}")')
         lines.append(f'(GeneName   {symbol} "{name}")')
 
         if pd.notna(entrez):
@@ -65,7 +71,7 @@ def emit_human_rows(df: pd.DataFrame) -> list[str]:
     ]
     for idx, row in df.iterrows():
         row_id = f"GenAgeHumanRow_{idx}"
-        symbol = sanitize_atom(str(row["symbol"]))
+        symbol = gene_id(sanitize_atom(str(row["symbol"])))
         bases  = parse_why(row.get("why", ""))
 
         lines.append(f"; GenAge ID {row['GenAge ID']} — {row['symbol']}")
