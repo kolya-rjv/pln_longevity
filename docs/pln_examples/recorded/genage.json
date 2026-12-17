@@ -131,20 +131,20 @@
    "HasSelectionBasis": [],
    "InvolvesGene": [
     {
-     "file": "cellage_calibration.metta:127",
-     "in_ranker_stack": false
+     "file": "cellage_calibration.metta:121",
+     "in_ranker_stack": true
+    },
+    {
+     "file": "cellage_calibration.metta:136",
+     "in_ranker_stack": true
     },
     {
      "file": "cellage_calibration.metta:142",
-     "in_ranker_stack": false
+     "in_ranker_stack": true
     },
     {
      "file": "cellage_calibration.metta:152",
-     "in_ranker_stack": false
-    },
-    {
-     "file": "cellage_calibration.metta:162",
-     "in_ranker_stack": false
+     "in_ranker_stack": true
     }
    ],
    "LifespanChangePercent": [],
@@ -274,7 +274,7 @@
    "hop_discount": 0.9,
    "leak": 0.02,
    "lifespan_mortality_bridge": {
-    "file": "drugage_calibration.metta:226",
+    "file": "drugage_calibration.metta:225",
     "text": "(Effect Lifespan Mortality Neg (stv 1.0 1.0))"
    },
    "outcome_ratio_half_saturation": {
@@ -352,90 +352,66 @@
    "chainer": "pln",
    "complete": true,
    "discount": 0.9,
-   "drugage_rows": 542,
+   "drugage_rows": 3423,
    "drugage_source": "drugage_etl.metta",
    "kb_files": [
-    "system_types.metta",
-    "logical_predicates.metta",
-    "epistemic_calibration.metta",
-    "species_taxonomy.metta",
-    "pln_deduction.metta",
-    "drugage_calibration.metta",
-    "atlas_linage2_pc.metta",
-    "atlas_pathways.metta",
-    "atlas_compounds_cvd.metta",
     "atlas_biomarkers_cvd.metta",
+    "atlas_compounds_cvd.metta",
     "atlas_compounds_risks.metta",
     "atlas_layers_risks.metta",
-    "atlas_drugage_slice",
+    "atlas_linage2_pc.metta",
+    "atlas_pathways.metta",
+    "atlas_safety.metta",
+    "atlas_safety_facts.metta",
+    "cellage_calibration.metta",
+    "drugage_calibration.metta",
+    "drugage_entries.metta",
+    "drugage_etl_short.metta",
+    "epistemic_calibration.metta",
+    "evidence_calibration.metta",
+    "grim_age_core.metta",
+    "grim_age_lu2019_evidence.metta",
+    "hallmark_targeting.metta",
+    "hallmarks_core.metta",
+    "hallmarks_lopezotin2023_anchors.metta",
+    "hallmarks_lopezotin2023_intervention_evidence.metta",
+    "human_evidence.metta",
+    "lifestyle_evidence.metta",
+    "linage2_core.metta",
+    "linage2_fong2025_evidence.metta",
+    "logical_predicates.metta",
+    "measurement_types.metta",
+    "mechanistic_bridges.metta",
+    "nhanes_baseline.metta",
+    "nhanes_reference.metta",
+    "patient_profile.metta",
+    "pln_abductive_diagnosis.metta",
+    "pln_counterfactual.metta",
+    "pln_deduction.metta",
+    "pln_intervention_ranking.metta",
+    "pln_linage2.metta",
+    "pln_risk_prediction.metta",
+    "pln_supplement_recommendation.metta",
+    "species_taxonomy.metta",
+    "supplement_evidence.metta",
+    "system_types.metta",
+    "cellage_expression.metta",
+    "cellage_genes.metta",
+    "cellage_metadata.metta",
+    "genage_human_etl.metta",
+    "genage_models_etl.metta",
+    "drugage_etl.metta",
     "lib_pln_restricted.metta",
     "atlas_ranking.metta"
    ],
-   "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
+   "kb_version": "10f6350ff23f372027d1da90dc688003c55de171e65cb9175f65edaac162737e",
    "leak": 0.02,
    "mapping": "affine",
    "mortality_in_score": false,
    "ranker": "atlas-ranker/1",
    "ruleset": "restricted",
    "runtime": "petta",
-   "translation": {
-    "Acarbose": "AnimalStudies_Replicated",
-    "Acetazolamide": "AnimalStudies_Single",
-    "Alpha_ketoglutarate": "AnimalStudies_Replicated",
-    "Aspirin": "AnimalStudies_Replicated",
-    "Bacitracin": "AnimalStudies_Single",
-    "Canagliflozin": "AnimalStudies_Replicated",
-    "Candesartan_cilexetil": "AnimalStudies_Replicated",
-    "Captopril": "AnimalStudies_Replicated",
-    "Carvedilol": "AnimalStudies_Single",
-    "Celecoxib": "AnimalStudies_Single",
-    "Colchine": "AnimalStudies_Single",
-    "Cortisone": "AnimalStudies_Single",
-    "Dexamethasone_sodium_phosphate": "AnimalStudies_Single",
-    "Dimethyl_fumarate": "AnimalStudies_Replicated",
-    "Doxazosin_mesylate": "AnimalStudies_Single",
-    "Enalapril": "AnimalStudies_Replicated",
-    "Everolimus": "AnimalStudies_Single",
-    "Fenofibrate": "AnimalStudies_Single",
-    "Fisetin": "AnimalStudies_Replicated",
-    "Fluvastatin": "AnimalStudies_Single",
-    "Furosemide": "AnimalStudies_Single",
-    "Glycine": "AnimalStudies_Replicated",
-    "Guanfacine_hydrochloride": "AnimalStudies_Single",
-    "Hydralazine": "AnimalStudies_Replicated",
-    "Hydrocortisone": "AnimalStudies_Replicated",
-    "Ibuprofen": "AnimalStudies_Single",
-    "Indomethacin": "AnimalStudies_Single",
-    "Ivabradine": "AnimalStudies_Replicated",
-    "Losartan": "AnimalStudies_Replicated",
-    "Meclizine": "AnimalStudies_Replicated",
-    "Memantine_Hydrochloride": "AnimalStudies_Single",
-    "Metformin": "AnimalStudies_Replicated",
-    "Metolazone": "AnimalStudies_Single",
-    "Metoprolol": "AnimalStudies_Replicated",
-    "Mycophenolic_acid": "AnimalStudies_Replicated",
-    "N_17alphaestradiol": "AnimalStudies_Replicated",
-    "Naproxen": "AnimalStudies_Single",
-    "Nebivolol": "AnimalStudies_Replicated",
-    "Nicardipine_hydrochloride": "AnimalStudies_Single",
-    "Nicotinamide_mononucleotide": "AnimalStudies_Single",
-    "Nicotinamide_riboside": "AnimalStudies_Replicated",
-    "Nisoldipine": "AnimalStudies_Single",
-    "Nordihydroguaiaretic_acid": "AnimalStudies_Replicated",
-    "Pilocarpine": "AnimalStudies_Replicated",
-    "Pravastatin": "AnimalStudies_Single",
-    "Quercetin": "AnimalStudies_Replicated",
-    "Rapamycin": "AnimalStudies_Replicated",
-    "Resveratrol": "AnimalStudies_Replicated",
-    "Sevelamer": "AnimalStudies_Single",
-    "Simvastatin": "AnimalStudies_Replicated",
-    "Sodium_Nitroprusside": "AnimalStudies_Single",
-    "Spermidine": "AnimalStudies_Replicated",
-    "Sulfamethoxazole": "AnimalStudies_Single",
-    "Sulindac": "AnimalStudies_Replicated",
-    "Theophylline": "AnimalStudies_Single",
-    "Verapamil": "AnimalStudies_Single"
-   }
+   "translation": {}
   },
   "fold": null,
   "item": {
@@ -484,7 +460,7 @@
      "evidence": [
       {
        "confidence": 0.85,
-       "evidence_id": 1302,
+       "evidence_id": 2375,
        "file": "atlas_compounds_risks.metta:3933",
        "from": "Somatropin",
        "kind": "curated",
@@ -507,12 +483,12 @@
      ],
      "sign": "Neg",
      "stamp": [
-      1302
+      2375
      ],
      "strength": 0.5,
      "through": [],
      "units": [
-      1302
+      2375
      ]
     }
    ],
@@ -533,7 +509,7 @@
      {
       "confidence": 0.85,
       "evidence_ids": [
-       1302
+       2375
       ],
       "expressions": [],
       "path": [
@@ -560,7 +536,7 @@
          "source": "atlas_compounds_risks.metta:3933",
          "tier": null
         },
-        "evidence_id": 1302,
+        "evidence_id": 2375,
         "from": "Somatropin",
         "hop": 1,
         "link": {
@@ -582,7 +558,7 @@
            ],
            "stamp": [
             0,
-            1302
+            2375
            ],
            "term": "(Not (State Obesity))"
           },
@@ -625,7 +601,7 @@
            ],
            "stamp": [
             0,
-            1302
+            2375
            ],
            "term": "(State Obesity)"
           },
@@ -1241,26 +1217,60 @@
  },
  "stack": {
   "files": [
-   "system_types.metta",
-   "logical_predicates.metta",
-   "epistemic_calibration.metta",
-   "species_taxonomy.metta",
-   "pln_deduction.metta",
-   "drugage_calibration.metta",
-   "atlas_linage2_pc.metta",
-   "atlas_pathways.metta",
-   "atlas_compounds_cvd.metta",
    "atlas_biomarkers_cvd.metta",
+   "atlas_compounds_cvd.metta",
    "atlas_compounds_risks.metta",
    "atlas_layers_risks.metta",
-   "atlas_ranking.metta"
+   "atlas_linage2_pc.metta",
+   "atlas_pathways.metta",
+   "atlas_ranking.metta",
+   "atlas_safety.metta",
+   "atlas_safety_facts.metta",
+   "cellage_calibration.metta",
+   "drugage_calibration.metta",
+   "drugage_entries.metta",
+   "drugage_etl_short.metta",
+   "epistemic_calibration.metta",
+   "evidence_calibration.metta",
+   "grim_age_core.metta",
+   "grim_age_lu2019_evidence.metta",
+   "hallmark_targeting.metta",
+   "hallmarks_core.metta",
+   "hallmarks_lopezotin2023_anchors.metta",
+   "hallmarks_lopezotin2023_intervention_evidence.metta",
+   "human_evidence.metta",
+   "lifestyle_evidence.metta",
+   "linage2_core.metta",
+   "linage2_fong2025_evidence.metta",
+   "logical_predicates.metta",
+   "measurement_types.metta",
+   "mechanistic_bridges.metta",
+   "nhanes_baseline.metta",
+   "nhanes_reference.metta",
+   "patient_profile.metta",
+   "pln_abductive_diagnosis.metta",
+   "pln_counterfactual.metta",
+   "pln_deduction.metta",
+   "pln_intervention_ranking.metta",
+   "pln_linage2.metta",
+   "pln_risk_prediction.metta",
+   "pln_supplement_recommendation.metta",
+   "species_taxonomy.metta",
+   "supplement_evidence.metta",
+   "system_types.metta",
+   "cellage_expression.metta",
+   "cellage_genes.metta",
+   "cellage_metadata.metta",
+   "drugage_etl.metta",
+   "genage_human_etl.metta",
+   "genage_models_etl.metta"
   ],
   "genage_atoms": {
-   "HasLifespanEffect": 0,
-   "HasSelectionBasis": 0,
-   "InstanceOf GeneticExperiment": 0,
-   "InstanceOf HumanAgingGene": 0,
-   "LifespanChangePercent": 0
+   "HasLifespanEffect": 1647,
+   "HasSelectionBasis": 380,
+   "InstanceOf GeneticExperiment": 2205,
+   "InstanceOf HumanAgingGene": 307,
+   "LifespanChangePercent": 1272
   },
   "node_atoms": [
    {

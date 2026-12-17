@@ -46,7 +46,7 @@ class Stack:
     def __init__(self) -> None:
         self.by_head: dict[str, list[dict]] = {}
         self.lines: dict[str, list[str]] = {}
-        for path in pln_runner.atlas_stack():
+        for path in pln_runner.full_kb_paths():
             lines = Path(path).read_text(encoding="utf-8").splitlines()
             self.lines[Path(path).name] = lines
             for number, line in enumerate(lines, start=1):

@@ -1068,9 +1068,9 @@ def test_genage_weights_equal_the_calibration_file_and_no_rule_calls_them(genage
     reasons = [w.strip() for w in record["source"]["human"]["record"]["why"].split(",")]
     assert reasons == ["mammal"] and weights["mammal"] == 0.65          # the figure of the database document for one reason
     assert f"so the number is {weights['mammal']:.2f}." in genage["page"]
-    # no .metta file of the repository root calls the table; the GenAge predicates are read by no file of the ranker's stack
+    # CellAge shares InvolvesGene. Its rules do not read the GenAge-specific measurements.
     from core import pln_runner
-    stack = {Path(p).name for p in pln_runner.atlas_stack()}
+    stack = {Path(p).name for p in pln_runner.full_kb_paths()}
     for path in sorted(REPO.glob("*.metta")):
         for line in path.read_text(encoding="utf-8").splitlines():
             toks, atom = list(tokens(line)), read_atom(line)
@@ -1078,7 +1078,7 @@ def test_genage_weights_equal_the_calibration_file_and_no_rule_calls_them(genage
                 isinstance(atom[1], list) and atom[1][:1] == ["selection-basis-confidence"] or atom[1] == "selection-basis-confidence")
             assert "selection-basis-confidence" not in toks or declared, (path.name, line)
             if path.name in stack and not (atom and atom[0] == ":"):
-                assert not {"HasSelectionBasis", "HasLifespanEffect", "LifespanChangePercent", "InvolvesGene"} & set(toks), (path.name, line)
+                assert not {"HasSelectionBasis", "HasLifespanEffect", "LifespanChangePercent"} & set(toks), (path.name, line)
 
 
 def test_genage_query_and_ranker_tables_equal_the_record(genage):
@@ -1099,7 +1099,8 @@ def test_genage_query_and_ranker_tables_equal_the_record(genage):
     assert answer["Harmful side"] == "none" and item["harmful"] is None and len(item["routes"]) == 1
     walk = ranker["mechanism_walk"]
     assert walk["ends"] == [record["node"]] and _ticks(answer["Links on no route"]) == [walk["links"][0]["atom"], walk["links"][0]["file"]]
-    assert not any(record["stack"]["genage_atoms"].values())
+    assert all(record["stack"]["genage_atoms"].values())
+    assert {"genage_human_etl.metta", "genage_models_etl.metta"} <= set(record["stack"]["files"])
     assert ranker["response"]["relevance"]["cause_of_death"] == [] and not ranker["engine"]["mortality_in_score"]
 
 

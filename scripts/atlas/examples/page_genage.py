@@ -87,10 +87,10 @@ def genage_page(inputs: Any) -> str:
         raise PageError("the page is written for a human record with one stated reason")
     weight = max(cal["table"][r]["value"] for r in reasons)
     used = {s: u for s, u in cal["uses"].items() if u}
-    if set(used) - {"InvolvesGene"} or any(u["in_ranker_stack"] for us in used.values() for u in us):
-        raise PageError("a rule uses the selection-basis table or a GenAge predicate; the page says none does")
-    if any(record["stack"]["genage_atoms"].values()):
-        raise PageError("the ranker's stack holds GenAge atoms; the page says it holds none")
+    if set(used) - {"InvolvesGene"}:
+        raise PageError("a rule now reads GenAge evidence or the selection-basis table")
+    if not all(record["stack"]["genage_atoms"].values()):
+        raise PageError("Generate both GenAge tables before recording the full KB example")
     if item["harmful"] is not None or len(item["routes"]) != 1 or ranker["mechanism_walk"]["ends"] != [node]:
         raise PageError("the recorded run is not the one the page describes: one direct route, the mechanism link ending at the gene")
     if prop["gene_sign"] != "Pos" or prop["drug_sign"] != "Pos" or drug["sign"] != "Pos":
@@ -203,9 +203,8 @@ def genage_page(inputs: Any) -> str:
 
     # ── 3 ──
     out += ["## 3. What is missing, shown by recorded queries", "",
-            f"We added the atoms of section 2 to the ranker's knowledge base (its {len(record['stack']['files'])} files, as it "
-            f"loads them) and put {len(record['queries'])} questions to the engine. The engine is PeTTa, the MeTTa runtime the "
-            f"ranker runs on.", ""]
+            f"PeTTa loaded the {len(record['stack']['files'])} application files, including the generated GenAge "
+            f"tables. We asked the following {len(record['queries'])} questions without adding any facts.", ""]
     out += table("3.1", "The questions and the engine's answers.", ["#", "Question", "Query", "Answer"],
                  [[i, q["question"], code(q["query"]), "; ".join(code(a) for a in q["answers"]) or "no answer"]
                   for i, q in enumerate(record["queries"], start=1)])
@@ -219,15 +218,11 @@ def genage_page(inputs: Any) -> str:
             f"facts without `stv`; no rule turns them into one, as a rule does for a DrugAge row.",
             f"- **Start a link at the gene.** Questions {', '.join(str(i) for i in silent[:-1])} and {silent[-1]} have no answer: nothing with a "
             f"truth value leaves {code(gene)}, {code(mouse)} or {code(node)}.", "",
-            f"**Does any route use them?** No, for three reasons that can each be checked:", "",
-            f"1. The ranker's knowledge base holds no GenAge atom: "
-            + ", ".join(f"{count(v)} {code(k)}" for k, v in sorted(record["stack"]["genage_atoms"].items())) + ". The files "
-            "under `build/` are on no load path.",
-            "2. No rule reads them. Outside their declarations, `HasSelectionBasis`, `HasLifespanEffect` and "
-            "`LifespanChangePercent` appear in no `.metta` file of the repository root"
-            + (f"; `InvolvesGene` appears only in {', '.join(code(n) for n in sorted({u['file'].rpartition(':')[0] for u in used.get('InvolvesGene', [])}))}, "
-               f"which reads CellAge rows and is not one of the ranker's files." if used.get("InvolvesGene") else "."),
-            f"3. The ranker's own run shows it (Table 3.2).", ""]
+            "**Does the ranking use these records?** The generated tables supply the following facts.", "",
+            ", ".join(f"{count(v)} {code(k)}" for k, v in sorted(record["stack"]["genage_atoms"].items())) + ".", "",
+            "The CellAge rules use `InvolvesGene` for cellular experiments. No rule converts the GenAge selection "
+            "reasons or lifespan measurements into a signed link for this gene. The drug's route therefore ends at "
+            "the gene, as Table 3.2 shows.", ""]
     side = item["protective"]
     route = item["routes"][0]
     request = ranker["request"]
