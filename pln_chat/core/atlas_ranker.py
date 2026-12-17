@@ -59,7 +59,7 @@ derived and marked `complete: false`; `engine.complete` is false.
 Runtime
 -------
 The ranker always runs on PeTTa with the pln chainer, for its own run only: it asks `metta_runtime.get_runtime()`
-directly and builds its own `ChainSettings`; it never reads or changes `PLN_RUNTIME`/`PLN_CHAINER`, so every other route keeps
+directly and builds its own `ChainSettings`; it never reads or changes `PLN_CHAINER`, so every other route keeps
 the global defaults. When PeTTa is not available it fails (`petta_unavailable`, 503); there is no fallback to legacy numbers.
 
 Nothing here imports janus or PeTTa: the work in the child is an `after_load` step (`AtlasStep`), like `pln_chainer.ChainStep`.
@@ -81,7 +81,7 @@ from core.atlas_evidence import norm_label
 
 __all__ = [
     "RANKER_VERSION", "AtlasError", "AtlasRequest", "AtlasStep", "rank_atlas", "rank_atlas_outcome", "prune_links",
-    "engine_text", "PROVENANCE_HEADS", "read_stack",
+    "assemble_application", "engine_text", "PROVENANCE_HEADS", "read_stack",
     "kb_version", "load_order", "assemble_kb", "rank", "apply_tier_overrides", "effect_sources", "default_settings", "WINDOWS",
 ]
 
@@ -331,7 +331,8 @@ def assemble_kb(kb_files: Sequence[Path], drugage_source: Optional[Path] = None,
     return blocks, info
 
 
-def assemble_application(files, drugage_source=None, extra=()):
+def assemble_application(files: Sequence[Path], drugage_source: Optional[Path] = None,
+                         extra: Sequence[tuple[str, str]] = ()) -> tuple[list[tuple[str, str]], dict]:
     """Use every application fact once, including the complete generated DrugAge table."""
     from ontology.drugage_selector import BUILD_DRUGAGE
     source = Path(drugage_source or BUILD_DRUGAGE)
@@ -400,7 +401,8 @@ class EffectSourceRow:
     category: str
 
 
-def _attach_support(links, blocks, sources):
+def _attach_support(links: list[pc.Link], blocks: Sequence[tuple[str, str]],
+                    sources: dict[str, EffectSourceRow]) -> None:
     """Restore independent support for a single deduplicated Effect.
 
     The generated files retain one row per citation for hold-out by study.
@@ -415,7 +417,7 @@ def _attach_support(links, blocks, sources):
             location = f"{name}:{number}"
             if location in sources:
                 claim = pc.parse_sexpr(line.split(";")[0].strip())
-                claims.setdefault(claim, {}).setdefault(sources[location], location)
+                claims.setdefault(claim, {}).setdefault(sources[location].reference, location)
     by_location = {next(iter(group.values())): list(group.values())[1:]
                    for group in claims.values() if len(group) > 1}
     if by_location:
@@ -1391,7 +1393,7 @@ def rank_atlas(request: AtlasRequest, *, kb_files: Optional[Sequence[Path]] = No
                deadline_s: Optional[float] = None, tier_overrides: Optional[dict] = None, fetcher: Any = None) -> dict:
     """The ranking of `request` (the contract's output JSON), or AtlasError.
 
-    `kb_files` (default `pln_runner.atlas_stack(data_dir)`) is the stack; `drugage_source` the DrugAge file the rows of the
+    Service requests load the whole KB. Explicit `kb_files` or `data_dir` isolate evaluations. `drugage_source` is the file the rows of the
     candidates are taken from (default: build/drugage_etl.metta; missing, a 503 `atlas_kb_missing`); `settings` the
     chainer's (default: the configured queue schedule, restricted rules; tests force small queues here); `deadline_s` the budget of the PeTTa child
     (default 0.9 x PLN_QUERY_TIMEOUT_SECONDS, so the child stops with a named error before the worker would be killed).
