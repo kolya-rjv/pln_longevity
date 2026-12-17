@@ -595,7 +595,11 @@ class AtlasStep:
         `<compound> -> Lifespan` becomes `<compound> -> AnimalLifespan`, and the compound gets its own link
         `AnimalLifespan -> Lifespan` with the truth value the engine gives (strength 1.0, the confidence of its tier), with an
         evidence id of its own. The per-candidate pre-filter hands each derivation only its candidate's hop."""
+        # Explicit evaluation snapshots already contain just the pooled candidates.
+        # Retain their original translation metadata even for a filtered request.
         candidates = set(pool)
+        if any(name == DRUGAGE_BLOCK for name, _ in self.blocks):
+            candidates.update(m.group(1) for _, text in self.blocks for m in _CANDIDATE_RE.finditer(text))
         drug = sorted({link.src for link in links if link.src in candidates and link.kind == "drugage" and link.dst == LIFESPAN})
         if not drug:
             return links
