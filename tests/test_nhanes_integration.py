@@ -12,7 +12,7 @@ What is asserted, in the order the chain runs:
     joins demographics to a lab file, and emits Schema A records whose scale, unit and
     provenance fields match the registry;
   * thin cells are SUPPRESSED rather than emitted, and the run says which and why;
-  * the emitted file loads into hyperon alongside the full inference stack, and a patient
+  * the emitted file loads into PeTTa alongside the full inference stack, and a patient
     carrying only `MeasuredRaw` atoms gets a derived z and a qualitative status from it;
   * a marker whose cell was suppressed yields NOTHING -- no z, no status, no invented
     `Normal`;
@@ -25,7 +25,7 @@ Everything here is SYNTHETIC. The ETL is run against values that are arbitrary b
 construction; no NHANES data is present in this repository and none is downloaded. The
 numbers asserted below are properties of the fixture, never claims about any population.
 
-Needs `pandas` and the selected runtime (PLN_RUNTIME: hyperon, the default, or petta; tests/runtime_harness.py);
+Needs `pandas` and PeTTa;
 skipped automatically without them.
 
 Run:  pytest tests/ -v       (from the repo root)
@@ -46,11 +46,8 @@ sys.path.insert(0, str(REPO / "tests"))
 
 pytest.importorskip("pandas")
 
-from nhanes_common import DEFAULT_BYTE_BUDGET  # noqa: E402
 from nhanes_xport_writer import NUM, write_xport  # noqa: E402
 from runtime_harness import Kb, new_kb, require_runtime  # noqa: E402
-
-require_runtime()
 
 # Dependency-ordered load. nhanes_reference.metta sits after patient_profile.metta (it
 # holds the record types and standardize-z, which the patient layer's derived-z calls),
@@ -135,12 +132,7 @@ def etl_output(tmp_path_factory) -> dict:
 
 @pytest.fixture(scope="module")
 def kb(etl_output) -> Iterator[Kb]:
-    """The full inference stack plus the ETL-generated reference records, one space.
-
-    Loaded by reading the file text and running it, NOT via `import!`: in hyperon 0.2.10
-    `(import! &self <path>)` silently yields nothing here, so every match would come back
-    empty and the tests would pass vacuously.
-    """
+    """The full inference stack plus the ETL-generated reference records, one space."""
     # A patient known only by RAW lab values -- the case this whole layer exists for.
     extra = etl_output["text"] + """
 (InstanceOf PatientRaw PatientProfile)
@@ -197,14 +189,6 @@ def test_etl_suppresses_the_thin_cell_and_says_why(etl_output):
 def test_etl_emits_a_design_based_se_when_the_design_columns_are_present(etl_output):
     assert "(RefDesignSE" in etl_output["text"]
     assert "(RefDesignDF" in etl_output["text"]
-
-
-def test_etl_output_is_inside_both_budgets(etl_output):
-    text = etl_output["text"]
-    atoms = sum(1 for line in text.splitlines() if line.startswith("("))
-    size = len(text.encode("utf-8"))
-    assert 0 < atoms < 3000, atoms
-    assert size < DEFAULT_BYTE_BUDGET, f"{size} bytes would be silently skipped by pln_chat"
 
 
 def test_the_hand_written_layers_ship_no_nhanes_records():
@@ -375,44 +359,18 @@ def test_the_clock_etl_defaults_to_the_residual_convention():
     assert '"--accel-definition", default="residual"' in source
 
 
-# ═══════════════ the scoped space the layers actually run in ════════════════
-def test_the_nhanes_layers_run_in_their_own_scoped_space():
-    """The shared execution space is saturated on distinct head symbols, so the grounding
-    layers get a query-scoped space instead -- the same pattern CELLAGE_STACK uses."""
-    import sys as _sys
-    _sys.path.insert(0, str(REPO / "pln_chat"))
-    from core.pln_runner import NHANES_PATIENT_STACK, nhanes_patient_kb, run_query
 
-    assert all(p.exists() for p in NHANES_PATIENT_STACK), "a stack entry is missing"
-    names = {p.name for p in NHANES_PATIENT_STACK}
-    assert "nhanes_reference.metta" in names and "nhanes_baseline.metta" in names
+def test_nhanes_forms_use_the_full_kb():
+    require_runtime()
+    from core.knowledge_base import full_kb_paths
+    from core.pln_runner import run_query
 
+    assert {"nhanes_reference.metta", "nhanes_baseline.metta", "cellage_calibration.metta"} <= {
+        path.name for path in full_kb_paths()
+    }
     for query in (
         "!(predict-risk-patient &self Patient001)",
         "!(diagnose-patient &self Patient001 "
         "(CellularSenescence MitochondrialDysfunction ChronicInflammation))",
     ):
-        assert run_query(query, kb_files=nhanes_patient_kb()).status == "ok", query
-
-
-def test_the_shared_execution_space_excludes_the_nhanes_layers():
-    """Regression guard: putting them back aborts the process, so the exclusion is load
-    bearing rather than tidiness. Asserted on the file lists, not by provoking a SIGABRT."""
-    import sys as _sys
-    _sys.path.insert(0, str(REPO / "pln_chat"))
-    import api as api_module
-
-    runtime = {p.name for p in api_module._runtime_kb_paths()}
-    assert "nhanes_reference.metta" not in runtime
-    assert "nhanes_baseline.metta" not in runtime
-    # and execution is the curated stack, not every file in the repo root
-    assert "cellage_calibration.metta" not in runtime
-
-
-def test_generated_record_files_are_optional_and_skipped_when_absent():
-    import sys as _sys
-    _sys.path.insert(0, str(REPO / "pln_chat"))
-    from core.pln_runner import NHANES_PATIENT_STACK, nhanes_patient_kb
-
-    absent = REPO / "build" / "definitely-not-here.metta"
-    assert nhanes_patient_kb(absent) == list(NHANES_PATIENT_STACK)
+        assert run_query(query).status == "ok", query

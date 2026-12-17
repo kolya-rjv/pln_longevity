@@ -65,11 +65,11 @@ RUN python -m venv /opt/venv \
  && /opt/venv/bin/pip install --no-cache-dir --upgrade pip==25.1.1 \
  && /opt/venv/bin/pip install --no-cache-dir -c /tmp/req/constraints.txt \
       -r /tmp/req/requirements.txt -r /tmp/req/requirements-petta.txt \
- && /opt/venv/bin/python -c "import janus_swi, hyperon, fastapi, uvicorn, pandas; print('python deps ok')"
+ && /opt/venv/bin/python -c "import janus_swi, fastapi, uvicorn, pandas; print('python deps ok')"
 
 # ── 3. Application tree ──────────────────────────────────────────────────────────────────────────────────────────
 FROM pyenv AS app
-RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends git unzip ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 # Explicit paths only (never `COPY . .`): no .env, no .git, no logs, no local .petta or build/ from the host.
 COPY pln_chat/ pln_chat/
@@ -81,7 +81,8 @@ COPY data/cellage/cellAge.zip data/cellage/cellSignatures.zip data/cellage/
 COPY data/genage/human_genes.zip data/genage/models_genes.zip data/genage/
 COPY data/atlas/ data/atlas/
 COPY data/linage2/ data/linage2/
-COPY drugage_etl.py ./
+COPY drugage_etl.py genage_human_parser.py genage_models_parser.py cellage_etl.py ./
+COPY scripts/run_etl.sh scripts/run_etl.sh
 COPY scripts/setup_petta.sh scripts/setup_petta.sh
 COPY deploy/memory_probe.py deploy/linux_memory_test.sh deploy/entrypoint.sh deploy/
 # Belt and braces for a context without deploy/Dockerfile.dockerignore: this stage's layers never reach the runtime
@@ -89,17 +90,11 @@ COPY deploy/memory_probe.py deploy/linux_memory_test.sh deploy/entrypoint.sh dep
 RUN rm -rf pln_chat/.env pln_chat/logs pln_chat/ontology/metta_files \
  && find . -name '__pycache__' -prune -exec rm -rf {} + \
  && mkdir -p pln_chat/logs build
-# PeTTa (and patham9's PLN under it) at the commits scripts/setup_petta.sh pins. The .git directories are dropped
-# after the commit is recorded: the runtime needs the files, not the history.
+# The restricted PLN library is vendored. Build the complete HAGR data set.
 RUN sh scripts/setup_petta.sh \
  && git -C .petta/PeTTa rev-parse HEAD > .petta/PeTTa/PINNED_COMMIT \
- && git -C .petta/PeTTa/repos/PLN rev-parse HEAD > .petta/PeTTa/repos/PLN/PINNED_COMMIT \
- && rm -rf .petta/PLN-trueagi .petta/PeTTa/.git .petta/PeTTa/repos/PLN/.git
-# The DrugAge build POST /atlas/rank reads its candidates' rows from (git-ignored, so generated here, never copied).
-RUN /opt/venv/bin/python -m zipfile -e data/drugage/dataset.zip /tmp/drugage \
- && /opt/venv/bin/python drugage_etl.py --input /tmp/drugage/drugage.csv --output build/drugage_etl.metta \
- && rm -rf /tmp/drugage \
- && test -s build/drugage_etl.metta
+ && rm -rf .petta/PeTTa/.git
+RUN PYTHON=/opt/venv/bin/python bash scripts/run_etl.sh
 RUN /opt/venv/bin/python -m compileall -q pln_chat deploy/memory_probe.py >/dev/null
 
 # ── 4. Runtime ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -132,9 +127,8 @@ ENV PATH=/opt/venv/bin:/opt/swipl/bin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/b
     PLN_API_PORT=8000 \
     PLN_CORS_ORIGINS= \
     PLN_FORWARDED_ALLOW_IPS= \
-    PLN_RUNTIME=hyperon \
     PLN_WORKER_POOL_SIZE=2 \
-    PETTA_MEMORY_LIMIT_MB=512 \
+    PETTA_MEMORY_LIMIT_MB=2048 \
     PLN_QUERY_TIMEOUT_SECONDS=60
 WORKDIR /app/pln_chat
 USER pln:pln

@@ -6,10 +6,8 @@ the translator invented a four-compound pool and ranked only those, and a
 generic MeTTa match returned nothing because DrugAge rows are excluded from the
 runtime space.
 
-Answering it needs the arithmetic in Python (1,043 compounds is 1,043 MeTTa
-calls, and loading the rows to rank them in one space aborts hyperon), which
-makes `test_python_scoring_agrees_with_the_metta_engine` the load-bearing test
-in this file: it is what stops the second implementation from drifting.
+The discovery endpoint scores rows in Python. The parity test compares those
+scores with PeTTa on the same evidence.
 
 Run from the repository root:
     pytest tests/test_drugage_discovery.py -q
@@ -22,6 +20,8 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+
+from runtime_harness import require_runtime
 
 REPO = Path(__file__).resolve().parent.parent
 PLN_CHAT = REPO / "pln_chat"
@@ -64,7 +64,7 @@ def _get(path: str):
 @pytest.mark.slow
 def test_python_scoring_agrees_with_the_metta_engine():
     """Bit-for-bit, on every compound of the fixture. Drift fails here."""
-    pytest.importorskip("hyperon")
+    require_runtime()
     rows = load_rows(REAL_ROWS)
     compounds = sorted({r.compound for r in rows})
 
@@ -237,7 +237,7 @@ def test_interventions_endpoint_rejects_both_filters_at_once():
 def test_the_significance_gate_binds_at_every_tier_not_just_one():
     """Each combination, by arithmetic, with no engine and no `slow` marker.
 
-    The parity test above compares Python against hyperon, but its fixture had
+    The parity test above compares Python against PeTTa, but its fixture had
     no non-ITP non-significant row until this change, so the two
     implementations agreed about the gate by never reaching it — while the gate
     itself was inert for 3,107 of the build's 3,208 non-ITP rows. `min(tier,

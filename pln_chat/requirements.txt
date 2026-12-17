@@ -1,3 +1,4 @@
+-r requirements-petta.txt
 gradio>=4.0
 openai>=1.40          # strict structured outputs, message.refusal (core/patient_extract.py)
 pydantic>=2.0
@@ -6,7 +7,4 @@ pypdf>=4.0          # PDF text extraction for the Ontology Expander pipeline
 pandas>=2.0         # HAGR ETL (drugage_etl.py / genage / cellage — scripts/run_etl.sh)
 fastapi>=0.100      # HTTP/JSON API (api.py) — sibling of the Gradio UI
 uvicorn>=0.23       # ASGI server for api.py
-httpx>=0.24         # public-source lookups of /atlas/rank audit mode (core/atlas_sources.py); pinned in deploy/constraints.txt
-# PLN runtime: the calibration + deduction layers are verified against this
-# exact version (see pln_deduction.metta §5 / docs/deduction_layer.md).
-hyperon==0.2.10
+httpx>=0.24         # public evidence lookups in Atlas audit mode
