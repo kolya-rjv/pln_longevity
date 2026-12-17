@@ -123,7 +123,7 @@ def _calibration(stack: Stack) -> dict:
     policy_note = [n for n in reversed(note_lines) if n["text"] and set(n["text"]) != {"-"}]
     # every use of the function or of a GenAge predicate in a .metta file of the repository root, outside a declaration
     uses: dict[str, list] = {s: [] for s in (CALIBRATION_FUNCTION, *PREDICATES)}
-    stack_files = {Path(p).name for p in pln_runner.atlas_stack()}
+    stack_files = {Path(p).name for p in pln_runner.full_kb_paths()}
     for path in sorted(pln_runner.ONTOLOGY_DIR.glob("*.metta")):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             toks = list(tokens(line))
@@ -145,7 +145,7 @@ def _stack_genage_atoms(stack: Stack) -> dict:
     return out
 
 
-def _queries(gene: str, model_symbols: list[str], node: str, extra: str) -> list[dict]:
+def _queries(gene: str, model_symbols: list[str], node: str) -> list[dict]:
     asks = [("The human record's reasons, each with the weight the table gives it",
              f"(match &self (, (InvolvesGene $row {gene}) (HasSelectionBasis $row $b)) "
              f"(Reason $row $b ({CALIBRATION_FUNCTION} $b)))")]
@@ -162,8 +162,8 @@ def _queries(gene: str, model_symbols: list[str], node: str, extra: str) -> list
     # on PeTTa, the runtime the ranker itself uses, with the stack's files as the ranker's child loads them
     from core import atlas_ranker as ar
     from core.metta_runtime import get_runtime
-    blocks = ar.read_stack(pln_runner.atlas_stack()) + [("genage_slice.metta", extra)]
-    results = get_runtime("petta").run_program(ar.engine_text(blocks), [f"!{text}" for _, text in asks])
+    blocks = ar.load_order(ar.read_stack(pln_runner.full_kb_paths()))
+    results = get_runtime().run_program(ar.engine_text(blocks), [f"!{text}" for _, text in asks])
     if len(results) != len(asks):
         raise RecordError(f"the engine answered {len(results)} of {len(asks)} queries")
     return [{"question": q, "query": f"!{text}", "answers": sorted(" ".join(a.split()) for a in found)}
@@ -200,8 +200,6 @@ def record_genage() -> dict:
 
     atoms = {"human": _gene_atoms(_parsed(GENAGE["human"]), {gene}, GENAGE["human"]["etl"]),
              "models": _gene_atoms(_parsed(GENAGE["models"]), set(model_symbols), GENAGE["models"]["etl"])}
-    extra = "\n".join(a["text"] for part in ("human", "models") for a in atoms[part])
-
     from ontology.gene_index import gene_index
     found, resolved_as = gene_index().lookup(gene)
     stack = Stack()
@@ -217,12 +215,12 @@ def record_genage() -> dict:
         "atoms": atoms,
         "parsers": {part: f"{GENAGE[part]['parser']}.py" for part in ("human", "models")},
         "calibration": _calibration(stack),
-        "stack": {"files": [Path(p).name for p in pln_runner.atlas_stack()], "genage_atoms": _stack_genage_atoms(stack),
+        "stack": {"files": [Path(p).name for p in pln_runner.full_kb_paths()], "genage_atoms": _stack_genage_atoms(stack),
                   "node_atoms": [{"text": a["text"], "file": a["file"]} for head in sorted(stack.by_head)
                                  for a in stack.by_head[head] if node in a["atom"][1:3]]},
         "lookup": {"query": gene, "resolved_as": resolved_as, "sources": sorted({r.source for r in found}),
                    "records": [r.as_dict() for r in found]},
-        "queries": _queries(gene, model_symbols, node, extra),
+        "queries": _queries(gene, model_symbols, node),
         "ranker": ranker,
         "lift": [x for x in (_lift(r, f"GenAgeModelRow_{i}") for i, r in model_rows) if x],
     }

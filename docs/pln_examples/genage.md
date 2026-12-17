@@ -130,7 +130,7 @@ Two limits of this number. It is a confidence with no strength, and it is attach
 
 ## 3. What is missing, shown by recorded queries
 
-We added the atoms of section 2 to the ranker's knowledge base (its 13 files, as it loads them) and put 7 questions to the engine. The engine is PeTTa, the MeTTa runtime the ranker runs on.
+PeTTa loaded the 47 application files, including the generated GenAge tables. We asked the following 7 questions without adding any facts.
 
 **Table 3.1.** The questions and the engine's answers.
 
@@ -155,11 +155,11 @@ What it cannot do:
 - **Give the mouse record a truth value.** The role and the 40% are facts without `stv`; no rule turns them into one, as a rule does for a DrugAge row.
 - **Start a link at the gene.** Questions 3, 4 and 5 have no answer: nothing with a truth value leaves `GHR`, `Ghr` or `Gene_GHR`.
 
-**Does any route use them?** No, for three reasons that can each be checked:
+**Does the ranking use these records?** The generated tables supply the following facts.
 
-1. The ranker's knowledge base holds no GenAge atom: 0 `HasLifespanEffect`, 0 `HasSelectionBasis`, 0 `InstanceOf GeneticExperiment`, 0 `InstanceOf HumanAgingGene`, 0 `LifespanChangePercent`. The files under `build/` are on no load path.
-2. No rule reads them. Outside their declarations, `HasSelectionBasis`, `HasLifespanEffect` and `LifespanChangePercent` appear in no `.metta` file of the repository root; `InvolvesGene` appears only in `cellage_calibration.metta`, which reads CellAge rows and is not one of the ranker's files.
-3. The ranker's own run shows it (Table 3.2).
+1,647 `HasLifespanEffect`, 380 `HasSelectionBasis`, 2,205 `InstanceOf GeneticExperiment`, 307 `InstanceOf HumanAgingGene`, 1,272 `LifespanChangePercent`.
+
+The CellAge rules use `InvolvesGene` for cellular experiments. No rule converts the GenAge selection reasons or lifespan measurements into a signed link for this gene. The drug's route therefore ends at the gene, as Table 3.2 shows.
 
 **Table 3.2.** The ranker's answer today for somatropin, the drug that acts on the gene (request: obesity, the one disease it is a candidate for).
 
@@ -281,7 +281,7 @@ For ALIS:
 
 ## How this page was made
 
-- `python -m scripts.atlas.examples.record_genage` wrote [`recorded/genage.json`](recorded/genage.json): the records read from the committed archives, the atoms the two parsers write for them (run into a temporary folder, as `scripts/run_etl.sh` runs them into `build/`), the table of weights with file and line, the search of the `.metta` files, the 7 queries run on PeTTa, and the ranker's run for somatropin (knowledge base version `406ba51e5792`, engine petta, rule set `legacy`).
+- `python -m scripts.atlas.examples.record_genage` wrote [`recorded/genage.json`](recorded/genage.json): the records read from the committed archives, the atoms the two parsers write for them (run into a temporary folder, as `scripts/run_etl.sh` runs them into `build/`), the table of weights with file and line, the search of the `.metta` files, the 7 queries run on PeTTa, and the ranker's run for somatropin (knowledge base version `10f6350ff23f`, engine petta, rule set `legacy`).
 - The proposed link is computed by the DrugAge row rule itself (`ontology.drugage_fold.lift_row`), not restated.
 - M2 and M3 are read from the recorded rapamycin run ([`recorded/rapamycin.json`](recorded/rapamycin.json)).
 - Tables 4.3, 4.4 and 4.5 are computed by `pln_chat/core/tv_policy.py`; nothing in them is typed.

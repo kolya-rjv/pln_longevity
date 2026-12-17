@@ -21,7 +21,7 @@
   "hop_discount": 0.9,
   "leak": 0.02,
   "lifespan_mortality_bridge": {
-   "file": "drugage_calibration.metta:226",
+   "file": "drugage_calibration.metta:225",
    "text": "(Effect Lifespan Mortality Neg (stv 1.0 1.0))"
   },
   "outcome_ratio_half_saturation": {
@@ -139,90 +139,66 @@
   "chainer": "pln",
   "complete": true,
   "discount": 0.9,
-  "drugage_rows": 542,
+  "drugage_rows": 3423,
   "drugage_source": "drugage_etl.metta",
   "kb_files": [
-   "system_types.metta",
-   "logical_predicates.metta",
-   "epistemic_calibration.metta",
-   "species_taxonomy.metta",
-   "pln_deduction.metta",
-   "drugage_calibration.metta",
-   "atlas_linage2_pc.metta",
-   "atlas_pathways.metta",
-   "atlas_compounds_cvd.metta",
    "atlas_biomarkers_cvd.metta",
+   "atlas_compounds_cvd.metta",
    "atlas_compounds_risks.metta",
    "atlas_layers_risks.metta",
-   "atlas_drugage_slice",
+   "atlas_linage2_pc.metta",
+   "atlas_pathways.metta",
+   "atlas_safety.metta",
+   "atlas_safety_facts.metta",
+   "cellage_calibration.metta",
+   "drugage_calibration.metta",
+   "drugage_entries.metta",
+   "drugage_etl_short.metta",
+   "epistemic_calibration.metta",
+   "evidence_calibration.metta",
+   "grim_age_core.metta",
+   "grim_age_lu2019_evidence.metta",
+   "hallmark_targeting.metta",
+   "hallmarks_core.metta",
+   "hallmarks_lopezotin2023_anchors.metta",
+   "hallmarks_lopezotin2023_intervention_evidence.metta",
+   "human_evidence.metta",
+   "lifestyle_evidence.metta",
+   "linage2_core.metta",
+   "linage2_fong2025_evidence.metta",
+   "logical_predicates.metta",
+   "measurement_types.metta",
+   "mechanistic_bridges.metta",
+   "nhanes_baseline.metta",
+   "nhanes_reference.metta",
+   "patient_profile.metta",
+   "pln_abductive_diagnosis.metta",
+   "pln_counterfactual.metta",
+   "pln_deduction.metta",
+   "pln_intervention_ranking.metta",
+   "pln_linage2.metta",
+   "pln_risk_prediction.metta",
+   "pln_supplement_recommendation.metta",
+   "species_taxonomy.metta",
+   "supplement_evidence.metta",
+   "system_types.metta",
+   "cellage_expression.metta",
+   "cellage_genes.metta",
+   "cellage_metadata.metta",
+   "genage_human_etl.metta",
+   "genage_models_etl.metta",
+   "drugage_etl.metta",
    "lib_pln_restricted.metta",
    "atlas_ranking.metta"
   ],
-  "kb_version": "406ba51e57923452b8ddced346d26c303f699fc202cb493388b98b15f0e24e80",
+  "kb_version": "10f6350ff23f372027d1da90dc688003c55de171e65cb9175f65edaac162737e",
   "leak": 0.02,
   "mapping": "affine",
   "mortality_in_score": true,
   "ranker": "atlas-ranker/1",
   "ruleset": "restricted",
   "runtime": "petta",
-  "translation": {
-   "Acarbose": "AnimalStudies_Replicated",
-   "Acetazolamide": "AnimalStudies_Single",
-   "Alpha_ketoglutarate": "AnimalStudies_Replicated",
-   "Aspirin": "AnimalStudies_Replicated",
-   "Bacitracin": "AnimalStudies_Single",
-   "Canagliflozin": "AnimalStudies_Replicated",
-   "Candesartan_cilexetil": "AnimalStudies_Replicated",
-   "Captopril": "AnimalStudies_Replicated",
-   "Carvedilol": "AnimalStudies_Single",
-   "Celecoxib": "AnimalStudies_Single",
-   "Colchine": "AnimalStudies_Single",
-   "Cortisone": "AnimalStudies_Single",
-   "Dexamethasone_sodium_phosphate": "AnimalStudies_Single",
-   "Dimethyl_fumarate": "AnimalStudies_Replicated",
-   "Doxazosin_mesylate": "AnimalStudies_Single",
-   "Enalapril": "AnimalStudies_Replicated",
-   "Everolimus": "AnimalStudies_Single",
-   "Fenofibrate": "AnimalStudies_Single",
-   "Fisetin": "AnimalStudies_Replicated",
-   "Fluvastatin": "AnimalStudies_Single",
-   "Furosemide": "AnimalStudies_Single",
-   "Glycine": "AnimalStudies_Replicated",
-   "Guanfacine_hydrochloride": "AnimalStudies_Single",
-   "Hydralazine": "AnimalStudies_Replicated",
-   "Hydrocortisone": "AnimalStudies_Replicated",
-   "Ibuprofen": "AnimalStudies_Single",
-   "Indomethacin": "AnimalStudies_Single",
-   "Ivabradine": "AnimalStudies_Replicated",
-   "Losartan": "AnimalStudies_Replicated",
-   "Meclizine": "AnimalStudies_Replicated",
-   "Memantine_Hydrochloride": "AnimalStudies_Single",
-   "Metformin": "AnimalStudies_Replicated",
-   "Metolazone": "AnimalStudies_Single",
-   "Metoprolol": "AnimalStudies_Replicated",
-   "Mycophenolic_acid": "AnimalStudies_Replicated",
-   "N_17alphaestradiol": "AnimalStudies_Replicated",
-   "Naproxen": "AnimalStudies_Single",
-   "Nebivolol": "AnimalStudies_Replicated",
-   "Nicardipine_hydrochloride": "AnimalStudies_Single",
-   "Nicotinamide_mononucleotide": "AnimalStudies_Single",
-   "Nicotinamide_riboside": "AnimalStudies_Replicated",
-   "Nisoldipine": "AnimalStudies_Single",
-   "Nordihydroguaiaretic_acid": "AnimalStudies_Replicated",
-   "Pilocarpine": "AnimalStudies_Replicated",
-   "Pravastatin": "AnimalStudies_Single",
-   "Quercetin": "AnimalStudies_Replicated",
-   "Rapamycin": "AnimalStudies_Replicated",
-   "Resveratrol": "AnimalStudies_Replicated",
-   "Sevelamer": "AnimalStudies_Single",
-   "Simvastatin": "AnimalStudies_Replicated",
-   "Sodium_Nitroprusside": "AnimalStudies_Single",
-   "Spermidine": "AnimalStudies_Replicated",
-   "Sulfamethoxazole": "AnimalStudies_Single",
-   "Sulindac": "AnimalStudies_Replicated",
-   "Theophylline": "AnimalStudies_Single",
-   "Verapamil": "AnimalStudies_Single"
-  }
+  "translation": {}
  },
  "fold": null,
  "item": {
@@ -272,7 +248,7 @@
     "evidence": [
      {
       "confidence": 0.85,
-      "evidence_id": 1255,
+      "evidence_id": 2247,
       "file": "atlas_compounds_cvd.metta:605",
       "from": "Rosuvastatin",
       "kind": "curated",
@@ -296,12 +272,12 @@
     ],
     "sign": "Neg",
     "stamp": [
-     1255
+     2247
     ],
     "strength": 0.727729,
     "through": [],
     "units": [
-     1254
+     2246
     ]
    },
    {
@@ -310,7 +286,7 @@
     "evidence": [
      {
       "confidence": 0.85,
-      "evidence_id": 1256,
+      "evidence_id": 2248,
       "file": "atlas_compounds_risks.metta:3883",
       "from": "Rosuvastatin",
       "kind": "curated",
@@ -333,12 +309,12 @@
     ],
     "sign": "Neg",
     "stamp": [
-     1256
+     2248
     ],
     "strength": 0.5,
     "through": [],
     "units": [
-     1254
+     2246
     ]
    },
    {
@@ -347,7 +323,7 @@
     "evidence": [
      {
       "confidence": 0.7,
-      "evidence_id": 1254,
+      "evidence_id": 2246,
       "file": "atlas_biomarkers_cvd.metta:130",
       "from": "Rosuvastatin",
       "kind": "curated",
@@ -363,7 +339,7 @@
      },
      {
       "confidence": 0.75,
-      "evidence_id": 207,
+      "evidence_id": 351,
       "file": "atlas_layers_risks.metta:313",
       "from": "Biomarker_LDLCholesterol",
       "kind": "curated",
@@ -387,16 +363,16 @@
     ],
     "sign": "Neg",
     "stamp": [
-     207,
-     1254
+     351,
+     2246
     ],
     "strength": 0.25,
     "through": [
      "Biomarker_LDLCholesterol"
     ],
     "units": [
-     207,
-     1254
+     351,
+     2246
     ]
    },
    {
@@ -405,7 +381,7 @@
     "evidence": [
      {
       "confidence": 0.7,
-      "evidence_id": 1254,
+      "evidence_id": 2246,
       "file": "atlas_biomarkers_cvd.metta:130",
       "from": "Rosuvastatin",
       "kind": "curated",
@@ -421,7 +397,7 @@
      },
      {
       "confidence": 0.75,
-      "evidence_id": 208,
+      "evidence_id": 352,
       "file": "atlas_biomarkers_cvd.metta:41",
       "from": "Biomarker_LDLCholesterol",
       "kind": "curated",
@@ -445,16 +421,16 @@
     ],
     "sign": "Neg",
     "stamp": [
-     208,
-     1254
+     352,
+     2246
     ],
     "strength": 0.25,
     "through": [
      "Biomarker_LDLCholesterol"
     ],
     "units": [
-     208,
-     1254
+     352,
+     2246
     ]
    }
   ],
@@ -475,8 +451,8 @@
     {
      "confidence": 0.4724999999999999,
      "evidence_ids": [
-      1254,
-      207
+      2246,
+      351
      ],
      "expressions": [],
      "path": [
@@ -504,7 +480,7 @@
         "source": "atlas_biomarkers_cvd.metta:130",
         "tier": null
        },
-       "evidence_id": 1254,
+       "evidence_id": 2246,
        "from": "Rosuvastatin",
        "hop": 1,
        "link": {
@@ -526,7 +502,7 @@
           ],
           "stamp": [
            0,
-           1254
+           2246
           ],
           "term": "(Not (State Biomarker_LDLCholesterol))"
          },
@@ -569,7 +545,7 @@
           ],
           "stamp": [
            0,
-           1254
+           2246
           ],
           "term": "(State Biomarker_LDLCholesterol)"
          },
@@ -602,7 +578,7 @@
         "source": "atlas_layers_risks.metta:313",
         "tier": null
        },
-       "evidence_id": 207,
+       "evidence_id": 351,
        "from": "Biomarker_LDLCholesterol",
        "hop": 2,
        "link": {
@@ -624,8 +600,8 @@
           ],
           "stamp": [
            0,
-           207,
-           1254
+           351,
+           2246
           ],
           "term": "(State AcuteMyocardialInfarction)"
          },
@@ -670,7 +646,7 @@
     {
      "confidence": 0.85,
      "evidence_ids": [
-      1255
+      2247
      ],
      "expressions": [],
      "path": [
@@ -697,7 +673,7 @@
         "source": "atlas_compounds_cvd.metta:605",
         "tier": null
        },
-       "evidence_id": 1255,
+       "evidence_id": 2247,
        "from": "Rosuvastatin",
        "hop": 1,
        "link": {
@@ -719,7 +695,7 @@
           ],
           "stamp": [
            0,
-           1255
+           2247
           ],
           "term": "(Not (State CardiovascularDisease))"
          },
@@ -762,7 +738,7 @@
           ],
           "stamp": [
            0,
-           1255
+           2247
           ],
           "term": "(State CardiovascularDisease)"
          },
@@ -796,7 +772,7 @@
     {
      "confidence": 0.85,
      "evidence_ids": [
-      1256
+      2248
      ],
      "expressions": [],
      "path": [
@@ -823,7 +799,7 @@
         "source": "atlas_compounds_risks.metta:3883",
         "tier": null
        },
-       "evidence_id": 1256,
+       "evidence_id": 2248,
        "from": "Rosuvastatin",
        "hop": 1,
        "link": {
@@ -845,7 +821,7 @@
           ],
           "stamp": [
            0,
-           1256
+           2248
           ],
           "term": "(Not (State CoronaryHeartDisease))"
          },
@@ -888,7 +864,7 @@
           ],
           "stamp": [
            0,
-           1256
+           2248
           ],
           "term": "(State CoronaryHeartDisease)"
          },
@@ -922,8 +898,8 @@
     {
      "confidence": 0.4724999999999999,
      "evidence_ids": [
-      1254,
-      208
+      2246,
+      352
      ],
      "expressions": [],
      "path": [
@@ -951,7 +927,7 @@
         "source": "atlas_biomarkers_cvd.metta:130",
         "tier": null
        },
-       "evidence_id": 1254,
+       "evidence_id": 2246,
        "from": "Rosuvastatin",
        "hop": 1,
        "link": {
@@ -973,7 +949,7 @@
           ],
           "stamp": [
            0,
-           1254
+           2246
           ],
           "term": "(Not (State Biomarker_LDLCholesterol))"
          },
@@ -1016,7 +992,7 @@
           ],
           "stamp": [
            0,
-           1254
+           2246
           ],
           "term": "(State Biomarker_LDLCholesterol)"
          },
@@ -1049,7 +1025,7 @@
         "source": "atlas_biomarkers_cvd.metta:41",
         "tier": null
        },
-       "evidence_id": 208,
+       "evidence_id": 352,
        "from": "Biomarker_LDLCholesterol",
        "hop": 2,
        "link": {
@@ -1071,8 +1047,8 @@
           ],
           "stamp": [
            0,
-           208,
-           1254
+           352,
+           2246
           ],
           "term": "(State CoronaryHeartDisease)"
          },

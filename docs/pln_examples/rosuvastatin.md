@@ -229,12 +229,12 @@ Two routes may be revised (merged as independent evidence) only if they share no
 
 | Route | Links | (s, c) | s × c | Evidence units | What the ranker does |
 |---|---|---|---|---|---|
-| R1 | L1 | (0.7277, 0.85) | 0.6186 | 1254 | kept: the best route of its unit |
-| R2 | L2 | (0.50, 0.85) | 0.425 | 1254 | shares unit 1254 with R1: not counted again |
-| R3 | L3 then L4 | (0.25, 0.4725) | 0.1181 | 208, 1254 | shares unit 1254 with R1: not counted again |
-| R4 | L3 then L5 | (0.25, 0.4725) | 0.1181 | 207, 1254 | shares unit 1254 with R1: not counted again |
+| R1 | L1 | (0.7277, 0.85) | 0.6186 | 2246 | kept: the best route of its unit |
+| R2 | L2 | (0.50, 0.85) | 0.425 | 2246 | shares unit 2246 with R1: not counted again |
+| R3 | L3 then L4 | (0.25, 0.4725) | 0.1181 | 352, 2246 | shares unit 2246 with R1: not counted again |
+| R4 | L3 then L5 | (0.25, 0.4725) | 0.1181 | 351, 2246 | shares unit 2246 with R1: not counted again |
 
-Unit 1254 is formed by L1, L2 and L3: their study ids overlap (`CHEMBL1496:phase4`, `PMID:18997196`), so the trial and the approval record count as one study. Every route contains one of these links, so all 4 routes are one piece of evidence. The ranker keeps the best of them, R1, and revises nothing. The protective side is therefore (0.7277, 0.85) and the score is 0.7277 × 0.85 = 0.6186.
+Unit 2246 is formed by L1, L2 and L3: their study ids overlap (`CHEMBL1496:phase4`, `PMID:18997196`), so the trial and the approval record count as one study. Every route contains one of these links, so all 4 routes are one piece of evidence. The ranker keeps the best of them, R1, and revises nothing. The protective side is therefore (0.7277, 0.85) and the score is 0.7277 × 0.85 = 0.6186.
 
 Routes that end at coronary heart disease or heart attack count for the request because the knowledge base declares them subtypes of cardiovascular disease (`(Inheritance CoronaryHeartDisease CardiovascularDisease)`, `(Inheritance AcuteMyocardialInfarction CoronaryHeartDisease)`). No truth value is attached to that step.
 
@@ -396,7 +396,7 @@ The chainer returns exactly these: with the premise true, (0.0954, 0.922042) at 
 
 ## How this page was made
 
-- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `406ba51e5792`, engine petta, rule set `legacy`) into [`recorded/rosuvastatin.json`](recorded/rosuvastatin.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
+- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `10f6350ff23f`, engine petta, rule set `legacy`) into [`recorded/rosuvastatin.json`](recorded/rosuvastatin.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
 - Study designs, sizes and effects come from `data/atlas/study_records.json`, one record per cited paper, read from its PubMed abstract.
 - Tables 3.7, 4.1 and 4.2 are computed by `pln_chat/core/tv_policy.py`; nothing in them is typed.
 - The chainer's answers were produced by `scripts/atlas/examples/run_chainer_cases.sh` and are read from `chainer/output/`.
