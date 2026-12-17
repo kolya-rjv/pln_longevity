@@ -62,3 +62,8 @@
 (EffectScale Lu2019_AgeAccelGrim_CHF "reported AgeAccelGrim scale")
 (PValue Lu2019_AgeAccelGrim_CHF 4.9e-9)
 (SupportedByPublication Lu2019_AgeAccelGrim_CHF LuEtAl2019_GrimAge)
+
+;; Atlas declares these nodes as Disease. PeTTa checks the explicit Outcome
+;; type of HasOutcome as well as the Inheritance facts above.
+(: CoronaryHeartDisease Outcome)
+(: CongestiveHeartFailure Outcome)
