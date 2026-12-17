@@ -12,22 +12,12 @@ The prompt half was fixed earlier (a file over PLN_PROMPT_FILE_MAX_BYTES becomes
 a schema card). This module covers the other half — the data itself:
 
 * `ontology.gene_index` reads the four SOURCE TABLES under `data/` (falling back
-  to the committed zips) rather than the generated MeTTa, because `build/` is
-  gitignored, is 8-14x over PLN_MAX_KB_FILE_BYTES, and because
-  `genage_models_parser.py:57` destroys the real symbols on the way out;
+  to the committed zips) to preserve the original gene identifiers and metadata;
 * `GET /genes`, `/genes/{key}`, `/genes/sources` and `/genes/intersection`
   answer the four questions above without an LLM;
-* `cellage_calibration.metta` + `ontology.cellage_selector` lift a SELECTED,
-  CAPPED slice of curated rows into `(Effect <gene> CellularSenescence <sign>
-  (stv s c))` — the only inference in this patch, and the one place a number is
-  produced.
-
-The load-bearing tests here are the honesty ones: that the lift's confidence is
-the `evidence-confidence` lookup and not a literal, that the ETL's own
-`(Causes … (stv 0.82 0.70))` numbers never reach a response, that a symbol join
-against GenAge models is warned about, and that the row cap is enforced BEFORE
-hyperon is called — that last one because the failure it prevents aborts the
-process rather than raising.
+* CellAge inference lifts evidence rows into calibrated effects in PeTTa.
+  The confidence comes from the KB evidence tier. The API reports provenance
+  and flags ambiguous joins to GenAge model organisms.
 
 Run from the repository root:
     pytest tests/test_gene_queries.py -q
@@ -54,7 +44,6 @@ import api as api_module  # noqa: E402
 import core.executor as executor_module  # noqa: E402
 import ontology.cellage_selector as selector  # noqa: E402
 from core.pln_runner import (  # noqa: E402
-    CELLAGE_STACK,
     parse_cellage_effects,
     run_cellage_effects,
 )
@@ -312,16 +301,14 @@ def test_metta_row_ids_match_the_generated_etl_exactly():
         assert mine == emitted, f"{source}: index and ETL disagree on row atoms"
 
 
-# ── the scoped hyperon slice ─────────────────────────────────────────────────
+# ── CellAge inference ─────────────────────────────────────────────────
 
-def test_the_row_cap_is_enforced_before_hyperon_is_ever_called():
-    """The abort is uncatchable, so a cap checked afterwards is not a cap."""
+def test_cellage_selector_applies_only_an_explicit_limit():
     rows = selector.load_rows(CELLAGE_SAMPLE)
-    assert rows, "the committed fixture must parse"
-    assert len(selector.select_rows(rows, limit=10_000)) <= selector.MAX_ROWS
-    # And the slice builder honours it end to end, on the real build too.
-    _text, selected = selector.build_cellage_slice(limit=10_000)
-    assert len(selected) <= selector.MAX_ROWS
+    selected = selector.select_rows(rows)
+    assert len(selected) > 2
+    assert selector.select_rows(rows, limit=2) == selected[:2]
+    assert selector.build_cellage_slice(source=CELLAGE_SAMPLE)[1] == selected
 
 
 def test_an_unclear_row_is_never_selected_for_lifting():
@@ -385,7 +372,9 @@ def test_the_confidence_really_comes_from_epistemic_calibration():
     # epistemic_calibration.metta rather than appending a second equation, which
     # MeTTa would keep alongside the first.
     blocks = []
-    for path in CELLAGE_STACK:
+    for path in sorted(REPO.glob("*.metta")):
+        if path.name == "pln_chainer.metta":
+            continue
         text = path.read_text(encoding="utf-8")
         if path.name == "epistemic_calibration.metta":
             assert "(= (evidence-confidence InVitro) 0.35)" in text
@@ -425,7 +414,9 @@ def test_the_inference_endpoint_never_presents_the_etl_truth_values():
         assert (effect["strength"], effect["confidence"]) != (0.82, 0.70)
     assert "not_the_etl_numbers" in inference["semantics"]
     assert "cellage_calibration.metta" in inference["stack"]
-    assert inference["rows_injected"] <= inference["rows_cap"]
+    assert inference["rows_injected"] == len(inference["effects"])
+    assert inference["rows_cap"] is None
+    assert inference["stack"] == [path.name for path in api_module._runtime_kb_paths()]
 
 
 def test_inference_is_opt_in_and_absent_by_default():
@@ -463,13 +454,8 @@ def test_a_fixture_backed_answer_says_it_is_a_sample(monkeypatch):
     assert inference["note"] and "sample" in inference["note"]
 
 
-def test_the_calibration_layer_is_discoverable_and_small_enough_to_load():
-    """A hand-written layer belongs in the runtime space; an ETL dump does not."""
-    from config import PLN_MAX_KB_FILE_BYTES
-
-    path = REPO / "cellage_calibration.metta"
-    assert path.exists()
-    assert path.stat().st_size < PLN_MAX_KB_FILE_BYTES
+def test_the_calibration_layer_is_discoverable():
+    assert REPO / "cellage_calibration.metta" in api_module._runtime_kb_paths()
     files = _get("/ontology/files").json()
     assert "cellage_calibration.metta" in files["files"]
 

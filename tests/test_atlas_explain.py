@@ -300,10 +300,10 @@ def test_the_tab_renders_a_ranking_for_pc1m_on_the_fixture(monkeypatch):
 def test_the_tab_shows_the_ranker_s_message_not_a_traceback(monkeypatch):
     atlas_tab = _tab_env(monkeypatch)
     import core.metta_runtime as mr
-    monkeypatch.setattr(mr, "runtime_available_for", lambda name, petta_home=None: name != "petta")
+    monkeypatch.setattr(mr.PettaRuntime, "available", lambda self: False)
     status, treatments, investigational, explanations, not_scored = atlas_tab.on_rank("M", ["PC1M"], "Early")
     assert "petta_unavailable" in status and "Traceback" not in status and treatments == [] and explanations == ""
-    monkeypatch.setattr(mr, "runtime_available_for", lambda name, petta_home=None: True)
+    monkeypatch.setattr(mr.PettaRuntime, "available", lambda self: True)
     import ontology.drugage_selector as sel
     monkeypatch.setattr(ar, "ATLAS_DRUGAGE_SOURCE", None)
     monkeypatch.setattr(sel, "BUILD_DRUGAGE", REPO / "no-such-dir" / "drugage_etl.metta")

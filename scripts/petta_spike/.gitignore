@@ -1,5 +1,0 @@
-out/
-out_*/
-diag/
-__pycache__/
-baseline_hyperon*.json

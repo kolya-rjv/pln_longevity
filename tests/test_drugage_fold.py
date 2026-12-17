@@ -59,7 +59,6 @@ from ontology.drugage_fold import (  # noqa: E402
 )
 from ontology.drugage_scoring import load_knobs, score_row  # noqa: E402
 from ontology.drugage_selector import (  # noqa: E402
-    MAX_ROWS,
     SAMPLE_DRUGAGE,
     DrugAgeRow,
     _norm,
@@ -511,10 +510,9 @@ def test_every_row_as_its_own_unit_gives_the_row_level_figures_of_the_earlier_de
 
 
 def test_the_hyperon_era_row_cap_does_not_apply_to_the_fold(three):
-    """drugage_selector.MAX_ROWS = 150 is a hyperon safety constant; Resveratrol alone has 170 rows."""
-    assert MAX_ROWS == 150
+    """The full Resveratrol record set exceeds the former engine limit."""
     rows = [r for r in three if r.compound == "Resveratrol"]
-    assert len(rows) == 170 > MAX_ROWS
+    assert len(rows) == 170
     f = fold_compound(rows, zero_rows="protective")
     assert f.rows_scorable == 170
     assert sum(i.rows_covered for i in f.items) == 170

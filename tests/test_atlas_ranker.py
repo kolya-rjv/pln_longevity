@@ -130,14 +130,9 @@ def _library_revision(pairs: list[tuple[float, float]]) -> tuple[float, float]:
 
 # ══════════════════════════════ no engine ═══════════════════════════════════════
 
-def test_the_atlas_stack_is_its_own():
-    """New atlas files join no existing stack (CONTRACT hard rule 2); the data files are one list, swapped by a directory."""
-    import api
-    atlas_names = set(pln_runner.ATLAS_DATA_FILES) | {pln_runner.ATLAS_RANKING_FILE}
-    assert not atlas_names & set(api._INFERENCE_STACK)
-    for stack in (pln_runner.DRUGAGE_STACK, pln_runner.CELLAGE_STACK, pln_runner.NHANES_PATIENT_STACK,
-                  pln_runner.LINAGE2_PATIENT_STACK):
-        assert not atlas_names & {p.name for p in stack}
+def test_atlas_data_is_shared_and_fixture_paths_are_explicit():
+    from core.knowledge_base import full_kb_paths
+    assert set(pln_runner.ATLAS_DATA_FILES) <= {p.name for p in full_kb_paths()}
     assert [p.name for p in pln_runner.ATLAS_STACK] == [p.name for p in pln_runner.atlas_stack(FIXTURE)]
     assert {p.parent for p in pln_runner.atlas_stack(FIXTURE) if p.name in pln_runner.ATLAS_DATA_FILES} == {FIXTURE}
     assert pln_runner.ATLAS_STACK[-1].name == pln_runner.ATLAS_RANKING_FILE
@@ -881,17 +876,16 @@ def test_kb_version_is_the_sha256_of_what_was_loaded(tmp_path):
 
 @real_petta
 def test_the_global_runtime_and_chainer_defaults_are_untouched(monkeypatch):
-    monkeypatch.setattr(config, "PLN_RUNTIME", "hyperon")
     monkeypatch.setattr(config, "PLN_CHAINER", "legacy")
     r = _rank(candidates=("Atorvastatin",))
     assert r["engine"]["runtime"] == "petta" and r["engine"]["chainer"] == "pln"
-    assert config.PLN_RUNTIME == "hyperon" and config.PLN_CHAINER == "legacy"
+    assert config.PLN_CHAINER == "legacy"
     assert pc.chainer_mode() == "legacy"
 
 
 def test_without_petta_the_ranker_fails_and_never_falls_back(monkeypatch):
     import core.metta_runtime as mr
-    monkeypatch.setattr(mr, "runtime_available_for", lambda name, petta_home=None: name != "petta")
+    monkeypatch.setattr(mr.PettaRuntime, "available", lambda self: False)
     with pytest.raises(ar.AtlasError) as err:
         _rank()
     assert err.value.status == 503 and err.value.code == "petta_unavailable"
@@ -997,6 +991,6 @@ def test_http_failures_are_http_failures(monkeypatch):
 
 def test_http_without_petta_is_a_503(monkeypatch):
     import core.metta_runtime as mr
-    monkeypatch.setattr(mr, "runtime_available_for", lambda name, petta_home=None: name != "petta")
+    monkeypatch.setattr(mr.PettaRuntime, "available", lambda self: False)
     response = _post(monkeypatch, _BODY)
     assert response.status_code == 503 and response.json()["detail"]["code"] == "petta_unavailable"

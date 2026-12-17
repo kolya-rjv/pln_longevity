@@ -18,7 +18,7 @@ and epistemically worthless (evaluation §10):
 Applied as-is, that block is inert: `infer`, `explain`, `rank-interventions`,
 `patient-relevance`, `recommend-supplements` and `drugage-effect` all return
 `[[]]` for every atom in it. Measured, not assumed — the schema in this module
-was verified end to end against the live runtime KB (hyperon 0.2.10) and every
+was verified end to end against the runtime KB and every
 one of those six entry points consumes it; see
 `tests/test_ontology_expansion.py::test_the_canonical_block_is_consumed_by_the_rules`.
 
@@ -51,7 +51,7 @@ HONESTY CONTRACT (the same one `mechanistic_bridges.metta` states):
                 and the identifier is carried into the atoms, not the comment.
 
 Nothing here evaluates MeTTa or calls an LLM: it is a text scan over files the
-repository already ships, so it costs milliseconds and cannot panic hyperon.
+repository already ships, without starting an interpreter.
 """
 from __future__ import annotations
 
@@ -494,7 +494,7 @@ def find_executable_code(metta: str, *, allow_rules: bool = False) -> list[GateF
     The one definition used by every ontology write (`check_entry`, and
     `write_gate.guard_ontology_write` on every block whether or not it was
     schema-checked) and by the runtime before it loads a file from
-    CUSTOM_ONTOLOGY_DIR (`core.pln_runner.refuse_unsafe_custom_files`).
+    CUSTOM_ONTOLOGY_DIR (`core.knowledge_base.refuse_unsafe_custom_files`).
     """
     tokens, problems = _scan_tokens(metta or "")
     findings = [
