@@ -52,6 +52,9 @@ import config  # noqa: E402
 from core import pln_chainer as pc  # noqa: E402
 from core import pln_runner  # noqa: E402
 from core.metta_runtime import MettaRuntimeError, PettaRuntime, get_runtime  # noqa: E402
+from kb_layout import curated_metta_paths  # noqa: E402
+
+CURATED_FILES = {path.name: path for path in curated_metta_paths(REPO)}
 
 
 def _real_petta_available() -> bool:
@@ -296,7 +299,7 @@ def test_a_request_cannot_set_the_queue_sizes_or_the_step_bound():
 # ══════════════════════════════ the text: filter, assembly, guard ══════════════
 
 def _read(name: str) -> str:
-    return (REPO / name).read_text(encoding="utf-8")
+    return CURATED_FILES[name].read_text(encoding="utf-8")
 
 
 def test_the_filter_removes_exactly_the_legacy_chain_equations_of_pln_deduction():
@@ -875,7 +878,7 @@ def test_under_the_legacy_chainer_the_runner_passes_the_original_equations(monke
     monkeypatch.setattr(pln_runner, "get_runtime", lambda *a, **k: fake)
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
     monkeypatch.setattr(config, "PLN_CHAINER", "legacy")
-    files = [REPO / "system_types.metta", REPO / "pln_deduction.metta"]
+    files = [REPO / "kb/ontology/system_types.metta", REPO / "kb/rules/pln_deduction.metta"]
     monkeypatch.setattr(pln_runner, "full_kb_paths", lambda paths: list(paths))
     result = pln_runner._runtime_run("(infer &self A B)", 0.0, files, "(Effect A B Pos (stv 0.5 0.5))\n")
     assert result.status == "ok"
@@ -892,7 +895,7 @@ def test_under_pln_the_runner_filters_the_text_and_passes_the_step(monkeypatch, 
     monkeypatch.setattr(pln_runner, "get_runtime", lambda *a, **k: fake)
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
-    files = [REPO / "system_types.metta", REPO / "pln_deduction.metta"]
+    files = [REPO / "kb/ontology/system_types.metta", REPO / "kb/rules/pln_deduction.metta"]
     monkeypatch.setattr(pln_runner, "full_kb_paths", lambda paths: list(paths))
     result = pln_runner._runtime_run("(infer &self A B)", 0.0, files, "(Effect A B Pos (stv 0.5 0.5))\n")
     assert result.status == "ok"
@@ -908,7 +911,7 @@ def test_under_pln_a_forged_answer_in_the_callers_atoms_is_a_refused_form(monkey
     monkeypatch.setattr(pln_runner, "get_runtime", lambda *a, **k: fake)
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path)
     monkeypatch.setattr(config, "PLN_CHAINER", "pln")
-    result = pln_runner._runtime_run("(infer &self A B)", 0.0, [REPO / "pln_deduction.metta"], FORGED + "\n")
+    result = pln_runner._runtime_run("(infer &self A B)", 0.0, [REPO / "kb/rules/pln_deduction.metta"], FORGED + "\n")
     assert result.status == "error" and result.error_code == "refused_form" and "PLNAnswer" in result.error
     assert fake.calls == []
 
@@ -932,8 +935,8 @@ _SIGNED = re.compile(r"^\(signed (Pos|Neg) \(stv (\S+) (\S+)\)\)$")
 def _stack(name: str):
     from core.knowledge_base import full_kb_paths
     if name == "minimal":
-        return [REPO / filename for filename in ("system_types.metta", "logical_predicates.metta",
-                                                 "epistemic_calibration.metta", "pln_deduction.metta")]
+        return [CURATED_FILES[filename] for filename in ("system_types.metta", "logical_predicates.metta",
+                                                        "epistemic_calibration.metta", "pln_deduction.metta")]
     return full_kb_paths()
 
 
@@ -1597,7 +1600,7 @@ def test_every_evidence_id_says_which_atom_it_stands_for(pln):
         if e[1] not in {"curated", "record"}:
             continue
         name, line = e[2].strip('"').rsplit(":", 1)
-        assert (REPO / name).read_text(encoding="utf-8").splitlines()[int(line) - 1].lstrip().startswith(("(Effect", "(EffectValue"))
+        assert _read(name).splitlines()[int(line) - 1].lstrip().startswith(("(Effect", "(EffectValue"))
     assert len(groups[1]) == last_chain()["sources"] and all(" complete 256" in a for a in groups[1])
 
 

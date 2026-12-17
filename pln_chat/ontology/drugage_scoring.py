@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Optional
 
-from config import ONTOLOGY_DIR
+from config import KB_DIR
 from ontology.drugage_selector import DrugAgeRow
 
 # ── Reading the knobs out of the .metta sources ──────────────────────────────
@@ -64,9 +64,9 @@ class ScoringKnobs:
         }
 
 
-def _read(name: str) -> str:
+def _read(path: Path) -> str:
     try:
-        return (ONTOLOGY_DIR / name).read_text(encoding="utf-8")
+        return path.read_text(encoding="utf-8")
     except OSError:
         return ""
 
@@ -80,10 +80,10 @@ def load_knobs(force: bool = False) -> ScoringKnobs:
     if _KNOBS is not None and not force:
         return _KNOBS
 
-    calib = _read("drugage_calibration.metta")
-    epistemic = _read("epistemic_calibration.metta")
-    deduction = _read("pln_deduction.metta")
-    taxonomy = _read("species_taxonomy.metta")
+    calib = _read(KB_DIR / "rules" / "drugage_calibration.metta")
+    epistemic = _read(KB_DIR / "rules" / "epistemic_calibration.metta")
+    deduction = _read(KB_DIR / "rules" / "pln_deduction.metta")
+    taxonomy = _read(KB_DIR / "ontology" / "species_taxonomy.metta")
 
     halfsat_match = _RE_HALFSAT.search(calib)
     chain_match = _RE_CHAIN.search(deduction)

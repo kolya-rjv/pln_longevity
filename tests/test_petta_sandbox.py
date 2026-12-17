@@ -30,6 +30,8 @@ from unittest.mock import Mock
 
 import pytest
 
+from kb_layout import curated_metta_paths
+
 from test_metta_runtime import (  # noqa: E402  (also puts pln_chat on sys.path)
     REPO, PLN_CHAT, ScriptedEngine, process_is_reaped, real_petta, requires_petta, wait_until,
 )
@@ -228,7 +230,7 @@ def test_the_equals_rule_still_reads_a_top_level_definition_only():
 
 def test_a_text_without_any_odd_space_is_scanned_once():
     """The common case pays nothing for the extra readings (every real knowledge base is plain ASCII spaces)."""
-    plain = open(REPO / "linage2_core.metta", encoding="utf-8").read()
+    plain = open(REPO / "kb/ontology/linage2_core.metta", encoding="utf-8").read()
     assert len(mr._petta_token_readings(plain)) == 1
     assert len(mr._petta_token_readings(plain + "\x1d")) == 2
 
@@ -236,7 +238,7 @@ def test_a_text_without_any_odd_space_is_scanned_once():
 def test_no_knowledge_base_file_of_the_repository_is_refused_by_the_scan():
     """Over-refusing is the safe direction only for text nobody trusts: the repository's own files must scan clean
     (their `=` definitions are not refused in a KB, and none holds a refused name outside a string)."""
-    for path in sorted(REPO.glob("*.metta")) + sorted((PLN_CHAT / "ontology").glob("**/*.metta")):
+    for path in curated_metta_paths(REPO) + sorted((PLN_CHAT / "ontology").glob("**/*.metta")):
         text = path.read_text(encoding="utf-8")
         assert petta_refused_forms_in_kb(text) == [], path.name
 
@@ -1171,7 +1173,7 @@ def test_real_workloads_fit_in_far_less_than_the_default_limit():
     fits under the limit itself."""
     from core import atlas_ranker as ar
     from core import pln_runner
-    files = sorted(REPO.glob("*.metta"))
+    files = curated_metta_paths(REPO)
     half = mr.DEFAULT_MEMORY_LIMIT_MB / 2
     rt = PettaRuntime()
     curated = "\n".join(path.read_text(encoding="utf-8") for path in files if path.name != GENERATED_RISK_POOLS)

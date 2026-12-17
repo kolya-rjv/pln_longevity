@@ -233,7 +233,7 @@ def test_no_confidence_of_one_anywhere_in_the_atlas_files():
 
 
 def test_tier_table_reader_agrees_with_the_runtime_adapter():
-    text = (REPO / "epistemic_calibration.metta").read_text(encoding="utf-8")
+    text = (REPO / "kb/rules/epistemic_calibration.metta").read_text(encoding="utf-8")
     assert {k: float(v) for k, v in read_tier_table(text).items()} == TIERS
     assert TIERS["MechanisticReview"] == pytest.approx(0.55)
     assert TIERS["AnimalStudies_Single"] < TIERS["MechanisticReview"] < TIERS["Epidemiological"]
@@ -442,8 +442,8 @@ def _real_petta_available() -> bool:
 REAL_PETTA = _real_petta_available()
 requires_petta = pytest.mark.skipif(not REAL_PETTA, reason="PeTTa is not installed here")
 
-STACK = ["system_types.metta", "logical_predicates.metta", "epistemic_calibration.metta",
-         "evidence_calibration.metta", *ATLAS_FILES]
+STACK = ["kb/ontology/system_types.metta", "kb/ontology/logical_predicates.metta", "kb/rules/epistemic_calibration.metta",
+         "kb/rules/evidence_calibration.metta", *ATLAS_FILES]
 
 
 def _kb() -> str:

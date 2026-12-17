@@ -46,7 +46,7 @@ DOC = ROOT / "docs" / "atlas_pln" / "STUDY_RECORDS.md"
 #: the fetched abstracts; git-ignored (`.cache`), rebuilt by `fetch`
 CACHE = ROOT / "data" / "atlas" / ".cache" / "study_abstracts.json"
 SNAPSHOTS = ROOT / "data" / "atlas"
-EPISTEMIC = ROOT / "epistemic_calibration.metta"
+EPISTEMIC = ROOT / "kb/rules/epistemic_calibration.metta"
 ATLAS_GLOB = "atlas_*.metta"
 
 SCHEMA = "atlas-study-records/1"

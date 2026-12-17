@@ -38,6 +38,7 @@ from .common import GENAGE, GENAGE_RECORD, RECORD_SCHEMA, REPO, dump_json, load_
 from .record import RecordError, Stack, record_case
 
 from core import pln_runner  # noqa: E402
+from kb_layout import curated_metta_paths
 
 CALIBRATION_FUNCTION = "selection-basis-confidence"
 #: the predicates the two parsers write, and the two types their rows are instances of
@@ -124,7 +125,7 @@ def _calibration(stack: Stack) -> dict:
     # every use of the function or of a GenAge predicate in a .metta file of the repository root, outside a declaration
     uses: dict[str, list] = {s: [] for s in (CALIBRATION_FUNCTION, *PREDICATES)}
     stack_files = {Path(p).name for p in pln_runner.full_kb_paths()}
-    for path in sorted(pln_runner.ONTOLOGY_DIR.glob("*.metta")):
+    for path in curated_metta_paths(pln_runner.ONTOLOGY_DIR):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             toks = list(tokens(line))
             for symbol in uses:

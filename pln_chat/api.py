@@ -10,10 +10,10 @@ of POST /query.
 
 The KB now includes a curated inference stack (calibration, deduction,
 abductive diagnosis, intervention ranking, patient grounding, counterfactual
-analysis, risk prediction, supplement recommendations — see app.py's
-_INFERENCE_STACK) and a dedicated DrugAge lifespan-ranking route reachable
-via POST /drugage/rank (or a `(rank-drugage-lifespan (...))` form through
-/query or /metta/run). See API.md for the full picture.
+analysis, risk prediction, supplement recommendations) and a dedicated DrugAge
+lifespan-ranking route reachable via POST /drugage/rank (or a
+`(rank-drugage-lifespan (...))` form through /query or /metta/run).
+See API.md for the full picture.
 
 Run standalone:
     python api.py
@@ -139,7 +139,8 @@ from core.drugage_router import (
 )
 from core.llm_translator import translate
 from core.metta_runtime import get_runtime
-from core.knowledge_base import full_kb_paths
+from core.knowledge_base import default_ontology_selection as _default_selection
+from core.knowledge_base import default_ontology_names, full_kb_paths
 from core.metta_validator import ValidationResult, validate
 from core.pln_runner import (
     PLNRunResult,
@@ -167,6 +168,7 @@ from core.linage2_router import (
     linage2_form_warnings,
     parse_linage2_query,
 )
+from kb_layout import selectable_metta_files
 from ontology.expansion_schema import find_executable_code
 from utils.formatting import format_bot_response
 from utils.logging import log_http_request, log_turn
@@ -175,75 +177,7 @@ from utils.logging import log_http_request, log_turn
 # ── Ontology file discovery / resolution (mirrors app.py) ──────────────────
 
 def _discover_metta_files() -> dict[str, Path]:
-    """Return {filename: absolute_path} for every .metta file in the project."""
-    files: dict[str, Path] = {}
-    for base in (ONTOLOGY_DIR, CUSTOM_ONTOLOGY_DIR):
-        if base.exists():
-            for p in sorted(base.glob("*.metta")):
-                # The root (curated) file wins a name collision: a custom file
-                # never stands in for a curated one, in the prompt or anywhere.
-                files.setdefault(p.name, p)
-    return files
-
-
-# The coherent inference stack the LLM translator needs to SEE (as system-prompt
-# context) to emit calls into the demo functions — calibrate-tv / infer / explain
-# / rank-interventions / diagnose-patient / decompose-grimage / counterfactual /
-# predict-risk / recommend-supplements — and for the symbol validator to
-# recognise them. Mirrors app.py's _INFERENCE_STACK verbatim; keep in sync.
-_INFERENCE_STACK: list[str] = [
-    "system_types.metta",
-    "logical_predicates.metta",
-    "measurement_types.metta",
-    "epistemic_calibration.metta",
-    "species_taxonomy.metta",
-
-    "drugage_entries.metta",
-    # cellage_metadata.metta was listed here. It is a generated CellAge ETL output
-    # (cellage_etl.py writes it to build/), never committed, read by no rule of this
-    # stack, and when present in the root it aborted 11 of 14 synthesis forms. Absent,
-    # its slot was filled by a custom file of the same name (2026-11 security review).
-    # The CellAge forms run in core.pln_runner.CELLAGE_STACK, which never needed it.
-
-    "grim_age_core.metta",
-    "grim_age_lu2019_evidence.metta",
-    "evidence_calibration.metta",
-
-    "hallmarks_core.metta",
-    "hallmarks_lopezotin2023_anchors.metta",
-    "hallmarks_lopezotin2023_intervention_evidence.metta",
-    "hallmark_targeting.metta",
-
-    "mechanistic_bridges.metta",
-    "pln_deduction.metta",
-    "pln_intervention_ranking.metta",
-    "pln_abductive_diagnosis.metta",
-
-    "drugage_calibration.metta",
-
-    "patient_profile.metta",
-    # NHANES sources are available to execution through full_kb_paths().
-    "pln_counterfactual.metta",
-    "pln_risk_prediction.metta",
-
-    "lifestyle_evidence.metta",
-
-    "supplement_evidence.metta",
-    "pln_supplement_recommendation.metta",
-
-    "human_evidence.metta",
-]
-
-
-def _default_selection(choices: list[str]) -> list[str]:
-    """Mirrors app.py's _DEFAULT_SELECTION: the curated inference stack (so the
-    LLM translator sees the demo functions), falling back to an 'epistemic' file
-    or the first available file if the stack isn't present."""
-    return (
-        [f for f in _INFERENCE_STACK if f in choices]
-        or [k for k in choices if "epistemic" in k.lower()]
-        or choices[:1]
-    )
+    return selectable_metta_files(ONTOLOGY_DIR, CUSTOM_ONTOLOGY_DIR)
 
 
 def _runtime_kb_paths() -> list[Path]:
@@ -375,7 +309,7 @@ def _resolve_target_path(
         return resolve_ontology_target(
             value,
             discovered=_discover_metta_files(),
-            stack_names=_INFERENCE_STACK,
+            stack_names=default_ontology_names(),
             ontology_dir=ONTOLOGY_DIR,
             custom_dir=CUSTOM_ONTOLOGY_DIR,
             must_be_new=must_be_new,
@@ -430,7 +364,7 @@ def _guard_ontology_write(target_path: Path, block: str, *, schema_checked: bool
             target_path, block,
             inventory=_runtime_inventory(),
             schema_checked=schema_checked,
-            stack_names=_INFERENCE_STACK,
+            stack_names=default_ontology_names(),
             ontology_dir=ONTOLOGY_DIR,
             custom_dir=CUSTOM_ONTOLOGY_DIR,
         )

@@ -180,7 +180,7 @@ def test_the_metta_function_gives_the_builders_strengths_on_petta():
         pytest.skip("PeTTa is not installed here")
     from core.metta_runtime import PettaRuntime
     ratios = [0.56, 0.69, 0.8, 0.87, 0.936, 1.25, 1.6]
-    kb = (REPO / "evidence_calibration.metta").read_text(encoding="utf-8")
+    kb = (REPO / "kb/rules/evidence_calibration.metta").read_text(encoding="utf-8")
     out = PettaRuntime().run_program(kb, [f"!(hr->strength-saturating {r} {B.num(K['k'])})" for r in ratios], deadline_s=120)
     for r, got in zip(ratios, out):
         assert len(got) == 1 and float(got[0]) == pytest.approx(B.hr_strength_saturating(r, K["k"]), abs=1e-12), (r, got)
@@ -399,7 +399,7 @@ def test_an_effect_size_comes_only_from_a_primary_endpoint():
 
 def test_the_old_buckets_are_left_alone_for_the_other_stacks():
     """effect->strength (the GrimAge stack, the hyperon goldens) is unchanged; the atlas rule is a new function."""
-    src = (REPO / "evidence_calibration.metta").read_text(encoding="utf-8")
+    src = (REPO / "kb/rules/evidence_calibration.metta").read_text(encoding="utf-8")
     assert """(= (effect->strength "hazard_ratio" $hr)
    (if (> $hr 1.5) 0.70
        (if (> $hr 1.1) 0.60 0.50)))""" in src

@@ -15,12 +15,15 @@ def small_kb(tmp_path, monkeypatch):
     root = tmp_path / "ontology"
     custom = tmp_path / "custom"
     (root / "build").mkdir(parents=True)
+    (root / "kb" / "rules").mkdir(parents=True)
+    (root / "kb" / "evidence").mkdir()
     custom.mkdir()
-    (root / "rules.metta").write_text("(RootFact Root)\n")
+    (root / "kb" / "rules" / "rules.metta").write_text("(RootFact Root)\n")
     (root / "large.metta").write_text("; larger than the Hyperon byte cap\n" * 3000 + "(LargeFact Large)\n")
+    (root / "kb" / "evidence" / "answer.metta").write_text("(NestedFact Nested)\n")
     (root / "build" / "data.metta").write_text("(GeneratedFact Generated)\n(RootFact Root)\n")
     (custom / "custom.metta").write_text("(CustomFact Custom)\n")
-    (root / "pln_chainer.metta").write_text("(= (infer $s $a $b) (alternative))")
+    (root / "kb" / "rules" / "pln_chainer.metta").write_text("(= (infer $s $a $b) (alternative))")
     (root / "tests").mkdir()
     (root / "tests" / "fixture.metta").write_text("(TestOnly Fixture)")
     monkeypatch.setattr(config, "ONTOLOGY_DIR", root)
@@ -29,10 +32,10 @@ def small_kb(tmp_path, monkeypatch):
     return root
 
 
-def test_full_discovery_includes_generated_custom_and_oversized_sources(small_kb):
-    assert {p.name for p in kb.full_kb_paths()} == {
-        "rules.metta", "large.metta", "data.metta", "custom.metta",
-    }
+def test_full_discovery_includes_nested_generated_custom_and_oversized_sources(small_kb):
+    assert [path.name for path in kb.full_kb_paths()] == [
+        "answer.metta", "large.metta", "rules.metta", "data.metta", "custom.metta",
+    ]
 
 
 def test_patient_vocabulary_follows_large_generated_and_custom_sources(small_kb):
@@ -61,10 +64,11 @@ def test_runner_loads_the_full_kb_and_deduplicates_copied_facts(small_kb, monkey
     monkeypatch.setattr(config, "PLN_CHAINER", "legacy")
     monkeypatch.setattr(runner, "get_runtime", lambda: SimpleNamespace(
         name="petta", run_program=run_program))
-    result = runner._runtime_run("(RootFact $x)", 0, [small_kb / "rules.metta"], "(RootFact Root)")
+    rules = small_kb / "kb" / "rules" / "rules.metta"
+    result = runner._runtime_run("(RootFact $x)", 0, [rules], "(RootFact Root)")
     assert result.ok, result.error
     text = captured["text"]
-    assert all(head in text for head in ("GeneratedFact", "CustomFact", "LargeFact"))
+    assert all(head in text for head in ("GeneratedFact", "CustomFact", "LargeFact", "NestedFact"))
     assert text.count("(RootFact Root)") == 1
 
 
@@ -129,7 +133,7 @@ def test_real_petta_queries_the_complete_kb_in_one_space(monkeypatch):
 
 
 @pytest.mark.petta
-def test_raw_api_can_join_root_ontology_and_generated_data(monkeypatch):
+def test_raw_api_can_join_curated_ontology_and_generated_data(monkeypatch):
     import asyncio
     import httpx
     import api

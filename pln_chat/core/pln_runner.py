@@ -16,12 +16,12 @@ from core.knowledge_base import full_kb_paths, unique_fact_blocks
 # Required inputs for Atlas. Explicit file lists are isolated snapshots for
 # fixtures and held-out evaluations. Service requests add the complete KB.
 ATLAS_CORE_FILES: tuple[str, ...] = (
-    "system_types.metta",
-    "logical_predicates.metta",
-    "epistemic_calibration.metta",
-    "species_taxonomy.metta",
-    "pln_deduction.metta",
-    "drugage_calibration.metta",
+    "kb/ontology/system_types.metta",
+    "kb/ontology/logical_predicates.metta",
+    "kb/rules/epistemic_calibration.metta",
+    "kb/ontology/species_taxonomy.metta",
+    "kb/rules/pln_deduction.metta",
+    "kb/rules/drugage_calibration.metta",
 )
 ATLAS_DATA_FILES: tuple[str, ...] = (
     "atlas_linage2_pc.metta",

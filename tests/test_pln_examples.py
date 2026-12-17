@@ -1052,7 +1052,7 @@ def test_genage_atoms_are_what_the_parsers_write_and_carry_no_truth_value(genage
 def test_genage_weights_equal_the_calibration_file_and_no_rule_calls_them(genage):
     tables, record = _tables(genage["page"]), genage["record"]
     tiers: dict = {}
-    for line in (REPO / "epistemic_calibration.metta").read_text(encoding="utf-8").splitlines():
+    for line in (REPO / "kb/rules/epistemic_calibration.metta").read_text(encoding="utf-8").splitlines():
         atom = read_atom(line)
         if atom and atom[0] == "=" and isinstance(atom[1], list) and atom[1][0] == "evidence-confidence":
             tiers.setdefault(float(atom[2]), set()).add(atom[1][1])
@@ -1060,7 +1060,7 @@ def test_genage_weights_equal_the_calibration_file_and_no_rule_calls_them(genage
     for row in tables["2.1"][2]:
         basis, where = _ticks(row[0])[0], _ticks(row[2])[0]
         name, _, number = where.rpartition(":")
-        atom = read_atom((REPO / name).read_text(encoding="utf-8").splitlines()[int(number) - 1])
+        atom = read_atom((REPO / "kb/rules" / name).read_text(encoding="utf-8").splitlines()[int(number) - 1])
         assert atom[:2] == ["=", ["selection-basis-confidence", basis]] and float(atom[2]) == float(row[1])
         assert set(_ticks(row[3])) == tiers.get(float(row[1]), set())
         weights[basis] = float(row[1])
@@ -1071,7 +1071,8 @@ def test_genage_weights_equal_the_calibration_file_and_no_rule_calls_them(genage
     # CellAge shares InvolvesGene. Its rules do not read the GenAge-specific measurements.
     from core import pln_runner
     stack = {Path(p).name for p in pln_runner.full_kb_paths()}
-    for path in sorted(REPO.glob("*.metta")):
+    from kb_layout import curated_metta_paths
+    for path in curated_metta_paths(REPO):
         for line in path.read_text(encoding="utf-8").splitlines():
             toks, atom = list(tokens(line)), read_atom(line)
             declared = bool(atom) and len(atom) > 1 and atom[0] in ("=", ":") and (

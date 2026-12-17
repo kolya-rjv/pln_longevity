@@ -5,17 +5,9 @@
 # GenAge models, CellAge) against the zips committed under data/, and the NHANES
 # ETLs when their microdata is present (it is not redistributed with the repo).
 #
-# Outputs are written to OUT_DIR (default: ./build, gitignored), and MUST NOT be
-# written to the repo root, which this script refuses:
-#
-#   - the root holds the committed, curated layers, and the NHANES reference
-#     ETL's output has the same name as one of them: OUT_DIR=. would overwrite
-#     the rules in nhanes_reference.metta with generated records;
-#   - the code reads generated records from ./build (the DrugAge and CellAge
-#     selectors, and the LinAge2 baseline in core.pln_runner), so in the root
-#     they would sit where nothing that needs them looks.
-#
-# PeTTa discovers all application .metta files in the root and build/.
+# Outputs default to ./build (gitignored). Keep generated data out of the
+# repo root and kb/, where it could shadow or overwrite curated sources such
+# as kb/rules/nhanes_reference.metta.
 #
 #   scripts/run_etl.sh                 # regenerate into ./build
 #   OUT_DIR=/tmp/kb scripts/run_etl.sh # anywhere OUTSIDE the repo root
@@ -25,22 +17,21 @@ set -euo pipefail
 
 # Resolve the repo root (this script lives in <root>/scripts) and run from it
 # so every relative data path below is stable regardless of the caller's CWD.
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT"
 
 OUT_DIR="${OUT_DIR:-$ROOT/build}"
 PYTHON="${PYTHON:-python3}"
 
-# Refuse the repo root outright, before anything is written (see the header).
-if [ "$(cd "$OUT_DIR" 2>/dev/null && pwd || echo "$OUT_DIR")" = "$ROOT" ]; then
-  echo "run_etl.sh: OUT_DIR must not be the repo root -- it holds the curated" >&2
-  echo "  layers (nhanes_reference.metta would be overwritten with generated" >&2
-  echo "  records), and the code reads generated output from ./build." >&2
-  echo "  Use the default ./build, or any path outside the repo root." >&2
-  exit 2
-fi
-
 mkdir -p "$OUT_DIR"
+OUT_DIR="$(cd -- "$OUT_DIR" && pwd -P)"
+case "$OUT_DIR" in
+  "$ROOT"|"$ROOT/kb"|"$ROOT/kb/"*)
+    echo "run_etl.sh: OUT_DIR must not be the repo root or the curated kb/ tree." >&2
+    echo "  Use the default ./build or another output directory." >&2
+    exit 2
+    ;;
+esac
 
 log() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 
@@ -90,7 +81,7 @@ log "CellAge → cellage_genes.metta / cellage_expression.metta / cellage_metada
 # the download needs network access to wwwn.cdc.gov and ftp.cdc.gov.
 #
 # Where these land matters more than for the HAGR outputs above: the reference
-# ETL's output has the name of the committed rules file in the root (see the
+# ETL's output has the name of the committed rules file in kb/rules/ (see the
 # header), and the LinAge2 projections read the mortality baseline from build/
 # (core.pln_runner.LINAGE2_GENERATED_BASELINE).
 NHANES_DIR="${NHANES_DIR:-$ROOT/data/nhanes}"

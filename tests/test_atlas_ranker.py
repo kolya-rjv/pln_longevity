@@ -399,7 +399,7 @@ def test_the_side_value_is_never_below_its_best_route():
 
 def _null_ev():
     """_ranking_ev plus the tier table, which atlas-null-truth reads."""
-    text = (pc.library_text("restricted") + "\n" + (REPO / "epistemic_calibration.metta").read_text(encoding="utf-8") + "\n"
+    text = (pc.library_text("restricted") + "\n" + (REPO / "kb/rules/epistemic_calibration.metta").read_text(encoding="utf-8") + "\n"
             + (REPO / pln_runner.ATLAS_RANKING_FILE).read_text(encoding="utf-8"))
     return lambda expr: [str(x) for x in PettaRuntime().run_program(text, ["!" + expr])[0]]
 
@@ -722,7 +722,7 @@ def test_animal_evidence_reaches_mortality_through_the_translation_hop(tmp_path)
     of AnimalStudies_Replicated for vertebrate rows, else AnimalStudies_Single, both read from the tier table) -> Mortality.
     The hop is a hop like any other: the route's confidence carries it, and the trace names it."""
     from core.metta_runtime import read_tier_table
-    tiers = read_tier_table((REPO / "epistemic_calibration.metta").read_text(encoding="utf-8"))
+    tiers = read_tier_table((REPO / "kb/rules/epistemic_calibration.metta").read_text(encoding="utf-8"))
     rapa = _item(_canonical(), "Rapamycin")
     (route,) = rapa["animal_lifespan"]["routes"]
     assert route["nodes"] == ["Rapamycin", "AnimalLifespan", "Lifespan", "Mortality"] and route["hops"] == 3
@@ -901,7 +901,7 @@ def test_a_missing_drugage_build_is_a_503_naming_the_build_command(monkeypatch, 
     assert err.value.status == 503 and err.value.code == "atlas_kb_missing"
     assert "bash scripts/run_etl.sh" in err.value.message and err.value.extra["build_command"] == "bash scripts/run_etl.sh"
     _, info = ar.assemble_kb(pln_runner.atlas_stack(FIXTURE), sel.SAMPLE_DRUGAGE)
-    assert info["drugage_source"] == "drugage_etl_short.metta" and info["drugage_path"] == "drugage_etl_short.metta"
+    assert info["drugage_source"] == "drugage_etl_short.metta" and info["drugage_path"] == "kb/evidence/drugage_etl_short.metta"
     assert info["drugage_rows"] == 0                     # the sample has no rows of the fixture's candidates
     _, info = ar.assemble_kb(pln_runner.atlas_stack(FIXTURE), ROWS)
     assert info == {"drugage_source": "atlas_drugage_rows.metta",

@@ -59,7 +59,7 @@ __all__ = [
 
 _REPO = Path(__file__).resolve().parents[2]
 RISK_AREAS_JSON = _REPO / "data" / "atlas" / "risk_areas.json"
-CALIBRATION = _REPO / "epistemic_calibration.metta"
+CALIBRATION = _REPO / "kb/rules/epistemic_calibration.metta"
 CVD_COMPOUNDS = _REPO / "atlas_compounds_cvd.metta"
 
 # ── the cardiovascular build's rules, restated (scripts/atlas/build_compounds.py; a test compares them) ───────────

@@ -204,8 +204,8 @@ def test_the_model_tracks_the_measured_cost_within_a_factor_of_two():
 
 # ══════════════════════════════ cost: only the sources the program asks about ══════════════════════════════════════
 
-DEMAND_BLOCKS = [("deduction", (REPO / "pln_deduction.metta").read_text(encoding="utf-8")),
-                 ("ranking", (REPO / "pln_intervention_ranking.metta").read_text(encoding="utf-8"))]
+DEMAND_BLOCKS = [("deduction", (REPO / "kb/rules/pln_deduction.metta").read_text(encoding="utf-8")),
+                 ("ranking", (REPO / "kb/rules/pln_intervention_ranking.metta").read_text(encoding="utf-8"))]
 
 
 @pytest.mark.parametrize("expressions, want", [

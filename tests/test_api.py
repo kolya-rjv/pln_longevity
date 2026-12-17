@@ -482,7 +482,7 @@ def test_ontology_apply_will_not_rewrite_a_curated_file(client):
     """
     from config import ONTOLOGY_DIR
 
-    target = ONTOLOGY_DIR / "epistemic_calibration.metta"
+    target = ONTOLOGY_DIR / "kb/rules/epistemic_calibration.metta"
     before = target.read_text(encoding="utf-8")
 
     response = client.post(

@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from config import ONTOLOGY_DIR
+from config import KB_DIR, ONTOLOGY_DIR
 
 LINAGE2_MODEL_FILE = ONTOLOGY_DIR / "data" / "linage2" / "linage2_model.json"
 _STATUS_RE = re.compile(r"^\(:\s+(\w+)\s+SmokingStatus\)", re.M)
@@ -167,9 +167,9 @@ def _conditions(items: list[str]) -> dict:
 def vocabulary() -> Vocabulary:
     from core.patient_text import _ITEM_LABEL
 
-    statuses = tuple(_STATUS_RE.findall(_read(ONTOLOGY_DIR / "patient_profile.metta")))
+    statuses = tuple(_STATUS_RE.findall(_read(KB_DIR / "rules" / "patient_profile.metta")))
     inputs = {code: (symbol, desc.strip())
-              for symbol, code, desc in _INPUT_RE.findall(_read(ONTOLOGY_DIR / "linage2_core.metta"))}
+              for symbol, code, desc in _INPUT_RE.findall(_read(KB_DIR / "ontology" / "linage2_core.metta"))}
     model = json.loads(_read(LINAGE2_MODEL_FILE))
     labs = _lab_groups()
     items = [q for q in model["questionnaire_items"] if q not in HEALTH_ITEMS]

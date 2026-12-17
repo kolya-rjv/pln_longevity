@@ -1,7 +1,6 @@
 """GrimAge exposure decomposition and cessation applicability in PeTTa."""
 from __future__ import annotations
 
-import ast
 import re
 import sys
 from pathlib import Path
@@ -14,8 +13,8 @@ PLN_CHAT = REPO / "pln_chat"
 if str(PLN_CHAT) not in sys.path:
     sys.path.insert(0, str(PLN_CHAT))
 
-LIFESTYLE = REPO / "lifestyle_evidence.metta"
-PROFILE = REPO / "patient_profile.metta"
+LIFESTYLE = REPO / "kb/evidence/lifestyle_evidence.metta"
+PROFILE = REPO / "kb/rules/patient_profile.metta"
 
 # Dependency-ordered load, matching the header in each .metta file. The lifestyle
 # layer loads last, on top of the whole patient + counterfactual + risk stack.
@@ -78,7 +77,7 @@ def test_no_confidence_in_this_layer_is_a_bare_number():
 
 def test_the_tiers_used_exist_in_the_single_calibration_authority():
     declared = {
-        args[0] for args in _facts(REPO / "epistemic_calibration.metta", ":")
+        args[0] for args in _facts(REPO / "kb/rules/epistemic_calibration.metta", ":")
         if len(args) >= 2 and args[1] == "EvidenceCategory"
     }
     used = set(re.findall(r"\(evidence-confidence\s+(\w+)\)", _body(LIFESTYLE)))
@@ -123,26 +122,12 @@ def test_patient002_was_not_edited_to_make_this_demo_work():
     assert "Patient003" not in profile          # the new patient lives elsewhere
 
 
-# ── both API stacks load it ──────────────────────────────────────────────────
+def test_default_prompt_loads_the_lifestyle_evidence_layer():
+    from core.knowledge_base import default_ontology_selection
+    from kb_layout import curated_metta_paths
 
-def _stack_literal(module_path: Path) -> list[str]:
-    tree = ast.parse(module_path.read_text(encoding="utf-8"))
-    for node in ast.walk(tree):
-        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-            if node.target.id == "_INFERENCE_STACK":
-                return ast.literal_eval(node.value)
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name) and target.id == "_INFERENCE_STACK":
-                    return ast.literal_eval(node.value)
-    raise AssertionError(f"no _INFERENCE_STACK in {module_path}")
-
-
-def test_both_inference_stacks_load_the_layer_and_still_agree():
-    api_stack = _stack_literal(PLN_CHAT / "api.py")
-    app_stack = _stack_literal(PLN_CHAT / "app.py")
-    assert "lifestyle_evidence.metta" in api_stack
-    assert api_stack == app_stack
+    choices = [path.name for path in curated_metta_paths(REPO)]
+    assert "lifestyle_evidence.metta" in default_ontology_selection(choices)
 
 
 # ── and the engine agrees (real MeTTa) ───────────────────────────────────────

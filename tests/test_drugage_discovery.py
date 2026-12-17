@@ -41,7 +41,7 @@ from ontology.hallmarks import hallmark_index  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 REAL_ROWS = FIXTURES / "drugage_real_rows.metta"
-SAMPLE = REPO / "drugage_etl_short.metta"
+SAMPLE = REPO / "kb/evidence/drugage_etl_short.metta"
 
 
 @pytest.fixture(autouse=True)
@@ -89,7 +89,7 @@ def test_python_scoring_agrees_with_the_metta_engine():
 
 def test_the_knobs_are_read_from_the_metta_sources_not_hard_coded():
     knobs = load_knobs(force=True)
-    calibration = (REPO / "drugage_calibration.metta").read_text(encoding="utf-8")
+    calibration = (REPO / "kb/rules/drugage_calibration.metta").read_text(encoding="utf-8")
     assert f"(= (lifespan-halfsat) {knobs.halfsat})" in calibration
     assert knobs.sig_gates == {"Significant": 1.0, "Unreported": 0.6, "NotSignificant": 0.4}
     assert knobs.evidence_confidence["ITP_Positive"] == 0.9

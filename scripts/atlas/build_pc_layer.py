@@ -41,7 +41,7 @@ PC_JSON = REPO / "data" / "atlas" / "pc_groups.json"
 PATHWAYS_JSON = REPO / "data" / "atlas" / "pathways.json"
 PC_METTA = REPO / "atlas_linage2_pc.metta"
 PATHWAYS_METTA = REPO / "atlas_pathways.metta"
-TIER_FILE = REPO / "epistemic_calibration.metta"
+TIER_FILE = REPO / "kb/rules/epistemic_calibration.metta"
 
 WINDOW_SYMBOL = {"early": "EarlyWindow", "late": "LateWindow", "unspecified": "UnspecifiedWindow"}
 SEX_SYMBOL = {"M": "Male", "F": "Female"}

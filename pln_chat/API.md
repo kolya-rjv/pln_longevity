@@ -1059,11 +1059,23 @@ to queries the engine would have served. Validation is now measured against the
 actual ground atoms. (A p-value written as `2.0e-75` also no longer contributes
 two imaginary "unknown symbols".)
 
-PeTTa loads every application `.metta` file in the repository root, `build/`,
-and the custom ontology directory. The ontology writer still enforces its
-configured append and file-size limits. `scripts/run_etl.sh` writes generated
-files to `build/` by default and protects the curated files in the repo root
-from overwrite.
+The application loads curated sources from `kb/`, generated sources from
+`build/`, custom sources from `pln_chat/ontology/metta_files/`, and legacy
+`.metta` files in the repository root. The curated directories group types, model
+vocabulary, and structural relationships in `kb/ontology/`, study records and
+curated evidence in `kb/evidence/`, and calibration and inference in `kb/rules/`.
+Supporting declarations and accessors stay with the files whose records or
+rules they serve.
+`scripts/run_etl.sh` writes generated files to `build/` by default and refuses
+output into the curated tree.
+
+The Gradio checkboxes and the API's default prompt selection use
+[`prompts/default_ontology_files.txt`](prompts/default_ontology_files.txt).
+Edit this ordered list of basenames to change which available files are sent to
+the LLM by default. Restart Gradio to refresh the initial checkbox values.
+Keep curated basenames unique so clients can select them by name. PeTTa runs
+queries against the complete application knowledge base regardless of the
+checkbox selection.
 
 The same size question applies to the **prompt**, and used to be fatal there.
 The LLM context pasted every selected file verbatim; selecting a CellAge or
@@ -1089,8 +1101,8 @@ MeTTa runs on [PeTTa](https://github.com/trueagi-io/PeTTa), which compiles MeTTa
 to SWI-Prolog, through the single seam
 `pln_chat/core/metta_runtime.py` (`get_runtime().run_program(kb_text,
 expressions)`). PeTTa loads the complete application KB for every execution:
-all `.metta` files in the repository root, `build/`, and the custom ontology
-directory.
+the curated, generated, and custom sources above. The optional
+`pln_chainer.metta` adapter is loaded only with `PLN_CHAINER=pln`.
 The same space contains all loaded facts, rules and request-specific patient data.
 Mixed LinAge2/generic programs run together in that one space. `GET /health`
 reports the runtime and its availability:
@@ -1937,23 +1949,17 @@ depth, and every one of these is now refused before anything is written:
   whitespace, remove one `.metta` suffix (any case), then the stem must match
   `[A-Za-z0-9_]+`; path separators, `..` and absolute paths are **422
   `invalid_ontology_filename`**. Names are compared case-insensitively. A name
-  that exists in the repo root means that curated file (so 403 above, never a
-  custom twin); a new name that any runtime stack lists is **403
+  that matches a curated file in `kb/` or the repo root resolves to that file.
+  A custom filename reserved for a runtime stack entry is **403
   `reserved_ontology_filename`**; `new_filename` (and the UI's "create new file")
   must be new, else **409 `ontology_file_exists`**. Names with `-` or `.` in the
   stem, which the old rule allowed, are now refused.
-* **The runtime never lets a custom file stand in for a stack file.** A stack
-  entry is read from the repo root or not at all; a custom file of the same name
-  is ignored with a logged warning. And any file from `metta_files/` that reaches
-  execution is scanned with the same check and, if it holds code, is refused
-  with a logged warning rather than loaded, so a file planted before this fix
-  cannot run. Files in `metta_files/` are kept for review and for the prompt
-  context; they are not part of the execution stack.
-* **`cellage_metadata.metta` left the runtime stack.** It is a generated CellAge
-  ETL output (type declarations only, written to `build/`), was never committed,
-  is read by no rule of the shared stack, and when present in the root it
-  aborted most synthesis forms; the CellAge forms run in their own
-  `CELLAGE_STACK`, which never used it.
+* **Custom files must contain inert data and have unique names.** The runtime
+  skips custom files with code or a name shared by a curated or generated file
+  and logs a warning.
+* **`cellage_metadata.metta` was removed from the default LLM context.** The
+  CellAge ETL still writes its type declarations to `build/`, where the
+  runtime discovers them with the other generated sources.
 * **`/metta/run` `extra_atoms` is data too: 422 `extra_atoms_not_data`.** Found
   while fixing the above: a data atom naming `py-atom os makedirs` made those
   symbols known to the validator, and a `!((py-atom …) …)` line beside it ran.

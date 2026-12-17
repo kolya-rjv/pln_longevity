@@ -13,7 +13,8 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 import gradio as gr
-from core.knowledge_base import full_kb_paths
+from core.knowledge_base import default_ontology_names, default_ontology_selection, full_kb_paths
+from kb_layout import selectable_metta_files
 
 from config import (
     AVAILABLE_MODELS,
@@ -79,75 +80,12 @@ from utils.metta_highlight import highlight_metta
 # ── Discover available .metta files ───────────────────────────────────────────
 
 def _discover_metta_files() -> dict[str, Path]:
-    """Return {filename: absolute_path} for every .metta file in the project."""
-    files: dict[str, Path] = {}
-    search_roots = [
-        ONTOLOGY_DIR,         # pln_longevity/ repo root (primary)
-        CUSTOM_ONTOLOGY_DIR,  # drop-in directory for extra files
-    ]
-    for base in search_roots:
-        if base.exists():
-            for p in sorted(base.glob("*.metta")):
-                # The root (curated) file wins a name collision: a custom file
-                # never stands in for a curated one, in the prompt or anywhere.
-                files.setdefault(p.name, p)
-    return files
+    return selectable_metta_files(ONTOLOGY_DIR, CUSTOM_ONTOLOGY_DIR)
 
 
 _METTA_FILES = _discover_metta_files()
-_ONTOLOGY_CHOICES = list(_METTA_FILES.keys()) or ["(no .metta files found)"]
-
-# The coherent inference stack (calibration -> curated bridges -> deduction ->
-# intervention ranking + abductive diagnosis + patient grounding + counterfactual +
-# risk prediction + supplement recommendations) plus the ontology and evidence it
-# reads. Selected by default so the LLM translator SEES the inference functions
-# (calibrate-tv / infer / explain / rank-interventions / diagnose-patient /
-# decompose-grimage / counterfactual / predict-risk / recommend-supplements) and the
-# entity names they operate on, and so the symbol validator recognises them. Execution
-# runs against the full application KB regardless of this selection.
-_INFERENCE_STACK: list[str] = [
-    "system_types.metta",
-    "logical_predicates.metta",
-    "measurement_types.metta",
-    "epistemic_calibration.metta",
-    "species_taxonomy.metta",
-
-    "drugage_entries.metta",
-    # cellage_metadata.metta was listed here; see api.py's copy for why it is not.
-
-    "grim_age_core.metta",
-    "grim_age_lu2019_evidence.metta",
-    "evidence_calibration.metta",
-
-    "hallmarks_core.metta",
-    "hallmarks_lopezotin2023_anchors.metta",
-    "hallmarks_lopezotin2023_intervention_evidence.metta",
-    "hallmark_targeting.metta",
-
-    "mechanistic_bridges.metta",
-    "pln_deduction.metta",
-    "pln_intervention_ranking.metta",
-    "pln_abductive_diagnosis.metta",
-
-    "drugage_calibration.metta",
-
-    "patient_profile.metta",
-    # NHANES sources are available to execution through full_kb_paths().
-    "pln_counterfactual.metta",
-    "pln_risk_prediction.metta",
-
-    "lifestyle_evidence.metta",
-
-    "supplement_evidence.metta",
-    "pln_supplement_recommendation.metta",
-
-    "human_evidence.metta",
-]
-_DEFAULT_SELECTION = (
-    [f for f in _INFERENCE_STACK if f in _METTA_FILES]
-    or [k for k in _ONTOLOGY_CHOICES if "epistemic" in k.lower()]
-    or _ONTOLOGY_CHOICES[:1]
-)
+_ONTOLOGY_CHOICES = list(_METTA_FILES) or ["(no .metta files found)"]
+_DEFAULT_SELECTION = default_ontology_selection(_ONTOLOGY_CHOICES)
 
 
 # ── Registry helper ────────────────────────────────────────────────────────────
@@ -341,7 +279,7 @@ def _resolve_target_path(dropdown_val: str, new_name_val: str) -> Path:
     return resolve_ontology_target(
         value,
         discovered=_discover_metta_files(),
-        stack_names=_INFERENCE_STACK,
+        stack_names=default_ontology_names(),
         ontology_dir=ONTOLOGY_DIR,
         custom_dir=CUSTOM_ONTOLOGY_DIR,
         must_be_new=creating,
@@ -491,7 +429,7 @@ def apply_to_ontology(state: dict, request: Optional[gr.Request] = None) -> tupl
     try:
         guard_ontology_write(
             target_path, metta_block, schema_checked=True,
-            stack_names=_INFERENCE_STACK,
+            stack_names=default_ontology_names(),
             ontology_dir=ONTOLOGY_DIR, custom_dir=CUSTOM_ONTOLOGY_DIR,
         )
     except OntologyWriteRefused as exc:
@@ -721,7 +659,7 @@ with gr.Blocks(
             gr.Markdown(
                 "## Browse Ontology Files\n"
                 "Inspect the raw `.metta` files that make up the knowledge base — "
-                "every file discovered under the repo root and the custom ontology "
+                "every file discovered in `kb/`, the repo root, and the custom ontology "
                 "drop-in folder (`pln_chat/ontology/metta_files/`)."
             )
 
