@@ -225,6 +225,10 @@ class AtlasRequest:
     tv_policy: str = "legacy"
     #: the policy's `k` (the count that gives confidence 0.5) where it is a parameter (beta_variance: default 800)
     tv_k: Optional[float] = None
+    #: value a link whose evidence is a two-arm trial from that trial's counts instead of the note's ratio and its
+    #: evidence tier (data/atlas/two_sided_rules.json; core/atlas_tv.py TWO_SIDED_SEMANTICS). Needs a non-default
+    #: `tv_policy`, because the result is reported inside that block
+    tv_two_sided: bool = False
 
     @classmethod
     def from_dict(cls, data: dict) -> "AtlasRequest":
@@ -234,7 +238,7 @@ class AtlasRequest:
                    candidates=None if cands is None else tuple(cands), trace_level=int(data.get("trace_level") or 0),
                    require_complete=bool(data.get("require_complete", True)), audit=bool(data.get("audit", False)),
                    patient=data.get("patient"), tv_policy=str(data.get("tv_policy") or "legacy"),
-                   tv_k=data.get("tv_k"))
+                   tv_k=data.get("tv_k"), tv_two_sided=bool(data.get("tv_two_sided", False)))
 
     def validate(self) -> None:
         """Refuse a malformed request (422) before anything runs. No request string ever reaches MeTTa text unless it
@@ -280,6 +284,10 @@ class AtlasRequest:
             tvp.get_policy(self.tv_policy, k=self.tv_k)
         except tvp.TvPolicyError as exc:
             raise AtlasError(422, "invalid_tv_k", str(exc)) from None
+        if self.tv_two_sided and self.tv_policy == "legacy":
+            raise AtlasError(422, "invalid_tv_two_sided",
+                             "tv_two_sided values the links of the `tv_policy` block from their trials' counts, so it "
+                             "needs a non-default tv_policy; the default response is always the engine's own numbers")
 
 
 def default_settings(trace: bool = False) -> pc.ChainSettings:
@@ -536,6 +544,8 @@ class AtlasStep:
         self._dropped_only: dict[str, list[dict]] = {}
         #: the request's truth-value policy when it is not the default (set in _rank, once the library's constants are read)
         self._policy: Any = None
+        #: the two-arm trials behind the links, loaded only for a request that asks for them (`tv_two_sided`)
+        self._two_sided: Any = None
 
     def __call__(self, engine: Any) -> dict:
         try:
@@ -907,6 +917,12 @@ class AtlasStep:
             # the same recorded routes are valued again under this policy, in Python, after the default read-out
             from core import atlas_tv
             self._policy = atlas_tv.request_policy(req.tv_policy, req.tv_k, leak=leak, hop_discount=discount)
+            if req.tv_two_sided:
+                # a request that asks for the counts and cannot have them fails, rather than quietly using the tiers
+                try:
+                    self._two_sided = atlas_tv.load_two_sided()
+                except atlas_tv.RevalueError as exc:
+                    raise AtlasError(503, "two_sided_rules_missing", str(exc)) from None
         t3 = time.perf_counter()
         deadline_at = started + 0.85 * budget if budget > 0 else None
         for cand, (sub, plan) in plans.items():
@@ -1005,7 +1021,7 @@ class AtlasStep:
         if self._policy is not None:
             # beside the default result, never in place of it: items[].tv_policy, tv_policy, engine.tv_policy
             from core import atlas_tv
-            atlas_tv.apply(out, self._policy)
+            atlas_tv.apply(out, self._policy, self._two_sided)
         return out
 
     def _safety_findings(self, ev: Evaluate, pool: Sequence[str], links: list) -> dict:

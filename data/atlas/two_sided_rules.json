@@ -1,0 +1,4675 @@
+{
+ "schema": "atlas-two-sided-rules/1",
+ "built_from": {
+  "file": "data/atlas/study_records.json",
+  "schema": "atlas-study-records/1",
+  "records": 195,
+  "sha256": "584dee3fe9fafa9d7e44401edbf6c16cdf89395ff375892423cea6465e06bbf2"
+ },
+ "selection": {
+  "level": "counts_and_sizes",
+  "rule": "the outcome the link rests on states the number with the event and the size of the group, for one treated and one comparison arm (scripts/atlas/study_records.py, `two_sided`)"
+ },
+ "constants": {
+  "k_saturation": 0.216932,
+  "k_values": [
+   1.0,
+   800.0
+  ],
+  "agreement": 0.05,
+  "tier_confidence": {
+   "RCT_Human": 1.0,
+   "ITP_Positive": 0.9,
+   "ITP_Negative": 0.9,
+   "MultipleHumanTrials": 0.85,
+   "MendelianRandomization": 0.75,
+   "SingleHumanTrial": 0.7,
+   "AnimalStudies_Replicated": 0.65,
+   "Epidemiological": 0.6,
+   "MechanisticReview": 0.55,
+   "AnimalStudies_Single": 0.5,
+   "Preprint": 0.4,
+   "InVitro": 0.35,
+   "TraditionalUse": 0.2
+  }
+ },
+ "formulas": {
+  "with": "u = events / n of the treated arm; c = n / (n + k)",
+  "without": "v = events / n of the comparison arm; c = n / (n + k)",
+  "rule": "the rule's own confidence from both groups: c = (n_treated + n_comparison) / (... + k)",
+  "effect": "s = x / (x + k_saturation), x = |ln (u / v)|; sign Neg when u < v"
+ },
+ "counts": {
+  "links": 46,
+  "facts": 11,
+  "papers": 27,
+  "refused": 0,
+  "agreeing_with_the_knowledge_base": 33,
+  "compared_with_the_knowledge_base": 46
+ },
+ "links": [
+  {
+   "from": "Acarbose",
+   "to": "DiabetesMellitus",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "12086760",
+   "outcome": {
+    "index": 0,
+    "name": "development of diabetes",
+    "role": "primary",
+    "links": 1,
+    "quote": [
+     "The primary endpoint was development of diabetes on the basis of a yearly oral glucose tolerance test (OGTT).",
+     "221 (32%) patients randomised to acarbose and 285 (42%) randomised to placebo developed diabetes (relative hazard 0.75 [95% CI 0.63-0.90]; p=0.0015)."
+    ]
+   },
+   "stored": {
+    "strength": 0.570103,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.75,
+     "ci_low": 0.63,
+     "ci_high": 0.9,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "outcomes_risks.json.records[24]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "acarbose 100 mg three times daily",
+     "events": 221,
+     "n": 682,
+     "strength": 0.32404692082111436,
+     "confidence": {
+      "k=1": 0.9985358711566618,
+      "k=800": 0.4601889338731444
+     },
+     "percent_stated": 32,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo three times daily",
+     "events": 285,
+     "n": 686,
+     "strength": 0.41545189504373176,
+     "confidence": {
+      "k=1": 0.9985443959243085,
+      "k=800": 0.4616419919246299
+     },
+     "percent_stated": 42,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9992695398100804,
+     "k=800": 0.6309963099630996
+    },
+    "observations": {
+     "treated": 682,
+     "comparison": 686,
+     "both": 1368,
+     "events": 506
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.7799866234501209,
+    "risk_difference": -0.0914049742226174,
+    "strength": 0.5338910577515447,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.779987 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.036211942248455364,
+    "why": "the counts give 0.533891, the knowledge base stores 0.570103"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Alirocumab",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "30403574",
+   "outcome": {
+    "index": 0,
+    "name": "composite of death from coronary heart disease, nonfatal myocardial infarction, fatal or nonfatal ischemic stroke, or unstable angina requiring hospitalization",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary end point was a composite of death from coronary heart disease, nonfatal myocardial infarction, fatal or nonfatal ischemic stroke, or unstable angina requiring hospitalization.",
+     "A composite primary end-point event occurred in 903 patients (9.5%) in the alirocumab group and in 1052 patients (11.1%) in the placebo group (hazard ratio, 0.85; 95% confidence interval [CI], 0.78 to 0.93; P<0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.4283,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.85,
+     "ci_low": 0.78,
+     "ci_high": 0.93,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[0]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "alirocumab subcutaneously at a dose of 75 mg every 2 weeks",
+     "events": 903,
+     "n": 9462,
+     "strength": 0.09543436905516804,
+     "confidence": {
+      "k=1": 0.9998943252668288,
+      "k=800": 0.9220424868446696
+     },
+     "percent_stated": 9.5,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo every 2 weeks",
+     "events": 1052,
+     "n": 9462,
+     "strength": 0.11118156837877827,
+     "confidence": {
+      "k=1": 0.9998943252668288,
+      "k=800": 0.9220424868446696
+     },
+     "percent_stated": 11.1,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9999471598414795,
+     "k=800": 0.9594402758061246
+    },
+    "observations": {
+     "treated": 9462,
+     "comparison": 9462,
+     "both": 18924,
+     "events": 1955
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8583650190114069,
+    "risk_difference": -0.015747199323610225,
+    "strength": 0.4131546078664841,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.858365 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.0151453921335159,
+    "why": "the counts give 0.413155, the knowledge base stores 0.428300"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Alirocumab",
+   "to": "CoronaryHeartDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "30403574",
+   "outcome": {
+    "index": 0,
+    "name": "composite of death from coronary heart disease, nonfatal myocardial infarction, fatal or nonfatal ischemic stroke, or unstable angina requiring hospitalization",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary end point was a composite of death from coronary heart disease, nonfatal myocardial infarction, fatal or nonfatal ischemic stroke, or unstable angina requiring hospitalization.",
+     "A composite primary end-point event occurred in 903 patients (9.5%) in the alirocumab group and in 1052 patients (11.1%) in the placebo group (hazard ratio, 0.85; 95% confidence interval [CI], 0.78 to 0.93; P<0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.4283,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.85,
+     "ci_low": 0.78,
+     "ci_high": 0.93,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[0]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "alirocumab subcutaneously at a dose of 75 mg every 2 weeks",
+     "events": 903,
+     "n": 9462,
+     "strength": 0.09543436905516804,
+     "confidence": {
+      "k=1": 0.9998943252668288,
+      "k=800": 0.9220424868446696
+     },
+     "percent_stated": 9.5,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo every 2 weeks",
+     "events": 1052,
+     "n": 9462,
+     "strength": 0.11118156837877827,
+     "confidence": {
+      "k=1": 0.9998943252668288,
+      "k=800": 0.9220424868446696
+     },
+     "percent_stated": 11.1,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9999471598414795,
+     "k=800": 0.9594402758061246
+    },
+    "observations": {
+     "treated": 9462,
+     "comparison": 9462,
+     "both": 18924,
+     "events": 1955
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8583650190114069,
+    "risk_difference": -0.015747199323610225,
+    "strength": 0.4131546078664841,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.858365 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.0151453921335159,
+    "why": "the counts give 0.413155, the knowledge base stores 0.428300"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "BempedoicAcid",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "36876740",
+   "outcome": {
+    "index": 0,
+    "name": "four-component composite of major adverse cardiovascular events, defined as death from cardiovascular causes, nonfatal myocardial infarction, nonfatal stroke, or coronary revascularization",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary end point was a four-component composite of major adverse cardiovascular events, defined as death from cardiovascular causes, nonfatal myocardial infarction, nonfatal stroke, or coronary revascularization.",
+     "The incidence of a primary end-point event was significantly lower with bempedoic acid than with placebo (819 patients [11.7%] vs. 927 [13.3%]; hazard ratio, 0.87; 95% confidence interval [CI], 0.79 to 0.96; P = 0.004), as were the incidences of a composite of death from cardiovascular causes, nonfatal stroke, or nonfatal myocardial infarction (575 [8.2%] vs. 663 [9.5%]; hazard ratio, 0.85; 95% CI, 0.76 to 0.96; P = 0.006); fatal or nonfatal myocardial infarction (261 [3.7%] vs. 334 [4.8%]; hazard ratio, 0.77; 95% CI, 0.66 to 0.91; P = 0.002); and coronary revascularization (435 [6.2%] vs. 529 [7.6%]; hazard ratio, 0.81; 95% CI, 0.72 to 0.92; P = 0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.390972,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.87,
+     "ci_low": 0.79,
+     "ci_high": 0.96,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[5]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "oral bempedoic acid, 180 mg daily",
+     "events": 819,
+     "n": 6992,
+     "strength": 0.11713386727688788,
+     "confidence": {
+      "k=1": 0.9998569998569998,
+      "k=800": 0.8973305954825462
+     },
+     "percent_stated": 11.7,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 927,
+     "n": 6978,
+     "strength": 0.13284608770421324,
+     "confidence": {
+      "k=1": 0.9998567129961312,
+      "k=800": 0.8971457958344047
+     },
+     "percent_stated": 13.3,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9999284231622647,
+     "k=800": 0.94583615436696
+    },
+    "observations": {
+     "treated": 6992,
+     "comparison": 6978,
+     "both": 13970,
+     "events": 1746
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8817261336117838,
+    "risk_difference": -0.01571222042732537,
+    "strength": 0.3671868610042524,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.881726 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.02378513899574758,
+    "why": "the counts give 0.367187, the knowledge base stores 0.390972"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "BempedoicAcid",
+   "to": "CoronaryHeartDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "36876740",
+   "outcome": {
+    "index": 0,
+    "name": "four-component composite of major adverse cardiovascular events, defined as death from cardiovascular causes, nonfatal myocardial infarction, nonfatal stroke, or coronary revascularization",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary end point was a four-component composite of major adverse cardiovascular events, defined as death from cardiovascular causes, nonfatal myocardial infarction, nonfatal stroke, or coronary revascularization.",
+     "The incidence of a primary end-point event was significantly lower with bempedoic acid than with placebo (819 patients [11.7%] vs. 927 [13.3%]; hazard ratio, 0.87; 95% confidence interval [CI], 0.79 to 0.96; P = 0.004), as were the incidences of a composite of death from cardiovascular causes, nonfatal stroke, or nonfatal myocardial infarction (575 [8.2%] vs. 663 [9.5%]; hazard ratio, 0.85; 95% CI, 0.76 to 0.96; P = 0.006); fatal or nonfatal myocardial infarction (261 [3.7%] vs. 334 [4.8%]; hazard ratio, 0.77; 95% CI, 0.66 to 0.91; P = 0.002); and coronary revascularization (435 [6.2%] vs. 529 [7.6%]; hazard ratio, 0.81; 95% CI, 0.72 to 0.92; P = 0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.390972,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.87,
+     "ci_low": 0.79,
+     "ci_high": 0.96,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[5]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "oral bempedoic acid, 180 mg daily",
+     "events": 819,
+     "n": 6992,
+     "strength": 0.11713386727688788,
+     "confidence": {
+      "k=1": 0.9998569998569998,
+      "k=800": 0.8973305954825462
+     },
+     "percent_stated": 11.7,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 927,
+     "n": 6978,
+     "strength": 0.13284608770421324,
+     "confidence": {
+      "k=1": 0.9998567129961312,
+      "k=800": 0.8971457958344047
+     },
+     "percent_stated": 13.3,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9999284231622647,
+     "k=800": 0.94583615436696
+    },
+    "observations": {
+     "treated": 6992,
+     "comparison": 6978,
+     "both": 13970,
+     "events": 1746
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8817261336117838,
+    "risk_difference": -0.01571222042732537,
+    "strength": 0.3671868610042524,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.881726 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.02378513899574758,
+    "why": "the counts give 0.367187, the knowledge base stores 0.390972"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "CalcitoninSalmon",
+   "to": "Fracture",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "10996576",
+   "outcome": {
+    "index": 0,
+    "name": "new vertebral fractures, 200-IU group compared with placebo",
+    "role": "primary",
+    "links": 3,
+    "quote": [
+     "The primary efficacy endpoint was the risk of new vertebral fractures in the salmon calcitonin nasal spray 200-IU group compared with the placebo group.",
+     "The 200-IU dose of salmon calcitonin nasal spray significantly reduced the risk of new vertebral fractures by 33% compared with placebo [200 IU: 51 of 287, placebo: 70 of 270, relative risk (RR) = 0.67, 95% confidence interval (CI): 0.47- to 0.97, P = 0.03]."
+    ]
+   },
+   "stored": {
+    "strength": 0.648642,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk",
+     "value": 0.67,
+     "ci_low": 0.47,
+     "ci_high": 0.97,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "outcomes_risks.json.records[21]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 1,
+     "label": "salmon calcitonin nasal spray 200 IU daily",
+     "events": 51,
+     "n": 287,
+     "strength": 0.17770034843205576,
+     "confidence": {
+      "k=1": 0.9965277777777778,
+      "k=800": 0.2640294388224471
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 3,
+     "label": "placebo daily",
+     "events": 70,
+     "n": 270,
+     "strength": 0.25925925925925924,
+     "confidence": {
+      "k=1": 0.996309963099631,
+      "k=800": 0.2523364485981308
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9982078853046595,
+     "k=800": 0.41046425939572584
+    },
+    "observations": {
+     "treated": 287,
+     "comparison": 270,
+     "both": 557,
+     "events": 121
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.6854156296665008,
+    "risk_difference": -0.08155891082720348,
+    "strength": 0.6352010909532152,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.685416 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.013440909046784855,
+    "why": "the counts give 0.635201, the knowledge base stores 0.648642"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "CalcitoninSalmon",
+   "to": "Osteoporosis",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "10996576",
+   "outcome": {
+    "index": 0,
+    "name": "new vertebral fractures, 200-IU group compared with placebo",
+    "role": "primary",
+    "links": 3,
+    "quote": [
+     "The primary efficacy endpoint was the risk of new vertebral fractures in the salmon calcitonin nasal spray 200-IU group compared with the placebo group.",
+     "The 200-IU dose of salmon calcitonin nasal spray significantly reduced the risk of new vertebral fractures by 33% compared with placebo [200 IU: 51 of 287, placebo: 70 of 270, relative risk (RR) = 0.67, 95% confidence interval (CI): 0.47- to 0.97, P = 0.03]."
+    ]
+   },
+   "stored": {
+    "strength": 0.648642,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk",
+     "value": 0.67,
+     "ci_low": 0.47,
+     "ci_high": 0.97,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "outcomes_risks.json.records[21]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 1,
+     "label": "salmon calcitonin nasal spray 200 IU daily",
+     "events": 51,
+     "n": 287,
+     "strength": 0.17770034843205576,
+     "confidence": {
+      "k=1": 0.9965277777777778,
+      "k=800": 0.2640294388224471
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 3,
+     "label": "placebo daily",
+     "events": 70,
+     "n": 270,
+     "strength": 0.25925925925925924,
+     "confidence": {
+      "k=1": 0.996309963099631,
+      "k=800": 0.2523364485981308
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9982078853046595,
+     "k=800": 0.41046425939572584
+    },
+    "observations": {
+     "treated": 287,
+     "comparison": 270,
+     "both": 557,
+     "events": 121
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.6854156296665008,
+    "risk_difference": -0.08155891082720348,
+    "strength": 0.6352010909532152,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.685416 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.013440909046784855,
+    "why": "the counts give 0.635201, the knowledge base stores 0.648642"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "CalcitoninSalmon",
+   "to": "SpineFracture",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "10996576",
+   "outcome": {
+    "index": 0,
+    "name": "new vertebral fractures, 200-IU group compared with placebo",
+    "role": "primary",
+    "links": 3,
+    "quote": [
+     "The primary efficacy endpoint was the risk of new vertebral fractures in the salmon calcitonin nasal spray 200-IU group compared with the placebo group.",
+     "The 200-IU dose of salmon calcitonin nasal spray significantly reduced the risk of new vertebral fractures by 33% compared with placebo [200 IU: 51 of 287, placebo: 70 of 270, relative risk (RR) = 0.67, 95% confidence interval (CI): 0.47- to 0.97, P = 0.03]."
+    ]
+   },
+   "stored": {
+    "strength": 0.648642,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk",
+     "value": 0.67,
+     "ci_low": 0.47,
+     "ci_high": 0.97,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "outcomes_risks.json.records[21]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 1,
+     "label": "salmon calcitonin nasal spray 200 IU daily",
+     "events": 51,
+     "n": 287,
+     "strength": 0.17770034843205576,
+     "confidence": {
+      "k=1": 0.9965277777777778,
+      "k=800": 0.2640294388224471
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 3,
+     "label": "placebo daily",
+     "events": 70,
+     "n": 270,
+     "strength": 0.25925925925925924,
+     "confidence": {
+      "k=1": 0.996309963099631,
+      "k=800": 0.2523364485981308
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9982078853046595,
+     "k=800": 0.41046425939572584
+    },
+    "observations": {
+     "treated": 287,
+     "comparison": 270,
+     "both": 557,
+     "events": 121
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.6854156296665008,
+    "risk_difference": -0.08155891082720348,
+    "strength": 0.6352010909532152,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.685416 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.013440909046784855,
+    "why": "the counts give 0.635201, the knowledge base stores 0.648642"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Candesartan_cilexetil",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "13678870",
+   "outcome": {
+    "index": 0,
+    "name": "composite of cardiovascular death or hospital admission for CHF",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary outcome of the study was the composite of cardiovascular death or hospital admission for CHF.",
+     "During a median follow-up of 33.7 months, 334 (33%) of 1013 patients in the candesartan group and 406 (40%) of 1015 in the placebo group had cardiovascular death or hospital admission for CHF (unadjusted hazard ratio 0.77 [95% CI 0.67-0.89], p=0.0004; covariate adjusted 0.70 [0.60-0.81], p<0.0001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.546449,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.77,
+     "ci_low": 0.67,
+     "ci_high": 0.89,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[6]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "candesartan (target dose 32 mg once daily)",
+     "events": 334,
+     "n": 1013,
+     "strength": 0.3297137216189536,
+     "confidence": {
+      "k=1": 0.9990138067061144,
+      "k=800": 0.5587424158852731
+     },
+     "percent_stated": 33,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo",
+     "events": 406,
+     "n": 1015,
+     "strength": 0.4,
+     "confidence": {
+      "k=1": 0.9990157480314961,
+      "k=800": 0.559228650137741
+     },
+     "percent_stated": 40,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9995071463775259,
+     "k=800": 0.7171145685997171
+    },
+    "observations": {
+     "treated": 1013,
+     "comparison": 1015,
+     "both": 2028,
+     "events": 740
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8242843040473841,
+    "risk_difference": -0.0702862783810464,
+    "strength": 0.47111914837613317,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.824284 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.0753298516238668,
+    "why": "the counts give 0.471119, the knowledge base stores 0.546449"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Candesartan_cilexetil",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "13678870",
+   "outcome": {
+    "index": 0,
+    "name": "composite of cardiovascular death or hospital admission for CHF",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary outcome of the study was the composite of cardiovascular death or hospital admission for CHF.",
+     "During a median follow-up of 33.7 months, 334 (33%) of 1013 patients in the candesartan group and 406 (40%) of 1015 in the placebo group had cardiovascular death or hospital admission for CHF (unadjusted hazard ratio 0.77 [95% CI 0.67-0.89], p=0.0004; covariate adjusted 0.70 [0.60-0.81], p<0.0001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.546449,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.77,
+     "ci_low": 0.67,
+     "ci_high": 0.89,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[6]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "candesartan (target dose 32 mg once daily)",
+     "events": 334,
+     "n": 1013,
+     "strength": 0.3297137216189536,
+     "confidence": {
+      "k=1": 0.9990138067061144,
+      "k=800": 0.5587424158852731
+     },
+     "percent_stated": 33,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo",
+     "events": 406,
+     "n": 1015,
+     "strength": 0.4,
+     "confidence": {
+      "k=1": 0.9990157480314961,
+      "k=800": 0.559228650137741
+     },
+     "percent_stated": 40,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9995071463775259,
+     "k=800": 0.7171145685997171
+    },
+    "observations": {
+     "treated": 1013,
+     "comparison": 1015,
+     "both": 2028,
+     "events": 740
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8242843040473841,
+    "risk_difference": -0.0702862783810464,
+    "strength": 0.47111914837613317,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.824284 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.0753298516238668,
+    "why": "the counts give 0.471119, the knowledge base stores 0.546449"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Captopril",
+   "to": "AcuteMyocardialInfarction",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "1386652",
+   "outcome": {
+    "index": 0,
+    "name": "mortality from all causes",
+    "role": "other",
+    "links": 4,
+    "quote": "Mortality from all causes was significantly reduced in the captopril group (228 deaths, or 20 percent) as compared with the placebo group (275 deaths, or 25 percent); the reduction in risk was 19 percent (95 percent confidence interval, 3 to 32 percent; P = 0.019)."
+   },
+   "stored": {
+    "strength": 0.492738,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk reduction",
+     "value": 0.81,
+     "ci_low": 0.68,
+     "ci_high": 0.97,
+     "per": null,
+     "derivation": "1 - the stated relative risk reduction (the definition of a relative risk reduction; its CI bounds likewise); the source states no ratio",
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[7]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "captopril",
+     "events": 228,
+     "n": 1115,
+     "strength": 0.20448430493273542,
+     "confidence": {
+      "k=1": 0.9991039426523297,
+      "k=800": 0.5822454308093995
+     },
+     "percent_stated": 20,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 275,
+     "n": 1116,
+     "strength": 0.246415770609319,
+     "confidence": {
+      "k=1": 0.999104744852283,
+      "k=800": 0.5824634655532359
+     },
+     "percent_stated": 25,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9995519713261649,
+     "k=800": 0.7360607060376113
+    },
+    "observations": {
+     "treated": 1115,
+     "comparison": 1116,
+     "both": 2231,
+     "events": 503
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8298344883815736,
+    "risk_difference": -0.04193146567658357,
+    "strength": 0.46232226955444383,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.829834 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.030415730445556177,
+    "why": "the counts give 0.462322, the knowledge base stores 0.492738"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Captopril",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "1386652",
+   "outcome": {
+    "index": 0,
+    "name": "mortality from all causes",
+    "role": "other",
+    "links": 4,
+    "quote": "Mortality from all causes was significantly reduced in the captopril group (228 deaths, or 20 percent) as compared with the placebo group (275 deaths, or 25 percent); the reduction in risk was 19 percent (95 percent confidence interval, 3 to 32 percent; P = 0.019)."
+   },
+   "stored": {
+    "strength": 0.492738,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk reduction",
+     "value": 0.81,
+     "ci_low": 0.68,
+     "ci_high": 0.97,
+     "per": null,
+     "derivation": "1 - the stated relative risk reduction (the definition of a relative risk reduction; its CI bounds likewise); the source states no ratio",
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[7]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "captopril",
+     "events": 228,
+     "n": 1115,
+     "strength": 0.20448430493273542,
+     "confidence": {
+      "k=1": 0.9991039426523297,
+      "k=800": 0.5822454308093995
+     },
+     "percent_stated": 20,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 275,
+     "n": 1116,
+     "strength": 0.246415770609319,
+     "confidence": {
+      "k=1": 0.999104744852283,
+      "k=800": 0.5824634655532359
+     },
+     "percent_stated": 25,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9995519713261649,
+     "k=800": 0.7360607060376113
+    },
+    "observations": {
+     "treated": 1115,
+     "comparison": 1116,
+     "both": 2231,
+     "events": 503
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8298344883815736,
+    "risk_difference": -0.04193146567658357,
+    "strength": 0.46232226955444383,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.829834 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.030415730445556177,
+    "why": "the counts give 0.462322, the knowledge base stores 0.492738"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Captopril",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "1386652",
+   "outcome": {
+    "index": 0,
+    "name": "mortality from all causes",
+    "role": "other",
+    "links": 4,
+    "quote": "Mortality from all causes was significantly reduced in the captopril group (228 deaths, or 20 percent) as compared with the placebo group (275 deaths, or 25 percent); the reduction in risk was 19 percent (95 percent confidence interval, 3 to 32 percent; P = 0.019)."
+   },
+   "stored": {
+    "strength": 0.492738,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk reduction",
+     "value": 0.81,
+     "ci_low": 0.68,
+     "ci_high": 0.97,
+     "per": null,
+     "derivation": "1 - the stated relative risk reduction (the definition of a relative risk reduction; its CI bounds likewise); the source states no ratio",
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[7]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "captopril",
+     "events": 228,
+     "n": 1115,
+     "strength": 0.20448430493273542,
+     "confidence": {
+      "k=1": 0.9991039426523297,
+      "k=800": 0.5822454308093995
+     },
+     "percent_stated": 20,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 275,
+     "n": 1116,
+     "strength": 0.246415770609319,
+     "confidence": {
+      "k=1": 0.999104744852283,
+      "k=800": 0.5824634655532359
+     },
+     "percent_stated": 25,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9995519713261649,
+     "k=800": 0.7360607060376113
+    },
+    "observations": {
+     "treated": 1115,
+     "comparison": 1116,
+     "both": 2231,
+     "events": 503
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8298344883815736,
+    "risk_difference": -0.04193146567658357,
+    "strength": 0.46232226955444383,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.829834 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.030415730445556177,
+    "why": "the counts give 0.462322, the knowledge base stores 0.492738"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Captopril",
+   "to": "CoronaryHeartDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "1386652",
+   "outcome": {
+    "index": 0,
+    "name": "mortality from all causes",
+    "role": "other",
+    "links": 4,
+    "quote": "Mortality from all causes was significantly reduced in the captopril group (228 deaths, or 20 percent) as compared with the placebo group (275 deaths, or 25 percent); the reduction in risk was 19 percent (95 percent confidence interval, 3 to 32 percent; P = 0.019)."
+   },
+   "stored": {
+    "strength": 0.492738,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk reduction",
+     "value": 0.81,
+     "ci_low": 0.68,
+     "ci_high": 0.97,
+     "per": null,
+     "derivation": "1 - the stated relative risk reduction (the definition of a relative risk reduction; its CI bounds likewise); the source states no ratio",
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[7]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "captopril",
+     "events": 228,
+     "n": 1115,
+     "strength": 0.20448430493273542,
+     "confidence": {
+      "k=1": 0.9991039426523297,
+      "k=800": 0.5822454308093995
+     },
+     "percent_stated": 20,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 275,
+     "n": 1116,
+     "strength": 0.246415770609319,
+     "confidence": {
+      "k=1": 0.999104744852283,
+      "k=800": 0.5824634655532359
+     },
+     "percent_stated": 25,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9995519713261649,
+     "k=800": 0.7360607060376113
+    },
+    "observations": {
+     "treated": 1115,
+     "comparison": 1116,
+     "both": 2231,
+     "events": 503
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8298344883815736,
+    "risk_difference": -0.04193146567658357,
+    "strength": 0.46232226955444383,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.829834 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.030415730445556177,
+    "why": "the counts give 0.462322, the knowledge base stores 0.492738"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Carvedilol",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "11386263",
+   "outcome": {
+    "index": 0,
+    "name": "death",
+    "role": "other",
+    "links": 2,
+    "quote": "There were 190 deaths in the placebo group and 130 deaths in the carvedilol group. This difference reflected a 35 percent decrease in the risk of death with carvedilol (95 percent confidence interval, 19 to 48 percent; P=0.00013, unadjusted; P=0.0014, adjusted for interim analyses)."
+   },
+   "stored": {
+    "strength": 0.665081,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk reduction",
+     "value": 0.65,
+     "ci_low": 0.52,
+     "ci_high": 0.81,
+     "per": null,
+     "derivation": "1 - the stated relative risk reduction (the definition of a relative risk reduction; its CI bounds likewise); the source states no ratio",
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[8]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "carvedilol",
+     "events": 130,
+     "n": 1156,
+     "strength": 0.11245674740484429,
+     "confidence": {
+      "k=1": 0.9991356957649092,
+      "k=800": 0.591002044989775
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 190,
+     "n": 1133,
+     "strength": 0.1676963812886143,
+     "confidence": {
+      "k=1": 0.9991181657848325,
+      "k=800": 0.58613554061045
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9995633187772925,
+     "k=800": 0.7410165101974749
+    },
+    "observations": {
+     "treated": 1156,
+     "comparison": 1133,
+     "both": 2289,
+     "events": 320
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.6705973411036241,
+    "risk_difference": -0.05523963388377001,
+    "strength": 0.6481337839823106,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.670597 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.016947216017689448,
+    "why": "the counts give 0.648134, the knowledge base stores 0.665081"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Carvedilol",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "11386263",
+   "outcome": {
+    "index": 0,
+    "name": "death",
+    "role": "other",
+    "links": 2,
+    "quote": "There were 190 deaths in the placebo group and 130 deaths in the carvedilol group. This difference reflected a 35 percent decrease in the risk of death with carvedilol (95 percent confidence interval, 19 to 48 percent; P=0.00013, unadjusted; P=0.0014, adjusted for interim analyses)."
+   },
+   "stored": {
+    "strength": 0.665081,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk reduction",
+     "value": 0.65,
+     "ci_low": 0.52,
+     "ci_high": 0.81,
+     "per": null,
+     "derivation": "1 - the stated relative risk reduction (the definition of a relative risk reduction; its CI bounds likewise); the source states no ratio",
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[8]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "carvedilol",
+     "events": 130,
+     "n": 1156,
+     "strength": 0.11245674740484429,
+     "confidence": {
+      "k=1": 0.9991356957649092,
+      "k=800": 0.591002044989775
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 190,
+     "n": 1133,
+     "strength": 0.1676963812886143,
+     "confidence": {
+      "k=1": 0.9991181657848325,
+      "k=800": 0.58613554061045
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9995633187772925,
+     "k=800": 0.7410165101974749
+    },
+    "observations": {
+     "treated": 1156,
+     "comparison": 1133,
+     "both": 2289,
+     "events": 320
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.6705973411036241,
+    "risk_difference": -0.05523963388377001,
+    "strength": 0.6481337839823106,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.670597 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.016947216017689448,
+    "why": "the counts give 0.648134, the knowledge base stores 0.665081"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Colchine",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "32865380",
+   "outcome": {
+    "index": 0,
+    "name": "composite of cardiovascular death, spontaneous (nonprocedural) myocardial infarction, ischemic stroke, or ischemia-driven coronary revascularization",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary end point was a composite of cardiovascular death, spontaneous (nonprocedural) myocardial infarction, ischemic stroke, or ischemia-driven coronary revascularization.",
+     "A primary end-point event occurred in 187 patients (6.8%) in the colchicine group and in 264 patients (9.6%) in the placebo group (incidence, 2.5 vs. 3.6 events per 100 person-years; hazard ratio, 0.69; 95% confidence interval [CI], 0.57 to 0.83; P<0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.631065,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "FDALabelIndication",
+    "effect": {
+     "measure": null,
+     "value": 0.69,
+     "ci_low": 0.57,
+     "ci_high": 0.83,
+     "per": null,
+     "derivation": null,
+     "quote_location": null,
+     "where": "compounds_cvd.json.human_evidence[10]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "0.5 mg of colchicine once daily",
+     "events": 187,
+     "n": 2762,
+     "strength": 0.06770456191165822,
+     "confidence": {
+      "k=1": 0.9996380745566413,
+      "k=800": 0.7754070746771476
+     },
+     "percent_stated": 6.8,
+     "rate_stated": 2.5,
+     "rate_unit": "events per 100 person-years"
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo",
+     "events": 264,
+     "n": 2760,
+     "strength": 0.09565217391304348,
+     "confidence": {
+      "k=1": 0.9996378123868164,
+      "k=800": 0.7752808988764045
+     },
+     "percent_stated": 9.6,
+     "rate_stated": 3.6,
+     "rate_unit": "events per 100 person-years"
+    },
+    "confidence": {
+     "k=1": 0.9998189389824371,
+     "k=800": 0.8734577665295793
+    },
+    "observations": {
+     "treated": 2762,
+     "comparison": 2760,
+     "both": 5522,
+     "events": 451
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.7078204199855177,
+    "risk_difference": -0.027947612001385264,
+    "strength": 0.6143409593391922,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.707820 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.016724040660807793,
+    "why": "the counts give 0.614341, the knowledge base stores 0.631065"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Colchine",
+   "to": "CoronaryHeartDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "32865380",
+   "outcome": {
+    "index": 0,
+    "name": "composite of cardiovascular death, spontaneous (nonprocedural) myocardial infarction, ischemic stroke, or ischemia-driven coronary revascularization",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary end point was a composite of cardiovascular death, spontaneous (nonprocedural) myocardial infarction, ischemic stroke, or ischemia-driven coronary revascularization.",
+     "A primary end-point event occurred in 187 patients (6.8%) in the colchicine group and in 264 patients (9.6%) in the placebo group (incidence, 2.5 vs. 3.6 events per 100 person-years; hazard ratio, 0.69; 95% confidence interval [CI], 0.57 to 0.83; P<0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.631065,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "FDALabelIndication",
+    "effect": {
+     "measure": null,
+     "value": 0.69,
+     "ci_low": 0.57,
+     "ci_high": 0.83,
+     "per": null,
+     "derivation": null,
+     "quote_location": null,
+     "where": "compounds_cvd.json.human_evidence[10]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "0.5 mg of colchicine once daily",
+     "events": 187,
+     "n": 2762,
+     "strength": 0.06770456191165822,
+     "confidence": {
+      "k=1": 0.9996380745566413,
+      "k=800": 0.7754070746771476
+     },
+     "percent_stated": 6.8,
+     "rate_stated": 2.5,
+     "rate_unit": "events per 100 person-years"
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo",
+     "events": 264,
+     "n": 2760,
+     "strength": 0.09565217391304348,
+     "confidence": {
+      "k=1": 0.9996378123868164,
+      "k=800": 0.7752808988764045
+     },
+     "percent_stated": 9.6,
+     "rate_stated": 3.6,
+     "rate_unit": "events per 100 person-years"
+    },
+    "confidence": {
+     "k=1": 0.9998189389824371,
+     "k=800": 0.8734577665295793
+    },
+    "observations": {
+     "treated": 2762,
+     "comparison": 2760,
+     "both": 5522,
+     "events": 451
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.7078204199855177,
+    "risk_difference": -0.027947612001385264,
+    "strength": 0.6143409593391922,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.707820 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.016724040660807793,
+    "why": "the counts give 0.614341, the knowledge base stores 0.631065"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Dapagliflozin",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "31535829",
+   "outcome": {
+    "index": 0,
+    "name": "composite of worsening heart failure (hospitalization or an urgent visit resulting in intravenous therapy for heart failure) or cardiovascular death",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary outcome was a composite of worsening heart failure (hospitalization or an urgent visit resulting in intravenous therapy for heart failure) or cardiovascular death.",
+     "Over a median of 18.2 months, the primary outcome occurred in 386 of 2373 patients (16.3%) in the dapagliflozin group and in 502 of 2371 patients (21.2%) in the placebo group (hazard ratio, 0.74; 95% confidence interval [CI], 0.65 to 0.85; P<0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.581242,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.74,
+     "ci_low": 0.65,
+     "ci_high": 0.85,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[10]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "dapagliflozin (10 mg once daily) in addition to recommended therapy",
+     "events": 386,
+     "n": 2373,
+     "strength": 0.16266329540665825,
+     "confidence": {
+      "k=1": 0.9995787700084247,
+      "k=800": 0.7478726757012292
+     },
+     "percent_stated": 16.3,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo in addition to recommended therapy",
+     "events": 502,
+     "n": 2371,
+     "strength": 0.21172501054407422,
+     "confidence": {
+      "k=1": 0.9995784148397976,
+      "k=800": 0.7477136549984232
+     },
+     "percent_stated": 21.2,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9997892518440463,
+     "k=800": 0.8556998556998557
+    },
+    "observations": {
+     "treated": 2373,
+     "comparison": 2371,
+     "both": 4744,
+     "events": 888
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.7682762418509695,
+    "risk_difference": -0.04906171513741597,
+    "strength": 0.5485642429001708,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.768276 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.03267775709982923,
+    "why": "the counts give 0.548564, the knowledge base stores 0.581242"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Dapagliflozin",
+   "to": "ChronicKidneyDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "32970396",
+   "outcome": {
+    "index": 0,
+    "name": "composite of a sustained decline in the estimated GFR of at least 50%, end-stage kidney disease, or death from renal or cardiovascular causes",
+    "role": "primary",
+    "links": 1,
+    "quote": [
+     "The primary outcome was a composite of a sustained decline in the estimated GFR of at least 50%, end-stage kidney disease, or death from renal or cardiovascular causes.",
+     "Over a median of 2.4 years, a primary outcome event occurred in 197 of 2152 participants (9.2%) in the dapagliflozin group and 312 of 2152 participants (14.5%) in the placebo group (hazard ratio, 0.61; 95% confidence interval [CI], 0.51 to 0.72; P<0.001; number needed to treat to prevent one primary outcome event, 19 [95% CI, 15 to 27])."
+    ]
+   },
+   "stored": {
+    "strength": 0.69499,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.61,
+     "ci_low": 0.51,
+     "ci_high": 0.72,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "outcomes_risks.json.records[6]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "dapagliflozin (10 mg once daily)",
+     "events": 197,
+     "n": 2152,
+     "strength": 0.09154275092936803,
+     "confidence": {
+      "k=1": 0.9995355318160706,
+      "k=800": 0.7289972899728997
+     },
+     "percent_stated": 9.2,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 312,
+     "n": 2152,
+     "strength": 0.1449814126394052,
+     "confidence": {
+      "k=1": 0.9995355318160706,
+      "k=800": 0.7289972899728997
+     },
+     "percent_stated": 14.5,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9997677119628339,
+     "k=800": 0.8432601880877743
+    },
+    "observations": {
+     "treated": 2152,
+     "comparison": 2152,
+     "both": 4304,
+     "events": 509
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.6314102564102565,
+    "risk_difference": -0.053438661710037166,
+    "strength": 0.679441531656234,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.631410 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.015548468343765998,
+    "why": "the counts give 0.679442, the knowledge base stores 0.694990"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Dapagliflozin",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "31535829",
+   "outcome": {
+    "index": 0,
+    "name": "composite of worsening heart failure (hospitalization or an urgent visit resulting in intravenous therapy for heart failure) or cardiovascular death",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary outcome was a composite of worsening heart failure (hospitalization or an urgent visit resulting in intravenous therapy for heart failure) or cardiovascular death.",
+     "Over a median of 18.2 months, the primary outcome occurred in 386 of 2373 patients (16.3%) in the dapagliflozin group and in 502 of 2371 patients (21.2%) in the placebo group (hazard ratio, 0.74; 95% confidence interval [CI], 0.65 to 0.85; P<0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.581242,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.74,
+     "ci_low": 0.65,
+     "ci_high": 0.85,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[10]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "dapagliflozin (10 mg once daily) in addition to recommended therapy",
+     "events": 386,
+     "n": 2373,
+     "strength": 0.16266329540665825,
+     "confidence": {
+      "k=1": 0.9995787700084247,
+      "k=800": 0.7478726757012292
+     },
+     "percent_stated": 16.3,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo in addition to recommended therapy",
+     "events": 502,
+     "n": 2371,
+     "strength": 0.21172501054407422,
+     "confidence": {
+      "k=1": 0.9995784148397976,
+      "k=800": 0.7477136549984232
+     },
+     "percent_stated": 21.2,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9997892518440463,
+     "k=800": 0.8556998556998557
+    },
+    "observations": {
+     "treated": 2373,
+     "comparison": 2371,
+     "both": 4744,
+     "events": 888
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.7682762418509695,
+    "risk_difference": -0.04906171513741597,
+    "strength": 0.5485642429001708,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.768276 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.03267775709982923,
+    "why": "the counts give 0.548564, the knowledge base stores 0.581242"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Empagliflozin",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "32865377",
+   "outcome": {
+    "index": 0,
+    "name": "composite of cardiovascular death or hospitalization for worsening heart failure",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary outcome was a composite of cardiovascular death or hospitalization for worsening heart failure.",
+     "During a median of 16 months, a primary outcome event occurred in 361 of 1863 patients (19.4%) in the empagliflozin group and in 462 of 1867 patients (24.7%) in the placebo group (hazard ratio for cardiovascular death or hospitalization for heart failure, 0.75; 95% confidence interval [CI], 0.65 to 0.86; P<0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.570103,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.75,
+     "ci_low": 0.65,
+     "ci_high": 0.86,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[12]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "empagliflozin (10 mg once daily) in addition to recommended therapy",
+     "events": 361,
+     "n": 1863,
+     "strength": 0.1937734836285561,
+     "confidence": {
+      "k=1": 0.9994635193133047,
+      "k=800": 0.6995869320315433
+     },
+     "percent_stated": 19.4,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo in addition to recommended therapy",
+     "events": 462,
+     "n": 1867,
+     "strength": 0.24745581146223888,
+     "confidence": {
+      "k=1": 0.9994646680942184,
+      "k=800": 0.7000374953130859
+     },
+     "percent_stated": 24.7,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9997319753417314,
+     "k=800": 0.8233995584988962
+    },
+    "observations": {
+     "treated": 1863,
+     "comparison": 1867,
+     "both": 3730,
+     "events": 823
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.78306297388423,
+    "risk_difference": -0.05368232783368279,
+    "strength": 0.5299151742539255,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.783063 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.04018782574607449,
+    "why": "the counts give 0.529915, the knowledge base stores 0.570103"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Empagliflozin",
+   "to": "ChronicKidneyDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "36331190",
+   "outcome": {
+    "index": 0,
+    "name": "composite of progression of kidney disease or death from cardiovascular causes",
+    "role": "primary",
+    "links": 1,
+    "quote": [
+     "The primary outcome was a composite of progression of kidney disease (defined as end-stage kidney disease, a sustained decrease in eGFR to <10 ml per minute per 1.73 m2, a sustained decrease in eGFR of \u226540% from baseline, or death from renal causes) or death from cardiovascular causes.",
+     "During a median of 2.0 years of follow-up, progression of kidney disease or death from cardiovascular causes occurred in 432 of 3304 patients (13.1%) in the empagliflozin group and in 558 of 3305 patients (16.9%) in the placebo group (hazard ratio, 0.72; 95% confidence interval [CI], 0.64 to 0.82; P<0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.602278,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.72,
+     "ci_low": 0.64,
+     "ci_high": 0.82,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "outcomes_risks.json.records[7]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "empagliflozin (10 mg once daily)",
+     "events": 432,
+     "n": 3304,
+     "strength": 0.13075060532687652,
+     "confidence": {
+      "k=1": 0.999697428139183,
+      "k=800": 0.8050682261208577
+     },
+     "percent_stated": 13.1,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo",
+     "events": 558,
+     "n": 3305,
+     "strength": 0.16883509833585478,
+     "confidence": {
+      "k=1": 0.999697519661222,
+      "k=800": 0.805115712545676
+     },
+     "percent_stated": 16.9,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9998487140695915,
+     "k=800": 0.8920232150087731
+    },
+    "observations": {
+     "treated": 3304,
+     "comparison": 3305,
+     "both": 6609,
+     "events": 990
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.7744278684683277,
+    "risk_difference": -0.03808449300897826,
+    "strength": 0.5409456267560462,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.774428 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.0613323732439538,
+    "why": "the counts give 0.540946, the knowledge base stores 0.602278"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Empagliflozin",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "32865377",
+   "outcome": {
+    "index": 0,
+    "name": "composite of cardiovascular death or hospitalization for worsening heart failure",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary outcome was a composite of cardiovascular death or hospitalization for worsening heart failure.",
+     "During a median of 16 months, a primary outcome event occurred in 361 of 1863 patients (19.4%) in the empagliflozin group and in 462 of 1867 patients (24.7%) in the placebo group (hazard ratio for cardiovascular death or hospitalization for heart failure, 0.75; 95% confidence interval [CI], 0.65 to 0.86; P<0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.570103,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.75,
+     "ci_low": 0.65,
+     "ci_high": 0.86,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[12]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "empagliflozin (10 mg once daily) in addition to recommended therapy",
+     "events": 361,
+     "n": 1863,
+     "strength": 0.1937734836285561,
+     "confidence": {
+      "k=1": 0.9994635193133047,
+      "k=800": 0.6995869320315433
+     },
+     "percent_stated": 19.4,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo in addition to recommended therapy",
+     "events": 462,
+     "n": 1867,
+     "strength": 0.24745581146223888,
+     "confidence": {
+      "k=1": 0.9994646680942184,
+      "k=800": 0.7000374953130859
+     },
+     "percent_stated": 24.7,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9997319753417314,
+     "k=800": 0.8233995584988962
+    },
+    "observations": {
+     "treated": 1863,
+     "comparison": 1867,
+     "both": 3730,
+     "events": 823
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.78306297388423,
+    "risk_difference": -0.05368232783368279,
+    "strength": 0.5299151742539255,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.783063 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.04018782574607449,
+    "why": "the counts give 0.529915, the knowledge base stores 0.570103"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Enalapril",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "2057034",
+   "outcome": {
+    "index": 0,
+    "name": "death",
+    "role": "other",
+    "links": 2,
+    "quote": "There were 510 deaths in the placebo group (39.7 percent), as compared with 452 in the enalapril group (35.2 percent) (reduction in risk, 16 percent; 95 percent confidence interval, 5 to 26 percent; P = 0.0036)."
+   },
+   "stored": {
+    "strength": 0.445591,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk reduction",
+     "value": 0.84,
+     "ci_low": 0.74,
+     "ci_high": 0.95,
+     "per": null,
+     "derivation": "1 - the stated relative risk reduction (the definition of a relative risk reduction; its CI bounds likewise); the source states no ratio",
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[13]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "enalapril at doses of 2.5 to 20 mg per day",
+     "events": 452,
+     "n": 1285,
+     "strength": 0.35175097276264594,
+     "confidence": {
+      "k=1": 0.9992223950233281,
+      "k=800": 0.6163069544364509
+     },
+     "percent_stated": 35.2,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 510,
+     "n": 1284,
+     "strength": 0.397196261682243,
+     "confidence": {
+      "k=1": 0.9992217898832685,
+      "k=800": 0.6161228406909789
+     },
+     "percent_stated": 39.7,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9996108949416342,
+     "k=800": 0.7625408132977145
+    },
+    "observations": {
+     "treated": 1285,
+     "comparison": 1284,
+     "both": 2569,
+     "events": 962
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.885584802014191,
+    "risk_difference": -0.04544528891959704,
+    "strength": 0.35902197381396445,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.885585 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.08656902618603557,
+    "why": "the counts give 0.359022, the knowledge base stores 0.445591"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Enalapril",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "2057034",
+   "outcome": {
+    "index": 0,
+    "name": "death",
+    "role": "other",
+    "links": 2,
+    "quote": "There were 510 deaths in the placebo group (39.7 percent), as compared with 452 in the enalapril group (35.2 percent) (reduction in risk, 16 percent; 95 percent confidence interval, 5 to 26 percent; P = 0.0036)."
+   },
+   "stored": {
+    "strength": 0.445591,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk reduction",
+     "value": 0.84,
+     "ci_low": 0.74,
+     "ci_high": 0.95,
+     "per": null,
+     "derivation": "1 - the stated relative risk reduction (the definition of a relative risk reduction; its CI bounds likewise); the source states no ratio",
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[13]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "enalapril at doses of 2.5 to 20 mg per day",
+     "events": 452,
+     "n": 1285,
+     "strength": 0.35175097276264594,
+     "confidence": {
+      "k=1": 0.9992223950233281,
+      "k=800": 0.6163069544364509
+     },
+     "percent_stated": 35.2,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 510,
+     "n": 1284,
+     "strength": 0.397196261682243,
+     "confidence": {
+      "k=1": 0.9992217898832685,
+      "k=800": 0.6161228406909789
+     },
+     "percent_stated": 39.7,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9996108949416342,
+     "k=800": 0.7625408132977145
+    },
+    "observations": {
+     "treated": 1285,
+     "comparison": 1284,
+     "both": 2569,
+     "events": 962
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.885584802014191,
+    "risk_difference": -0.04544528891959704,
+    "strength": 0.35902197381396445,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.885585 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.08656902618603557,
+    "why": "the counts give 0.359022, the knowledge base stores 0.445591"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "EstrogensConjugated",
+   "to": "CognitiveImpairment",
+   "sign": "Pos",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "12771112",
+   "outcome": {
+    "index": 0,
+    "name": "probable dementia",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "Incidence of probable dementia (primary outcome) and mild cognitive impairment (secondary outcome) were identified through a structured clinical assessment.",
+     "Overall, 61 women were diagnosed with probable dementia, 40 (66%) in the estrogen plus progestin group compared with 21 (34%) in the placebo group. The hazard ratio (HR) for probable dementia was 2.05 (95% confidence interval [CI], 1.21-3.48; 45 vs 22 per 10 000 person-years; P =.01)."
+    ]
+   },
+   "stored": {
+    "strength": 0.5,
+    "confidence": 0.7,
+    "category": "SingleHumanTrial",
+    "source_kind": "PubMedRandomizedControlledTrial",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 2.05,
+     "ci_low": 1.21,
+     "ci_high": 3.48,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "outcomes_risks.json.records[36]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "1 daily tablet of 0.625 mg of conjugated equine estrogen plus 2.5 mg of medroxyprogesterone acetate",
+     "events": 40,
+     "n": 2229,
+     "strength": 0.01794526693584567,
+     "confidence": {
+      "k=1": 0.9995515695067264,
+      "k=800": 0.7358864311654011
+     },
+     "percent_stated": null,
+     "rate_stated": 45,
+     "rate_unit": "per 10 000 person-years"
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo",
+     "events": 21,
+     "n": 2303,
+     "strength": 0.00911854103343465,
+     "confidence": {
+      "k=1": 0.9995659722222222,
+      "k=800": 0.7421849822752176
+     },
+     "percent_stated": null,
+     "rate_stated": 22,
+     "rate_unit": "per 10 000 person-years"
+    },
+    "confidence": {
+     "k=1": 0.99977939554379,
+     "k=800": 0.8499624906226556
+    },
+    "observations": {
+     "treated": 2229,
+     "comparison": 2303,
+     "both": 4532,
+     "events": 61
+    }
+   },
+   "effect": {
+    "risk_ratio": 1.9679976072977419,
+    "risk_difference": 0.00882672590241102,
+    "strength": 0.7573327994834053,
+    "sign": "Pos",
+    "why": "(hr->strength-saturating 1.967998 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": 0.25733279948340526,
+    "why": "the counts give 0.757333, the knowledge base stores 0.500000"
+   },
+   "tier_confidence": 0.7
+  },
+  {
+   "from": "Fenofibrate",
+   "to": "DiabeticComplications",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "17988728",
+   "outcome": {
+    "index": 0,
+    "name": "first laser treatment for all retinopathy",
+    "role": "other",
+    "links": 4,
+    "quote": [
+     "At each clinic visit, information concerning laser treatment for diabetic retinopathy-a prespecified tertiary endpoint of the main study-was gathered.",
+     "The requirement for first laser treatment for all retinopathy was significantly lower in the fenofibrate group than in the placebo group (164 [3.4%] patients on fenofibrate vs 238 [4.9%] on placebo; hazard ratio [HR] 0.69, 95% CI 0.56-0.84; p=0.0002; absolute risk reduction 1.5% [0.7-2.3])."
+    ]
+   },
+   "stored": {
+    "strength": 0.5,
+    "confidence": 0.7,
+    "category": "SingleHumanTrial",
+    "source_kind": "PubMedRandomizedControlledTrial",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.69,
+     "ci_low": 0.56,
+     "ci_high": 0.84,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "outcomes_risks.json.records[42]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "fenofibrate 200 mg/day",
+     "events": 164,
+     "n": 4895,
+     "strength": 0.03350357507660878,
+     "confidence": {
+      "k=1": 0.9997957516339869,
+      "k=800": 0.8595258999122037
+     },
+     "percent_stated": 3.4,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo",
+     "events": 238,
+     "n": 4900,
+     "strength": 0.04857142857142857,
+     "confidence": {
+      "k=1": 0.9997959600081616,
+      "k=800": 0.8596491228070176
+     },
+     "percent_stated": 4.9,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.999897917517354,
+     "k=800": 0.9244926852288815
+    },
+    "observations": {
+     "treated": 4895,
+     "comparison": 4900,
+     "both": 9795,
+     "events": 402
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.6897794868713573,
+    "risk_difference": -0.015067853494819788,
+    "strength": 0.6312657620203277,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.689779 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": 0.1312657620203277,
+    "why": "the counts give 0.631266, the knowledge base stores 0.500000"
+   },
+   "tier_confidence": 0.7
+  },
+  {
+   "from": "Fenofibrate",
+   "to": "DiabeticRetinopathy",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "17988728",
+   "outcome": {
+    "index": 0,
+    "name": "first laser treatment for all retinopathy",
+    "role": "other",
+    "links": 4,
+    "quote": [
+     "At each clinic visit, information concerning laser treatment for diabetic retinopathy-a prespecified tertiary endpoint of the main study-was gathered.",
+     "The requirement for first laser treatment for all retinopathy was significantly lower in the fenofibrate group than in the placebo group (164 [3.4%] patients on fenofibrate vs 238 [4.9%] on placebo; hazard ratio [HR] 0.69, 95% CI 0.56-0.84; p=0.0002; absolute risk reduction 1.5% [0.7-2.3])."
+    ]
+   },
+   "stored": {
+    "strength": 0.5,
+    "confidence": 0.7,
+    "category": "SingleHumanTrial",
+    "source_kind": "PubMedRandomizedControlledTrial",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.69,
+     "ci_low": 0.56,
+     "ci_high": 0.84,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "outcomes_risks.json.records[42]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "fenofibrate 200 mg/day",
+     "events": 164,
+     "n": 4895,
+     "strength": 0.03350357507660878,
+     "confidence": {
+      "k=1": 0.9997957516339869,
+      "k=800": 0.8595258999122037
+     },
+     "percent_stated": 3.4,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo",
+     "events": 238,
+     "n": 4900,
+     "strength": 0.04857142857142857,
+     "confidence": {
+      "k=1": 0.9997959600081616,
+      "k=800": 0.8596491228070176
+     },
+     "percent_stated": 4.9,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.999897917517354,
+     "k=800": 0.9244926852288815
+    },
+    "observations": {
+     "treated": 4895,
+     "comparison": 4900,
+     "both": 9795,
+     "events": 402
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.6897794868713573,
+    "risk_difference": -0.015067853494819788,
+    "strength": 0.6312657620203277,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.689779 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": 0.1312657620203277,
+    "why": "the counts give 0.631266, the knowledge base stores 0.500000"
+   },
+   "tier_confidence": 0.7
+  },
+  {
+   "from": "Finerenone",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "34449181",
+   "outcome": {
+    "index": 0,
+    "name": "composite of death from cardiovascular causes, nonfatal myocardial infarction, nonfatal stroke, or hospitalization for heart failure",
+    "role": "primary",
+    "links": 1,
+    "quote": [
+     "The primary outcome, assessed in a time-to-event analysis, was a composite of death from cardiovascular causes, nonfatal myocardial infarction, nonfatal stroke, or hospitalization for heart failure.",
+     "Among the patients included in the analysis, during a median follow-up of 3.4 years, a primary outcome event occurred in 458 of 3686 patients (12.4%) in the finerenone group and in 519 of 3666 (14.2%) in the placebo group (hazard ratio, 0.87; 95% confidence interval [CI], 0.76 to 0.98; P = 0.03), with the benefit driven primarily by a lower incidence of hospitalization for heart failure (hazard ratio, 0.71; 95% CI, 0.56 to 0.90)."
+    ]
+   },
+   "stored": {
+    "strength": 0.390972,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.87,
+     "ci_low": 0.76,
+     "ci_high": 0.98,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[18]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "finerenone",
+     "events": 458,
+     "n": 3686,
+     "strength": 0.12425393380358112,
+     "confidence": {
+      "k=1": 0.9997287767832926,
+      "k=800": 0.8216674097191262
+     },
+     "percent_stated": 12.4,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 519,
+     "n": 3666,
+     "strength": 0.14157119476268412,
+     "confidence": {
+      "k=1": 0.9997272975184074,
+      "k=800": 0.8208687863860278
+     },
+     "percent_stated": 14.2,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9998640010879913,
+     "k=800": 0.9018645731108931
+    },
+    "observations": {
+     "treated": 3686,
+     "comparison": 3666,
+     "both": 7352,
+     "events": 977
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8776780757686481,
+    "risk_difference": -0.017317260959103006,
+    "strength": 0.37556887258615135,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.877678 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.015403127413848638,
+    "why": "the counts give 0.375569, the knowledge base stores 0.390972"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Finerenone",
+   "to": "ChronicKidneyDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "33264825",
+   "outcome": {
+    "index": 0,
+    "name": "kidney failure, a sustained decrease of at least 40% in the eGFR from baseline, or death from renal causes",
+    "role": "primary",
+    "links": 1,
+    "quote": [
+     "The primary composite outcome, assessed in a time-to-event analysis, was kidney failure, a sustained decrease of at least 40% in the eGFR from baseline, or death from renal causes.",
+     "During a median follow-up of 2.6 years, a primary outcome event occurred in 504 of 2833 patients (17.8%) in the finerenone group and 600 of 2841 patients (21.1%) in the placebo group (hazard ratio, 0.82; 95% confidence interval [CI], 0.73 to 0.93; P = 0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.477754,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.82,
+     "ci_low": 0.73,
+     "ci_high": 0.93,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "outcomes_risks.json.records[8]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "finerenone",
+     "events": 504,
+     "n": 2833,
+     "strength": 0.17790328273914577,
+     "confidence": {
+      "k=1": 0.9996471418489767,
+      "k=800": 0.779796311588219
+     },
+     "percent_stated": 17.8,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 600,
+     "n": 2841,
+     "strength": 0.21119324181626187,
+     "confidence": {
+      "k=1": 0.9996481351161154,
+      "k=800": 0.7802801428179071
+     },
+     "percent_stated": 21.1,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9998237885462555,
+     "k=800": 0.8764287920914426
+    },
+    "observations": {
+     "treated": 2833,
+     "comparison": 2841,
+     "both": 5674,
+     "events": 1104
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8423720437698553,
+    "risk_difference": -0.0332899590771161,
+    "strength": 0.4415668903925711,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.842372 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.036187109607428936,
+    "why": "the counts give 0.441567, the knowledge base stores 0.477754"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Ivabradine",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "20801500",
+   "outcome": {
+    "index": 0,
+    "name": "composite of cardiovascular death or hospital admission for worsening heart failure",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary endpoint was the composite of cardiovascular death or hospital admission for worsening heart failure.",
+     "793 (24%) patients in the ivabradine group and 937 (29%) of those taking placebo had a primary endpoint event (HR 0.82, 95% CI 0.75-0.90, p<0.0001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.477754,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.82,
+     "ci_low": 0.75,
+     "ci_high": 0.9,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[19]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "ivabradine titrated to a maximum of 7.5 mg twice daily",
+     "events": 793,
+     "n": 3241,
+     "strength": 0.24467756865165072,
+     "confidence": {
+      "k=1": 0.999691548426897,
+      "k=800": 0.8020292006928978
+     },
+     "percent_stated": 24,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo",
+     "events": 937,
+     "n": 3264,
+     "strength": 0.28707107843137253,
+     "confidence": {
+      "k=1": 0.9996937212863706,
+      "k=800": 0.8031496062992126
+     },
+     "percent_stated": 29,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9998462957270212,
+     "k=800": 0.890485968514716
+    },
+    "observations": {
+     "treated": 3241,
+     "comparison": 3264,
+     "both": 6505,
+     "events": 1730
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8523239958153553,
+    "risk_difference": -0.04239350977972181,
+    "strength": 0.42415670887392243,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.852324 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.053597291126077584,
+    "why": "the counts give 0.424157, the knowledge base stores 0.477754"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Ivabradine",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "20801500",
+   "outcome": {
+    "index": 0,
+    "name": "composite of cardiovascular death or hospital admission for worsening heart failure",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary endpoint was the composite of cardiovascular death or hospital admission for worsening heart failure.",
+     "793 (24%) patients in the ivabradine group and 937 (29%) of those taking placebo had a primary endpoint event (HR 0.82, 95% CI 0.75-0.90, p<0.0001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.477754,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.82,
+     "ci_low": 0.75,
+     "ci_high": 0.9,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[19]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "ivabradine titrated to a maximum of 7.5 mg twice daily",
+     "events": 793,
+     "n": 3241,
+     "strength": 0.24467756865165072,
+     "confidence": {
+      "k=1": 0.999691548426897,
+      "k=800": 0.8020292006928978
+     },
+     "percent_stated": 24,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo",
+     "events": 937,
+     "n": 3264,
+     "strength": 0.28707107843137253,
+     "confidence": {
+      "k=1": 0.9996937212863706,
+      "k=800": 0.8031496062992126
+     },
+     "percent_stated": 29,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9998462957270212,
+     "k=800": 0.890485968514716
+    },
+    "observations": {
+     "treated": 3241,
+     "comparison": 3264,
+     "both": 6505,
+     "events": 1730
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8523239958153553,
+    "risk_difference": -0.04239350977972181,
+    "strength": 0.42415670887392243,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.852324 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.053597291126077584,
+    "why": "the counts give 0.424157, the knowledge base stores 0.477754"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Liraglutide",
+   "to": "DiabetesMellitus",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "28237263",
+   "outcome": {
+    "index": 0,
+    "name": "time to diabetes onset by 160 weeks",
+    "role": "primary",
+    "links": 1,
+    "quote": [
+     "Time to diabetes onset by 160 weeks was the primary outcome, evaluated in all randomised treated individuals with at least one post-baseline assessment.",
+     "By week 160, 26 (2%) of 1472 individuals in the liraglutide group versus 46 (6%) of 738 in the placebo group were diagnosed with diabetes while on treatment.",
+     "Taking the different diagnosis frequencies between the treatment groups into account, the time to onset of diabetes over 160 weeks among all randomised individuals was 2\u00b77 times longer with liraglutide than with placebo (95% CI 1\u00b79 to 3\u00b79, p<0\u00b70001), corresponding with a hazard ratio of 0\u00b721 (95% CI 0\u00b713-0\u00b734)."
+    ]
+   },
+   "stored": {
+    "strength": 0.877962,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.21,
+     "ci_low": 0.13,
+     "ci_high": 0.34,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "outcomes_risks.json.records[26]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "once-daily subcutaneous liraglutide 3\u00b70 mg, as an adjunct to a reduced-calorie diet and increased physical activity",
+     "events": 26,
+     "n": 1472,
+     "strength": 0.017663043478260868,
+     "confidence": {
+      "k=1": 0.9993211133740665,
+      "k=800": 0.647887323943662
+     },
+     "percent_stated": 2,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "matched placebo, as an adjunct to a reduced-calorie diet and increased physical activity",
+     "events": 46,
+     "n": 738,
+     "strength": 0.06233062330623306,
+     "confidence": {
+      "k=1": 0.9986468200270636,
+      "k=800": 0.4798439531859558
+     },
+     "percent_stated": 6,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9995477159656264,
+     "k=800": 0.7342192691029901
+    },
+    "observations": {
+     "treated": 1472,
+     "comparison": 738,
+     "both": 2210,
+     "events": 72
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.2833766540642722,
+    "risk_difference": -0.04466757982797219,
+    "strength": 0.8532170760747314,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.283377 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.024744923925268614,
+    "why": "the counts give 0.853217, the knowledge base stores 0.877962"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Metoprolol",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "10376614",
+   "outcome": {
+    "index": 0,
+    "name": "all-cause mortality",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "Our primary endpoint was all-cause mortality, analysed by intention to treat.",
+     "All-cause mortality was lower in the metoprolol CR/XL group than in the placebo group (145 [7.2%, per patient-year of follow-up]) vs 217 deaths [11.0%], relative risk 0.66 [95% CI 0.53-0.81]; p=0.00009 or adjusted for interim analyses p=0.0062)."
+    ]
+   },
+   "stored": {
+    "strength": 0.656996,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk",
+     "value": 0.66,
+     "ci_low": 0.53,
+     "ci_high": 0.81,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[21]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "metoprolol CR/XL 12.5 mg or 25.0 mg once daily, target dose 200 mg once daily",
+     "events": 145,
+     "n": 1990,
+     "strength": 0.0728643216080402,
+     "confidence": {
+      "k=1": 0.9994977398292315,
+      "k=800": 0.7132616487455197
+     },
+     "percent_stated": null,
+     "rate_stated": 7.2,
+     "rate_unit": "% per patient-year of follow-up"
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 217,
+     "n": 2001,
+     "strength": 0.10844577711144428,
+     "confidence": {
+      "k=1": 0.9995004995004995,
+      "k=800": 0.7143877186719029
+     },
+     "percent_stated": null,
+     "rate_stated": 11.0,
+     "rate_unit": "% per patient-year of follow-up"
+    },
+    "confidence": {
+     "k=1": 0.999749498997996,
+     "k=800": 0.8330202462951367
+    },
+    "observations": {
+     "treated": 1990,
+     "comparison": 2001,
+     "both": 3991,
+     "events": 362
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.6718963480999467,
+    "risk_difference": -0.03558145550340408,
+    "strength": 0.6470258184279262,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.671896 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.009970181572073855,
+    "why": "the counts give 0.647026, the knowledge base stores 0.656996"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Metoprolol",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "10376614",
+   "outcome": {
+    "index": 0,
+    "name": "all-cause mortality",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "Our primary endpoint was all-cause mortality, analysed by intention to treat.",
+     "All-cause mortality was lower in the metoprolol CR/XL group than in the placebo group (145 [7.2%, per patient-year of follow-up]) vs 217 deaths [11.0%], relative risk 0.66 [95% CI 0.53-0.81]; p=0.00009 or adjusted for interim analyses p=0.0062)."
+    ]
+   },
+   "stored": {
+    "strength": 0.656996,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk",
+     "value": 0.66,
+     "ci_low": 0.53,
+     "ci_high": 0.81,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[21]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "metoprolol CR/XL 12.5 mg or 25.0 mg once daily, target dose 200 mg once daily",
+     "events": 145,
+     "n": 1990,
+     "strength": 0.0728643216080402,
+     "confidence": {
+      "k=1": 0.9994977398292315,
+      "k=800": 0.7132616487455197
+     },
+     "percent_stated": null,
+     "rate_stated": 7.2,
+     "rate_unit": "% per patient-year of follow-up"
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 217,
+     "n": 2001,
+     "strength": 0.10844577711144428,
+     "confidence": {
+      "k=1": 0.9995004995004995,
+      "k=800": 0.7143877186719029
+     },
+     "percent_stated": null,
+     "rate_stated": 11.0,
+     "rate_unit": "% per patient-year of follow-up"
+    },
+    "confidence": {
+     "k=1": 0.999749498997996,
+     "k=800": 0.8330202462951367
+    },
+    "observations": {
+     "treated": 1990,
+     "comparison": 2001,
+     "both": 3991,
+     "events": 362
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.6718963480999467,
+    "risk_difference": -0.03558145550340408,
+    "strength": 0.6470258184279262,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.671896 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.009970181572073855,
+    "why": "the counts give 0.647026, the knowledge base stores 0.656996"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Nebivolol",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "15642700",
+   "outcome": {
+    "index": 0,
+    "name": "composite of all cause mortality or cardiovascular hospital admission (time to first event)",
+    "role": "primary",
+    "links": 3,
+    "quote": [
+     "The primary outcome was a composite of all cause mortality or cardiovascular hospital admission (time to first event).",
+     "The primary outcome occurred in 332 patients (31.1%) on nebivolol compared with 375 (35.3%) on placebo [hazard ratio (HR) 0.86, 95% CI 0.74-0.99; P=0.039]."
+    ]
+   },
+   "stored": {
+    "strength": 0.410118,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.86,
+     "ci_low": 0.74,
+     "ci_high": 0.99,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[22]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "nebivolol (titrated from 1.25 mg once daily to 10 mg once daily)",
+     "events": 332,
+     "n": 1067,
+     "strength": 0.31115276476101217,
+     "confidence": {
+      "k=1": 0.9990636704119851,
+      "k=800": 0.5715050883770755
+     },
+     "percent_stated": 31.1,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 375,
+     "n": 1061,
+     "strength": 0.353440150801131,
+     "confidence": {
+      "k=1": 0.9990583804143126,
+      "k=800": 0.570123589468028
+     },
+     "percent_stated": 35.3,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9995302959135745,
+     "k=800": 0.726775956284153
+    },
+    "observations": {
+     "treated": 1067,
+     "comparison": 1061,
+     "both": 2128,
+     "events": 707
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8803548890971571,
+    "risk_difference": -0.042287386040118835,
+    "strength": 0.3700469474834545,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.880355 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.04007105251654547,
+    "why": "the counts give 0.370047, the knowledge base stores 0.410118"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Nebivolol",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "15642700",
+   "outcome": {
+    "index": 0,
+    "name": "composite of all cause mortality or cardiovascular hospital admission (time to first event)",
+    "role": "primary",
+    "links": 3,
+    "quote": [
+     "The primary outcome was a composite of all cause mortality or cardiovascular hospital admission (time to first event).",
+     "The primary outcome occurred in 332 patients (31.1%) on nebivolol compared with 375 (35.3%) on placebo [hazard ratio (HR) 0.86, 95% CI 0.74-0.99; P=0.039]."
+    ]
+   },
+   "stored": {
+    "strength": 0.410118,
+    "confidence": 0.7,
+    "category": "SingleHumanTrial",
+    "source_kind": "PubMedRandomizedControlledTrial",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.86,
+     "ci_low": 0.74,
+     "ci_high": 0.99,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[22]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "nebivolol (titrated from 1.25 mg once daily to 10 mg once daily)",
+     "events": 332,
+     "n": 1067,
+     "strength": 0.31115276476101217,
+     "confidence": {
+      "k=1": 0.9990636704119851,
+      "k=800": 0.5715050883770755
+     },
+     "percent_stated": 31.1,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 375,
+     "n": 1061,
+     "strength": 0.353440150801131,
+     "confidence": {
+      "k=1": 0.9990583804143126,
+      "k=800": 0.570123589468028
+     },
+     "percent_stated": 35.3,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9995302959135745,
+     "k=800": 0.726775956284153
+    },
+    "observations": {
+     "treated": 1067,
+     "comparison": 1061,
+     "both": 2128,
+     "events": 707
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8803548890971571,
+    "risk_difference": -0.042287386040118835,
+    "strength": 0.3700469474834545,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.880355 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.04007105251654547,
+    "why": "the counts give 0.370047, the knowledge base stores 0.410118"
+   },
+   "tier_confidence": 0.7
+  },
+  {
+   "from": "Rivaroxaban",
+   "to": "PeripheralArterialDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "32222135",
+   "outcome": {
+    "index": 0,
+    "name": "composite of acute limb ischemia, major amputation for vascular causes, myocardial infarction, ischemic stroke, or death from cardiovascular causes",
+    "role": "primary",
+    "links": 1,
+    "quote": [
+     "The primary efficacy outcome was a composite of acute limb ischemia, major amputation for vascular causes, myocardial infarction, ischemic stroke, or death from cardiovascular causes.",
+     "The primary efficacy outcome occurred in 508 patients in the rivaroxaban group and in 584 in the placebo group; the Kaplan-Meier estimates of the incidence at 3 years were 17.3% and 19.9%, respectively (hazard ratio, 0.85, 95% confidence interval [CI], 0.76 to 0.96; P = 0.009)."
+    ]
+   },
+   "stored": {
+    "strength": 0.4283,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.85,
+     "ci_low": 0.76,
+     "ci_high": 0.96,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "outcomes_risks.json.records[41]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "rivaroxaban (2.5 mg twice daily) plus aspirin",
+     "events": 508,
+     "n": 3286,
+     "strength": 0.1545952525867316,
+     "confidence": {
+      "k=1": 0.9996957712199575,
+      "k=800": 0.8042094958394518
+     },
+     "percent_stated": 17.3,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo plus aspirin",
+     "events": 584,
+     "n": 3278,
+     "strength": 0.1781574130567419,
+     "confidence": {
+      "k=1": 0.9996950289722476,
+      "k=800": 0.803825404610103
+     },
+     "percent_stated": 19.9,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9998476770753999,
+     "k=800": 0.8913633894622488
+    },
+    "observations": {
+     "treated": 3286,
+     "comparison": 3278,
+     "both": 6564,
+     "events": 1092
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8677452705125106,
+    "risk_difference": -0.023562160470010307,
+    "strength": 0.3953773529023936,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.867745 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.032922647097606395,
+    "why": "the counts give 0.395377, the knowledge base stores 0.428300"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Semaglutide",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "37952131",
+   "outcome": {
+    "index": 0,
+    "name": "composite of death from cardiovascular causes, nonfatal myocardial infarction, or nonfatal stroke in a time-to-first-event analysis",
+    "role": "primary",
+    "links": 1,
+    "quote": [
+     "The primary cardiovascular end point was a composite of death from cardiovascular causes, nonfatal myocardial infarction, or nonfatal stroke in a time-to-first-event analysis.",
+     "A primary cardiovascular end-point event occurred in 569 of the 8803 patients (6.5%) in the semaglutide group and in 701 of the 8801 patients (8.0%) in the placebo group (hazard ratio, 0.80; 95% confidence interval, 0.72 to 0.90; P<0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.507057,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "FDALabelIndication",
+    "effect": {
+     "measure": null,
+     "value": 0.8,
+     "ci_low": 0.72,
+     "ci_high": 0.9,
+     "per": null,
+     "derivation": null,
+     "quote_location": null,
+     "where": "compounds_cvd.json.human_evidence[9]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "once-weekly subcutaneous semaglutide at a dose of 2.4 mg",
+     "events": 569,
+     "n": 8803,
+     "strength": 0.06463705554924458,
+     "confidence": {
+      "k=1": 0.9998864152657883,
+      "k=800": 0.9166927001978549
+     },
+     "percent_stated": 6.5,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 701,
+     "n": 8801,
+     "strength": 0.07965003976820816,
+     "confidence": {
+      "k=1": 0.9998863894569416,
+      "k=800": 0.9166753463180919
+     },
+     "percent_stated": 8.0,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9999431979551264,
+     "k=800": 0.9565311888719844
+    },
+    "observations": {
+     "treated": 8803,
+     "comparison": 8801,
+     "both": 17604,
+     "events": 1270
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8115131610398025,
+    "risk_difference": -0.015012984218963576,
+    "strength": 0.49051482056865087,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.811513 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.016542179431349113,
+    "why": "the counts give 0.490515, the knowledge base stores 0.507057"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Semaglutide",
+   "to": "ChronicKidneyDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "38785209",
+   "outcome": {
+    "index": 0,
+    "name": "major kidney disease events, a composite of the onset of kidney failure (dialysis, transplantation, or an eGFR of <15 ml per minute per 1.73 m2), at least a 50% reduction in the eGFR from baseline, or death from kidney-related or cardiovascular causes",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary outcome was major kidney disease events, a composite of the onset of kidney failure (dialysis, transplantation, or an eGFR of <15 ml per minute per 1.73 m2), at least a 50% reduction in the eGFR from baseline, or death from kidney-related or cardiovascular causes.",
+     "The risk of a primary-outcome event was 24% lower in the semaglutide group than in the placebo group (331 vs. 410 first events; hazard ratio, 0.76; 95% confidence interval [CI], 0.66 to 0.88; P = 0.0003)."
+    ]
+   },
+   "stored": {
+    "strength": 0.558515,
+    "confidence": 0.7,
+    "category": "SingleHumanTrial",
+    "source_kind": "PubMedRandomizedControlledTrial",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.76,
+     "ci_low": 0.66,
+     "ci_high": 0.88,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "outcomes_risks.json.records[10]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "subcutaneous semaglutide at a dose of 1.0 mg weekly",
+     "events": 331,
+     "n": 1767,
+     "strength": 0.1873231465761177,
+     "confidence": {
+      "k=1": 0.9994343891402715,
+      "k=800": 0.6883521620568758
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 410,
+     "n": 1766,
+     "strength": 0.232163080407701,
+     "confidence": {
+      "k=1": 0.9994340690435767,
+      "k=800": 0.6882307092751364
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9997170345217884,
+     "k=800": 0.8153704131087006
+    },
+    "observations": {
+     "treated": 1767,
+     "comparison": 1766,
+     "both": 3533,
+     "events": 741
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8068601874473753,
+    "risk_difference": -0.0448399338315833,
+    "strength": 0.4973036782542099,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.806860 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.06121132174579008,
+    "why": "the counts give 0.497304, the knowledge base stores 0.558515"
+   },
+   "tier_confidence": 0.7
+  },
+  {
+   "from": "Spironolactone",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "10471456",
+   "outcome": {
+    "index": 0,
+    "name": "death from all causes",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary end point was death from all causes.",
+     "There were 386 deaths in the placebo group (46 percent) and 284 in the spironolactone group (35 percent; relative risk of death, 0.70; 95 percent confidence interval, 0.60 to 0.82; P<0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.621811,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk",
+     "value": 0.7,
+     "ci_low": 0.6,
+     "ci_high": 0.82,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[28]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "spironolactone 25 mg daily",
+     "events": 284,
+     "n": 822,
+     "strength": 0.34549878345498786,
+     "confidence": {
+      "k=1": 0.9987849331713244,
+      "k=800": 0.5067817509247842
+     },
+     "percent_stated": 35,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 386,
+     "n": 841,
+     "strength": 0.4589774078478002,
+     "confidence": {
+      "k=1": 0.998812351543943,
+      "k=800": 0.5124923826934796
+     },
+     "percent_stated": 46,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9993990384615384,
+     "k=800": 0.6751928542427933
+    },
+    "observations": {
+     "treated": 822,
+     "comparison": 841,
+     "both": 1663,
+     "events": 670
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.7527577121389761,
+    "risk_difference": -0.11347862439281237,
+    "strength": 0.566953476115679,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.752758 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.05485752388432097,
+    "why": "the counts give 0.566953, the knowledge base stores 0.621811"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Spironolactone",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "10471456",
+   "outcome": {
+    "index": 0,
+    "name": "death from all causes",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary end point was death from all causes.",
+     "There were 386 deaths in the placebo group (46 percent) and 284 in the spironolactone group (35 percent; relative risk of death, 0.70; 95 percent confidence interval, 0.60 to 0.82; P<0.001)."
+    ]
+   },
+   "stored": {
+    "strength": 0.621811,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk",
+     "value": 0.7,
+     "ci_low": 0.6,
+     "ci_high": 0.82,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[28]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "spironolactone 25 mg daily",
+     "events": 284,
+     "n": 822,
+     "strength": 0.34549878345498786,
+     "confidence": {
+      "k=1": 0.9987849331713244,
+      "k=800": 0.5067817509247842
+     },
+     "percent_stated": 35,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 386,
+     "n": 841,
+     "strength": 0.4589774078478002,
+     "confidence": {
+      "k=1": 0.998812351543943,
+      "k=800": 0.5124923826934796
+     },
+     "percent_stated": 46,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9993990384615384,
+     "k=800": 0.6751928542427933
+    },
+    "observations": {
+     "treated": 822,
+     "comparison": 841,
+     "both": 1663,
+     "events": 670
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.7527577121389761,
+    "risk_difference": -0.11347862439281237,
+    "strength": 0.566953476115679,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.752758 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.05485752388432097,
+    "why": "the counts give 0.566953, the knowledge base stores 0.621811"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Ticagrelor",
+   "to": "Stroke",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "32668111",
+   "outcome": {
+    "index": 0,
+    "name": "composite of stroke or death within 30 days",
+    "role": "primary",
+    "links": 1,
+    "quote": [
+     "The primary outcome was a composite of stroke or death within 30 days.",
+     "A primary-outcome event occurred in 303 patients (5.5%) in the ticagrelor-aspirin group and in 362 patients (6.6%) in the aspirin group (hazard ratio, 0.83; 95% confidence interval [CI], 0.71 to 0.96; P = 0.02)."
+    ]
+   },
+   "stored": {
+    "strength": 0.462056,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "hazard ratio",
+     "value": 0.83,
+     "ci_low": 0.71,
+     "ci_high": 0.96,
+     "per": null,
+     "derivation": null,
+     "quote_location": "abstract",
+     "where": "outcomes_risks.json.records[3]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "ticagrelor (180-mg loading dose followed by 90 mg twice daily) plus aspirin",
+     "events": 303,
+     "n": 5523,
+     "strength": 0.054861488321564365,
+     "confidence": {
+      "k=1": 0.9998189717595944,
+      "k=800": 0.8734777795350308
+     },
+     "percent_stated": 5.5,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo plus aspirin",
+     "events": 362,
+     "n": 5493,
+     "strength": 0.06590205716366285,
+     "confidence": {
+      "k=1": 0.9998179832544594,
+      "k=800": 0.8728746225965358
+     },
+     "percent_stated": 6.6,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9999092311881638,
+     "k=800": 0.9322951929587001
+    },
+    "observations": {
+     "treated": 5523,
+     "comparison": 5493,
+     "both": 11016,
+     "events": 665
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8324700424042901,
+    "risk_difference": -0.011040568842098482,
+    "strength": 0.4580629624410647,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.832470 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.0039930375589353195,
+    "why": "the counts give 0.458063, the knowledge base stores 0.462056"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Warfarin",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "2194126",
+   "outcome": {
+    "index": 0,
+    "name": "death",
+    "role": "other",
+    "links": 2,
+    "quote": "At the end of the treatment period, there had been 123 deaths in the placebo group and 94 in the warfarin group--a reduction in risk of 24 percent (95 percent confidence interval, 4 to 44 percent; P = 0.027)."
+   },
+   "stored": {
+    "strength": 0.558515,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk reduction",
+     "value": 0.76,
+     "ci_low": 0.56,
+     "ci_high": 0.96,
+     "per": null,
+     "derivation": "1 - the stated relative risk reduction (the definition of a relative risk reduction; its CI bounds likewise); the source states no ratio",
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[31]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "warfarin",
+     "events": 94,
+     "n": 607,
+     "strength": 0.15485996705107083,
+     "confidence": {
+      "k=1": 0.9983552631578947,
+      "k=800": 0.4314143567874911
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 123,
+     "n": 607,
+     "strength": 0.2026359143327842,
+     "confidence": {
+      "k=1": 0.9983552631578947,
+      "k=800": 0.4314143567874911
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9991769547325103,
+     "k=800": 0.602780536246276
+    },
+    "observations": {
+     "treated": 607,
+     "comparison": 607,
+     "both": 1214,
+     "events": 217
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.7642276422764227,
+    "risk_difference": -0.04777594728171336,
+    "strength": 0.5534739253864512,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.764228 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.005041074613548746,
+    "why": "the counts give 0.553474, the knowledge base stores 0.558515"
+   },
+   "tier_confidence": 0.85
+  },
+  {
+   "from": "Warfarin",
+   "to": "CoronaryHeartDisease",
+   "sign": "Neg",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "2194126",
+   "outcome": {
+    "index": 0,
+    "name": "death",
+    "role": "other",
+    "links": 2,
+    "quote": "At the end of the treatment period, there had been 123 deaths in the placebo group and 94 in the warfarin group--a reduction in risk of 24 percent (95 percent confidence interval, 4 to 44 percent; P = 0.027)."
+   },
+   "stored": {
+    "strength": 0.558515,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials",
+    "source_kind": "ChEMBLIndication",
+    "effect": {
+     "measure": "relative risk reduction",
+     "value": 0.76,
+     "ci_low": 0.56,
+     "ci_high": 0.96,
+     "per": null,
+     "derivation": "1 - the stated relative risk reduction (the definition of a relative risk reduction; its CI bounds likewise); the source states no ratio",
+     "quote_location": "abstract",
+     "where": "compounds_cvd.json.outcome_effects.records[31]"
+    }
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "warfarin",
+     "events": 94,
+     "n": 607,
+     "strength": 0.15485996705107083,
+     "confidence": {
+      "k=1": 0.9983552631578947,
+      "k=800": 0.4314143567874911
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 123,
+     "n": 607,
+     "strength": 0.2026359143327842,
+     "confidence": {
+      "k=1": 0.9983552631578947,
+      "k=800": 0.4314143567874911
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9991769547325103,
+     "k=800": 0.602780536246276
+    },
+    "observations": {
+     "treated": 607,
+     "comparison": 607,
+     "both": 1214,
+     "events": 217
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.7642276422764227,
+    "risk_difference": -0.04777594728171336,
+    "strength": 0.5534739253864512,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.764228 0.216932) of the crude risk ratio u / v"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.005041074613548746,
+    "why": "the counts give 0.553474, the knowledge base stores 0.558515"
+   },
+   "tier_confidence": 0.85
+  }
+ ],
+ "facts": [
+  {
+   "kind": "CandidateReason",
+   "atom": "(CandidateReason CardiovascularDisease Linagliptin HumanEvidence \"a human outcome study of it for the risk area (PMID:30418475)\")",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "30418475",
+   "outcome": {
+    "index": 0,
+    "name": "time to first occurrence of the composite of CV death, nonfatal myocardial infarction, or nonfatal stroke",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "Primary outcome was time to first occurrence of the composite of CV death, nonfatal myocardial infarction, or nonfatal stroke.",
+     "During a median follow-up of 2.2 years, the primary outcome occurred in 434 of 3494 (12.4%) and 420 of 3485 (12.1%) in the linagliptin and placebo groups, respectively, (absolute incidence rate difference, 0.13 [95% CI, -0.63 to 0.90] per 100 person-years) (HR, 1.02; 95% CI, 0.89-1.17; P < .001 for noninferiority)."
+    ]
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "linagliptin, 5 mg once daily, added to usual care",
+     "events": 434,
+     "n": 3494,
+     "strength": 0.12421293646250715,
+     "confidence": {
+      "k=1": 0.9997138769670959,
+      "k=800": 0.8136935258500233
+     },
+     "percent_stated": 12.4,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo once daily added to usual care",
+     "events": 420,
+     "n": 3485,
+     "strength": 0.12051649928263988,
+     "confidence": {
+      "k=1": 0.9997131382673551,
+      "k=800": 0.8133022170361727
+     },
+     "percent_stated": 12.1,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9998567335243553,
+     "k=800": 0.8971590178686206
+    },
+    "observations": {
+     "treated": 3494,
+     "comparison": 3485,
+     "both": 6979,
+     "events": 854
+    }
+   },
+   "effect": {
+    "risk_ratio": 1.0306716275519938,
+    "risk_difference": 0.0036964371798672707,
+    "strength": 0.12223974564024485,
+    "sign": "Pos",
+    "why": "(hr->strength-saturating 1.030672 0.216932) of the crude risk ratio u / v"
+   }
+  },
+  {
+   "kind": "CandidateReason",
+   "atom": "(CandidateReason ChronicKidneyDisease Semaglutide HumanEvidence \"a human outcome study of it for the risk area (PMID:38785209)\")",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "38785209",
+   "outcome": {
+    "index": 0,
+    "name": "major kidney disease events, a composite of the onset of kidney failure (dialysis, transplantation, or an eGFR of <15 ml per minute per 1.73 m2), at least a 50% reduction in the eGFR from baseline, or death from kidney-related or cardiovascular causes",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary outcome was major kidney disease events, a composite of the onset of kidney failure (dialysis, transplantation, or an eGFR of <15 ml per minute per 1.73 m2), at least a 50% reduction in the eGFR from baseline, or death from kidney-related or cardiovascular causes.",
+     "The risk of a primary-outcome event was 24% lower in the semaglutide group than in the placebo group (331 vs. 410 first events; hazard ratio, 0.76; 95% confidence interval [CI], 0.66 to 0.88; P = 0.0003)."
+    ]
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "subcutaneous semaglutide at a dose of 1.0 mg weekly",
+     "events": 331,
+     "n": 1767,
+     "strength": 0.1873231465761177,
+     "confidence": {
+      "k=1": 0.9994343891402715,
+      "k=800": 0.6883521620568758
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 410,
+     "n": 1766,
+     "strength": 0.232163080407701,
+     "confidence": {
+      "k=1": 0.9994340690435767,
+      "k=800": 0.6882307092751364
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9997170345217884,
+     "k=800": 0.8153704131087006
+    },
+    "observations": {
+     "treated": 1767,
+     "comparison": 1766,
+     "both": 3533,
+     "events": 741
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8068601874473753,
+    "risk_difference": -0.0448399338315833,
+    "strength": 0.4973036782542099,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.806860 0.216932) of the crude risk ratio u / v"
+   }
+  },
+  {
+   "kind": "CandidateReason",
+   "atom": "(CandidateReason CognitiveImpairment EstrogensConjugated HumanEvidence \"a human outcome study of it for the risk area (PMID:12771112)\")",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "12771112",
+   "outcome": {
+    "index": 0,
+    "name": "probable dementia",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "Incidence of probable dementia (primary outcome) and mild cognitive impairment (secondary outcome) were identified through a structured clinical assessment.",
+     "Overall, 61 women were diagnosed with probable dementia, 40 (66%) in the estrogen plus progestin group compared with 21 (34%) in the placebo group. The hazard ratio (HR) for probable dementia was 2.05 (95% confidence interval [CI], 1.21-3.48; 45 vs 22 per 10 000 person-years; P =.01)."
+    ]
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "1 daily tablet of 0.625 mg of conjugated equine estrogen plus 2.5 mg of medroxyprogesterone acetate",
+     "events": 40,
+     "n": 2229,
+     "strength": 0.01794526693584567,
+     "confidence": {
+      "k=1": 0.9995515695067264,
+      "k=800": 0.7358864311654011
+     },
+     "percent_stated": null,
+     "rate_stated": 45,
+     "rate_unit": "per 10 000 person-years"
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo",
+     "events": 21,
+     "n": 2303,
+     "strength": 0.00911854103343465,
+     "confidence": {
+      "k=1": 0.9995659722222222,
+      "k=800": 0.7421849822752176
+     },
+     "percent_stated": null,
+     "rate_stated": 22,
+     "rate_unit": "per 10 000 person-years"
+    },
+    "confidence": {
+     "k=1": 0.99977939554379,
+     "k=800": 0.8499624906226556
+    },
+    "observations": {
+     "treated": 2229,
+     "comparison": 2303,
+     "both": 4532,
+     "events": 61
+    }
+   },
+   "effect": {
+    "risk_ratio": 1.9679976072977419,
+    "risk_difference": 0.00882672590241102,
+    "strength": 0.7573327994834053,
+    "sign": "Pos",
+    "why": "(hr->strength-saturating 1.967998 0.216932) of the crude risk ratio u / v"
+   }
+  },
+  {
+   "kind": "CandidateReason",
+   "atom": "(CandidateReason CongestiveHeartFailure Nebivolol HumanEvidence \"a human outcome study of it for the risk area (PMID:15642700)\")",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "15642700",
+   "outcome": {
+    "index": 0,
+    "name": "composite of all cause mortality or cardiovascular hospital admission (time to first event)",
+    "role": "primary",
+    "links": 3,
+    "quote": [
+     "The primary outcome was a composite of all cause mortality or cardiovascular hospital admission (time to first event).",
+     "The primary outcome occurred in 332 patients (31.1%) on nebivolol compared with 375 (35.3%) on placebo [hazard ratio (HR) 0.86, 95% CI 0.74-0.99; P=0.039]."
+    ]
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "nebivolol (titrated from 1.25 mg once daily to 10 mg once daily)",
+     "events": 332,
+     "n": 1067,
+     "strength": 0.31115276476101217,
+     "confidence": {
+      "k=1": 0.9990636704119851,
+      "k=800": 0.5715050883770755
+     },
+     "percent_stated": 31.1,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 375,
+     "n": 1061,
+     "strength": 0.353440150801131,
+     "confidence": {
+      "k=1": 0.9990583804143126,
+      "k=800": 0.570123589468028
+     },
+     "percent_stated": 35.3,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9995302959135745,
+     "k=800": 0.726775956284153
+    },
+    "observations": {
+     "treated": 1067,
+     "comparison": 1061,
+     "both": 2128,
+     "events": 707
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.8803548890971571,
+    "risk_difference": -0.042287386040118835,
+    "strength": 0.3700469474834545,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.880355 0.216932) of the crude risk ratio u / v"
+   }
+  },
+  {
+   "kind": "CandidateReason",
+   "atom": "(CandidateReason DiabetesMellitus Cholecalciferol HumanEvidence \"a human outcome study of it for the risk area (PMID:31173679)\")",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "31173679",
+   "outcome": {
+    "index": 0,
+    "name": "new-onset diabetes",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary outcome in this time-to-event analysis was new-onset diabetes, and the trial design was event-driven, with a target number of diabetes events of 508.",
+     "After a median follow-up of 2.5 years, the primary outcome of diabetes occurred in 293 participants in the vitamin D group and 323 in the placebo group (9.39 and 10.66 events per 100 person-years, respectively). The hazard ratio for vitamin D as compared with placebo was 0.88 (95% confidence interval, 0.75 to 1.04; P = 0.12)."
+    ]
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "vitamin D3, 4000 IU per day",
+     "events": 293,
+     "n": 1211,
+     "strength": 0.24194880264244426,
+     "confidence": {
+      "k=1": 0.9991749174917491,
+      "k=800": 0.6021879661859771
+     },
+     "percent_stated": null,
+     "rate_stated": 9.39,
+     "rate_unit": "events per 100 person-years"
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 323,
+     "n": 1212,
+     "strength": 0.2665016501650165,
+     "confidence": {
+      "k=1": 0.9991755976916735,
+      "k=800": 0.6023856858846919
+     },
+     "percent_stated": null,
+     "rate_stated": 10.66,
+     "rate_unit": "events per 100 person-years"
+    },
+    "confidence": {
+     "k=1": 0.9995874587458746,
+     "k=800": 0.751784052125349
+    },
+    "observations": {
+     "treated": 1211,
+     "comparison": 1212,
+     "both": 2423,
+     "events": 616
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.9078698105344968,
+    "risk_difference": -0.024552847522572224,
+    "strength": 0.30822231029713926,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.907870 0.216932) of the crude risk ratio u / v"
+   }
+  },
+  {
+   "kind": "CandidateReason",
+   "atom": "(CandidateReason DiabeticComplications Fenofibrate HumanEvidence \"a human outcome study of it for the risk area (PMID:17988728)\")",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "17988728",
+   "outcome": {
+    "index": 0,
+    "name": "first laser treatment for all retinopathy",
+    "role": "other",
+    "links": 4,
+    "quote": [
+     "At each clinic visit, information concerning laser treatment for diabetic retinopathy-a prespecified tertiary endpoint of the main study-was gathered.",
+     "The requirement for first laser treatment for all retinopathy was significantly lower in the fenofibrate group than in the placebo group (164 [3.4%] patients on fenofibrate vs 238 [4.9%] on placebo; hazard ratio [HR] 0.69, 95% CI 0.56-0.84; p=0.0002; absolute risk reduction 1.5% [0.7-2.3])."
+    ]
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "fenofibrate 200 mg/day",
+     "events": 164,
+     "n": 4895,
+     "strength": 0.03350357507660878,
+     "confidence": {
+      "k=1": 0.9997957516339869,
+      "k=800": 0.8595258999122037
+     },
+     "percent_stated": 3.4,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo",
+     "events": 238,
+     "n": 4900,
+     "strength": 0.04857142857142857,
+     "confidence": {
+      "k=1": 0.9997959600081616,
+      "k=800": 0.8596491228070176
+     },
+     "percent_stated": 4.9,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.999897917517354,
+     "k=800": 0.9244926852288815
+    },
+    "observations": {
+     "treated": 4895,
+     "comparison": 4900,
+     "both": 9795,
+     "events": 402
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.6897794868713573,
+    "risk_difference": -0.015067853494819788,
+    "strength": 0.6312657620203277,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.689779 0.216932) of the crude risk ratio u / v"
+   }
+  },
+  {
+   "kind": "CandidateReason",
+   "atom": "(CandidateReason DiabeticRetinopathy Fenofibrate HumanEvidence \"a human outcome study of it for the risk area (PMID:17988728)\")",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "17988728",
+   "outcome": {
+    "index": 0,
+    "name": "first laser treatment for all retinopathy",
+    "role": "other",
+    "links": 4,
+    "quote": [
+     "At each clinic visit, information concerning laser treatment for diabetic retinopathy-a prespecified tertiary endpoint of the main study-was gathered.",
+     "The requirement for first laser treatment for all retinopathy was significantly lower in the fenofibrate group than in the placebo group (164 [3.4%] patients on fenofibrate vs 238 [4.9%] on placebo; hazard ratio [HR] 0.69, 95% CI 0.56-0.84; p=0.0002; absolute risk reduction 1.5% [0.7-2.3])."
+    ]
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "fenofibrate 200 mg/day",
+     "events": 164,
+     "n": 4895,
+     "strength": 0.03350357507660878,
+     "confidence": {
+      "k=1": 0.9997957516339869,
+      "k=800": 0.8595258999122037
+     },
+     "percent_stated": 3.4,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "matching placebo",
+     "events": 238,
+     "n": 4900,
+     "strength": 0.04857142857142857,
+     "confidence": {
+      "k=1": 0.9997959600081616,
+      "k=800": 0.8596491228070176
+     },
+     "percent_stated": 4.9,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.999897917517354,
+     "k=800": 0.9244926852288815
+    },
+    "observations": {
+     "treated": 4895,
+     "comparison": 4900,
+     "both": 9795,
+     "events": 402
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.6897794868713573,
+    "risk_difference": -0.015067853494819788,
+    "strength": 0.6312657620203277,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.689779 0.216932) of the crude risk ratio u / v"
+   }
+  },
+  {
+   "kind": "HumanNull",
+   "atom": "(HumanNull Acarbose CardiovascularDisease \"28917545\" SingleHumanTrial)",
+   "file": "atlas_compounds_cvd.metta",
+   "pmid": "28917545",
+   "outcome": {
+    "index": 0,
+    "name": "five-point composite of cardiovascular death, non-fatal myocardial infarction, non-fatal stroke, hospital admission for unstable angina, and hospital admission for heart failure",
+    "role": "primary",
+    "links": 1,
+    "quote": [
+     "The primary outcome was a five-point composite of cardiovascular death, non-fatal myocardial infarction, non-fatal stroke, hospital admission for unstable angina, and hospital admission for heart failure, analysed in the intention-to-treat population (all participants randomly assigned to treatment who provided written informed consent).",
+     "The primary five-point composite outcome occurred in 470 (14%; 3\u00b733 per 100 person-years) of 3272 acarbose group participants and in 479 (15%; 3\u00b741 per 100 person-years) of 3250 placebo group participants (hazard ratio 0\u00b798; 95% CI 0\u00b786-1\u00b711, p=0\u00b773)."
+    ]
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "oral acarbose (50 mg three times a day), added to standardised cardiovascular secondary prevention therapy",
+     "events": 470,
+     "n": 3272,
+     "strength": 0.14364303178484109,
+     "confidence": {
+      "k=1": 0.9996944699052857,
+      "k=800": 0.8035363457760314
+     },
+     "percent_stated": 14,
+     "rate_stated": 3.33,
+     "rate_unit": "per 100 person-years"
+    },
+    "without": {
+     "arm": 1,
+     "label": "matched placebo, added to standardised cardiovascular secondary prevention therapy",
+     "events": 479,
+     "n": 3250,
+     "strength": 0.1473846153846154,
+     "confidence": {
+      "k=1": 0.9996924023377423,
+      "k=800": 0.8024691358024691
+     },
+     "percent_stated": 15,
+     "rate_stated": 3.41,
+     "rate_unit": "per 100 person-years"
+    },
+    "confidence": {
+     "k=1": 0.9998466963053809,
+     "k=800": 0.890740234908495
+    },
+    "observations": {
+     "treated": 3272,
+     "comparison": 3250,
+     "both": 6522,
+     "events": 949
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.97461347244412,
+    "risk_difference": -0.0037415835997743063,
+    "strength": 0.10597450876071439,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.974613 0.216932) of the crude risk ratio u / v"
+   }
+  },
+  {
+   "kind": "HumanNull",
+   "atom": "(HumanNull Cholecalciferol DiabetesMellitus \"31173679\" SingleHumanTrial)",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "31173679",
+   "outcome": {
+    "index": 0,
+    "name": "new-onset diabetes",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "The primary outcome in this time-to-event analysis was new-onset diabetes, and the trial design was event-driven, with a target number of diabetes events of 508.",
+     "After a median follow-up of 2.5 years, the primary outcome of diabetes occurred in 293 participants in the vitamin D group and 323 in the placebo group (9.39 and 10.66 events per 100 person-years, respectively). The hazard ratio for vitamin D as compared with placebo was 0.88 (95% confidence interval, 0.75 to 1.04; P = 0.12)."
+    ]
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "vitamin D3, 4000 IU per day",
+     "events": 293,
+     "n": 1211,
+     "strength": 0.24194880264244426,
+     "confidence": {
+      "k=1": 0.9991749174917491,
+      "k=800": 0.6021879661859771
+     },
+     "percent_stated": null,
+     "rate_stated": 9.39,
+     "rate_unit": "events per 100 person-years"
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 323,
+     "n": 1212,
+     "strength": 0.2665016501650165,
+     "confidence": {
+      "k=1": 0.9991755976916735,
+      "k=800": 0.6023856858846919
+     },
+     "percent_stated": null,
+     "rate_stated": 10.66,
+     "rate_unit": "events per 100 person-years"
+    },
+    "confidence": {
+     "k=1": 0.9995874587458746,
+     "k=800": 0.751784052125349
+    },
+    "observations": {
+     "treated": 1211,
+     "comparison": 1212,
+     "both": 2423,
+     "events": 616
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.9078698105344968,
+    "risk_difference": -0.024552847522572224,
+    "strength": 0.30822231029713926,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.907870 0.216932) of the crude risk ratio u / v"
+   }
+  },
+  {
+   "kind": "HumanNull",
+   "atom": "(HumanNull Cholecalciferol Fracture \"35939577\" SingleHumanTrial)",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "35939577",
+   "outcome": {
+    "index": 0,
+    "name": "incident total fractures",
+    "role": "primary",
+    "links": 1,
+    "quote": [
+     "The primary end points were incident total, nonvertebral, and hip fractures.",
+     "Among 25,871 participants (50.6% women [13,085 of 25,871] and 20.2% Black [5106 of 25,304]), we confirmed 1991 incident fractures in 1551 participants over a median follow-up of 5.3 years. Supplemental vitamin D3, as compared with placebo, did not have a significant effect on total fractures (which occurred in 769 of 12,927 participants in the vitamin D group and in 782 of 12,944 participants in the placebo group; hazard ratio, 0.98; 95% confidence interval [CI], 0.89 to 1.08; P = 0.70), nonvertebral fractures (hazard ratio, 0.97; 95% CI, 0.87 to 1.07; P = 0.50), or hip fractures (hazard ratio, 1.01; 95% CI, 0.70 to 1.47; P = 0.96)."
+    ]
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "supplemental vitamin D3 (2000 IU per day)",
+     "events": 769,
+     "n": 12927,
+     "strength": 0.05948789355612284,
+     "confidence": {
+      "k=1": 0.9999226485148515,
+      "k=800": 0.9417206964376775
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo",
+     "events": 782,
+     "n": 12944,
+     "strength": 0.060414091470951795,
+     "confidence": {
+      "k=1": 0.9999227500965624,
+      "k=800": 0.9417927823050058
+     },
+     "percent_stated": null,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9999613481756339,
+     "k=800": 0.9700048742079412
+    },
+    "observations": {
+     "treated": 12927,
+     "comparison": 12944,
+     "both": 25871,
+     "events": 1551
+    }
+   },
+   "effect": {
+    "risk_ratio": 0.9846691741565908,
+    "risk_difference": -0.0009261979148289523,
+    "strength": 0.06648358052430789,
+    "sign": "Neg",
+    "why": "(hr->strength-saturating 0.984669 0.216932) of the crude risk ratio u / v"
+   }
+  },
+  {
+   "kind": "HumanNull",
+   "atom": "(HumanNull Linagliptin CardiovascularDisease \"30418475\" SingleHumanTrial)",
+   "file": "atlas_compounds_risks.metta",
+   "pmid": "30418475",
+   "outcome": {
+    "index": 0,
+    "name": "time to first occurrence of the composite of CV death, nonfatal myocardial infarction, or nonfatal stroke",
+    "role": "primary",
+    "links": 2,
+    "quote": [
+     "Primary outcome was time to first occurrence of the composite of CV death, nonfatal myocardial infarction, or nonfatal stroke.",
+     "During a median follow-up of 2.2 years, the primary outcome occurred in 434 of 3494 (12.4%) and 420 of 3485 (12.1%) in the linagliptin and placebo groups, respectively, (absolute incidence rate difference, 0.13 [95% CI, -0.63 to 0.90] per 100 person-years) (HR, 1.02; 95% CI, 0.89-1.17; P < .001 for noninferiority)."
+    ]
+   },
+   "rule": {
+    "with": {
+     "arm": 0,
+     "label": "linagliptin, 5 mg once daily, added to usual care",
+     "events": 434,
+     "n": 3494,
+     "strength": 0.12421293646250715,
+     "confidence": {
+      "k=1": 0.9997138769670959,
+      "k=800": 0.8136935258500233
+     },
+     "percent_stated": 12.4,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "without": {
+     "arm": 1,
+     "label": "placebo once daily added to usual care",
+     "events": 420,
+     "n": 3485,
+     "strength": 0.12051649928263988,
+     "confidence": {
+      "k=1": 0.9997131382673551,
+      "k=800": 0.8133022170361727
+     },
+     "percent_stated": 12.1,
+     "rate_stated": null,
+     "rate_unit": null
+    },
+    "confidence": {
+     "k=1": 0.9998567335243553,
+     "k=800": 0.8971590178686206
+    },
+    "observations": {
+     "treated": 3494,
+     "comparison": 3485,
+     "both": 6979,
+     "events": 854
+    }
+   },
+   "effect": {
+    "risk_ratio": 1.0306716275519938,
+    "risk_difference": 0.0036964371798672707,
+    "strength": 0.12223974564024485,
+    "sign": "Pos",
+    "why": "(hr->strength-saturating 1.030672 0.216932) of the crude risk ratio u / v"
+   }
+  }
+ ],
+ "refused": []
+}

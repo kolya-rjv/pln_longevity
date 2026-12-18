@@ -24,17 +24,25 @@ port is run with the `legacy` policy (the tests and the rank-movement report hol
 
     block = revalue_response(response, get_policy("beta_variance", k=800))     # pure: the response is not changed
     apply(response, policy)                                                     # what the ranker does for `tv_policy`
+    apply(response, policy, load_two_sided())                                   # ... and for `tv_two_sided`
+
+A link whose evidence is a two-arm trial can also be valued from that trial's counts instead of from the note's ratio and
+its evidence tier (`tv_two_sided`, `TWO_SIDED_SEMANTICS`, package B6 of the action points). That changes where a link's
+two numbers come from, not the quantity they are in and not the read-out.
 
 No engine import: a stored response (a file, an HTTP answer) is enough.
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any, Optional, Sequence
 
 from core import tv_policy as tvp
 
 __all__ = ["RevalueError", "route_links", "request_policy", "revalue_item", "revalue_response", "apply", "order_change",
-           "legacy_parity", "SEMANTICS"]
+           "legacy_parity", "SEMANTICS", "TWO_SIDED_FILE", "TWO_SIDED_SEMANTICS", "load_two_sided", "two_sided_pair",
+           "two_sided_rule", "route_links_two_sided"]
 
 SEMANTICS = ("with a non-default `tv_policy` the same recorded routes are valued again in Python under that policy "
              "(core/tv_policy.py) and the contract's read-out rule is applied to the result (core/atlas_tv.py): each item's "
@@ -74,6 +82,108 @@ def route_links(route: dict) -> list[tuple[float, float]]:
 
 
 # ── one item ────────────────────────────────────────────────────────────────────
+
+# ── two-arm trials: the counts behind a link ────────────────────────────────────
+
+TWO_SIDED_FILE = Path(__file__).resolve().parents[2] / "data" / "atlas" / "two_sided_rules.json"
+
+TWO_SIDED_SEMANTICS = (
+    "with `tv_two_sided` a link whose trial states both arms (data/atlas/two_sided_rules.json, built by "
+    "scripts/atlas/two_sided_rules.py from the study records) is valued from those counts instead of from the note's "
+    "ratio and its evidence tier: the strength is the knowledge base's own saturating map of the crude risk ratio of the "
+    "two arms, and the confidence is what the two group sizes are worth under the policy's k (c = n / (n + k)). The "
+    "quantity and the sign are the knowledge base's, so the score keeps its meaning; what changes is where the two "
+    "numbers come from. The route arithmetic, the read-out and which routes exist are untouched, and a link with no such "
+    "trial keeps its stored pair")
+
+
+class TwoSidedTable:
+    """The two-arm trials behind the links, keyed by (from, to, sign). Built by scripts/atlas/two_sided_rules.py.
+
+    A record is attached to a route's link only when the endpoints and the sign match AND, where the recorded route names
+    its papers, the trial's PMID is one of them: the counts of one trial never land on a link the knowledge base rests on
+    another paper for."""
+
+    def __init__(self, data: dict) -> None:
+        self.schema = data.get("schema")
+        self.constants = data.get("constants") or {}
+        self.by_link: dict[tuple, dict] = {}
+        for entry in data.get("links") or ():
+            self.by_link[(str(entry.get("from")), str(entry.get("to")), str(entry.get("sign")))] = entry
+
+    def __len__(self) -> int:
+        return len(self.by_link)
+
+    def get(self, link: dict) -> Optional[dict]:
+        """The trial behind this route link, or None."""
+        entry = self.by_link.get((str(link.get("from")), str(link.get("to")), str(link.get("sign"))))
+        if entry is None:
+            return None
+        named = {str(p) for p in (link.get("papers") or ())} | {str(p) for p in (link.get("study") or ())}
+        if named and str(entry.get("pmid")) not in named:
+            return None
+        return entry
+
+
+def load_two_sided(path: Any = TWO_SIDED_FILE) -> TwoSidedTable:
+    """The two-sided rules file as a lookup. Raises `RevalueError` when it is missing: a request that asks for it is
+    answered with a failure rather than silently with the stored pairs."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise RevalueError(f"{path} is not there; build it with `python -m scripts.atlas.two_sided_rules build`") from None
+    except (OSError, ValueError) as exc:
+        raise RevalueError(f"{path} cannot be read: {exc}") from None
+    return TwoSidedTable(data)
+
+
+def two_sided_pair(entry: dict, k: float) -> Optional[tuple[float, float]]:
+    """The link's truth value from the trial's two arms, in the knowledge base's own quantity: the strength its crude
+    risk ratio maps to, and the confidence the two group sizes are worth under `k`. None when the trial states no ratio
+    (a comparison arm with no event)."""
+    strength = (entry.get("effect") or {}).get("strength")
+    observations = (entry.get("rule") or {}).get("observations") or {}
+    n = observations.get("both")
+    if strength is None or not n:
+        return None
+    return (float(strength), tvp.count_to_confidence(float(n), float(k)))
+
+
+def two_sided_rule(entry: dict, k: float) -> tvp.Rule:
+    """The trial as a rule on both sides, in the chainer's quantity: how often the outcome happened with the treatment
+    (`u`) and how often without it (`v`), each at the confidence its own group size is worth under `k`.
+
+    This is NOT the knowledge base's quantity: `u` is the frequency of the outcome, so for a drug that works `u` is small,
+    while a protective link's stored strength is large. It is what `CTVModusPonensFormula` asks a rule for, and what the
+    worked examples and the report hand to it; `/atlas/rank` uses `two_sided_pair` instead, which keeps the score's
+    meaning."""
+    rule = entry.get("rule") or {}
+    with_side, without_side = rule.get("with") or {}, rule.get("without") or {}
+    return tvp.Rule(
+        with_side=(float(with_side["strength"]), tvp.count_to_confidence(float(with_side["n"]), float(k))),
+        without_side=(float(without_side["strength"]), tvp.count_to_confidence(float(without_side["n"]), float(k))),
+        source=f"PMID:{entry.get('pmid')} {(entry.get('outcome') or {}).get('name')}",
+        detail={"with": {"events": with_side.get("events"), "n": with_side.get("n")},
+                "without": {"events": without_side.get("events"), "n": without_side.get("n")}})
+
+
+def route_links_two_sided(route: dict, table: TwoSidedTable, k: float) -> tuple[list[tuple[float, float]], list[dict]]:
+    """The route's links with every one that has a two-arm trial valued from its counts, and one record per link that
+    was replaced (for the trace)."""
+    links, replaced = [], []
+    for i, (link, stored) in enumerate(zip(route.get("evidence") or (), route_links(route))):
+        entry = table.get(link)
+        pair = two_sided_pair(entry, k) if entry is not None else None
+        if pair is None:
+            links.append(stored)
+            continue
+        links.append(pair)
+        replaced.append({"hop": i + 1, "from": link.get("from"), "to": link.get("to"), "sign": link.get("sign"),
+                         "pmid": entry.get("pmid"), "outcome": (entry.get("outcome") or {}).get("name"),
+                         "stored": list(stored), "from_counts": list(pair),
+                         "observations": (entry.get("rule") or {}).get("observations")})
+    return links, replaced
+
 
 def _order_key(route: dict) -> tuple:
     return (-route["strength"] * route["confidence"], -route["confidence"], route["hops"], tuple(route["stamp"]))
@@ -189,13 +299,24 @@ def _side(policy: tvp.Policy, routes: list[dict], nulls: Sequence[dict] = ()) ->
     return out
 
 
-def revalue_item(item: dict, policy: tvp.Policy) -> dict:
+def revalue_item(item: dict, policy: tvp.Policy, two_sided: Optional[TwoSidedTable] = None) -> dict:
     """One item of a response under `policy`: its routes' truth values, both sides and the score, from the item's own
-    record. The default numbers stand beside each (`default`). Raises `RevalueError` / `tvp.TvPolicyError` when the record
+    record. The default numbers stand beside each (`default`). With `two_sided`, a link whose two-arm trial is in that
+    table is valued from its counts (`TWO_SIDED_SEMANTICS`). Raises `RevalueError` / `tvp.TvPolicyError` when the record
     cannot be valued (the caller reports it per item)."""
-    disease = [_valued(r, policy) for r in item.get("routes") or ()]
+    replaced: list[dict] = []
+
+    def links_of(route: dict) -> Optional[list[tuple[float, float]]]:
+        if two_sided is None:
+            return None
+        links, swapped = route_links_two_sided(route, two_sided, policy.k)
+        for r in swapped:
+            replaced.append({"route": list(route.get("nodes") or ()), **r})
+        return links
+
+    disease = [_valued(r, policy, links_of(r)) for r in item.get("routes") or ()]
     animal_block = item.get("animal_lifespan") or {}
-    animal = [_valued(r, policy) for r in animal_block.get("routes") or ()]
+    animal = [_valued(r, policy, links_of(r)) for r in animal_block.get("routes") or ()]
     scored_animal = animal if animal_block.get("in_score") else []
     findings = [f for f in item.get("safety") or () if not f.get("superseded")]
     safety = [_valued({"nodes": [item["name"], _SAFETY_NODE], "sign": "Pos", "kind": "safety", "hops": 1,
@@ -219,6 +340,8 @@ def revalue_item(item: dict, policy: tvp.Policy) -> dict:
         out["animal_lifespan"] = {"in_score": bool(animal_block.get("in_score")), "routes": [_public(r) for r in animal]}
     if safety:
         out["safety"] = [_public(r) for r in safety]
+    if two_sided is not None:
+        out["two_sided"] = {"links_valued_from_counts": len(replaced), "links": replaced}
     return out
 
 
@@ -263,17 +386,18 @@ def _rank_group(entries: Sequence[dict], blocks: dict[str, dict], blocked: bool 
     return [e["name"] for e in scored]
 
 
-def revalue_response(response: dict, policy: tvp.Policy) -> dict:
+def revalue_response(response: dict, policy: tvp.Policy, two_sided: Optional[TwoSidedTable] = None) -> dict:
     """The response under `policy`, without changing it: {"policy", "items": {name: block}, "order", "default_order",
     "comparison", "blocked_order" (with a patient), "errors"}. An item whose record cannot be valued is in `errors` and
-    in neither order."""
+    in neither order. With `two_sided`, the links whose two-arm trial it holds are valued from those counts
+    (`TWO_SIDED_SEMANTICS`) and the result says how many were."""
     policy = tvp.get_policy(policy)
     blocks: dict[str, dict] = {}
     errors: list[dict] = []
     for group in ("items", "blocked"):
         for item in response.get(group) or ():
             try:
-                blocks[item["name"]] = revalue_item(item, policy)
+                blocks[item["name"]] = revalue_item(item, policy, two_sided)
             except (RevalueError, tvp.TvPolicyError, KeyError, TypeError) as exc:
                 blocks[item["name"]] = {"policy": policy.label, "error": f"{exc}"[:300]}
                 errors.append({"name": item["name"], "error": f"{exc}"[:300]})
@@ -282,16 +406,23 @@ def revalue_response(response: dict, policy: tvp.Policy) -> dict:
     default_order = [it["name"] for it in sorted(items, key=lambda it: it.get("rank", 0)) if it["name"] in set(order)]
     out = {"policy": policy.describe(), "items": blocks, "order": order, "default_order": default_order,
            "comparison": order_change(default_order, order), "errors": errors}
+    if two_sided is not None:
+        valued = [b for b in blocks.values() if b.get("two_sided")]
+        out["two_sided"] = {
+            "file": str(TWO_SIDED_FILE.name), "schema": two_sided.schema, "trials": len(two_sided),
+            "items_with_a_link_from_counts": sum(1 for b in valued if b["two_sided"]["links_valued_from_counts"]),
+            "links_valued_from_counts": sum(b["two_sided"]["links_valued_from_counts"] for b in valued),
+            "semantics": TWO_SIDED_SEMANTICS}
     if response.get("blocked") is not None:
         out["blocked_order"] = _rank_group(response["blocked"], blocks, blocked=True)
     return out
 
 
-def apply(response: dict, policy: tvp.Policy) -> dict:
+def apply(response: dict, policy: tvp.Policy, two_sided: Optional[TwoSidedTable] = None) -> dict:
     """Write the policy's result into the response, beside the default one: each item's `tv_policy` (its block), the
     response's `tv_policy` (the policy, the order under it and the comparison) and `engine.tv_policy` (name, version, k
     and the other parameters). Nothing that was there is changed."""
-    result = revalue_response(response, policy)
+    result = revalue_response(response, policy, two_sided)
     for group in ("items", "blocked"):
         for item in response.get(group) or ():
             item["tv_policy"] = result["items"][item["name"]]

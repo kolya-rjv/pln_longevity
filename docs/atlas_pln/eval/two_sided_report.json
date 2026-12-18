@@ -1,0 +1,4231 @@
+{
+ "generated_by": "scripts/atlas/eval/two_sided_report.py",
+ "source": {
+  "file": "data/atlas/two_sided_rules.json",
+  "schema": "atlas-two-sided-rules/1",
+  "study_records": "data/atlas/study_records.json",
+  "study_records_sha256": "584dee3fe9fafa9d7e44401edbf6c16cdf89395ff375892423cea6465e06bbf2"
+ },
+ "coverage": {
+  "links_with_a_two_arm_trial": 46,
+  "facts_with_a_two_arm_trial": 11,
+  "papers": 27,
+  "files": [
+   "atlas_compounds_cvd.metta",
+   "atlas_compounds_risks.metta"
+  ],
+  "hops_that_are_not_a_direct_compound_to_disease_link": 0,
+  "note": "every trial behind a link of the atlas is the evidence of a direct compound -> disease link; no mechanism, biomarker, pathway or animal hop states counts, so a multi-link route keeps the unknown \"without\" side on its other hops whatever this file holds"
+ },
+ "links": [
+  {
+   "link": "Acarbose>DiabetesMellitus",
+   "from": "Acarbose",
+   "to": "DiabetesMellitus",
+   "sign": "Neg",
+   "pmid": "12086760",
+   "outcome": "development of diabetes",
+   "outcome_links": 1,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.570103,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 221,
+     "n": 682,
+     "rate": 0.32404692082111436
+    },
+    "comparison": {
+     "events": 285,
+     "n": 686,
+     "rate": 0.41545189504373176
+    },
+    "risk_ratio": 0.7799866234501209,
+    "strength": 0.5338910577515447,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.036211942248455364,
+    "why": "the counts give 0.533891, the knowledge base stores 0.570103"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9992695398100804,
+     "confidence_stored": 0.85,
+     "change": 0.1492695398100804,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 1368
+    },
+    "k=800": {
+     "confidence_from_counts": 0.6309963099630996,
+     "confidence_stored": 0.85,
+     "change": -0.21900369003690034,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 1368
+    }
+   }
+  },
+  {
+   "link": "Alirocumab>CardiovascularDisease",
+   "from": "Alirocumab",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "30403574",
+   "outcome": "composite of death from coronary heart disease, nonfatal myocardial infarction, fatal or nonfatal ischemic stroke, or unstable angina requiring hospitalization",
+   "outcome_links": 2,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.4283,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 903,
+     "n": 9462,
+     "rate": 0.09543436905516804
+    },
+    "comparison": {
+     "events": 1052,
+     "n": 9462,
+     "rate": 0.11118156837877827
+    },
+    "risk_ratio": 0.8583650190114069,
+    "strength": 0.4131546078664841,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.0151453921335159,
+    "why": "the counts give 0.413155, the knowledge base stores 0.428300"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9999471598414795,
+     "confidence_stored": 0.85,
+     "change": 0.14994715984147955,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 18924
+    },
+    "k=800": {
+     "confidence_from_counts": 0.9594402758061246,
+     "confidence_stored": 0.85,
+     "change": 0.10944027580612459,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 18924
+    }
+   }
+  },
+  {
+   "link": "Alirocumab>CoronaryHeartDisease",
+   "from": "Alirocumab",
+   "to": "CoronaryHeartDisease",
+   "sign": "Neg",
+   "pmid": "30403574",
+   "outcome": "composite of death from coronary heart disease, nonfatal myocardial infarction, fatal or nonfatal ischemic stroke, or unstable angina requiring hospitalization",
+   "outcome_links": 2,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.4283,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 903,
+     "n": 9462,
+     "rate": 0.09543436905516804
+    },
+    "comparison": {
+     "events": 1052,
+     "n": 9462,
+     "rate": 0.11118156837877827
+    },
+    "risk_ratio": 0.8583650190114069,
+    "strength": 0.4131546078664841,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.0151453921335159,
+    "why": "the counts give 0.413155, the knowledge base stores 0.428300"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9999471598414795,
+     "confidence_stored": 0.85,
+     "change": 0.14994715984147955,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 18924
+    },
+    "k=800": {
+     "confidence_from_counts": 0.9594402758061246,
+     "confidence_stored": 0.85,
+     "change": 0.10944027580612459,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 18924
+    }
+   }
+  },
+  {
+   "link": "BempedoicAcid>CardiovascularDisease",
+   "from": "BempedoicAcid",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "36876740",
+   "outcome": "four-component composite of major adverse cardiovascular events, defined as death from cardiovascular causes, nonfatal myocardial infarction, nonfatal stroke, or coronary revascularization",
+   "outcome_links": 2,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.390972,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 819,
+     "n": 6992,
+     "rate": 0.11713386727688788
+    },
+    "comparison": {
+     "events": 927,
+     "n": 6978,
+     "rate": 0.13284608770421324
+    },
+    "risk_ratio": 0.8817261336117838,
+    "strength": 0.3671868610042524,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.02378513899574758,
+    "why": "the counts give 0.367187, the knowledge base stores 0.390972"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9999284231622647,
+     "confidence_stored": 0.85,
+     "change": 0.14992842316226473,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 13970
+    },
+    "k=800": {
+     "confidence_from_counts": 0.94583615436696,
+     "confidence_stored": 0.85,
+     "change": 0.09583615436696002,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 13970
+    }
+   }
+  },
+  {
+   "link": "BempedoicAcid>CoronaryHeartDisease",
+   "from": "BempedoicAcid",
+   "to": "CoronaryHeartDisease",
+   "sign": "Neg",
+   "pmid": "36876740",
+   "outcome": "four-component composite of major adverse cardiovascular events, defined as death from cardiovascular causes, nonfatal myocardial infarction, nonfatal stroke, or coronary revascularization",
+   "outcome_links": 2,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.390972,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 819,
+     "n": 6992,
+     "rate": 0.11713386727688788
+    },
+    "comparison": {
+     "events": 927,
+     "n": 6978,
+     "rate": 0.13284608770421324
+    },
+    "risk_ratio": 0.8817261336117838,
+    "strength": 0.3671868610042524,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.02378513899574758,
+    "why": "the counts give 0.367187, the knowledge base stores 0.390972"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9999284231622647,
+     "confidence_stored": 0.85,
+     "change": 0.14992842316226473,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 13970
+    },
+    "k=800": {
+     "confidence_from_counts": 0.94583615436696,
+     "confidence_stored": 0.85,
+     "change": 0.09583615436696002,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 13970
+    }
+   }
+  },
+  {
+   "link": "CalcitoninSalmon>Fracture",
+   "from": "CalcitoninSalmon",
+   "to": "Fracture",
+   "sign": "Neg",
+   "pmid": "10996576",
+   "outcome": "new vertebral fractures, 200-IU group compared with placebo",
+   "outcome_links": 3,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.648642,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 51,
+     "n": 287,
+     "rate": 0.17770034843205576
+    },
+    "comparison": {
+     "events": 70,
+     "n": 270,
+     "rate": 0.25925925925925924
+    },
+    "risk_ratio": 0.6854156296665008,
+    "strength": 0.6352010909532152,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.013440909046784855,
+    "why": "the counts give 0.635201, the knowledge base stores 0.648642"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9982078853046595,
+     "confidence_stored": 0.85,
+     "change": 0.14820788530465956,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 557
+    },
+    "k=800": {
+     "confidence_from_counts": 0.41046425939572584,
+     "confidence_stored": 0.85,
+     "change": -0.43953574060427414,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 557
+    }
+   }
+  },
+  {
+   "link": "CalcitoninSalmon>Osteoporosis",
+   "from": "CalcitoninSalmon",
+   "to": "Osteoporosis",
+   "sign": "Neg",
+   "pmid": "10996576",
+   "outcome": "new vertebral fractures, 200-IU group compared with placebo",
+   "outcome_links": 3,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.648642,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 51,
+     "n": 287,
+     "rate": 0.17770034843205576
+    },
+    "comparison": {
+     "events": 70,
+     "n": 270,
+     "rate": 0.25925925925925924
+    },
+    "risk_ratio": 0.6854156296665008,
+    "strength": 0.6352010909532152,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.013440909046784855,
+    "why": "the counts give 0.635201, the knowledge base stores 0.648642"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9982078853046595,
+     "confidence_stored": 0.85,
+     "change": 0.14820788530465956,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 557
+    },
+    "k=800": {
+     "confidence_from_counts": 0.41046425939572584,
+     "confidence_stored": 0.85,
+     "change": -0.43953574060427414,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 557
+    }
+   }
+  },
+  {
+   "link": "CalcitoninSalmon>SpineFracture",
+   "from": "CalcitoninSalmon",
+   "to": "SpineFracture",
+   "sign": "Neg",
+   "pmid": "10996576",
+   "outcome": "new vertebral fractures, 200-IU group compared with placebo",
+   "outcome_links": 3,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.648642,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 51,
+     "n": 287,
+     "rate": 0.17770034843205576
+    },
+    "comparison": {
+     "events": 70,
+     "n": 270,
+     "rate": 0.25925925925925924
+    },
+    "risk_ratio": 0.6854156296665008,
+    "strength": 0.6352010909532152,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.013440909046784855,
+    "why": "the counts give 0.635201, the knowledge base stores 0.648642"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9982078853046595,
+     "confidence_stored": 0.85,
+     "change": 0.14820788530465956,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 557
+    },
+    "k=800": {
+     "confidence_from_counts": 0.41046425939572584,
+     "confidence_stored": 0.85,
+     "change": -0.43953574060427414,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 557
+    }
+   }
+  },
+  {
+   "link": "Candesartan_cilexetil>CardiovascularDisease",
+   "from": "Candesartan_cilexetil",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "13678870",
+   "outcome": "composite of cardiovascular death or hospital admission for CHF",
+   "outcome_links": 2,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.546449,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 334,
+     "n": 1013,
+     "rate": 0.3297137216189536
+    },
+    "comparison": {
+     "events": 406,
+     "n": 1015,
+     "rate": 0.4
+    },
+    "risk_ratio": 0.8242843040473841,
+    "strength": 0.47111914837613317,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.0753298516238668,
+    "why": "the counts give 0.471119, the knowledge base stores 0.546449"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9995071463775259,
+     "confidence_stored": 0.85,
+     "change": 0.14950714637752593,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 2028
+    },
+    "k=800": {
+     "confidence_from_counts": 0.7171145685997171,
+     "confidence_stored": 0.85,
+     "change": -0.13288543140028286,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 2028
+    }
+   }
+  },
+  {
+   "link": "Candesartan_cilexetil>CongestiveHeartFailure",
+   "from": "Candesartan_cilexetil",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "pmid": "13678870",
+   "outcome": "composite of cardiovascular death or hospital admission for CHF",
+   "outcome_links": 2,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.546449,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 334,
+     "n": 1013,
+     "rate": 0.3297137216189536
+    },
+    "comparison": {
+     "events": 406,
+     "n": 1015,
+     "rate": 0.4
+    },
+    "risk_ratio": 0.8242843040473841,
+    "strength": 0.47111914837613317,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.0753298516238668,
+    "why": "the counts give 0.471119, the knowledge base stores 0.546449"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9995071463775259,
+     "confidence_stored": 0.85,
+     "change": 0.14950714637752593,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 2028
+    },
+    "k=800": {
+     "confidence_from_counts": 0.7171145685997171,
+     "confidence_stored": 0.85,
+     "change": -0.13288543140028286,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 2028
+    }
+   }
+  },
+  {
+   "link": "Captopril>AcuteMyocardialInfarction",
+   "from": "Captopril",
+   "to": "AcuteMyocardialInfarction",
+   "sign": "Neg",
+   "pmid": "1386652",
+   "outcome": "mortality from all causes",
+   "outcome_links": 4,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.492738,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 228,
+     "n": 1115,
+     "rate": 0.20448430493273542
+    },
+    "comparison": {
+     "events": 275,
+     "n": 1116,
+     "rate": 0.246415770609319
+    },
+    "risk_ratio": 0.8298344883815736,
+    "strength": 0.46232226955444383,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.030415730445556177,
+    "why": "the counts give 0.462322, the knowledge base stores 0.492738"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9995519713261649,
+     "confidence_stored": 0.85,
+     "change": 0.14955197132616493,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 2231
+    },
+    "k=800": {
+     "confidence_from_counts": 0.7360607060376113,
+     "confidence_stored": 0.85,
+     "change": -0.11393929396238867,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 2231
+    }
+   }
+  },
+  {
+   "link": "Captopril>CardiovascularDisease",
+   "from": "Captopril",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "1386652",
+   "outcome": "mortality from all causes",
+   "outcome_links": 4,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.492738,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 228,
+     "n": 1115,
+     "rate": 0.20448430493273542
+    },
+    "comparison": {
+     "events": 275,
+     "n": 1116,
+     "rate": 0.246415770609319
+    },
+    "risk_ratio": 0.8298344883815736,
+    "strength": 0.46232226955444383,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.030415730445556177,
+    "why": "the counts give 0.462322, the knowledge base stores 0.492738"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9995519713261649,
+     "confidence_stored": 0.85,
+     "change": 0.14955197132616493,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 2231
+    },
+    "k=800": {
+     "confidence_from_counts": 0.7360607060376113,
+     "confidence_stored": 0.85,
+     "change": -0.11393929396238867,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 2231
+    }
+   }
+  },
+  {
+   "link": "Captopril>CongestiveHeartFailure",
+   "from": "Captopril",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "pmid": "1386652",
+   "outcome": "mortality from all causes",
+   "outcome_links": 4,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.492738,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 228,
+     "n": 1115,
+     "rate": 0.20448430493273542
+    },
+    "comparison": {
+     "events": 275,
+     "n": 1116,
+     "rate": 0.246415770609319
+    },
+    "risk_ratio": 0.8298344883815736,
+    "strength": 0.46232226955444383,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.030415730445556177,
+    "why": "the counts give 0.462322, the knowledge base stores 0.492738"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9995519713261649,
+     "confidence_stored": 0.85,
+     "change": 0.14955197132616493,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 2231
+    },
+    "k=800": {
+     "confidence_from_counts": 0.7360607060376113,
+     "confidence_stored": 0.85,
+     "change": -0.11393929396238867,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 2231
+    }
+   }
+  },
+  {
+   "link": "Captopril>CoronaryHeartDisease",
+   "from": "Captopril",
+   "to": "CoronaryHeartDisease",
+   "sign": "Neg",
+   "pmid": "1386652",
+   "outcome": "mortality from all causes",
+   "outcome_links": 4,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.492738,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 228,
+     "n": 1115,
+     "rate": 0.20448430493273542
+    },
+    "comparison": {
+     "events": 275,
+     "n": 1116,
+     "rate": 0.246415770609319
+    },
+    "risk_ratio": 0.8298344883815736,
+    "strength": 0.46232226955444383,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.030415730445556177,
+    "why": "the counts give 0.462322, the knowledge base stores 0.492738"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9995519713261649,
+     "confidence_stored": 0.85,
+     "change": 0.14955197132616493,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 2231
+    },
+    "k=800": {
+     "confidence_from_counts": 0.7360607060376113,
+     "confidence_stored": 0.85,
+     "change": -0.11393929396238867,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 2231
+    }
+   }
+  },
+  {
+   "link": "Carvedilol>CardiovascularDisease",
+   "from": "Carvedilol",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "11386263",
+   "outcome": "death",
+   "outcome_links": 2,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.665081,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 130,
+     "n": 1156,
+     "rate": 0.11245674740484429
+    },
+    "comparison": {
+     "events": 190,
+     "n": 1133,
+     "rate": 0.1676963812886143
+    },
+    "risk_ratio": 0.6705973411036241,
+    "strength": 0.6481337839823106,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.016947216017689448,
+    "why": "the counts give 0.648134, the knowledge base stores 0.665081"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9995633187772925,
+     "confidence_stored": 0.85,
+     "change": 0.14956331877729256,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 2289
+    },
+    "k=800": {
+     "confidence_from_counts": 0.7410165101974749,
+     "confidence_stored": 0.85,
+     "change": -0.10898348980252504,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 2289
+    }
+   }
+  },
+  {
+   "link": "Carvedilol>CongestiveHeartFailure",
+   "from": "Carvedilol",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "pmid": "11386263",
+   "outcome": "death",
+   "outcome_links": 2,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.665081,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 130,
+     "n": 1156,
+     "rate": 0.11245674740484429
+    },
+    "comparison": {
+     "events": 190,
+     "n": 1133,
+     "rate": 0.1676963812886143
+    },
+    "risk_ratio": 0.6705973411036241,
+    "strength": 0.6481337839823106,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.016947216017689448,
+    "why": "the counts give 0.648134, the knowledge base stores 0.665081"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9995633187772925,
+     "confidence_stored": 0.85,
+     "change": 0.14956331877729256,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 2289
+    },
+    "k=800": {
+     "confidence_from_counts": 0.7410165101974749,
+     "confidence_stored": 0.85,
+     "change": -0.10898348980252504,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 2289
+    }
+   }
+  },
+  {
+   "link": "Colchine>CardiovascularDisease",
+   "from": "Colchine",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "32865380",
+   "outcome": "composite of cardiovascular death, spontaneous (nonprocedural) myocardial infarction, ischemic stroke, or ischemia-driven coronary revascularization",
+   "outcome_links": 2,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.631065,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 187,
+     "n": 2762,
+     "rate": 0.06770456191165822
+    },
+    "comparison": {
+     "events": 264,
+     "n": 2760,
+     "rate": 0.09565217391304348
+    },
+    "risk_ratio": 0.7078204199855177,
+    "strength": 0.6143409593391922,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.016724040660807793,
+    "why": "the counts give 0.614341, the knowledge base stores 0.631065"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9998189389824371,
+     "confidence_stored": 0.85,
+     "change": 0.14981893898243714,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 5522
+    },
+    "k=800": {
+     "confidence_from_counts": 0.8734577665295793,
+     "confidence_stored": 0.85,
+     "change": 0.023457766529579316,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 5522
+    }
+   }
+  },
+  {
+   "link": "Colchine>CoronaryHeartDisease",
+   "from": "Colchine",
+   "to": "CoronaryHeartDisease",
+   "sign": "Neg",
+   "pmid": "32865380",
+   "outcome": "composite of cardiovascular death, spontaneous (nonprocedural) myocardial infarction, ischemic stroke, or ischemia-driven coronary revascularization",
+   "outcome_links": 2,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.631065,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 187,
+     "n": 2762,
+     "rate": 0.06770456191165822
+    },
+    "comparison": {
+     "events": 264,
+     "n": 2760,
+     "rate": 0.09565217391304348
+    },
+    "risk_ratio": 0.7078204199855177,
+    "strength": 0.6143409593391922,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.016724040660807793,
+    "why": "the counts give 0.614341, the knowledge base stores 0.631065"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9998189389824371,
+     "confidence_stored": 0.85,
+     "change": 0.14981893898243714,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 5522
+    },
+    "k=800": {
+     "confidence_from_counts": 0.8734577665295793,
+     "confidence_stored": 0.85,
+     "change": 0.023457766529579316,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 5522
+    }
+   }
+  },
+  {
+   "link": "Dapagliflozin>CardiovascularDisease",
+   "from": "Dapagliflozin",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "31535829",
+   "outcome": "composite of worsening heart failure (hospitalization or an urgent visit resulting in intravenous therapy for heart failure) or cardiovascular death",
+   "outcome_links": 2,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.581242,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 386,
+     "n": 2373,
+     "rate": 0.16266329540665825
+    },
+    "comparison": {
+     "events": 502,
+     "n": 2371,
+     "rate": 0.21172501054407422
+    },
+    "risk_ratio": 0.7682762418509695,
+    "strength": 0.5485642429001708,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.03267775709982923,
+    "why": "the counts give 0.548564, the knowledge base stores 0.581242"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9997892518440463,
+     "confidence_stored": 0.85,
+     "change": 0.14978925184404634,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 4744
+    },
+    "k=800": {
+     "confidence_from_counts": 0.8556998556998557,
+     "confidence_stored": 0.85,
+     "change": 0.00569985569985576,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 4744
+    }
+   }
+  },
+  {
+   "link": "Dapagliflozin>ChronicKidneyDisease",
+   "from": "Dapagliflozin",
+   "to": "ChronicKidneyDisease",
+   "sign": "Neg",
+   "pmid": "32970396",
+   "outcome": "composite of a sustained decline in the estimated GFR of at least 50%, end-stage kidney disease, or death from renal or cardiovascular causes",
+   "outcome_links": 1,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.69499,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 197,
+     "n": 2152,
+     "rate": 0.09154275092936803
+    },
+    "comparison": {
+     "events": 312,
+     "n": 2152,
+     "rate": 0.1449814126394052
+    },
+    "risk_ratio": 0.6314102564102565,
+    "strength": 0.679441531656234,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.015548468343765998,
+    "why": "the counts give 0.679442, the knowledge base stores 0.694990"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9997677119628339,
+     "confidence_stored": 0.85,
+     "change": 0.1497677119628339,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 4304
+    },
+    "k=800": {
+     "confidence_from_counts": 0.8432601880877743,
+     "confidence_stored": 0.85,
+     "change": -0.006739811912225724,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 4304
+    }
+   }
+  },
+  {
+   "link": "Dapagliflozin>CongestiveHeartFailure",
+   "from": "Dapagliflozin",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "pmid": "31535829",
+   "outcome": "composite of worsening heart failure (hospitalization or an urgent visit resulting in intravenous therapy for heart failure) or cardiovascular death",
+   "outcome_links": 2,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.581242,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 386,
+     "n": 2373,
+     "rate": 0.16266329540665825
+    },
+    "comparison": {
+     "events": 502,
+     "n": 2371,
+     "rate": 0.21172501054407422
+    },
+    "risk_ratio": 0.7682762418509695,
+    "strength": 0.5485642429001708,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.03267775709982923,
+    "why": "the counts give 0.548564, the knowledge base stores 0.581242"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9997892518440463,
+     "confidence_stored": 0.85,
+     "change": 0.14978925184404634,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 4744
+    },
+    "k=800": {
+     "confidence_from_counts": 0.8556998556998557,
+     "confidence_stored": 0.85,
+     "change": 0.00569985569985576,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 4744
+    }
+   }
+  },
+  {
+   "link": "Empagliflozin>CardiovascularDisease",
+   "from": "Empagliflozin",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "32865377",
+   "outcome": "composite of cardiovascular death or hospitalization for worsening heart failure",
+   "outcome_links": 2,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.570103,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 361,
+     "n": 1863,
+     "rate": 0.1937734836285561
+    },
+    "comparison": {
+     "events": 462,
+     "n": 1867,
+     "rate": 0.24745581146223888
+    },
+    "risk_ratio": 0.78306297388423,
+    "strength": 0.5299151742539255,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.04018782574607449,
+    "why": "the counts give 0.529915, the knowledge base stores 0.570103"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9997319753417314,
+     "confidence_stored": 0.85,
+     "change": 0.14973197534173144,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 3730
+    },
+    "k=800": {
+     "confidence_from_counts": 0.8233995584988962,
+     "confidence_stored": 0.85,
+     "change": -0.026600441501103744,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 3730
+    }
+   }
+  },
+  {
+   "link": "Empagliflozin>ChronicKidneyDisease",
+   "from": "Empagliflozin",
+   "to": "ChronicKidneyDisease",
+   "sign": "Neg",
+   "pmid": "36331190",
+   "outcome": "composite of progression of kidney disease or death from cardiovascular causes",
+   "outcome_links": 1,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.602278,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 432,
+     "n": 3304,
+     "rate": 0.13075060532687652
+    },
+    "comparison": {
+     "events": 558,
+     "n": 3305,
+     "rate": 0.16883509833585478
+    },
+    "risk_ratio": 0.7744278684683277,
+    "strength": 0.5409456267560462,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.0613323732439538,
+    "why": "the counts give 0.540946, the knowledge base stores 0.602278"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9998487140695915,
+     "confidence_stored": 0.85,
+     "change": 0.14984871406959155,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 6609
+    },
+    "k=800": {
+     "confidence_from_counts": 0.8920232150087731,
+     "confidence_stored": 0.85,
+     "change": 0.04202321500877315,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 6609
+    }
+   }
+  },
+  {
+   "link": "Empagliflozin>CongestiveHeartFailure",
+   "from": "Empagliflozin",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "pmid": "32865377",
+   "outcome": "composite of cardiovascular death or hospitalization for worsening heart failure",
+   "outcome_links": 2,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.570103,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 361,
+     "n": 1863,
+     "rate": 0.1937734836285561
+    },
+    "comparison": {
+     "events": 462,
+     "n": 1867,
+     "rate": 0.24745581146223888
+    },
+    "risk_ratio": 0.78306297388423,
+    "strength": 0.5299151742539255,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.04018782574607449,
+    "why": "the counts give 0.529915, the knowledge base stores 0.570103"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9997319753417314,
+     "confidence_stored": 0.85,
+     "change": 0.14973197534173144,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 3730
+    },
+    "k=800": {
+     "confidence_from_counts": 0.8233995584988962,
+     "confidence_stored": 0.85,
+     "change": -0.026600441501103744,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 3730
+    }
+   }
+  },
+  {
+   "link": "Enalapril>CardiovascularDisease",
+   "from": "Enalapril",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "2057034",
+   "outcome": "death",
+   "outcome_links": 2,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.445591,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 452,
+     "n": 1285,
+     "rate": 0.35175097276264594
+    },
+    "comparison": {
+     "events": 510,
+     "n": 1284,
+     "rate": 0.397196261682243
+    },
+    "risk_ratio": 0.885584802014191,
+    "strength": 0.35902197381396445,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.08656902618603557,
+    "why": "the counts give 0.359022, the knowledge base stores 0.445591"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9996108949416342,
+     "confidence_stored": 0.85,
+     "change": 0.14961089494163426,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 2569
+    },
+    "k=800": {
+     "confidence_from_counts": 0.7625408132977145,
+     "confidence_stored": 0.85,
+     "change": -0.08745918670228547,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 2569
+    }
+   }
+  },
+  {
+   "link": "Enalapril>CongestiveHeartFailure",
+   "from": "Enalapril",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "pmid": "2057034",
+   "outcome": "death",
+   "outcome_links": 2,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.445591,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 452,
+     "n": 1285,
+     "rate": 0.35175097276264594
+    },
+    "comparison": {
+     "events": 510,
+     "n": 1284,
+     "rate": 0.397196261682243
+    },
+    "risk_ratio": 0.885584802014191,
+    "strength": 0.35902197381396445,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.08656902618603557,
+    "why": "the counts give 0.359022, the knowledge base stores 0.445591"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9996108949416342,
+     "confidence_stored": 0.85,
+     "change": 0.14961089494163426,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 2569
+    },
+    "k=800": {
+     "confidence_from_counts": 0.7625408132977145,
+     "confidence_stored": 0.85,
+     "change": -0.08745918670228547,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 2569
+    }
+   }
+  },
+  {
+   "link": "EstrogensConjugated>CognitiveImpairment",
+   "from": "EstrogensConjugated",
+   "to": "CognitiveImpairment",
+   "sign": "Pos",
+   "pmid": "12771112",
+   "outcome": "probable dementia",
+   "outcome_links": 2,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.5,
+    "confidence": 0.7,
+    "category": "SingleHumanTrial"
+   },
+   "counts": {
+    "treated": {
+     "events": 40,
+     "n": 2229,
+     "rate": 0.01794526693584567
+    },
+    "comparison": {
+     "events": 21,
+     "n": 2303,
+     "rate": 0.00911854103343465
+    },
+    "risk_ratio": 1.9679976072977419,
+    "strength": 0.7573327994834053,
+    "sign": "Pos"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": 0.25733279948340526,
+    "why": "the counts give 0.757333, the knowledge base stores 0.500000"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.99977939554379,
+     "confidence_stored": 0.7,
+     "change": 0.2997793955437901,
+     "observations_the_tier_stands_for": 2.333333333333333,
+     "observations": 4532
+    },
+    "k=800": {
+     "confidence_from_counts": 0.8499624906226556,
+     "confidence_stored": 0.7,
+     "change": 0.14996249062265565,
+     "observations_the_tier_stands_for": 1866.6666666666663,
+     "observations": 4532
+    }
+   }
+  },
+  {
+   "link": "Fenofibrate>DiabeticComplications",
+   "from": "Fenofibrate",
+   "to": "DiabeticComplications",
+   "sign": "Neg",
+   "pmid": "17988728",
+   "outcome": "first laser treatment for all retinopathy",
+   "outcome_links": 4,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.5,
+    "confidence": 0.7,
+    "category": "SingleHumanTrial"
+   },
+   "counts": {
+    "treated": {
+     "events": 164,
+     "n": 4895,
+     "rate": 0.03350357507660878
+    },
+    "comparison": {
+     "events": 238,
+     "n": 4900,
+     "rate": 0.04857142857142857
+    },
+    "risk_ratio": 0.6897794868713573,
+    "strength": 0.6312657620203277,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": 0.1312657620203277,
+    "why": "the counts give 0.631266, the knowledge base stores 0.500000"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.999897917517354,
+     "confidence_stored": 0.7,
+     "change": 0.29989791751735406,
+     "observations_the_tier_stands_for": 2.333333333333333,
+     "observations": 9795
+    },
+    "k=800": {
+     "confidence_from_counts": 0.9244926852288815,
+     "confidence_stored": 0.7,
+     "change": 0.22449268522888155,
+     "observations_the_tier_stands_for": 1866.6666666666663,
+     "observations": 9795
+    }
+   }
+  },
+  {
+   "link": "Fenofibrate>DiabeticRetinopathy",
+   "from": "Fenofibrate",
+   "to": "DiabeticRetinopathy",
+   "sign": "Neg",
+   "pmid": "17988728",
+   "outcome": "first laser treatment for all retinopathy",
+   "outcome_links": 4,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.5,
+    "confidence": 0.7,
+    "category": "SingleHumanTrial"
+   },
+   "counts": {
+    "treated": {
+     "events": 164,
+     "n": 4895,
+     "rate": 0.03350357507660878
+    },
+    "comparison": {
+     "events": 238,
+     "n": 4900,
+     "rate": 0.04857142857142857
+    },
+    "risk_ratio": 0.6897794868713573,
+    "strength": 0.6312657620203277,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": 0.1312657620203277,
+    "why": "the counts give 0.631266, the knowledge base stores 0.500000"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.999897917517354,
+     "confidence_stored": 0.7,
+     "change": 0.29989791751735406,
+     "observations_the_tier_stands_for": 2.333333333333333,
+     "observations": 9795
+    },
+    "k=800": {
+     "confidence_from_counts": 0.9244926852288815,
+     "confidence_stored": 0.7,
+     "change": 0.22449268522888155,
+     "observations_the_tier_stands_for": 1866.6666666666663,
+     "observations": 9795
+    }
+   }
+  },
+  {
+   "link": "Finerenone>CardiovascularDisease",
+   "from": "Finerenone",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "34449181",
+   "outcome": "composite of death from cardiovascular causes, nonfatal myocardial infarction, nonfatal stroke, or hospitalization for heart failure",
+   "outcome_links": 1,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.390972,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 458,
+     "n": 3686,
+     "rate": 0.12425393380358112
+    },
+    "comparison": {
+     "events": 519,
+     "n": 3666,
+     "rate": 0.14157119476268412
+    },
+    "risk_ratio": 0.8776780757686481,
+    "strength": 0.37556887258615135,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.015403127413848638,
+    "why": "the counts give 0.375569, the knowledge base stores 0.390972"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9998640010879913,
+     "confidence_stored": 0.85,
+     "change": 0.14986400108799136,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 7352
+    },
+    "k=800": {
+     "confidence_from_counts": 0.9018645731108931,
+     "confidence_stored": 0.85,
+     "change": 0.0518645731108931,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 7352
+    }
+   }
+  },
+  {
+   "link": "Finerenone>ChronicKidneyDisease",
+   "from": "Finerenone",
+   "to": "ChronicKidneyDisease",
+   "sign": "Neg",
+   "pmid": "33264825",
+   "outcome": "kidney failure, a sustained decrease of at least 40% in the eGFR from baseline, or death from renal causes",
+   "outcome_links": 1,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.477754,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 504,
+     "n": 2833,
+     "rate": 0.17790328273914577
+    },
+    "comparison": {
+     "events": 600,
+     "n": 2841,
+     "rate": 0.21119324181626187
+    },
+    "risk_ratio": 0.8423720437698553,
+    "strength": 0.4415668903925711,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.036187109607428936,
+    "why": "the counts give 0.441567, the knowledge base stores 0.477754"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9998237885462555,
+     "confidence_stored": 0.85,
+     "change": 0.14982378854625555,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 5674
+    },
+    "k=800": {
+     "confidence_from_counts": 0.8764287920914426,
+     "confidence_stored": 0.85,
+     "change": 0.026428792091442666,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 5674
+    }
+   }
+  },
+  {
+   "link": "Ivabradine>CardiovascularDisease",
+   "from": "Ivabradine",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "20801500",
+   "outcome": "composite of cardiovascular death or hospital admission for worsening heart failure",
+   "outcome_links": 2,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.477754,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 793,
+     "n": 3241,
+     "rate": 0.24467756865165072
+    },
+    "comparison": {
+     "events": 937,
+     "n": 3264,
+     "rate": 0.28707107843137253
+    },
+    "risk_ratio": 0.8523239958153553,
+    "strength": 0.42415670887392243,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.053597291126077584,
+    "why": "the counts give 0.424157, the knowledge base stores 0.477754"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9998462957270212,
+     "confidence_stored": 0.85,
+     "change": 0.14984629572702124,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 6505
+    },
+    "k=800": {
+     "confidence_from_counts": 0.890485968514716,
+     "confidence_stored": 0.85,
+     "change": 0.040485968514715975,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 6505
+    }
+   }
+  },
+  {
+   "link": "Ivabradine>CongestiveHeartFailure",
+   "from": "Ivabradine",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "pmid": "20801500",
+   "outcome": "composite of cardiovascular death or hospital admission for worsening heart failure",
+   "outcome_links": 2,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.477754,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 793,
+     "n": 3241,
+     "rate": 0.24467756865165072
+    },
+    "comparison": {
+     "events": 937,
+     "n": 3264,
+     "rate": 0.28707107843137253
+    },
+    "risk_ratio": 0.8523239958153553,
+    "strength": 0.42415670887392243,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.053597291126077584,
+    "why": "the counts give 0.424157, the knowledge base stores 0.477754"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9998462957270212,
+     "confidence_stored": 0.85,
+     "change": 0.14984629572702124,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 6505
+    },
+    "k=800": {
+     "confidence_from_counts": 0.890485968514716,
+     "confidence_stored": 0.85,
+     "change": 0.040485968514715975,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 6505
+    }
+   }
+  },
+  {
+   "link": "Liraglutide>DiabetesMellitus",
+   "from": "Liraglutide",
+   "to": "DiabetesMellitus",
+   "sign": "Neg",
+   "pmid": "28237263",
+   "outcome": "time to diabetes onset by 160 weeks",
+   "outcome_links": 1,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.877962,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 26,
+     "n": 1472,
+     "rate": 0.017663043478260868
+    },
+    "comparison": {
+     "events": 46,
+     "n": 738,
+     "rate": 0.06233062330623306
+    },
+    "risk_ratio": 0.2833766540642722,
+    "strength": 0.8532170760747314,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.024744923925268614,
+    "why": "the counts give 0.853217, the knowledge base stores 0.877962"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9995477159656264,
+     "confidence_stored": 0.85,
+     "change": 0.14954771596562644,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 2210
+    },
+    "k=800": {
+     "confidence_from_counts": 0.7342192691029901,
+     "confidence_stored": 0.85,
+     "change": -0.11578073089700991,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 2210
+    }
+   }
+  },
+  {
+   "link": "Metoprolol>CardiovascularDisease",
+   "from": "Metoprolol",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "10376614",
+   "outcome": "all-cause mortality",
+   "outcome_links": 2,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.656996,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 145,
+     "n": 1990,
+     "rate": 0.0728643216080402
+    },
+    "comparison": {
+     "events": 217,
+     "n": 2001,
+     "rate": 0.10844577711144428
+    },
+    "risk_ratio": 0.6718963480999467,
+    "strength": 0.6470258184279262,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.009970181572073855,
+    "why": "the counts give 0.647026, the knowledge base stores 0.656996"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.999749498997996,
+     "confidence_stored": 0.85,
+     "change": 0.14974949899799606,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 3991
+    },
+    "k=800": {
+     "confidence_from_counts": 0.8330202462951367,
+     "confidence_stored": 0.85,
+     "change": -0.016979753704863265,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 3991
+    }
+   }
+  },
+  {
+   "link": "Metoprolol>CongestiveHeartFailure",
+   "from": "Metoprolol",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "pmid": "10376614",
+   "outcome": "all-cause mortality",
+   "outcome_links": 2,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.656996,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 145,
+     "n": 1990,
+     "rate": 0.0728643216080402
+    },
+    "comparison": {
+     "events": 217,
+     "n": 2001,
+     "rate": 0.10844577711144428
+    },
+    "risk_ratio": 0.6718963480999467,
+    "strength": 0.6470258184279262,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.009970181572073855,
+    "why": "the counts give 0.647026, the knowledge base stores 0.656996"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.999749498997996,
+     "confidence_stored": 0.85,
+     "change": 0.14974949899799606,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 3991
+    },
+    "k=800": {
+     "confidence_from_counts": 0.8330202462951367,
+     "confidence_stored": 0.85,
+     "change": -0.016979753704863265,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 3991
+    }
+   }
+  },
+  {
+   "link": "Nebivolol>CardiovascularDisease",
+   "from": "Nebivolol",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "15642700",
+   "outcome": "composite of all cause mortality or cardiovascular hospital admission (time to first event)",
+   "outcome_links": 3,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.410118,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 332,
+     "n": 1067,
+     "rate": 0.31115276476101217
+    },
+    "comparison": {
+     "events": 375,
+     "n": 1061,
+     "rate": 0.353440150801131
+    },
+    "risk_ratio": 0.8803548890971571,
+    "strength": 0.3700469474834545,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.04007105251654547,
+    "why": "the counts give 0.370047, the knowledge base stores 0.410118"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9995302959135745,
+     "confidence_stored": 0.85,
+     "change": 0.14953029591357447,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 2128
+    },
+    "k=800": {
+     "confidence_from_counts": 0.726775956284153,
+     "confidence_stored": 0.85,
+     "change": -0.12322404371584694,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 2128
+    }
+   }
+  },
+  {
+   "link": "Nebivolol>CongestiveHeartFailure",
+   "from": "Nebivolol",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "pmid": "15642700",
+   "outcome": "composite of all cause mortality or cardiovascular hospital admission (time to first event)",
+   "outcome_links": 3,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.410118,
+    "confidence": 0.7,
+    "category": "SingleHumanTrial"
+   },
+   "counts": {
+    "treated": {
+     "events": 332,
+     "n": 1067,
+     "rate": 0.31115276476101217
+    },
+    "comparison": {
+     "events": 375,
+     "n": 1061,
+     "rate": 0.353440150801131
+    },
+    "risk_ratio": 0.8803548890971571,
+    "strength": 0.3700469474834545,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.04007105251654547,
+    "why": "the counts give 0.370047, the knowledge base stores 0.410118"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9995302959135745,
+     "confidence_stored": 0.7,
+     "change": 0.2995302959135745,
+     "observations_the_tier_stands_for": 2.333333333333333,
+     "observations": 2128
+    },
+    "k=800": {
+     "confidence_from_counts": 0.726775956284153,
+     "confidence_stored": 0.7,
+     "change": 0.02677595628415308,
+     "observations_the_tier_stands_for": 1866.6666666666663,
+     "observations": 2128
+    }
+   }
+  },
+  {
+   "link": "Rivaroxaban>PeripheralArterialDisease",
+   "from": "Rivaroxaban",
+   "to": "PeripheralArterialDisease",
+   "sign": "Neg",
+   "pmid": "32222135",
+   "outcome": "composite of acute limb ischemia, major amputation for vascular causes, myocardial infarction, ischemic stroke, or death from cardiovascular causes",
+   "outcome_links": 1,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.4283,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 508,
+     "n": 3286,
+     "rate": 0.1545952525867316
+    },
+    "comparison": {
+     "events": 584,
+     "n": 3278,
+     "rate": 0.1781574130567419
+    },
+    "risk_ratio": 0.8677452705125106,
+    "strength": 0.3953773529023936,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.032922647097606395,
+    "why": "the counts give 0.395377, the knowledge base stores 0.428300"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9998476770753999,
+     "confidence_stored": 0.85,
+     "change": 0.14984767707539992,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 6564
+    },
+    "k=800": {
+     "confidence_from_counts": 0.8913633894622488,
+     "confidence_stored": 0.85,
+     "change": 0.04136338946224882,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 6564
+    }
+   }
+  },
+  {
+   "link": "Semaglutide>CardiovascularDisease",
+   "from": "Semaglutide",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "37952131",
+   "outcome": "composite of death from cardiovascular causes, nonfatal myocardial infarction, or nonfatal stroke in a time-to-first-event analysis",
+   "outcome_links": 1,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.507057,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 569,
+     "n": 8803,
+     "rate": 0.06463705554924458
+    },
+    "comparison": {
+     "events": 701,
+     "n": 8801,
+     "rate": 0.07965003976820816
+    },
+    "risk_ratio": 0.8115131610398025,
+    "strength": 0.49051482056865087,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.016542179431349113,
+    "why": "the counts give 0.490515, the knowledge base stores 0.507057"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9999431979551264,
+     "confidence_stored": 0.85,
+     "change": 0.14994319795512645,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 17604
+    },
+    "k=800": {
+     "confidence_from_counts": 0.9565311888719844,
+     "confidence_stored": 0.85,
+     "change": 0.10653118887198443,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 17604
+    }
+   }
+  },
+  {
+   "link": "Semaglutide>ChronicKidneyDisease",
+   "from": "Semaglutide",
+   "to": "ChronicKidneyDisease",
+   "sign": "Neg",
+   "pmid": "38785209",
+   "outcome": "major kidney disease events, a composite of the onset of kidney failure (dialysis, transplantation, or an eGFR of <15 ml per minute per 1.73 m2), at least a 50% reduction in the eGFR from baseline, or death from kidney-related or cardiovascular causes",
+   "outcome_links": 2,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.558515,
+    "confidence": 0.7,
+    "category": "SingleHumanTrial"
+   },
+   "counts": {
+    "treated": {
+     "events": 331,
+     "n": 1767,
+     "rate": 0.1873231465761177
+    },
+    "comparison": {
+     "events": 410,
+     "n": 1766,
+     "rate": 0.232163080407701
+    },
+    "risk_ratio": 0.8068601874473753,
+    "strength": 0.4973036782542099,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.06121132174579008,
+    "why": "the counts give 0.497304, the knowledge base stores 0.558515"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9997170345217884,
+     "confidence_stored": 0.7,
+     "change": 0.29971703452178844,
+     "observations_the_tier_stands_for": 2.333333333333333,
+     "observations": 3533
+    },
+    "k=800": {
+     "confidence_from_counts": 0.8153704131087006,
+     "confidence_stored": 0.7,
+     "change": 0.11537041310870066,
+     "observations_the_tier_stands_for": 1866.6666666666663,
+     "observations": 3533
+    }
+   }
+  },
+  {
+   "link": "Spironolactone>CardiovascularDisease",
+   "from": "Spironolactone",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "10471456",
+   "outcome": "death from all causes",
+   "outcome_links": 2,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.621811,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 284,
+     "n": 822,
+     "rate": 0.34549878345498786
+    },
+    "comparison": {
+     "events": 386,
+     "n": 841,
+     "rate": 0.4589774078478002
+    },
+    "risk_ratio": 0.7527577121389761,
+    "strength": 0.566953476115679,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.05485752388432097,
+    "why": "the counts give 0.566953, the knowledge base stores 0.621811"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9993990384615384,
+     "confidence_stored": 0.85,
+     "change": 0.14939903846153846,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 1663
+    },
+    "k=800": {
+     "confidence_from_counts": 0.6751928542427933,
+     "confidence_stored": 0.85,
+     "change": -0.17480714575720668,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 1663
+    }
+   }
+  },
+  {
+   "link": "Spironolactone>CongestiveHeartFailure",
+   "from": "Spironolactone",
+   "to": "CongestiveHeartFailure",
+   "sign": "Neg",
+   "pmid": "10471456",
+   "outcome": "death from all causes",
+   "outcome_links": 2,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.621811,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 284,
+     "n": 822,
+     "rate": 0.34549878345498786
+    },
+    "comparison": {
+     "events": 386,
+     "n": 841,
+     "rate": 0.4589774078478002
+    },
+    "risk_ratio": 0.7527577121389761,
+    "strength": 0.566953476115679,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": false,
+    "difference": -0.05485752388432097,
+    "why": "the counts give 0.566953, the knowledge base stores 0.621811"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9993990384615384,
+     "confidence_stored": 0.85,
+     "change": 0.14939903846153846,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 1663
+    },
+    "k=800": {
+     "confidence_from_counts": 0.6751928542427933,
+     "confidence_stored": 0.85,
+     "change": -0.17480714575720668,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 1663
+    }
+   }
+  },
+  {
+   "link": "Ticagrelor>Stroke",
+   "from": "Ticagrelor",
+   "to": "Stroke",
+   "sign": "Neg",
+   "pmid": "32668111",
+   "outcome": "composite of stroke or death within 30 days",
+   "outcome_links": 1,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.462056,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 303,
+     "n": 5523,
+     "rate": 0.054861488321564365
+    },
+    "comparison": {
+     "events": 362,
+     "n": 5493,
+     "rate": 0.06590205716366285
+    },
+    "risk_ratio": 0.8324700424042901,
+    "strength": 0.4580629624410647,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.0039930375589353195,
+    "why": "the counts give 0.458063, the knowledge base stores 0.462056"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9999092311881638,
+     "confidence_stored": 0.85,
+     "change": 0.1499092311881638,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 11016
+    },
+    "k=800": {
+     "confidence_from_counts": 0.9322951929587001,
+     "confidence_stored": 0.85,
+     "change": 0.08229519295870014,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 11016
+    }
+   }
+  },
+  {
+   "link": "Warfarin>CardiovascularDisease",
+   "from": "Warfarin",
+   "to": "CardiovascularDisease",
+   "sign": "Neg",
+   "pmid": "2194126",
+   "outcome": "death",
+   "outcome_links": 2,
+   "file": "atlas_compounds_cvd.metta",
+   "stored": {
+    "strength": 0.558515,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 94,
+     "n": 607,
+     "rate": 0.15485996705107083
+    },
+    "comparison": {
+     "events": 123,
+     "n": 607,
+     "rate": 0.2026359143327842
+    },
+    "risk_ratio": 0.7642276422764227,
+    "strength": 0.5534739253864512,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.005041074613548746,
+    "why": "the counts give 0.553474, the knowledge base stores 0.558515"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9991769547325103,
+     "confidence_stored": 0.85,
+     "change": 0.14917695473251036,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 1214
+    },
+    "k=800": {
+     "confidence_from_counts": 0.602780536246276,
+     "confidence_stored": 0.85,
+     "change": -0.24721946375372394,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 1214
+    }
+   }
+  },
+  {
+   "link": "Warfarin>CoronaryHeartDisease",
+   "from": "Warfarin",
+   "to": "CoronaryHeartDisease",
+   "sign": "Neg",
+   "pmid": "2194126",
+   "outcome": "death",
+   "outcome_links": 2,
+   "file": "atlas_compounds_risks.metta",
+   "stored": {
+    "strength": 0.558515,
+    "confidence": 0.85,
+    "category": "MultipleHumanTrials"
+   },
+   "counts": {
+    "treated": {
+     "events": 94,
+     "n": 607,
+     "rate": 0.15485996705107083
+    },
+    "comparison": {
+     "events": 123,
+     "n": 607,
+     "rate": 0.2026359143327842
+    },
+    "risk_ratio": 0.7642276422764227,
+    "strength": 0.5534739253864512,
+    "sign": "Neg"
+   },
+   "agreement": {
+    "agrees": true,
+    "difference": -0.005041074613548746,
+    "why": "the counts give 0.553474, the knowledge base stores 0.558515"
+   },
+   "per_k": {
+    "k=1": {
+     "confidence_from_counts": 0.9991769547325103,
+     "confidence_stored": 0.85,
+     "change": 0.14917695473251036,
+     "observations_the_tier_stands_for": 5.666666666666666,
+     "observations": 1214
+    },
+    "k=800": {
+     "confidence_from_counts": 0.602780536246276,
+     "confidence_stored": 0.85,
+     "change": -0.24721946375372394,
+     "observations_the_tier_stands_for": 4533.333333333333,
+     "observations": 1214
+    }
+   }
+  }
+ ],
+ "per_k": {
+  "k=1": {
+   "k": 1.0,
+   "links": 46,
+   "confidence_gained": 46,
+   "confidence_lost": 0,
+   "median_change": 0.14974949899799606,
+   "smallest_trial_that_keeps_its_tier": {
+    "0.7": 2.333333333333333,
+    "0.85": 5.666666666666666
+   }
+  },
+  "k=800": {
+   "k": 800.0,
+   "links": 46,
+   "confidence_gained": 21,
+   "confidence_lost": 25,
+   "median_change": -0.016979753704863265,
+   "smallest_trial_that_keeps_its_tier": {
+    "0.7": 1866.6666666666663,
+    "0.85": 4533.333333333333
+   }
+  }
+ },
+ "route_sensitivity": {
+  "k=1": {
+   "k": 1.0,
+   "route": [
+    "Rosuvastatin",
+    "LDLCholesterol",
+    "CoronaryHeartDisease"
+   ],
+   "links": [
+    [
+     0.5,
+     0.7
+    ],
+    [
+     0.5,
+     0.75
+    ]
+   ],
+   "unknown_without": {
+    "strength": 0.5,
+    "confidence": 0.8104166666666667,
+    "variance": 0.04739583333333333
+   },
+   "with_a_real_control_rate": [
+    {
+     "pmid": "12086760",
+     "link": "Acarbose>DiabetesMellitus",
+     "q0": 0.41545189504373176,
+     "n": 686,
+     "strength": 0.4577259475218659,
+     "confidence": 0.9155422042468677,
+     "variance": 0.020963514790461206
+    },
+    {
+     "pmid": "30403574",
+     "link": "Alirocumab>CardiovascularDisease",
+     "q0": 0.11118156837877827,
+     "n": 9462,
+     "strength": 0.3055907841893891,
+     "confidence": 0.8508311849672091,
+     "variance": 0.03165437686800101
+    },
+    {
+     "pmid": "30403574",
+     "link": "Alirocumab>CoronaryHeartDisease",
+     "q0": 0.11118156837877827,
+     "n": 9462,
+     "strength": 0.3055907841893891,
+     "confidence": 0.8508311849672091,
+     "variance": 0.03165437686800101
+    },
+    {
+     "pmid": "36876740",
+     "link": "BempedoicAcid>CardiovascularDisease",
+     "q0": 0.13284608770421324,
+     "n": 6978,
+     "strength": 0.3164230438521066,
+     "confidence": 0.8593246213871666,
+     "variance": 0.03042801422106418
+    },
+    {
+     "pmid": "36876740",
+     "link": "BempedoicAcid>CoronaryHeartDisease",
+     "q0": 0.13284608770421324,
+     "n": 6978,
+     "strength": 0.3164230438521066,
+     "confidence": 0.8593246213871666,
+     "variance": 0.03042801422106418
+    },
+    {
+     "pmid": "10996576",
+     "link": "CalcitoninSalmon>Fracture",
+     "q0": 0.25925925925925924,
+     "n": 270,
+     "strength": 0.37962962962962965,
+     "confidence": 0.8943169469008123,
+     "variance": 0.024889518764014802
+    },
+    {
+     "pmid": "10996576",
+     "link": "CalcitoninSalmon>Osteoporosis",
+     "q0": 0.25925925925925924,
+     "n": 270,
+     "strength": 0.37962962962962965,
+     "confidence": 0.8943169469008123,
+     "variance": 0.024889518764014802
+    },
+    {
+     "pmid": "10996576",
+     "link": "CalcitoninSalmon>SpineFracture",
+     "q0": 0.25925925925925924,
+     "n": 270,
+     "strength": 0.37962962962962965,
+     "confidence": 0.8943169469008123,
+     "variance": 0.024889518764014802
+    },
+    {
+     "pmid": "13678870",
+     "link": "Candesartan_cilexetil>CardiovascularDisease",
+     "q0": 0.4,
+     "n": 1015,
+     "strength": 0.45,
+     "confidence": 0.914588801399825,
+     "variance": 0.021139271653543307
+    },
+    {
+     "pmid": "13678870",
+     "link": "Candesartan_cilexetil>CongestiveHeartFailure",
+     "q0": 0.4,
+     "n": 1015,
+     "strength": 0.45,
+     "confidence": 0.914588801399825,
+     "variance": 0.021139271653543307
+    },
+    {
+     "pmid": "1386652",
+     "link": "Captopril>AcuteMyocardialInfarction",
+     "q0": 0.246415770609319,
+     "n": 1116,
+     "strength": 0.3732078853046595,
+     "confidence": 0.8923179005630203,
+     "variance": 0.025189401547420134
+    },
+    {
+     "pmid": "1386652",
+     "link": "Captopril>CardiovascularDisease",
+     "q0": 0.246415770609319,
+     "n": 1116,
+     "strength": 0.3732078853046595,
+     "confidence": 0.8923179005630203,
+     "variance": 0.025189401547420134
+    },
+    {
+     "pmid": "1386652",
+     "link": "Captopril>CongestiveHeartFailure",
+     "q0": 0.246415770609319,
+     "n": 1116,
+     "strength": 0.3732078853046595,
+     "confidence": 0.8923179005630203,
+     "variance": 0.025189401547420134
+    },
+    {
+     "pmid": "1386652",
+     "link": "Captopril>CoronaryHeartDisease",
+     "q0": 0.246415770609319,
+     "n": 1116,
+     "strength": 0.3732078853046595,
+     "confidence": 0.8923179005630203,
+     "variance": 0.025189401547420134
+    },
+    {
+     "pmid": "11386263",
+     "link": "Carvedilol>CardiovascularDisease",
+     "q0": 0.1676963812886143,
+     "n": 1133,
+     "strength": 0.33384819064430715,
+     "confidence": 0.8712443539826256,
+     "variance": 0.02863442857990351
+    },
+    {
+     "pmid": "11386263",
+     "link": "Carvedilol>CongestiveHeartFailure",
+     "q0": 0.1676963812886143,
+     "n": 1133,
+     "strength": 0.33384819064430715,
+     "confidence": 0.8712443539826256,
+     "variance": 0.02863442857990351
+    },
+    {
+     "pmid": "32865380",
+     "link": "Colchine>CardiovascularDisease",
+     "q0": 0.09565217391304348,
+     "n": 2760,
+     "strength": 0.29782608695652174,
+     "confidence": 0.8441847736396171,
+     "variance": 0.032584969667643224
+    },
+    {
+     "pmid": "32865380",
+     "link": "Colchine>CoronaryHeartDisease",
+     "q0": 0.09565217391304348,
+     "n": 2760,
+     "strength": 0.29782608695652174,
+     "confidence": 0.8441847736396171,
+     "variance": 0.032584969667643224
+    },
+    {
+     "pmid": "31535829",
+     "link": "Dapagliflozin>CardiovascularDisease",
+     "q0": 0.21172501054407422,
+     "n": 2371,
+     "strength": 0.3558625052720371,
+     "confidence": 0.8840958696989288,
+     "variance": 0.026568052710623083
+    },
+    {
+     "pmid": "32970396",
+     "link": "Dapagliflozin>ChronicKidneyDisease",
+     "q0": 0.1449814126394052,
+     "n": 2152,
+     "strength": 0.3224907063197026,
+     "confidence": 0.863682476670615,
+     "variance": 0.029784077104700046
+    },
+    {
+     "pmid": "31535829",
+     "link": "Dapagliflozin>CongestiveHeartFailure",
+     "q0": 0.21172501054407422,
+     "n": 2371,
+     "strength": 0.3558625052720371,
+     "confidence": 0.8840958696989288,
+     "variance": 0.026568052710623083
+    },
+    {
+     "pmid": "32865377",
+     "link": "Empagliflozin>CardiovascularDisease",
+     "q0": 0.24745581146223888,
+     "n": 1867,
+     "strength": 0.37372790573111947,
+     "confidence": 0.8926395359250597,
+     "variance": 0.025128291876539362
+    },
+    {
+     "pmid": "36331190",
+     "link": "Empagliflozin>ChronicKidneyDisease",
+     "q0": 0.16883509833585478,
+     "n": 3305,
+     "strength": 0.3344175491679274,
+     "confidence": 0.8717259180537961,
+     "variance": 0.028551559684613426
+    },
+    {
+     "pmid": "32865377",
+     "link": "Empagliflozin>CongestiveHeartFailure",
+     "q0": 0.24745581146223888,
+     "n": 1867,
+     "strength": 0.37372790573111947,
+     "confidence": 0.8926395359250597,
+     "variance": 0.025128291876539362
+    },
+    {
+     "pmid": "2057034",
+     "link": "Enalapril>CardiovascularDisease",
+     "q0": 0.397196261682243,
+     "n": 1284,
+     "strength": 0.4485981308411215,
+     "confidence": 0.9144328655519741,
+     "variance": 0.021165702223496317
+    },
+    {
+     "pmid": "2057034",
+     "link": "Enalapril>CongestiveHeartFailure",
+     "q0": 0.397196261682243,
+     "n": 1284,
+     "strength": 0.4485981308411215,
+     "confidence": 0.9144328655519741,
+     "variance": 0.021165702223496317
+    },
+    {
+     "pmid": "12771112",
+     "link": "EstrogensConjugated>CognitiveImpairment",
+     "q0": 0.00911854103343465,
+     "n": 2303,
+     "strength": 0.25455927051671734,
+     "confidence": 0.7977110402371425,
+     "variance": 0.03838612003057222
+    },
+    {
+     "pmid": "17988728",
+     "link": "Fenofibrate>DiabeticComplications",
+     "q0": 0.04857142857142857,
+     "n": 4900,
+     "strength": 0.2742857142857143,
+     "confidence": 0.8211549931152402,
+     "variance": 0.035599646105126406
+    },
+    {
+     "pmid": "17988728",
+     "link": "Fenofibrate>DiabeticRetinopathy",
+     "q0": 0.04857142857142857,
+     "n": 4900,
+     "strength": 0.2742857142857143,
+     "confidence": 0.8211549931152402,
+     "variance": 0.035599646105126406
+    },
+    {
+     "pmid": "34449181",
+     "link": "Finerenone>CardiovascularDisease",
+     "q0": 0.14157119476268412,
+     "n": 3666,
+     "strength": 0.32078559738134205,
+     "confidence": 0.8625008751869255,
+     "variance": 0.02995861152277926
+    },
+    {
+     "pmid": "33264825",
+     "link": "Finerenone>ChronicKidneyDisease",
+     "q0": 0.21119324181626187,
+     "n": 2841,
+     "strength": 0.35559662090813093,
+     "confidence": 0.8839732819131375,
+     "variance": 0.026587251423588545
+    },
+    {
+     "pmid": "20801500",
+     "link": "Ivabradine>CardiovascularDisease",
+     "q0": 0.28707107843137253,
+     "n": 3264,
+     "strength": 0.3935355392156863,
+     "confidence": 0.9005583355570941,
+     "variance": 0.023733276525376608
+    },
+    {
+     "pmid": "20801500",
+     "link": "Ivabradine>CongestiveHeartFailure",
+     "q0": 0.28707107843137253,
+     "n": 3264,
+     "strength": 0.3935355392156863,
+     "confidence": 0.9005583355570941,
+     "variance": 0.023733276525376608
+    },
+    {
+     "pmid": "28237263",
+     "link": "Liraglutide>DiabetesMellitus",
+     "q0": 0.06233062330623306,
+     "n": 738,
+     "strength": 0.28116531165311653,
+     "confidence": 0.8282887892704812,
+     "variance": 0.034704789620544824
+    },
+    {
+     "pmid": "10376614",
+     "link": "Metoprolol>CardiovascularDisease",
+     "q0": 0.10844577711144428,
+     "n": 2001,
+     "strength": 0.30422288855572216,
+     "confidence": 0.8496404780885736,
+     "variance": 0.03182679887368796
+    },
+    {
+     "pmid": "10376614",
+     "link": "Metoprolol>CongestiveHeartFailure",
+     "q0": 0.10844577711144428,
+     "n": 2001,
+     "strength": 0.30422288855572216,
+     "confidence": 0.8496404780885736,
+     "variance": 0.03182679887368796
+    },
+    {
+     "pmid": "15642700",
+     "link": "Nebivolol>CardiovascularDisease",
+     "q0": 0.353440150801131,
+     "n": 1061,
+     "strength": 0.4267200754005655,
+     "confidence": 0.910095194045301,
+     "variance": 0.021993417414249074
+    },
+    {
+     "pmid": "15642700",
+     "link": "Nebivolol>CongestiveHeartFailure",
+     "q0": 0.353440150801131,
+     "n": 1061,
+     "strength": 0.4267200754005655,
+     "confidence": 0.910095194045301,
+     "variance": 0.021993417414249074
+    },
+    {
+     "pmid": "32222135",
+     "link": "Rivaroxaban>PeripheralArterialDisease",
+     "q0": 0.1781574130567419,
+     "n": 3278,
+     "strength": 0.33907870652837097,
+     "confidence": 0.8746311142996153,
+     "variance": 0.02809571104885414
+    },
+    {
+     "pmid": "37952131",
+     "link": "Semaglutide>CardiovascularDisease",
+     "q0": 0.07965003976820816,
+     "n": 8801,
+     "strength": 0.2898250198841041,
+     "confidence": 0.8369147460759313,
+     "variance": 0.03356726338542909
+    },
+    {
+     "pmid": "38785209",
+     "link": "Semaglutide>ChronicKidneyDisease",
+     "q0": 0.232163080407701,
+     "n": 1766,
+     "strength": 0.36608154020385053,
+     "confidence": 0.8891455414865239,
+     "variance": 0.02572553371175022
+    },
+    {
+     "pmid": "10471456",
+     "link": "Spironolactone>CardiovascularDisease",
+     "q0": 0.4589774078478002,
+     "n": 841,
+     "strength": 0.4794887039239001,
+     "confidence": 0.9177232969588703,
+     "variance": 0.0205345608597709
+    },
+    {
+     "pmid": "10471456",
+     "link": "Spironolactone>CongestiveHeartFailure",
+     "q0": 0.4589774078478002,
+     "n": 841,
+     "strength": 0.4794887039239001,
+     "confidence": 0.9177232969588703,
+     "variance": 0.0205345608597709
+    },
+    {
+     "pmid": "32668111",
+     "link": "Ticagrelor>Stroke",
+     "q0": 0.06590205716366285,
+     "n": 5493,
+     "strength": 0.2829510285818314,
+     "confidence": 0.8302071969419628,
+     "variance": 0.03444921834655984
+    },
+    {
+     "pmid": "2194126",
+     "link": "Warfarin>CardiovascularDisease",
+     "q0": 0.2026359143327842,
+     "n": 607,
+     "strength": 0.3513179571663921,
+     "confidence": 0.881388652365576,
+     "variance": 0.027030772960294016
+    },
+    {
+     "pmid": "2194126",
+     "link": "Warfarin>CoronaryHeartDisease",
+     "q0": 0.2026359143327842,
+     "n": 607,
+     "strength": 0.3513179571663921,
+     "confidence": 0.881388652365576,
+     "variance": 0.027030772960294016
+    }
+   ],
+   "summary": {
+    "strength": {
+     "min": 0.25455927051671734,
+     "max": 0.4794887039239001,
+     "median": 0.355729563090084
+    },
+    "confidence": {
+     "min": 0.7977110402371425,
+     "max": 0.9177232969588703,
+     "median": 0.8840345758060332
+    },
+    "confidence_multiple_of_unknown": 1.0908395794007608
+   }
+  },
+  "k=800": {
+   "k": 800.0,
+   "route": [
+    "Rosuvastatin",
+    "LDLCholesterol",
+    "CoronaryHeartDisease"
+   ],
+   "links": [
+    [
+     0.5,
+     0.7
+    ],
+    [
+     0.5,
+     0.75
+    ]
+   ],
+   "unknown_without": {
+    "strength": 0.5,
+    "confidence": 0.013537485611083902,
+    "variance": 0.02087053282997355
+   },
+   "with_a_real_control_rate": [
+    {
+     "pmid": "12086760",
+     "link": "Acarbose>DiabetesMellitus",
+     "q0": 0.41545189504373176,
+     "n": 686,
+     "strength": 0.4577259475218659,
+     "confidence": 0.7287643894125371,
+     "variance": 0.00011542288715769135
+    },
+    {
+     "pmid": "30403574",
+     "link": "Alirocumab>CardiovascularDisease",
+     "q0": 0.11118156837877827,
+     "n": 9462,
+     "strength": 0.3055907841893891,
+     "confidence": 0.8443327131800633,
+     "variance": 4.8893306274428224e-05
+    },
+    {
+     "pmid": "30403574",
+     "link": "Alirocumab>CoronaryHeartDisease",
+     "q0": 0.11118156837877827,
+     "n": 9462,
+     "strength": 0.3055907841893891,
+     "confidence": 0.8443327131800633,
+     "variance": 4.8893306274428224e-05
+    },
+    {
+     "pmid": "36876740",
+     "link": "BempedoicAcid>CardiovascularDisease",
+     "q0": 0.13284608770421324,
+     "n": 6978,
+     "strength": 0.3164230438521066,
+     "confidence": 0.8486250723499001,
+     "variance": 4.8217733972241176e-05
+    },
+    {
+     "pmid": "36876740",
+     "link": "BempedoicAcid>CoronaryHeartDisease",
+     "q0": 0.13284608770421324,
+     "n": 6978,
+     "strength": 0.3164230438521066,
+     "confidence": 0.8486250723499001,
+     "variance": 4.8217733972241176e-05
+    },
+    {
+     "pmid": "10996576",
+     "link": "CalcitoninSalmon>Fracture",
+     "q0": 0.25925925925925924,
+     "n": 270,
+     "strength": 0.37962962962962965,
+     "confidence": 0.5822127100214871,
+     "variance": 0.00021105970336892713
+    },
+    {
+     "pmid": "10996576",
+     "link": "CalcitoninSalmon>Osteoporosis",
+     "q0": 0.25925925925925924,
+     "n": 270,
+     "strength": 0.37962962962962965,
+     "confidence": 0.5822127100214871,
+     "variance": 0.00021105970336892713
+    },
+    {
+     "pmid": "10996576",
+     "link": "CalcitoninSalmon>SpineFracture",
+     "q0": 0.25925925925925924,
+     "n": 270,
+     "strength": 0.37962962962962965,
+     "confidence": 0.5822127100214871,
+     "variance": 0.00021105970336892713
+    },
+    {
+     "pmid": "13678870",
+     "link": "Candesartan_cilexetil>CardiovascularDisease",
+     "q0": 0.4,
+     "n": 1015,
+     "strength": 0.45,
+     "confidence": 0.7814961209083812,
+     "variance": 8.647006457275024e-05
+    },
+    {
+     "pmid": "13678870",
+     "link": "Candesartan_cilexetil>CongestiveHeartFailure",
+     "q0": 0.4,
+     "n": 1015,
+     "strength": 0.45,
+     "confidence": 0.7814961209083812,
+     "variance": 8.647006457275024e-05
+    },
+    {
+     "pmid": "1386652",
+     "link": "Captopril>AcuteMyocardialInfarction",
+     "q0": 0.246415770609319,
+     "n": 1116,
+     "strength": 0.3732078853046595,
+     "confidence": 0.793144004807684,
+     "variance": 7.623578123919095e-05
+    },
+    {
+     "pmid": "1386652",
+     "link": "Captopril>CardiovascularDisease",
+     "q0": 0.246415770609319,
+     "n": 1116,
+     "strength": 0.3732078853046595,
+     "confidence": 0.793144004807684,
+     "variance": 7.623578123919095e-05
+    },
+    {
+     "pmid": "1386652",
+     "link": "Captopril>CongestiveHeartFailure",
+     "q0": 0.246415770609319,
+     "n": 1116,
+     "strength": 0.3732078853046595,
+     "confidence": 0.793144004807684,
+     "variance": 7.623578123919095e-05
+    },
+    {
+     "pmid": "1386652",
+     "link": "Captopril>CoronaryHeartDisease",
+     "q0": 0.246415770609319,
+     "n": 1116,
+     "strength": 0.3732078853046595,
+     "confidence": 0.793144004807684,
+     "variance": 7.623578123919095e-05
+    },
+    {
+     "pmid": "11386263",
+     "link": "Carvedilol>CardiovascularDisease",
+     "q0": 0.1676963812886143,
+     "n": 1133,
+     "strength": 0.33384819064430715,
+     "confidence": 0.7951081821704898,
+     "variance": 7.161281988356258e-05
+    },
+    {
+     "pmid": "11386263",
+     "link": "Carvedilol>CongestiveHeartFailure",
+     "q0": 0.1676963812886143,
+     "n": 1133,
+     "strength": 0.33384819064430715,
+     "confidence": 0.7951081821704898,
+     "variance": 7.161281988356258e-05
+    },
+    {
+     "pmid": "32865380",
+     "link": "Colchine>CardiovascularDisease",
+     "q0": 0.09565217391304348,
+     "n": 2760,
+     "strength": 0.29782608695652174,
+     "confidence": 0.8241374914505754,
+     "variance": 5.576673320662726e-05
+    },
+    {
+     "pmid": "32865380",
+     "link": "Colchine>CoronaryHeartDisease",
+     "q0": 0.09565217391304348,
+     "n": 2760,
+     "strength": 0.29782608695652174,
+     "confidence": 0.8241374914505754,
+     "variance": 5.576673320662726e-05
+    },
+    {
+     "pmid": "31535829",
+     "link": "Dapagliflozin>CardiovascularDisease",
+     "q0": 0.21172501054407422,
+     "n": 2371,
+     "strength": 0.3558625052720371,
+     "confidence": 0.8394973275085823,
+     "variance": 5.476839283903903e-05
+    },
+    {
+     "pmid": "32970396",
+     "link": "Dapagliflozin>ChronicKidneyDisease",
+     "q0": 0.1449814126394052,
+     "n": 2152,
+     "strength": 0.3224907063197026,
+     "confidence": 0.8264990068772452,
+     "variance": 5.73176210698984e-05
+    },
+    {
+     "pmid": "31535829",
+     "link": "Dapagliflozin>CongestiveHeartFailure",
+     "q0": 0.21172501054407422,
+     "n": 2371,
+     "strength": 0.3558625052720371,
+     "confidence": 0.8394973275085823,
+     "variance": 5.476839283903903e-05
+    },
+    {
+     "pmid": "32865377",
+     "link": "Empagliflozin>CardiovascularDisease",
+     "q0": 0.24745581146223888,
+     "n": 1867,
+     "strength": 0.37372790573111947,
+     "confidence": 0.8309212284601852,
+     "variance": 5.951786985764841e-05
+    },
+    {
+     "pmid": "36331190",
+     "link": "Empagliflozin>ChronicKidneyDisease",
+     "q0": 0.16883509833585478,
+     "n": 3305,
+     "strength": 0.3344175491679274,
+     "confidence": 0.8441841101662546,
+     "variance": 5.134229970157774e-05
+    },
+    {
+     "pmid": "32865377",
+     "link": "Empagliflozin>CongestiveHeartFailure",
+     "q0": 0.24745581146223888,
+     "n": 1867,
+     "strength": 0.37372790573111947,
+     "confidence": 0.8309212284601852,
+     "variance": 5.951786985764841e-05
+    },
+    {
+     "pmid": "2057034",
+     "link": "Enalapril>CardiovascularDisease",
+     "q0": 0.397196261682243,
+     "n": 1284,
+     "strength": 0.4485981308411215,
+     "confidence": 0.8067015886549767,
+     "variance": 7.406636292850336e-05
+    },
+    {
+     "pmid": "2057034",
+     "link": "Enalapril>CongestiveHeartFailure",
+     "q0": 0.397196261682243,
+     "n": 1284,
+     "strength": 0.4485981308411215,
+     "confidence": 0.8067015886549767,
+     "variance": 7.406636292850336e-05
+    },
+    {
+     "pmid": "12771112",
+     "link": "EstrogensConjugated>CognitiveImpairment",
+     "q0": 0.00911854103343465,
+     "n": 2303,
+     "strength": 0.25455927051671734,
+     "confidence": 0.8000017888838503,
+     "variance": 5.928045216334684e-05
+    },
+    {
+     "pmid": "17988728",
+     "link": "Fenofibrate>DiabeticComplications",
+     "q0": 0.04857142857142857,
+     "n": 4900,
+     "strength": 0.2742857142857143,
+     "confidence": 0.8170942905114947,
+     "variance": 5.568169627365927e-05
+    },
+    {
+     "pmid": "17988728",
+     "link": "Fenofibrate>DiabeticRetinopathy",
+     "q0": 0.04857142857142857,
+     "n": 4900,
+     "strength": 0.2742857142857143,
+     "confidence": 0.8170942905114947,
+     "variance": 5.568169627365927e-05
+    },
+    {
+     "pmid": "34449181",
+     "link": "Finerenone>CardiovascularDisease",
+     "q0": 0.14157119476268412,
+     "n": 3666,
+     "strength": 0.32078559738134205,
+     "confidence": 0.8408643241401903,
+     "variance": 5.153124791441438e-05
+    },
+    {
+     "pmid": "33264825",
+     "link": "Finerenone>ChronicKidneyDisease",
+     "q0": 0.21119324181626187,
+     "n": 2841,
+     "strength": 0.35559662090813093,
+     "confidence": 0.8466425575653435,
+     "variance": 5.187186796888698e-05
+    },
+    {
+     "pmid": "20801500",
+     "link": "Ivabradine>CardiovascularDisease",
+     "q0": 0.28707107843137253,
+     "n": 3264,
+     "strength": 0.3935355392156863,
+     "confidence": 0.8618961079926905,
+     "variance": 4.7792896228814394e-05
+    },
+    {
+     "pmid": "20801500",
+     "link": "Ivabradine>CongestiveHeartFailure",
+     "q0": 0.28707107843137253,
+     "n": 3264,
+     "strength": 0.3935355392156863,
+     "confidence": 0.8618961079926905,
+     "variance": 4.7792896228814394e-05
+    },
+    {
+     "pmid": "28237263",
+     "link": "Liraglutide>DiabetesMellitus",
+     "q0": 0.06233062330623306,
+     "n": 738,
+     "strength": 0.28116531165311653,
+     "confidence": 0.7794318054890129,
+     "variance": 7.14680522752536e-05
+    },
+    {
+     "pmid": "10376614",
+     "link": "Metoprolol>CardiovascularDisease",
+     "q0": 0.10844577711144428,
+     "n": 2001,
+     "strength": 0.30422288855572216,
+     "confidence": 0.8185217430181715,
+     "variance": 5.8647036334699304e-05
+    },
+    {
+     "pmid": "10376614",
+     "link": "Metoprolol>CongestiveHeartFailure",
+     "q0": 0.10844577711144428,
+     "n": 2001,
+     "strength": 0.30422288855572216,
+     "confidence": 0.8185217430181715,
+     "variance": 5.8647036334699304e-05
+    },
+    {
+     "pmid": "15642700",
+     "link": "Nebivolol>CardiovascularDisease",
+     "q0": 0.353440150801131,
+     "n": 1061,
+     "strength": 0.4267200754005655,
+     "confidence": 0.7869782282246793,
+     "variance": 8.274355502814281e-05
+    },
+    {
+     "pmid": "15642700",
+     "link": "Nebivolol>CongestiveHeartFailure",
+     "q0": 0.353440150801131,
+     "n": 1061,
+     "strength": 0.4267200754005655,
+     "confidence": 0.7869782282246793,
+     "variance": 8.274355502814281e-05
+    },
+    {
+     "pmid": "32222135",
+     "link": "Rivaroxaban>PeripheralArterialDisease",
+     "q0": 0.1781574130567419,
+     "n": 3278,
+     "strength": 0.33907870652837097,
+     "confidence": 0.8457499889053395,
+     "variance": 5.107924622391296e-05
+    },
+    {
+     "pmid": "37952131",
+     "link": "Semaglutide>CardiovascularDisease",
+     "q0": 0.07965003976820816,
+     "n": 8801,
+     "strength": 0.2898250198841041,
+     "confidence": 0.8324271899221699,
+     "variance": 5.1779670364539995e-05
+    },
+    {
+     "pmid": "38785209",
+     "link": "Semaglutide>ChronicKidneyDisease",
+     "q0": 0.232163080407701,
+     "n": 1766,
+     "strength": 0.36608154020385053,
+     "confidence": 0.8264919989752402,
+     "variance": 6.0881892416791976e-05
+    },
+    {
+     "pmid": "10471456",
+     "link": "Spironolactone>CardiovascularDisease",
+     "q0": 0.4589774078478002,
+     "n": 841,
+     "strength": 0.4794887039239001,
+     "confidence": 0.7571229905765962,
+     "variance": 0.00010003786477318986
+    },
+    {
+     "pmid": "10471456",
+     "link": "Spironolactone>CongestiveHeartFailure",
+     "q0": 0.4589774078478002,
+     "n": 841,
+     "strength": 0.4794887039239001,
+     "confidence": 0.7571229905765962,
+     "variance": 0.00010003786477318986
+    },
+    {
+     "pmid": "32668111",
+     "link": "Ticagrelor>Stroke",
+     "q0": 0.06590205716366285,
+     "n": 5493,
+     "strength": 0.2829510285818314,
+     "confidence": 0.8242238879603737,
+     "variance": 5.4071573276423936e-05
+    },
+    {
+     "pmid": "2194126",
+     "link": "Warfarin>CardiovascularDisease",
+     "q0": 0.2026359143327842,
+     "n": 607,
+     "strength": 0.3513179571663921,
+     "confidence": 0.7318010182509609,
+     "variance": 0.0001043536013565099
+    },
+    {
+     "pmid": "2194126",
+     "link": "Warfarin>CoronaryHeartDisease",
+     "q0": 0.2026359143327842,
+     "n": 607,
+     "strength": 0.3513179571663921,
+     "confidence": 0.7318010182509609,
+     "variance": 0.0001043536013565099
+    }
+   ],
+   "summary": {
+    "strength": {
+     "min": 0.25455927051671734,
+     "max": 0.4794887039239001,
+     "median": 0.355729563090084
+    },
+    "confidence": {
+     "min": 0.5822127100214871,
+     "max": 0.8618961079926905,
+     "median": 0.8170942905114947
+    },
+    "confidence_multiple_of_unknown": 60.35790648172461
+   }
+  }
+ },
+ "direct_rules": {
+  "k=1": [
+   {
+    "link": "Acarbose>DiabetesMellitus",
+    "pmid": "12086760",
+    "u": 0.32404692082111436,
+    "v": 0.41545189504373176,
+    "strength": 0.32404692082111436,
+    "confidence": 0.9985358711566618,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Alirocumab>CardiovascularDisease",
+    "pmid": "30403574",
+    "u": 0.09543436905516804,
+    "v": 0.11118156837877827,
+    "strength": 0.09543436905516804,
+    "confidence": 0.9998943252668288,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Alirocumab>CoronaryHeartDisease",
+    "pmid": "30403574",
+    "u": 0.09543436905516804,
+    "v": 0.11118156837877827,
+    "strength": 0.09543436905516804,
+    "confidence": 0.9998943252668288,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "BempedoicAcid>CardiovascularDisease",
+    "pmid": "36876740",
+    "u": 0.11713386727688788,
+    "v": 0.13284608770421324,
+    "strength": 0.11713386727688788,
+    "confidence": 0.9998569998569998,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "BempedoicAcid>CoronaryHeartDisease",
+    "pmid": "36876740",
+    "u": 0.11713386727688788,
+    "v": 0.13284608770421324,
+    "strength": 0.11713386727688788,
+    "confidence": 0.9998569998569998,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "CalcitoninSalmon>Fracture",
+    "pmid": "10996576",
+    "u": 0.17770034843205576,
+    "v": 0.25925925925925924,
+    "strength": 0.17770034843205576,
+    "confidence": 0.9965277777777778,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "CalcitoninSalmon>Osteoporosis",
+    "pmid": "10996576",
+    "u": 0.17770034843205576,
+    "v": 0.25925925925925924,
+    "strength": 0.17770034843205576,
+    "confidence": 0.9965277777777778,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "CalcitoninSalmon>SpineFracture",
+    "pmid": "10996576",
+    "u": 0.17770034843205576,
+    "v": 0.25925925925925924,
+    "strength": 0.17770034843205576,
+    "confidence": 0.9965277777777778,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Candesartan_cilexetil>CardiovascularDisease",
+    "pmid": "13678870",
+    "u": 0.3297137216189536,
+    "v": 0.4,
+    "strength": 0.3297137216189536,
+    "confidence": 0.9990138067061144,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Candesartan_cilexetil>CongestiveHeartFailure",
+    "pmid": "13678870",
+    "u": 0.3297137216189536,
+    "v": 0.4,
+    "strength": 0.3297137216189536,
+    "confidence": 0.9990138067061144,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Captopril>AcuteMyocardialInfarction",
+    "pmid": "1386652",
+    "u": 0.20448430493273542,
+    "v": 0.246415770609319,
+    "strength": 0.20448430493273542,
+    "confidence": 0.9991039426523297,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Captopril>CardiovascularDisease",
+    "pmid": "1386652",
+    "u": 0.20448430493273542,
+    "v": 0.246415770609319,
+    "strength": 0.20448430493273542,
+    "confidence": 0.9991039426523297,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Captopril>CongestiveHeartFailure",
+    "pmid": "1386652",
+    "u": 0.20448430493273542,
+    "v": 0.246415770609319,
+    "strength": 0.20448430493273542,
+    "confidence": 0.9991039426523297,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Captopril>CoronaryHeartDisease",
+    "pmid": "1386652",
+    "u": 0.20448430493273542,
+    "v": 0.246415770609319,
+    "strength": 0.20448430493273542,
+    "confidence": 0.9991039426523297,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Carvedilol>CardiovascularDisease",
+    "pmid": "11386263",
+    "u": 0.11245674740484429,
+    "v": 0.1676963812886143,
+    "strength": 0.11245674740484429,
+    "confidence": 0.9991356957649092,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Carvedilol>CongestiveHeartFailure",
+    "pmid": "11386263",
+    "u": 0.11245674740484429,
+    "v": 0.1676963812886143,
+    "strength": 0.11245674740484429,
+    "confidence": 0.9991356957649092,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Colchine>CardiovascularDisease",
+    "pmid": "32865380",
+    "u": 0.06770456191165822,
+    "v": 0.09565217391304348,
+    "strength": 0.06770456191165822,
+    "confidence": 0.9996380745566413,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Colchine>CoronaryHeartDisease",
+    "pmid": "32865380",
+    "u": 0.06770456191165822,
+    "v": 0.09565217391304348,
+    "strength": 0.06770456191165822,
+    "confidence": 0.9996380745566413,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Dapagliflozin>CardiovascularDisease",
+    "pmid": "31535829",
+    "u": 0.16266329540665825,
+    "v": 0.21172501054407422,
+    "strength": 0.16266329540665825,
+    "confidence": 0.9995787700084247,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Dapagliflozin>ChronicKidneyDisease",
+    "pmid": "32970396",
+    "u": 0.09154275092936803,
+    "v": 0.1449814126394052,
+    "strength": 0.09154275092936803,
+    "confidence": 0.9995355318160706,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Dapagliflozin>CongestiveHeartFailure",
+    "pmid": "31535829",
+    "u": 0.16266329540665825,
+    "v": 0.21172501054407422,
+    "strength": 0.16266329540665825,
+    "confidence": 0.9995787700084247,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Empagliflozin>CardiovascularDisease",
+    "pmid": "32865377",
+    "u": 0.1937734836285561,
+    "v": 0.24745581146223888,
+    "strength": 0.1937734836285561,
+    "confidence": 0.9994635193133047,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Empagliflozin>ChronicKidneyDisease",
+    "pmid": "36331190",
+    "u": 0.13075060532687652,
+    "v": 0.16883509833585478,
+    "strength": 0.13075060532687652,
+    "confidence": 0.999697428139183,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Empagliflozin>CongestiveHeartFailure",
+    "pmid": "32865377",
+    "u": 0.1937734836285561,
+    "v": 0.24745581146223888,
+    "strength": 0.1937734836285561,
+    "confidence": 0.9994635193133047,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Enalapril>CardiovascularDisease",
+    "pmid": "2057034",
+    "u": 0.35175097276264594,
+    "v": 0.397196261682243,
+    "strength": 0.35175097276264594,
+    "confidence": 0.9992223950233281,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Enalapril>CongestiveHeartFailure",
+    "pmid": "2057034",
+    "u": 0.35175097276264594,
+    "v": 0.397196261682243,
+    "strength": 0.35175097276264594,
+    "confidence": 0.9992223950233281,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "EstrogensConjugated>CognitiveImpairment",
+    "pmid": "12771112",
+    "u": 0.01794526693584567,
+    "v": 0.00911854103343465,
+    "strength": 0.01794526693584567,
+    "confidence": 0.9995515695067264,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Fenofibrate>DiabeticComplications",
+    "pmid": "17988728",
+    "u": 0.03350357507660878,
+    "v": 0.04857142857142857,
+    "strength": 0.03350357507660878,
+    "confidence": 0.9997957516339869,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Fenofibrate>DiabeticRetinopathy",
+    "pmid": "17988728",
+    "u": 0.03350357507660878,
+    "v": 0.04857142857142857,
+    "strength": 0.03350357507660878,
+    "confidence": 0.9997957516339869,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Finerenone>CardiovascularDisease",
+    "pmid": "34449181",
+    "u": 0.12425393380358112,
+    "v": 0.14157119476268412,
+    "strength": 0.12425393380358112,
+    "confidence": 0.9997287767832926,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Finerenone>ChronicKidneyDisease",
+    "pmid": "33264825",
+    "u": 0.17790328273914577,
+    "v": 0.21119324181626187,
+    "strength": 0.17790328273914577,
+    "confidence": 0.9996471418489767,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Ivabradine>CardiovascularDisease",
+    "pmid": "20801500",
+    "u": 0.24467756865165072,
+    "v": 0.28707107843137253,
+    "strength": 0.24467756865165072,
+    "confidence": 0.999691548426897,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Ivabradine>CongestiveHeartFailure",
+    "pmid": "20801500",
+    "u": 0.24467756865165072,
+    "v": 0.28707107843137253,
+    "strength": 0.24467756865165072,
+    "confidence": 0.999691548426897,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Liraglutide>DiabetesMellitus",
+    "pmid": "28237263",
+    "u": 0.017663043478260868,
+    "v": 0.06233062330623306,
+    "strength": 0.017663043478260868,
+    "confidence": 0.9993211133740665,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Metoprolol>CardiovascularDisease",
+    "pmid": "10376614",
+    "u": 0.0728643216080402,
+    "v": 0.10844577711144428,
+    "strength": 0.0728643216080402,
+    "confidence": 0.9994977398292315,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Metoprolol>CongestiveHeartFailure",
+    "pmid": "10376614",
+    "u": 0.0728643216080402,
+    "v": 0.10844577711144428,
+    "strength": 0.0728643216080402,
+    "confidence": 0.9994977398292315,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Nebivolol>CardiovascularDisease",
+    "pmid": "15642700",
+    "u": 0.31115276476101217,
+    "v": 0.353440150801131,
+    "strength": 0.31115276476101217,
+    "confidence": 0.9990636704119851,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Nebivolol>CongestiveHeartFailure",
+    "pmid": "15642700",
+    "u": 0.31115276476101217,
+    "v": 0.353440150801131,
+    "strength": 0.31115276476101217,
+    "confidence": 0.9990636704119851,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Rivaroxaban>PeripheralArterialDisease",
+    "pmid": "32222135",
+    "u": 0.1545952525867316,
+    "v": 0.1781574130567419,
+    "strength": 0.1545952525867316,
+    "confidence": 0.9996957712199575,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Semaglutide>CardiovascularDisease",
+    "pmid": "37952131",
+    "u": 0.06463705554924458,
+    "v": 0.07965003976820816,
+    "strength": 0.06463705554924458,
+    "confidence": 0.9998864152657883,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Semaglutide>ChronicKidneyDisease",
+    "pmid": "38785209",
+    "u": 0.1873231465761177,
+    "v": 0.232163080407701,
+    "strength": 0.1873231465761177,
+    "confidence": 0.9994343891402715,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Spironolactone>CardiovascularDisease",
+    "pmid": "10471456",
+    "u": 0.34549878345498786,
+    "v": 0.4589774078478002,
+    "strength": 0.34549878345498786,
+    "confidence": 0.9987849331713244,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Spironolactone>CongestiveHeartFailure",
+    "pmid": "10471456",
+    "u": 0.34549878345498786,
+    "v": 0.4589774078478002,
+    "strength": 0.34549878345498786,
+    "confidence": 0.9987849331713244,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Ticagrelor>Stroke",
+    "pmid": "32668111",
+    "u": 0.054861488321564365,
+    "v": 0.06590205716366285,
+    "strength": 0.054861488321564365,
+    "confidence": 0.9998189717595944,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Warfarin>CardiovascularDisease",
+    "pmid": "2194126",
+    "u": 0.15485996705107083,
+    "v": 0.2026359143327842,
+    "strength": 0.15485996705107083,
+    "confidence": 0.9983552631578947,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Warfarin>CoronaryHeartDisease",
+    "pmid": "2194126",
+    "u": 0.15485996705107083,
+    "v": 0.2026359143327842,
+    "strength": 0.15485996705107083,
+    "confidence": 0.9983552631578947,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   }
+  ],
+  "k=800": [
+   {
+    "link": "Acarbose>DiabetesMellitus",
+    "pmid": "12086760",
+    "u": 0.32404692082111436,
+    "v": 0.41545189504373176,
+    "strength": 0.32404692082111436,
+    "confidence": 0.4601889338731444,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Alirocumab>CardiovascularDisease",
+    "pmid": "30403574",
+    "u": 0.09543436905516804,
+    "v": 0.11118156837877827,
+    "strength": 0.09543436905516804,
+    "confidence": 0.9220424868446696,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Alirocumab>CoronaryHeartDisease",
+    "pmid": "30403574",
+    "u": 0.09543436905516804,
+    "v": 0.11118156837877827,
+    "strength": 0.09543436905516804,
+    "confidence": 0.9220424868446696,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "BempedoicAcid>CardiovascularDisease",
+    "pmid": "36876740",
+    "u": 0.11713386727688788,
+    "v": 0.13284608770421324,
+    "strength": 0.11713386727688788,
+    "confidence": 0.8973305954825462,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "BempedoicAcid>CoronaryHeartDisease",
+    "pmid": "36876740",
+    "u": 0.11713386727688788,
+    "v": 0.13284608770421324,
+    "strength": 0.11713386727688788,
+    "confidence": 0.8973305954825462,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "CalcitoninSalmon>Fracture",
+    "pmid": "10996576",
+    "u": 0.17770034843205576,
+    "v": 0.25925925925925924,
+    "strength": 0.17770034843205576,
+    "confidence": 0.26402943882244717,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "CalcitoninSalmon>Osteoporosis",
+    "pmid": "10996576",
+    "u": 0.17770034843205576,
+    "v": 0.25925925925925924,
+    "strength": 0.17770034843205576,
+    "confidence": 0.26402943882244717,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "CalcitoninSalmon>SpineFracture",
+    "pmid": "10996576",
+    "u": 0.17770034843205576,
+    "v": 0.25925925925925924,
+    "strength": 0.17770034843205576,
+    "confidence": 0.26402943882244717,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Candesartan_cilexetil>CardiovascularDisease",
+    "pmid": "13678870",
+    "u": 0.3297137216189536,
+    "v": 0.4,
+    "strength": 0.3297137216189536,
+    "confidence": 0.5587424158852731,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Candesartan_cilexetil>CongestiveHeartFailure",
+    "pmid": "13678870",
+    "u": 0.3297137216189536,
+    "v": 0.4,
+    "strength": 0.3297137216189536,
+    "confidence": 0.5587424158852731,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Captopril>AcuteMyocardialInfarction",
+    "pmid": "1386652",
+    "u": 0.20448430493273542,
+    "v": 0.246415770609319,
+    "strength": 0.20448430493273542,
+    "confidence": 0.5822454308093995,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Captopril>CardiovascularDisease",
+    "pmid": "1386652",
+    "u": 0.20448430493273542,
+    "v": 0.246415770609319,
+    "strength": 0.20448430493273542,
+    "confidence": 0.5822454308093995,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Captopril>CongestiveHeartFailure",
+    "pmid": "1386652",
+    "u": 0.20448430493273542,
+    "v": 0.246415770609319,
+    "strength": 0.20448430493273542,
+    "confidence": 0.5822454308093995,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Captopril>CoronaryHeartDisease",
+    "pmid": "1386652",
+    "u": 0.20448430493273542,
+    "v": 0.246415770609319,
+    "strength": 0.20448430493273542,
+    "confidence": 0.5822454308093995,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Carvedilol>CardiovascularDisease",
+    "pmid": "11386263",
+    "u": 0.11245674740484429,
+    "v": 0.1676963812886143,
+    "strength": 0.11245674740484429,
+    "confidence": 0.591002044989775,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Carvedilol>CongestiveHeartFailure",
+    "pmid": "11386263",
+    "u": 0.11245674740484429,
+    "v": 0.1676963812886143,
+    "strength": 0.11245674740484429,
+    "confidence": 0.591002044989775,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Colchine>CardiovascularDisease",
+    "pmid": "32865380",
+    "u": 0.06770456191165822,
+    "v": 0.09565217391304348,
+    "strength": 0.06770456191165822,
+    "confidence": 0.7754070746771476,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Colchine>CoronaryHeartDisease",
+    "pmid": "32865380",
+    "u": 0.06770456191165822,
+    "v": 0.09565217391304348,
+    "strength": 0.06770456191165822,
+    "confidence": 0.7754070746771476,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Dapagliflozin>CardiovascularDisease",
+    "pmid": "31535829",
+    "u": 0.16266329540665825,
+    "v": 0.21172501054407422,
+    "strength": 0.16266329540665825,
+    "confidence": 0.7478726757012292,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Dapagliflozin>ChronicKidneyDisease",
+    "pmid": "32970396",
+    "u": 0.09154275092936803,
+    "v": 0.1449814126394052,
+    "strength": 0.09154275092936803,
+    "confidence": 0.7289972899728997,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Dapagliflozin>CongestiveHeartFailure",
+    "pmid": "31535829",
+    "u": 0.16266329540665825,
+    "v": 0.21172501054407422,
+    "strength": 0.16266329540665825,
+    "confidence": 0.7478726757012292,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Empagliflozin>CardiovascularDisease",
+    "pmid": "32865377",
+    "u": 0.1937734836285561,
+    "v": 0.24745581146223888,
+    "strength": 0.1937734836285561,
+    "confidence": 0.6995869320315433,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Empagliflozin>ChronicKidneyDisease",
+    "pmid": "36331190",
+    "u": 0.13075060532687652,
+    "v": 0.16883509833585478,
+    "strength": 0.13075060532687652,
+    "confidence": 0.8050682261208577,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Empagliflozin>CongestiveHeartFailure",
+    "pmid": "32865377",
+    "u": 0.1937734836285561,
+    "v": 0.24745581146223888,
+    "strength": 0.1937734836285561,
+    "confidence": 0.6995869320315433,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Enalapril>CardiovascularDisease",
+    "pmid": "2057034",
+    "u": 0.35175097276264594,
+    "v": 0.397196261682243,
+    "strength": 0.35175097276264594,
+    "confidence": 0.6163069544364509,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Enalapril>CongestiveHeartFailure",
+    "pmid": "2057034",
+    "u": 0.35175097276264594,
+    "v": 0.397196261682243,
+    "strength": 0.35175097276264594,
+    "confidence": 0.6163069544364509,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "EstrogensConjugated>CognitiveImpairment",
+    "pmid": "12771112",
+    "u": 0.01794526693584567,
+    "v": 0.00911854103343465,
+    "strength": 0.01794526693584567,
+    "confidence": 0.7358864311654011,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Fenofibrate>DiabeticComplications",
+    "pmid": "17988728",
+    "u": 0.03350357507660878,
+    "v": 0.04857142857142857,
+    "strength": 0.03350357507660878,
+    "confidence": 0.8595258999122037,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Fenofibrate>DiabeticRetinopathy",
+    "pmid": "17988728",
+    "u": 0.03350357507660878,
+    "v": 0.04857142857142857,
+    "strength": 0.03350357507660878,
+    "confidence": 0.8595258999122037,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Finerenone>CardiovascularDisease",
+    "pmid": "34449181",
+    "u": 0.12425393380358112,
+    "v": 0.14157119476268412,
+    "strength": 0.12425393380358112,
+    "confidence": 0.8216674097191262,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Finerenone>ChronicKidneyDisease",
+    "pmid": "33264825",
+    "u": 0.17790328273914577,
+    "v": 0.21119324181626187,
+    "strength": 0.17790328273914577,
+    "confidence": 0.779796311588219,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Ivabradine>CardiovascularDisease",
+    "pmid": "20801500",
+    "u": 0.24467756865165072,
+    "v": 0.28707107843137253,
+    "strength": 0.24467756865165072,
+    "confidence": 0.8020292006928978,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Ivabradine>CongestiveHeartFailure",
+    "pmid": "20801500",
+    "u": 0.24467756865165072,
+    "v": 0.28707107843137253,
+    "strength": 0.24467756865165072,
+    "confidence": 0.8020292006928978,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Liraglutide>DiabetesMellitus",
+    "pmid": "28237263",
+    "u": 0.017663043478260868,
+    "v": 0.06233062330623306,
+    "strength": 0.017663043478260868,
+    "confidence": 0.6478873239436621,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Metoprolol>CardiovascularDisease",
+    "pmid": "10376614",
+    "u": 0.0728643216080402,
+    "v": 0.10844577711144428,
+    "strength": 0.0728643216080402,
+    "confidence": 0.7132616487455197,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Metoprolol>CongestiveHeartFailure",
+    "pmid": "10376614",
+    "u": 0.0728643216080402,
+    "v": 0.10844577711144428,
+    "strength": 0.0728643216080402,
+    "confidence": 0.7132616487455197,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Nebivolol>CardiovascularDisease",
+    "pmid": "15642700",
+    "u": 0.31115276476101217,
+    "v": 0.353440150801131,
+    "strength": 0.31115276476101217,
+    "confidence": 0.5715050883770755,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Nebivolol>CongestiveHeartFailure",
+    "pmid": "15642700",
+    "u": 0.31115276476101217,
+    "v": 0.353440150801131,
+    "strength": 0.31115276476101217,
+    "confidence": 0.5715050883770755,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Rivaroxaban>PeripheralArterialDisease",
+    "pmid": "32222135",
+    "u": 0.1545952525867316,
+    "v": 0.1781574130567419,
+    "strength": 0.1545952525867316,
+    "confidence": 0.8042094958394518,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Semaglutide>CardiovascularDisease",
+    "pmid": "37952131",
+    "u": 0.06463705554924458,
+    "v": 0.07965003976820816,
+    "strength": 0.06463705554924458,
+    "confidence": 0.9166927001978549,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Semaglutide>ChronicKidneyDisease",
+    "pmid": "38785209",
+    "u": 0.1873231465761177,
+    "v": 0.232163080407701,
+    "strength": 0.1873231465761177,
+    "confidence": 0.6883521620568758,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Spironolactone>CardiovascularDisease",
+    "pmid": "10471456",
+    "u": 0.34549878345498786,
+    "v": 0.4589774078478002,
+    "strength": 0.34549878345498786,
+    "confidence": 0.5067817509247842,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Spironolactone>CongestiveHeartFailure",
+    "pmid": "10471456",
+    "u": 0.34549878345498786,
+    "v": 0.4589774078478002,
+    "strength": 0.34549878345498786,
+    "confidence": 0.5067817509247842,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Ticagrelor>Stroke",
+    "pmid": "32668111",
+    "u": 0.054861488321564365,
+    "v": 0.06590205716366285,
+    "strength": 0.054861488321564365,
+    "confidence": 0.8734777795350308,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Warfarin>CardiovascularDisease",
+    "pmid": "2194126",
+    "u": 0.15485996705107083,
+    "v": 0.2026359143327842,
+    "strength": 0.15485996705107083,
+    "confidence": 0.4314143567874911,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   },
+   {
+    "link": "Warfarin>CoronaryHeartDisease",
+    "pmid": "2194126",
+    "u": 0.15485996705107083,
+    "v": 0.2026359143327842,
+    "strength": 0.15485996705107083,
+    "confidence": 0.4314143567874911,
+    "is_the_with_side": true,
+    "two_sided_links": 1
+   }
+  ]
+ },
+ "strength": {
+  "links_compared": 46,
+  "median_absolute_difference": 0.030415730445556177,
+  "largest": 0.25733279948340526,
+  "agreeing_within_the_tolerance": 33,
+  "signs_that_differ": 0
+ }
+}

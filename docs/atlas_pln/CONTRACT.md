@@ -743,11 +743,65 @@ in both cases is the unknown "without" side. No policy is calibrated against out
 1. The policies value recorded routes. They do not change which routes the chainer finds, so a policy under which the
    chainer itself would search or prune differently is not modelled.
 2. `beta_variance` is a port of the formulas as read; it has not been compared with PeTTaChainer's own output.
-3. Our links are one-sided (no "without" side, no counts). `beta_variance` and `uptake_v1` are run with that side
-   unknown, which is what drives their results; two-sided rules with counts are action point B6.
+3. Our links are one-sided (no "without" side, no counts) except where a two-arm trial states both (the next section,
+   action point B6: 46 links). Everywhere else `beta_variance` and `uptake_v1` are run with that side unknown, which is
+   what drives their results.
 4. `libpln` chains `Truth_ModusPonens` over the links' recorded strengths, as the legacy product does; it does not
    re-derive the strengths from the stored links.
 5. `sampled` is not a request value: it costs seconds per response and is a check, not a rule set.
+
+## Two-arm trials as rules on both sides (added 2026-12-18)
+
+Why: a link carries an effect read off its note's adjusted ratio at the constant of its evidence tier, so nothing in it
+says how many people were observed, and PeTTaChainer's formulas ask a rule for something we never stored — how often the
+consequent holds with the antecedent and how often without it, each with its evidence count. A two-arm trial already
+states both (finding 3 of `call_transcripts/action_points_2026-12-11.md`, package B6).
+
+What is stored. `data/atlas/two_sided_rules.json`, built by `scripts/atlas/two_sided_rules.py` from the study records
+(`data/atlas/study_records.json`, package B2): for **46 links** and 11 facts of 27 papers, the outcome the link's note
+rests on, the number with the event and the size of the group **on both sides**, and from them two readings of the same
+two counts —
+
+| Reading | Strength | Confidence | Used by |
+|---|---|---|---|
+| `rule` (the chainer's) | `u = P(outcome / treated)`, `v = P(outcome / comparison)` | each side's own group size, `c = n / (n + k)` | `CTVModusPonensFormula` through `tv_policy.Rule`; the worked examples |
+| `effect` (the knowledge base's) | the crude risk ratio `u / v` through `(hr->strength-saturating hr k)`, the same map the build uses | both group sizes, `c = (n_t + n_c) / (... + k)` | `POST /atlas/rank` with `tv_two_sided` |
+
+The two are not interchangeable: `u` is a frequency of the outcome, so a drug that works has a **small** `u`, while a
+protective link's stored strength is large. `/atlas/rank` therefore uses the `effect` reading, which keeps the quantity,
+the sign and the score's meaning; only where the question is the chainer's (a worked example, the report) is a link handed
+over as a `Rule` with both frequency sides.
+
+Input: `tv_two_sided` (boolean, default false; in the request log's allowlist). It needs a non-default `tv_policy`,
+because the result is reported inside that block — otherwise 422 `invalid_tv_two_sided`. 503 `two_sided_rules_missing`
+when the file has not been built: a request that asks for counts is never answered silently from the tiers.
+
+Output: inside `tv_policy`, per item `two_sided.links_valued_from_counts` and one record per link replaced (its route,
+the stored pair, the pair from the counts, and the trial's observations), and on the response `two_sided` with the file,
+its schema, the number of trials and the totals. A link with no such trial keeps its stored pair. Which routes exist, the
+read-out rule, the sign convention and every default field are untouched.
+
+A trial reaches a link only when `from`, `to` and `sign` match **and**, where the recorded route names its papers, the
+trial's PMID is one of them: one trial's counts never land on a link the knowledge base rests on another paper for.
+
+What it changes (`docs/atlas_pln/eval/TWO_SIDED_REPORT.md`, generated, no engine needed):
+
+- The strengths agree: 33 of 46 within 0.05 of the stored one, median absolute difference 0.03, and **the sign never
+  differs**. The 13 that differ are 10 where the note's adjusted ratio is stronger than the two arms' crude ratio and 3
+  where the build had no ratio at all and used the 0.5 floor.
+- The confidences move, and `k` decides which way: the tier's 0.85 stands for 5.7 observations at k = 1 and 4,533 at
+  k = 800, so at k = 1 all 46 links gain confidence (median +0.15) while at k = 800 25 of 46 **lose** it.
+- A direct link's conclusion is its "with" side (`s = u a + v (1 - a)` with `a = 1`), so stating the "without" side does
+  not move it. What the "without" side moves is a route: on the two-link route of finding 1 at k = 800, an unknown
+  "without" side gives (0.50, 0.0135) while a real control-arm rate gives a strength of 0.25 to 0.48 at a median
+  confidence of 0.82 — the 0.50 and the 0.0135 are artefacts of the missing side, not readings of the evidence.
+
+Limits. Every trial we have states both arms of a **direct** compound -> disease link; no mechanism, biomarker, pathway
+or animal hop states counts, so a multi-link route still falls back to the unknown "without" side on its other hops
+(evidence ledger, B1 and B3-B5). The outcome a link rests on is often a trial's composite end point or death from any
+cause and is often shared by several links of one drug; the record says which and how many. The counts are crude, with no
+adjustment and no person-time. Which `k` biomedical evidence should use is still open (question 1 of the call): both are
+reported and neither is preferred.
 
 ## Files and owners
 
@@ -762,6 +816,7 @@ in both cases is the unknown "without" side. No policy is calibrated against out
 | Audit mode (2026-12-05) | `atlas-pln-audit-risks` | `pln_chat/core/atlas_names.py`, `pln_chat/core/atlas_sources.py`, `pln_chat/core/atlas_audit.py`, `tests/test_atlas_audit.py` |
 | Layers of the other risk areas (2026-12-06) | `atlas-pln-risk-layers` | `atlas_layers_risks.metta`, `data/atlas/layers_risks.json`, `scripts/atlas/build_risk_layers.py`, `tests/test_atlas_risk_layers.py`; the records with `added` in `data/atlas/pathways.json`; `scripts/atlas/pc_sensitivity.py`, `docs/atlas_pln/pc_sensitivity/` |
 | Truth-value policies (2026-12-11) | `tv-policy-layer` | `pln_chat/core/tv_policy.py`, `pln_chat/core/atlas_tv.py`, `tests/test_tv_policy.py`, `scripts/atlas/eval/tv_policy_report.py`, `docs/atlas_pln/eval/TV_POLICY_REPORT.md`, `docs/atlas_pln/eval/tv_policy_report.json`, the `tv_policy` and `tv_k` fields of `/atlas/rank` |
+| Two-arm trials on both sides (2026-12-18) | `two-sided-rules` | `scripts/atlas/two_sided_rules.py`, `data/atlas/two_sided_rules.json`, `docs/atlas_pln/TWO_SIDED_RULES.md`, `scripts/atlas/eval/two_sided_report.py`, `docs/atlas_pln/eval/TWO_SIDED_REPORT.md`, `docs/atlas_pln/eval/two_sided_report.json`, `tests/test_two_sided_rules.py`, the `Rule` type of `pln_chat/core/tv_policy.py`, the two-sided functions of `pln_chat/core/atlas_tv.py` and the `tv_two_sided` field of `/atlas/rank` |
 | Patient safety (2026-12-06) | `atlas-pln-patient-safety` | `pln_chat/core/atlas_safety.py`, `atlas_safety.metta`, `atlas_safety_facts.metta`, `scripts/atlas/build_safety.py`, `data/atlas/safety.json`, `data/atlas/safety_labels.json`, `data/atlas/safety_vocabulary.json`, `tests/test_atlas_safety.py`, the `patient` fields of `/atlas/rank` |
 
 C and D start before A and B exist: they build against a small fixture KB under `tests/fixtures/atlas/` that follows
