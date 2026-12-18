@@ -5,8 +5,9 @@ shows the two sections (approved treatments, investigational options) as tables,
 (core/atlas_explain.py) as an expandable block, and the candidates that were not scored with the reason.
 
 A rule set other than today's can be picked (the request's `tv_policy`, `tv_k` and `tv_two_sided`, pln_chat/API.md
-"Truth-value policies"). The two section tables and the explanations stay the default ranking; the picked rule set's order
-is a third table beside them, with each item's default rank and how far it moved.
+"Truth-value policies"). The two section tables and the explanations then follow the picked rule set's order and scores,
+with each item's rank and score under today's rules, and how far it moved, beside them; the status line says how far the
+two orders are apart. With today's rule set picked the tab is as it was before the choice existed.
 
 With a derivation level above "Off" (the request's `trace_level`), each item's block also holds how its score was derived:
 the links it starts from as the knowledge base stores them, every route with its truth value, both conclusions and the
@@ -44,10 +45,9 @@ DEFAULT_POLICY_LABEL = next(iter(POLICIES))
 #: the only rule set whose k is a parameter; the others are defined at k = 1 and refuse another
 K_POLICY = "beta_variance"
 DEFAULT_K = 800
-POLICY_HEADERS = ["Rank", "Name", "Section", "Score", "Default rank", "Default score", "Moved"]
+POLICY_HEADERS = ["Rank", "Name", "Score", "Rank today", "Score today", "Moved", "Evidence kinds"]
 #: the derivation shown when the tab opens: the route, the rule applied at every step and the read-out
 DEFAULT_TRACE_LEVEL = 2
-POLICY_IDLE = "_Pick a rule set other than today's to see its order beside the default one._"
 
 _PC_FILE = pln_runner.ATLAS_DATA_FILES[0]          # atlas_linage2_pc.metta
 _ASSOC_RE = re.compile(r"^\(PCAssociatedDisease\s+(PC\d+[MF])\s+\S+\s+([A-Za-z0-9_]+)\)", re.M)
@@ -81,10 +81,34 @@ def pc_choices(sex: str, data_dir: Optional[Path] = None) -> list[str]:
     return sorted(groups, key=lambda g: int(g[2:-1]))
 
 
-def _rows(items: list[dict], section: str) -> list[list]:
-    return [[it["section_rank"], it.get("display_name") or it["name"], round(float(it["score"]), 3),
-             ", ".join(it.get("evidence_kinds") or ())]
-            for it in items if it["section"] == section]
+def _picked(item: dict) -> Optional[dict]:
+    """The item's block under the picked rule set, when it was valued under one."""
+    block = item.get("tv_policy") or {}
+    return block if "score" in block else None
+
+
+def _in_order(items: list[dict], section: str, picked: bool) -> list[dict]:
+    """The section's items in the order shown: today's, or the picked rule set's (an item it could not value is last)."""
+    block = [it for it in items if it["section"] == section]
+    if not picked:
+        return block
+    return sorted(block, key=lambda it: (_picked(it) is None, (_picked(it) or it)["section_rank"]))
+
+
+def _rows(items: list[dict], section: str, picked: bool = False) -> list[list]:
+    """The section's table. Under today's rule set: rows of HEADERS. Under a picked one: rows of POLICY_HEADERS, in its
+    order and with its scores, then the rank and score under today's rules; "Moved" is today's rank minus the rule
+    set's, so a positive number is a move up. An item the rule set could not value has no row (the status names it)."""
+    rows = []
+    for it in _in_order(items, section, picked):
+        name, kinds = it.get("display_name") or it["name"], ", ".join(it.get("evidence_kinds") or ())
+        if not picked:
+            rows.append([it["section_rank"], name, round(float(it["score"]), 3), kinds])
+        elif _picked(it):
+            block = _picked(it)
+            rows.append([block["section_rank"], name, round(float(block["score"]), 3), it["section_rank"],
+                         round(float(it["score"]), 3), it["section_rank"] - block["section_rank"], kinds])
+    return rows
 
 
 def _n(x) -> str:
@@ -248,15 +272,16 @@ def _derivation_html(item: dict, disease: str, label: Optional[str], level: int)
 
 
 def _explanations_html(items: list[dict], disease: str = DISEASE, label: Optional[str] = None, level: int = 0) -> str:
-    """One expandable <details> block per item, treatments first. With `level` above 0 each block also holds the item's
-    derivation (`_derivation_html`), under the rule set labelled `label` when one was picked."""
+    """One expandable <details> block per item, treatments first. With a rule set picked (`label`), the blocks are in its
+    order and each heading gives its rank and score, then today's. With `level` above 0 each block also holds the item's
+    derivation (`_derivation_html`)."""
     out = []
     if level > 0 and items:
         out.append("<p><i>Click a name to open its explanation and its PLN derivation: the stored links, the routes, both "
                    "conclusions and the chainer's trace. The first one is open.</i></p>")
     first = True
     for section, title in (("treatment", "Treatments"), ("investigational", "Investigational")):
-        block = [it for it in items if it["section"] == section]
+        block = _in_order(items, section, bool(label))
         if not block:
             continue
         out.append(f"<h4>{title}</h4>")
@@ -266,8 +291,16 @@ def _explanations_html(items: list[dict], disease: str = DISEASE, label: Optiona
             exp = it.get("explanation") or {}
             name = html.escape(it.get("display_name") or it["name"])
             bullets = "".join(f"<li>{html.escape(b)}</li>" for b in exp.get("bullets", ()))
-            out.append(f"{opened}<summary><b>{it['section_rank']}. {name}</b> (score {float(it['score']):.2f})</summary>"
-                       f"<p>{html.escape(exp.get('summary', ''))}</p><ul>{bullets}</ul>"
+            today = f"score {float(it['score']):.2f}"
+            if not label:
+                head, lead = f"<b>{it['section_rank']}. {name}</b> ({today})", ""
+            else:                                 # the plain-language text is written from today's numbers: say so
+                under, lead = _picked(it), "<i>Under today's rules:</i> "
+                head = (f"<b>{under['section_rank']}. {name}</b> (score {float(under['score']):.2f} under "
+                        f"{html.escape(label)}; today {it['section_rank']}., {today})" if under
+                        else f"<b>{name}</b> (not valued under {html.escape(label)}; today {it['section_rank']}., {today})")
+            out.append(f"{opened}<summary>{head}</summary>"
+                       f"<p>{lead}{html.escape(exp.get('summary', ''))}</p><ul>{bullets}</ul>"
                        + (_derivation_html(it, disease, label, level) if level > 0 else "") + "</details>")
     return "\n".join(out) or "<p><i>No ranked items.</i></p>"
 
@@ -277,19 +310,6 @@ def _not_scored_md(entries: list[dict]) -> str:
         return "_Every candidate in the pool was scored._"
     return "\n".join(f"- **{e.get('display_name') or e['name']}**: {e.get('explanation') or e.get('reason')}"
                      for e in entries)
-
-
-def _policy_rows(items: list[dict]) -> list[list]:
-    """The items the rule set valued, in its order: its rank and score beside the default ones. "Moved" is the default
-    rank minus the rule set's, so a positive number is a move up the list."""
-    rows = []
-    for it in items:
-        block = it.get("tv_policy") or {}
-        if "score" not in block:                  # the record could not be valued: named in the summary, in no order
-            continue
-        rows.append([block["rank"], it.get("display_name") or it["name"], it["section"], round(float(block["score"]), 3),
-                     it["rank"], round(float(it["score"]), 3), it["rank"] - block["rank"]])
-    return sorted(rows, key=lambda row: row[0])
 
 
 def _policy_md(summary: dict, items: list[dict]) -> str:
@@ -323,19 +343,20 @@ def _policy_md(summary: dict, items: list[dict]) -> str:
 
 
 def _empty(message: str):
-    return message, [], [], "", "", POLICY_IDLE, []
+    return message, [], [], "", ""
 
 
 def on_rank(sex: str, groups: Optional[list[str]], window_label: str):
     """(status, treatment rows, investigational rows, explanations HTML, not-scored Markdown) for one request, under
     today's rule set."""
-    return on_rank_policy(sex, groups, window_label)[:5]
+    return on_rank_policy(sex, groups, window_label)
 
 
 def on_rank_policy(sex: str, groups: Optional[list[str]], window_label: str, policy_label: str = DEFAULT_POLICY_LABEL,
                    k: Optional[float] = None, two_sided: bool = False, trace_level: Optional[int] = 0):
-    """`on_rank`'s five values, then the picked rule set's summary (Markdown) and its order (rows of POLICY_HEADERS).
-    `k` is sent only for the rule set that takes one and `two_sided` only with a rule set other than today's (the tab
+    """`on_rank`'s five values under the picked rule set: the tables (rows of POLICY_HEADERS) and the explanations follow
+    its order, with today's rank and score beside each, and the status says how far the two orders are apart. Under
+    today's rule set they are `on_rank`'s. `k` is sent only for the rule set that takes one and `two_sided` only with a rule set other than today's (the tab
     greys both out otherwise); the ranker refuses any other combination. `trace_level` (core.pln_trace.LEVEL_LABELS) asks
     for each item's derivation and puts it in the item's block."""
     groups = list(groups or ())
@@ -373,10 +394,11 @@ def on_rank_policy(sex: str, groups: Optional[list[str]], window_label: str, pol
         status += " **Some derivations did not complete; those items are scored from the routes found.**"
     summary = r.get("tv_policy")
     label = ((summary or {}).get("policy") or {}).get("label")
-    return (status, _rows(items, "treatment"), _rows(items, "investigational"),
+    if summary:
+        status += "\n\n" + _policy_md(summary, items)
+    return (status, _rows(items, "treatment", bool(summary)), _rows(items, "investigational", bool(summary)),
             _explanations_html(items, str(r.get("disease_symbol") or DISEASE), label, level),
-            _not_scored_md(r.get("not_scored", [])), _policy_md(summary, items) if summary else POLICY_IDLE,
-            _policy_rows(items) if summary else [])
+            _not_scored_md(r.get("not_scored", [])))
 
 
 def build_tab() -> None:
@@ -395,8 +417,8 @@ def build_tab() -> None:
         run = gr.Button("Rank", variant="primary")
     with gr.Row():
         policy = gr.Dropdown(list(POLICIES), value=DEFAULT_POLICY_LABEL, label="Rule set",
-                             info="How a route's links become one truth value. The tables below always show today's; "
-                                  "another rule set is shown beside them.")
+                             info="How a route's links become one truth value. The tables and explanations below follow "
+                                  "the picked rule set, with today's rank beside each item.")
         k = gr.Number(value=DEFAULT_K, minimum=0, label="k (observations that give confidence 0.5)", interactive=False,
                       info="PeTTaChainer formulas only: its default is 800, lib_pln's is 1.")
         two_sided = gr.Checkbox(value=False, label="Value two-arm trials from their counts", interactive=False,
@@ -405,14 +427,10 @@ def build_tab() -> None:
                             info="Under each item: its starting links, its routes, both conclusions and the chainer's "
                                  "trace, under the picked rule set.")
     status = gr.Markdown("_Pick the PC groups and press **Rank**._")
-    with gr.Row():
-        treatments = gr.Dataframe(headers=HEADERS, value=[], label="Treatments (approved for the disease)",
-                                  interactive=False, wrap=True)
-        investigational = gr.Dataframe(headers=HEADERS, value=[], label="Investigational", interactive=False, wrap=True)
-    with gr.Accordion("The same routes under the picked rule set", open=True):
-        policy_summary = gr.Markdown(POLICY_IDLE)
-        policy_table = gr.Dataframe(headers=POLICY_HEADERS, value=[], label="Order under the picked rule set",
-                                    interactive=False, wrap=True)
+    # one under the other: with a rule set picked a table has seven columns, too many for half the width
+    treatments = gr.Dataframe(headers=HEADERS, value=[], label="Treatments (approved for the disease)",
+                              interactive=False, wrap=True)
+    investigational = gr.Dataframe(headers=HEADERS, value=[], label="Investigational", interactive=False, wrap=True)
     with gr.Accordion("Why each item ranks where it does, with its PLN derivation", open=True):
         explanations = gr.HTML("")
     with gr.Accordion("Not scored", open=False):
@@ -430,6 +448,10 @@ def build_tab() -> None:
 
     sex.change(_on_sex, inputs=sex, outputs=groups)
     policy.change(_on_policy, inputs=policy, outputs=[k, two_sided])
-    run.click(on_rank_policy, inputs=[sex, groups, window, policy, k, two_sided, trace],
-              outputs=[status, treatments, investigational, explanations, not_scored, policy_summary, policy_table],
-              concurrency_limit=2)
+    def _on_run(*inputs):
+        text, treated, other, blocks, skipped = on_rank_policy(*inputs)
+        headers = POLICY_HEADERS if any(len(row) == len(POLICY_HEADERS) for row in treated + other) else HEADERS
+        return (text, gr.update(headers=headers, value=treated), gr.update(headers=headers, value=other), blocks, skipped)
+
+    run.click(_on_run, inputs=[sex, groups, window, policy, k, two_sided, trace],
+              outputs=[status, treatments, investigational, explanations, not_scored], concurrency_limit=2)

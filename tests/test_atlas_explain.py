@@ -341,32 +341,41 @@ def _canned_outcome(payload):
     return {"ok": True, "response": response}
 
 
-def test_the_tab_sends_the_picked_rule_set_and_shows_its_order_beside_the_default(monkeypatch):
+def test_the_tab_sends_the_picked_rule_set_and_its_tables_and_blocks_follow_it(monkeypatch):
     atlas_tab = _tab_env(monkeypatch)
     sent = []
     monkeypatch.setattr(ar, "rank_atlas_outcome", lambda payload, **kw: sent.append(dict(payload)) or _canned_outcome(payload))
     label = next(l for l, name in atlas_tab.POLICIES.items() if name == "beta_variance")
 
-    status, treatments, investigational, _exp, _ns, summary, rows = atlas_tab.on_rank_policy(
+    status, treatments, investigational, explanations, _ns = atlas_tab.on_rank_policy(
         "M", ["PC1M"], "Both windows", label, 1, True)
     assert sent[-1]["tv_policy"] == "beta_variance" and sent[-1]["tv_k"] == 1 and sent[-1]["tv_two_sided"] is True
-    assert [row[1] for row in treatments] == ["Drug A"] and len(investigational) == 2      # the default tables stand
-    assert rows == [[1, "Drug B", "investigational", 0.3, 2, 0.2, 1], [2, "Drug A", "treatment", 0.1, 1, 0.6, -1]]
-    assert "beta_variance(k=1)" in summary and "2 of 2 items change rank" in summary
-    assert "the same names in another order" in summary and "2 links of 1 items" in summary
-    assert "Not valued under this rule set:** Drug C" in summary and "route words" in summary
+    # the tables are the picked rule set's: its rank and score, then today's, then the move
+    assert treatments == [[1, "Drug A", 0.1, 1, 0.6, 0, "trial"]]
+    assert investigational == [[1, "Drug B", 0.3, 1, 0.2, 0, "animal"]]            # Drug C was not valued: no row
+    assert all(len(row) == len(atlas_tab.POLICY_HEADERS) for row in treatments + investigational)
+    assert "3 ranked" in status and "beta_variance(k=1)" in status and "2 of 2 items change rank" in status
+    assert "the same names in another order" in status and "2 links of 1 items" in status
+    assert "Not valued under this rule set:** Drug C" in status and "route words" in status
+    # the blocks follow it too, and say which numbers the plain-language text was written from
+    assert "<b>1. Drug A</b> (score 0.10 under beta_variance(k=1); today 1., score 0.60)" in explanations
+    assert "<b>Drug C</b> (not valued under beta_variance(k=1); today 2., score 0.10)" in explanations
+    assert explanations.index("Drug B") < explanations.index("Drug C") and "Under today's rules:" in explanations
 
-    # today's rule set: nothing about a policy is sent, even with k and the checkbox left as they were
-    *_five, summary, rows = atlas_tab.on_rank_policy("M", ["PC1M"], "Both windows", atlas_tab.DEFAULT_POLICY_LABEL, 800, True)
+    # today's rule set: nothing about a policy is sent, even with k and the checkbox left as they were, and the tab is
+    # what it was before the choice existed
+    status, treatments, investigational, explanations, _ns = atlas_tab.on_rank_policy(
+        "M", ["PC1M"], "Both windows", atlas_tab.DEFAULT_POLICY_LABEL, 800, True)
     assert not {"tv_policy", "tv_k", "tv_two_sided"} & set(sent[-1])
-    assert summary == atlas_tab.POLICY_IDLE and rows == []
+    assert treatments == [[1, "Drug A", 0.6, "trial"]] and len(investigational) == 2
+    assert "Rule set" not in status and "Under today's rules:" not in explanations
+    assert "<b>1. Drug A</b> (score 0.60)" in explanations
+    assert (status, treatments, investigational, explanations, _ns) == atlas_tab.on_rank("M", ["PC1M"], "Both windows")
 
     # a rule set defined at k = 1 is never sent the k field
     fixed = next(l for l, name in atlas_tab.POLICIES.items() if name == "libpln")
     atlas_tab.on_rank_policy("M", ["PC1M"], "Both windows", fixed, 800, False)
     assert sent[-1]["tv_policy"] == "libpln" and "tv_k" not in sent[-1] and "tv_two_sided" not in sent[-1]
-
-    assert len(atlas_tab.on_rank("M", ["PC1M"], "Both windows")) == 5
 
 
 def test_the_tab_offers_exactly_the_rule_sets_a_request_may_name(monkeypatch):
@@ -412,12 +421,18 @@ def test_the_tab_shows_each_item_s_statements_routes_conclusions_and_trace(monke
     """On the fixture, with a rule set picked: every number in an item's derivation block is the response's."""
     atlas_tab = _tab_env(monkeypatch)
     label = next(l for l, name in atlas_tab.POLICIES.items() if name == "beta_variance")
-    _status, _t, _i, explanations, _ns, _summary, rows = atlas_tab.on_rank_policy("M", ["PC1M"], "Both windows", label, 800,
-                                                                                 False, 2)
+    _status, treatments, investigational, explanations, _ns = atlas_tab.on_rank_policy("M", ["PC1M"], "Both windows", label,
+                                                                                         800, False, 2)
+    rows = treatments + investigational
     response = ar.rank({"disease": "CardiovascularDisease", "sex": "M", "pc_groups": ["PC1M"], "tv_policy": "beta_variance",
                         "tv_k": 800, "trace_level": 2})
     items = response["items"]
     assert explanations.count("PLN statements and derivation") == len(items) == len(rows)
+    for section, table in (("treatment", treatments), ("investigational", investigational)):
+        expected = sorted((it for it in items if it["section"] == section), key=lambda it: it["tv_policy"]["section_rank"])
+        assert [row[1] for row in table] == [it["display_name"] for it in expected]
+        assert [row[0] for row in table] == list(range(1, len(table) + 1))
+        assert [row[3] - row[0] for row in table] == [row[5] for row in table]
     assert explanations.count("<details") == 2 * len(items)
     assert explanations.count("<details open>") == len(items) + 1            # every derivation, and the first item
     assert "Click a name to open" in explanations
