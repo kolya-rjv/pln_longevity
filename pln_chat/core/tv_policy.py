@@ -52,6 +52,11 @@ The policies
 `sampled`        A Monte-Carlo check, not a rule set: every link is drawn from the Beta its (s, c, k) implies, the route's
                  expression u z + v (1 - z) is evaluated per draw, and the mean and variance are reported. The tests use
                  it as ground truth for `beta_variance`.
+`pettachainer`   PeTTaChainer itself, not a port: the route is written as rules in the chainer's language and the chainer,
+                 in a child process, returns the truth value (core/pettachainer_runtime.py; item F4 of the action
+                 points). It needs the optional install of scripts/setup_pettachainer.sh; without it the name is refused
+                 with `TvPolicyUnavailable`. It is in `ENGINE_POLICIES`, not in `POLICY_NAMES`: never a default, not
+                 offered by the Atlas tab, and loaded only when asked for.
 
 Two parameters are never implicit
 ---------------------------------
@@ -66,7 +71,8 @@ Two parameters are never implicit
            points: a two-arm trial states both sides with their counts; `data/atlas/two_sided_rules.json` holds them and
            core/atlas_tv.py attaches them to a recorded route).
 
-Nothing here imports an engine (no hyperon, janus, PeTTa, chainer).
+Nothing here imports an engine (no hyperon, janus, PeTTa, chainer). `pettachainer` is looked up on request in
+core/pettachainer_runtime.py, which starts a separate process and imports no engine either.
 """
 from __future__ import annotations
 
@@ -78,8 +84,8 @@ from typing import Any, Optional, Sequence, Union
 from ontology.drugage_fold import RevisionUndefined, revision as _truth_revision
 
 __all__ = [
-    "POLICY_NAMES", "REQUEST_POLICIES", "DEFAULT_POLICY", "CERTAIN_PREMISE", "UNKNOWN_WITHOUT", "LIBPLN_LEAK",
-    "LEGACY_HOP_DISCOUNT", "BETA_VARIANCE_K", "TvPolicyError", "Valuation", "Rule", "Policy", "LegacyPolicy", "LibPlnPolicy",
+    "POLICY_NAMES", "REQUEST_POLICIES", "ENGINE_POLICIES", "DEFAULT_POLICY", "CERTAIN_PREMISE", "UNKNOWN_WITHOUT",
+    "LIBPLN_LEAK", "LEGACY_HOP_DISCOUNT", "BETA_VARIANCE_K", "TvPolicyError", "TvPolicyUnavailable", "Valuation", "Rule", "Policy", "LegacyPolicy", "LibPlnPolicy",
     "BetaVariancePolicy", "UptakeV1Policy", "SampledPolicy", "get_policy", "value_route", "combine", "compare",
     "two_sided_count", "confidence_to_count", "count_to_confidence", "libpln_modus_ponens", "libpln_revision",
     "beta_variance",
@@ -89,6 +95,10 @@ __all__ = [
 POLICY_NAMES = ("legacy", "libpln", "beta_variance", "uptake_v1", "sampled")
 #: what `POST /atlas/rank` accepts as `tv_policy`: the deterministic rule sets (`sampled` is a check for Python callers)
 REQUEST_POLICIES = ("legacy", "libpln", "beta_variance", "uptake_v1")
+#: rule sets that are another engine run in a child process, each behind an optional install. `POST /atlas/rank` accepts
+#: them too; they are refused with `TvPolicyUnavailable` (503 `tv_policy_unavailable`) where the engine is not installed,
+#: are never a default, and the Atlas tab does not offer them. `pettachainer`: core/pettachainer_runtime.py
+ENGINE_POLICIES = ("pettachainer",)
 DEFAULT_POLICY = "legacy"
 
 #: a route starts from the intervention applied: (State A) with stv 1.0 1.0 (core/pln_chainer.py)
@@ -112,6 +122,10 @@ TV = tuple[float, float]
 
 class TvPolicyError(ValueError):
     """A policy that does not exist, a parameter it does not take, or a truth value it cannot use."""
+
+
+class TvPolicyUnavailable(TvPolicyError):
+    """A policy of `ENGINE_POLICIES` whose engine is not installed here. The message says what to run."""
 
 
 @dataclass(frozen=True)
@@ -730,15 +744,21 @@ _POLICIES: dict[str, type[Policy]] = {p.name: p for p in (LegacyPolicy, LibPlnPo
 def get_policy(name: Union[str, Policy] = DEFAULT_POLICY, **params: Any) -> Policy:
     """The policy of that name. `k` and `without` are taken by every policy that has them (a `k` other than 1 for a rule
     set defined at k = 1, or a "without" side for one that has none, is refused, never ignored); the rest are per policy:
-    `hop_discount` (legacy), `leak` (libpln), `range_point` and `fidelity` (uptake_v1), `samples` and `seed` (sampled).
-    A `Policy` is returned as it is."""
+    `hop_discount` (legacy), `leak` (libpln), `range_point` and `fidelity` (uptake_v1), `samples` and `seed` (sampled),
+    `complete`, `steps` and `home` (pettachainer). A `Policy` is returned as it is."""
     if isinstance(name, Policy):
         if params:
             raise TvPolicyError("a policy object already has its parameters")
         return name
     cls = _POLICIES.get(str(name))
+    if cls is None and str(name) == "pettachainer":
+        # looked up only when asked for: the module starts PeTTaChainer in a child process and refuses, with what to
+        # run, where it is not installed (`TvPolicyUnavailable`)
+        from core.pettachainer_runtime import PettaChainerPolicy
+        cls = PettaChainerPolicy
     if cls is None:
-        raise TvPolicyError(f"unknown truth-value policy {name!r}; the policies are {', '.join(POLICY_NAMES)}")
+        raise TvPolicyError(f"unknown truth-value policy {name!r}; the policies are {', '.join(POLICY_NAMES)}, and "
+                            f"{', '.join(ENGINE_POLICIES)} where its engine is installed")
     try:
         return cls(**{key: value for key, value in params.items() if value is not None})
     except TypeError:

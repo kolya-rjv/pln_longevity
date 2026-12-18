@@ -1,0 +1,2941 @@
+{
+ "decimals": 6,
+ "defaults": {
+  "budget_s": 120.0,
+  "call_timeout_s": 20.0,
+  "recycle_after": 150,
+  "start_timeout_s": 120.0,
+  "steps": 100
+ },
+ "installed": {
+  "JANUS_SWI": "1.5.2",
+  "PETTACHAINER_PETTA_SHA": "3681b9baa28d005dfbad21ad9b5d46b243b1e323",
+  "PETTACHAINER_SHA": "33cca3436747b94402a7f83f245c3aec43322ddf",
+  "PYTHON": "3.10.22",
+  "SWIPL": "SWI-Prolog version 10.0.2 for arm64-darwin",
+  "UV": "0.14.0"
+ },
+ "k_values": [
+  800,
+  1
+ ],
+ "pins": {
+  "PETTACHAINER_PETTA_REPO": "https://github.com/rTreutlein/PeTTa",
+  "PETTACHAINER_PETTA_SHA": "3681b9baa28d005dfbad21ad9b5d46b243b1e323",
+  "PETTACHAINER_REPO": "https://github.com/rTreutlein/PeTTaChainer",
+  "PETTACHAINER_SHA": "33cca3436747b94402a7f83f245c3aec43322ddf",
+  "PETTACHAINER_UV_VERSION": "0.14.0"
+ },
+ "probes": [
+  {
+   "chainer": [
+    0.3,
+    1.0
+   ],
+   "difference": 0.0,
+   "group": "Revision",
+   "k": 800,
+   "port": [
+    0.3,
+    1.0
+   ],
+   "proof": "a",
+   "what": "revise (0.3, 1.0) with (0.6, 0.9)"
+  },
+  {
+   "chainer": [
+    0.44999999999999996,
+    0.9999
+   ],
+   "difference": 9.999999999998899e-05,
+   "group": "Revision",
+   "k": 800,
+   "port": [
+    0.44999999999999996,
+    1.0
+   ],
+   "proof": "(merge/revision a b)",
+   "what": "revise (0.3, 1.0) with (0.6, 1.0)"
+  },
+  {
+   "chainer": [
+    0.6,
+    0.9
+   ],
+   "difference": 0.0,
+   "group": "Revision",
+   "k": 800,
+   "port": [
+    0.6,
+    0.9
+   ],
+   "proof": "b",
+   "what": "revise (0.3, 0.0) with (0.6, 0.9)"
+  },
+  {
+   "chainer": [
+    0.44999999999999996,
+    0.0
+   ],
+   "difference": 0.0,
+   "group": "Revision",
+   "k": 800,
+   "port": [
+    0.44999999999999996,
+    0.0
+   ],
+   "proof": "(merge/revision b a)",
+   "what": "revise (0.3, 0.0) with (0.6, 0.0)"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.9473684210526316
+   ],
+   "difference": 0.0,
+   "group": "Revision",
+   "k": 800,
+   "port": [
+    0.5,
+    0.9473684210526316
+   ],
+   "proof": "(merge/revision b a)",
+   "what": "revise (0.0, 0.9) with (1.0, 0.9)"
+  },
+  {
+   "chainer": [
+    0.4999996,
+    0.999999000001
+   ],
+   "difference": 0.0,
+   "group": "Revision",
+   "k": 800,
+   "port": [
+    0.4999996,
+    0.999999000001
+   ],
+   "proof": "(merge/revision a b)",
+   "what": "revise (0.5, 0.999999) with (0.1, 0.5)"
+  },
+  {
+   "chainer": [
+    0.6,
+    0.9999
+   ],
+   "difference": 9.999999999998899e-05,
+   "group": "Routes from a certain premise",
+   "k": 800,
+   "port": [
+    0.6,
+    1.0
+   ],
+   "proof": "(by l1 premise)",
+   "what": "route: one certain link (0.6, 1.0)"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.02170590033628859
+   ],
+   "difference": 0.0,
+   "group": "Routes from a certain premise",
+   "k": 800,
+   "port": [
+    0.5,
+    0.02170590033628859
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "route: two certain links"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.0
+   ],
+   "difference": 0.0,
+   "group": "Routes from a certain premise",
+   "k": 800,
+   "port": [
+    0.5,
+    0.0
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "route: a link at strength 0"
+  },
+  {
+   "chainer": [
+    1.0,
+    0.8478839571901994
+   ],
+   "difference": 0.0,
+   "group": "Routes from a certain premise",
+   "k": 800,
+   "port": [
+    1.0,
+    0.8478839571901994
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "route: a link at strength 1, twice"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.01386166575669308
+   ],
+   "difference": 0.0,
+   "group": "Routes from a certain premise",
+   "k": 800,
+   "port": [
+    0.5,
+    0.01386166575669308
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "route: a first link with no evidence"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.005922688748937506
+   ],
+   "difference": 0.0,
+   "group": "Routes from a certain premise",
+   "k": 800,
+   "port": [
+    0.5,
+    0.005922688748937506
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "route: a second link with no evidence"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.017215395451777925
+   ],
+   "difference": 0.0,
+   "group": "Routes from a certain premise",
+   "k": 800,
+   "port": [
+    0.5,
+    0.017215395451777925
+   ],
+   "proof": "(by l5 (by l4 (by l3 (by l2 (by l1 premise)))))",
+   "what": "route: five links"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.01353748561040871
+   ],
+   "difference": 0.0,
+   "group": "Routes from another premise",
+   "k": 800,
+   "port": [
+    0.5,
+    0.01353748561040871
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "premise (1.0, 0.9), links (0.5, 0.70), (0.5, 0.75)"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.013490030865134263
+   ],
+   "difference": 0.0,
+   "group": "Routes from another premise",
+   "k": 800,
+   "port": [
+    0.5,
+    0.013490030865134263
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "premise (0.9, 0.5), links (0.5, 0.70), (0.5, 0.75)"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.009887227431972219
+   ],
+   "difference": 0.0,
+   "group": "Routes from another premise",
+   "k": 800,
+   "port": [
+    0.5,
+    0.009887227431972219
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "premise (0.0, 1.0), links (0.5, 0.70), (0.5, 0.75)"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.012083198202947995
+   ],
+   "difference": 0.0,
+   "group": "Routes from another premise",
+   "k": 800,
+   "port": [
+    0.5,
+    0.012083198202947995
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "premise (0.5, 0.0), links (0.5, 0.70), (0.5, 0.75)"
+  },
+  {
+   "chainer": [
+    0.35,
+    0.9999
+   ],
+   "difference": 9.999999999998899e-05,
+   "group": "Rules stated on both sides",
+   "k": 800,
+   "port": [
+    0.35,
+    1.0
+   ],
+   "proof": "(by l1 premise)",
+   "what": "both sides certain, premise (0.5, 1.0): rule (0.6, 1.0) with, (0.1, 1.0) without"
+  },
+  {
+   "chainer": [
+    0.59,
+    0.006112173744914539
+   ],
+   "difference": 0.0,
+   "group": "Rules stated on both sides",
+   "k": 800,
+   "port": [
+    0.59,
+    0.006112173744914539
+   ],
+   "proof": "(by l3 (by l2 (by l1 premise)))",
+   "what": "one-sided, then two-sided, then one-sided"
+  },
+  {
+   "chainer": [
+    0.22,
+    0.897492308201277
+   ],
+   "difference": 0.0,
+   "group": "Rules stated on both sides",
+   "k": 800,
+   "port": [
+    0.22,
+    0.897492308201277
+   ],
+   "proof": "(by l1 premise)",
+   "what": "a two-sided rule from premise (0.4, 0.5)"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.013537485611083902
+   ],
+   "difference": 0.0,
+   "group": "Rules stated on both sides",
+   "k": 800,
+   "note": "the chainer gives a one-sided rule and this two-sided one the same answer",
+   "port": [
+    0.5,
+    0.013537485611083902
+   ],
+   "what": "links (0.5, 0.70), (0.5, 0.75) with the \"without\" side written out as (0.5, 0.0)"
+  },
+  {
+   "chainer": [
+    0.3,
+    1.0
+   ],
+   "difference": 0.0,
+   "group": "Revision",
+   "k": 1,
+   "port": [
+    0.3,
+    1.0
+   ],
+   "proof": "a",
+   "what": "revise (0.3, 1.0) with (0.6, 0.9)"
+  },
+  {
+   "chainer": [
+    0.44999999999999996,
+    0.9999
+   ],
+   "difference": 9.999999999998899e-05,
+   "group": "Revision",
+   "k": 1,
+   "port": [
+    0.44999999999999996,
+    1.0
+   ],
+   "proof": "(merge/revision a b)",
+   "what": "revise (0.3, 1.0) with (0.6, 1.0)"
+  },
+  {
+   "chainer": [
+    0.6,
+    0.9
+   ],
+   "difference": 0.0,
+   "group": "Revision",
+   "k": 1,
+   "port": [
+    0.6,
+    0.9
+   ],
+   "proof": "b",
+   "what": "revise (0.3, 0.0) with (0.6, 0.9)"
+  },
+  {
+   "chainer": [
+    0.44999999999999996,
+    0.0
+   ],
+   "difference": 0.0,
+   "group": "Revision",
+   "k": 1,
+   "port": [
+    0.44999999999999996,
+    0.0
+   ],
+   "proof": "(merge/revision b a)",
+   "what": "revise (0.3, 0.0) with (0.6, 0.0)"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.9473684210526316
+   ],
+   "difference": 0.0,
+   "group": "Revision",
+   "k": 1,
+   "port": [
+    0.5,
+    0.9473684210526316
+   ],
+   "proof": "(merge/revision b a)",
+   "what": "revise (0.0, 0.9) with (1.0, 0.9)"
+  },
+  {
+   "chainer": [
+    0.4999996,
+    0.999999000001
+   ],
+   "difference": 0.0,
+   "group": "Revision",
+   "k": 1,
+   "port": [
+    0.4999996,
+    0.999999000001
+   ],
+   "proof": "(merge/revision a b)",
+   "what": "revise (0.5, 0.999999) with (0.1, 0.5)"
+  },
+  {
+   "chainer": [
+    0.6,
+    0.9999
+   ],
+   "difference": 9.999999999998899e-05,
+   "group": "Routes from a certain premise",
+   "k": 1,
+   "port": [
+    0.6,
+    1.0
+   ],
+   "proof": "(by l1 premise)",
+   "what": "route: one certain link (0.6, 1.0)"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.9466666666666667
+   ],
+   "difference": 0.0,
+   "group": "Routes from a certain premise",
+   "k": 1,
+   "port": [
+    0.5,
+    0.9466666666666667
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "route: two certain links"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.0
+   ],
+   "difference": 0.0,
+   "group": "Routes from a certain premise",
+   "k": 1,
+   "port": [
+    0.5,
+    0.0
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "route: a link at strength 0"
+  },
+  {
+   "chainer": [
+    1.0,
+    0.8833333333333333
+   ],
+   "difference": 0.0,
+   "group": "Routes from a certain premise",
+   "k": 1,
+   "port": [
+    1.0,
+    0.8833333333333333
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "route: a link at strength 1, twice"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.6972222222222222
+   ],
+   "difference": 0.0,
+   "group": "Routes from a certain premise",
+   "k": 1,
+   "port": [
+    0.5,
+    0.6972222222222222
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "route: a first link with no evidence"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.7786666666666667
+   ],
+   "difference": 0.0,
+   "group": "Routes from a certain premise",
+   "k": 1,
+   "port": [
+    0.5,
+    0.7786666666666667
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "route: a second link with no evidence"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.8183786615150618
+   ],
+   "difference": 0.0,
+   "group": "Routes from a certain premise",
+   "k": 1,
+   "port": [
+    0.5,
+    0.8183786615150618
+   ],
+   "proof": "(by l5 (by l4 (by l3 (by l2 (by l1 premise)))))",
+   "what": "route: five links"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.8104166574305648
+   ],
+   "difference": 0.0,
+   "group": "Routes from another premise",
+   "k": 1,
+   "port": [
+    0.5,
+    0.8104166574305648
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "premise (1.0, 0.9), links (0.5, 0.70), (0.5, 0.75)"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.8140868055555556
+   ],
+   "difference": 0.0,
+   "group": "Routes from another premise",
+   "k": 1,
+   "port": [
+    0.5,
+    0.8140868055555556
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "premise (0.9, 0.5), links (0.5, 0.70), (0.5, 0.75)"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.8055555555555556
+   ],
+   "difference": 0.0,
+   "group": "Routes from another premise",
+   "k": 1,
+   "port": [
+    0.5,
+    0.8055555555555556
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "premise (0.0, 1.0), links (0.5, 0.70), (0.5, 0.75)"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.8233796296296296
+   ],
+   "difference": 0.0,
+   "group": "Routes from another premise",
+   "k": 1,
+   "port": [
+    0.5,
+    0.8233796296296296
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "what": "premise (0.5, 0.0), links (0.5, 0.70), (0.5, 0.75)"
+  },
+  {
+   "chainer": [
+    0.35,
+    0.9999
+   ],
+   "difference": 9.999999999998899e-05,
+   "group": "Rules stated on both sides",
+   "k": 1,
+   "port": [
+    0.35,
+    1.0
+   ],
+   "proof": "(by l1 premise)",
+   "what": "both sides certain, premise (0.5, 1.0): rule (0.6, 1.0) with, (0.1, 1.0) without"
+  },
+  {
+   "chainer": [
+    0.59,
+    0.755340361030729
+   ],
+   "difference": 0.0,
+   "group": "Rules stated on both sides",
+   "k": 1,
+   "port": [
+    0.59,
+    0.755340361030729
+   ],
+   "proof": "(by l3 (by l2 (by l1 premise)))",
+   "what": "one-sided, then two-sided, then one-sided"
+  },
+  {
+   "chainer": [
+    0.22,
+    0.8986013986013986
+   ],
+   "difference": 0.0,
+   "group": "Rules stated on both sides",
+   "k": 1,
+   "port": [
+    0.22,
+    0.8986013986013986
+   ],
+   "proof": "(by l1 premise)",
+   "what": "a two-sided rule from premise (0.4, 0.5)"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.8104166666666667
+   ],
+   "difference": 0.0,
+   "group": "Rules stated on both sides",
+   "k": 1,
+   "note": "the chainer gives a one-sided rule and this two-sided one the same answer",
+   "port": [
+    0.5,
+    0.8104166666666667
+   ],
+   "what": "links (0.5, 0.70), (0.5, 0.75) with the \"without\" side written out as (0.5, 0.0)"
+  }
+ ],
+ "random": [
+  {
+   "k": 800,
+   "over_tolerance": 0,
+   "revisions": 200,
+   "routes": 200,
+   "seed": 20262019,
+   "worst": {
+    "asked": [
+     [
+      0.8943,
+      0.8248
+     ],
+     [
+      0.6319,
+      0.4323
+     ]
+    ],
+    "chainer": [
+     0.6179581700000001,
+     0.1916176608192273
+    ],
+    "difference": 2.7755575615628914e-17,
+    "kind": "route",
+    "port": [
+     0.6179581700000001,
+     0.19161766081922732
+    ]
+   }
+  },
+  {
+   "k": 1,
+   "over_tolerance": 0,
+   "revisions": 200,
+   "routes": 200,
+   "seed": 20261220,
+   "worst": {
+    "asked": [
+     [
+      0.8393,
+      0.222
+     ],
+     [
+      0.1105,
+      0.7309
+     ],
+     [
+      0.7823,
+      0.3754
+     ],
+     [
+      0.6692,
+      0.5801
+     ]
+    ],
+    "chainer": [
+     0.592867798122074,
+     0.7516136675928983
+    ],
+    "difference": 1.1102230246251565e-16,
+    "kind": "route",
+    "port": [
+     0.592867798122074,
+     0.7516136675928982
+    ]
+   }
+  }
+ ],
+ "rapamycin": {
+  "1": {
+   "fold_papers": 18,
+   "item": {
+    "k": 1,
+    "links_from_counts": null,
+    "score": {
+     "chainer": 0.7218738839295075,
+     "difference": 0.0,
+     "port": 0.7218738839295075
+    }
+   },
+   "rows": [
+    {
+     "chainer": [
+      0.8456679144195367,
+      0.8536138969219366
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 1,
+     "port": [
+      0.8456679144195367,
+      0.8536138969219366
+     ],
+     "what": "route Rapamycin → AnimalLifespan → Lifespan → Mortality"
+    },
+    {
+     "chainer": [
+      0.8456679144195367,
+      0.8536138969219366
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 1,
+     "port": [
+      0.8456679144195367,
+      0.8536138969219366
+     ],
+     "what": "protective side: best single route"
+    },
+    {
+     "chainer": [
+      0.8456679144195367,
+      0.8536138969219366
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 1,
+     "port": [
+      0.8456679144195367,
+      0.8536138969219366
+     ],
+     "what": "protective side: routes on disjoint evidence merged"
+    },
+    {
+     "chainer": [
+      0.8456679144195367,
+      0.8536138969219366
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 1,
+     "port": [
+      0.8456679144195367,
+      0.8536138969219366
+     ],
+     "what": "protective side: the side as read out (best route)"
+    },
+    {
+     "chainer": [
+      0.38267165767814665,
+      0.9779049200090909
+     ],
+     "difference": 0.0,
+     "group": "The route, link by link",
+     "k": 1,
+     "port": [
+      0.38267165767814665,
+      0.9779049200090909
+     ],
+     "proof": "(by l1 premise)",
+     "saved": [
+      0.38267165767814665,
+      0.9779049200090909
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 1, at AnimalLifespan"
+    },
+    {
+     "chainer": [
+      0.6913358288390734,
+      0.8430212952696912
+     ],
+     "difference": 0.0,
+     "group": "The route, link by link",
+     "k": 1,
+     "port": [
+      0.6913358288390734,
+      0.8430212952696912
+     ],
+     "proof": "(by l2 (by l1 premise))",
+     "saved": [
+      0.6913358288390734,
+      0.8430212952696912
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 2, at Lifespan"
+    },
+    {
+     "chainer": [
+      0.8456679144195367,
+      0.8536138969219366
+     ],
+     "difference": 0.0,
+     "group": "The route, link by link",
+     "k": 1,
+     "port": [
+      0.8456679144195367,
+      0.8536138969219366
+     ],
+     "proof": "(by l3 (by l2 (by l1 premise)))",
+     "saved": [
+      0.8456679144195367,
+      0.8536138969219366
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 3, at Mortality"
+    },
+    {
+     "chainer": [
+      0.38267165767814665,
+      0.9779049200090909
+     ],
+     "difference": 0.0,
+     "group": "The fold of the DrugAge papers",
+     "k": 1,
+     "port": [
+      0.38267165767814665,
+      0.9779049200090909
+     ],
+     "saved": [
+      0.3826716576781467,
+      0.977904920009091
+     ],
+     "saved_difference": 1.1102230246251565e-16,
+     "what": "the fold: 18 papers revised one after another"
+    },
+    {
+     "chainer": [
+      0.38267165767814665,
+      0.9779049200090909
+     ],
+     "difference": 0.0,
+     "group": "The route with every conclusion declared complete (the port: \"without\" side (0.0, 0.0))",
+     "k": 1,
+     "port": [
+      0.38267165767814665,
+      0.9779049200090909
+     ],
+     "saved": [
+      0.38267165767814665,
+      0.9779049200090909
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 1, at AnimalLifespan"
+    },
+    {
+     "chainer": [
+      0.38267165767814665,
+      0.8416295774160325
+     ],
+     "difference": 0.0,
+     "group": "The route with every conclusion declared complete (the port: \"without\" side (0.0, 0.0))",
+     "k": 1,
+     "port": [
+      0.38267165767814665,
+      0.8416295774160325
+     ],
+     "saved": [
+      0.38267165767814665,
+      0.8416295774160325
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 2, at Lifespan"
+    },
+    {
+     "chainer": [
+      0.38267165767814665,
+      0.6939981809658332
+     ],
+     "difference": 1.1102230246251565e-16,
+     "group": "The route with every conclusion declared complete (the port: \"without\" side (0.0, 0.0))",
+     "k": 1,
+     "port": [
+      0.38267165767814665,
+      0.6939981809658333
+     ],
+     "saved": [
+      0.38267165767814665,
+      0.6939981809658332
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 3, at Mortality"
+    }
+   ],
+   "whole_item": {
+    "cases": [
+     {
+      "case": "rapaEndToEnd",
+      "chainer": [
+       0.8456679144195367,
+       0.8536138969219366
+      ],
+      "how": "by",
+      "k": 1,
+      "saved": [
+       0.8456679144195367,
+       0.8536138969219366
+      ],
+      "saved_difference": 0.0,
+      "what": "18 rules, one per paper, then the two steps"
+     }
+    ],
+    "legacy": [
+     0.38267165767814676,
+     0.5148669403847864
+    ],
+    "read_out": [
+     0.8456679144195367,
+     0.8536138969219366
+    ],
+    "read_out_rule": "best_route"
+   }
+  },
+  "800": {
+   "fold_papers": 18,
+   "item": {
+    "k": 800,
+    "links_from_counts": null,
+    "score": {
+     "chainer": 0.00634198164558646,
+     "difference": 0.0,
+     "port": 0.00634198164558646
+    }
+   },
+   "rows": [
+    {
+     "chainer": [
+      0.8456679144195367,
+      0.007499375981338458
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 800,
+     "port": [
+      0.8456679144195367,
+      0.007499375981338458
+     ],
+     "what": "route Rapamycin → AnimalLifespan → Lifespan → Mortality"
+    },
+    {
+     "chainer": [
+      0.8456679144195367,
+      0.007499375981338458
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 800,
+     "port": [
+      0.8456679144195367,
+      0.007499375981338458
+     ],
+     "what": "protective side: best single route"
+    },
+    {
+     "chainer": [
+      0.8456679144195367,
+      0.007499375981338458
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 800,
+     "port": [
+      0.8456679144195367,
+      0.007499375981338458
+     ],
+     "what": "protective side: routes on disjoint evidence merged"
+    },
+    {
+     "chainer": [
+      0.8456679144195367,
+      0.007499375981338458
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 800,
+     "port": [
+      0.8456679144195367,
+      0.007499375981338458
+     ],
+     "what": "protective side: the side as read out (best route)"
+    },
+    {
+     "chainer": [
+      0.38267165767814665,
+      0.9779049200090909
+     ],
+     "difference": 0.0,
+     "group": "The route, link by link",
+     "k": 800,
+     "port": [
+      0.38267165767814665,
+      0.9779049200090909
+     ],
+     "proof": "(by l1 premise)",
+     "saved": [
+      0.38267165767814665,
+      0.9779049200090909
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 1, at AnimalLifespan"
+    },
+    {
+     "chainer": [
+      0.6913358288390734,
+      0.007097799259961366
+     ],
+     "difference": 0.0,
+     "group": "The route, link by link",
+     "k": 800,
+     "port": [
+      0.6913358288390734,
+      0.007097799259961366
+     ],
+     "proof": "(by l2 (by l1 premise))",
+     "saved": [
+      0.6913358288390734,
+      0.007097799259961366
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 2, at Lifespan"
+    },
+    {
+     "chainer": [
+      0.8456679144195367,
+      0.007499375981338458
+     ],
+     "difference": 0.0,
+     "group": "The route, link by link",
+     "k": 800,
+     "port": [
+      0.8456679144195367,
+      0.007499375981338458
+     ],
+     "proof": "(by l3 (by l2 (by l1 premise)))",
+     "saved": [
+      0.8456679144195367,
+      0.007499375981338458
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 3, at Mortality"
+    },
+    {
+     "chainer": [
+      0.38267165767814665,
+      0.977904920009091
+     ],
+     "difference": 0.0,
+     "group": "The fold of the DrugAge papers",
+     "k": 800,
+     "port": [
+      0.38267165767814665,
+      0.977904920009091
+     ],
+     "saved": [
+      0.38267165767814676,
+      0.977904920009091
+     ],
+     "saved_difference": 1.1102230246251565e-16,
+     "what": "the fold: 18 papers revised one after another"
+    },
+    {
+     "chainer": [
+      0.38267165767814665,
+      0.9779049200090909
+     ],
+     "difference": 0.0,
+     "group": "The route with every conclusion declared complete (the port: \"without\" side (0.0, 0.0))",
+     "k": 800,
+     "port": [
+      0.38267165767814665,
+      0.9779049200090909
+     ],
+     "saved": [
+      0.38267165767814665,
+      0.9779049200090909
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 1, at AnimalLifespan"
+    },
+    {
+     "chainer": [
+      0.38267165767814665,
+      0.007981913312962125
+     ],
+     "difference": 1.734723475976807e-18,
+     "group": "The route with every conclusion declared complete (the port: \"without\" side (0.0, 0.0))",
+     "k": 800,
+     "port": [
+      0.38267165767814665,
+      0.007981913312962127
+     ],
+     "saved": [
+      0.38267165767814665,
+      0.007981913312962125
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 2, at Lifespan"
+    },
+    {
+     "chainer": [
+      0.38267165767814665,
+      0.0032023451469957737
+     ],
+     "difference": 0.0,
+     "group": "The route with every conclusion declared complete (the port: \"without\" side (0.0, 0.0))",
+     "k": 800,
+     "port": [
+      0.38267165767814665,
+      0.0032023451469957737
+     ],
+     "saved": [
+      0.38267165767814665,
+      0.0032023451469957737
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 3, at Mortality"
+    }
+   ],
+   "whole_item": {
+    "cases": [
+     {
+      "case": "rapaEndToEnd",
+      "chainer": [
+       0.8456679144195367,
+       0.007499375981338458
+      ],
+      "how": "by",
+      "k": 800,
+      "saved": [
+       0.8456679144195367,
+       0.007499375981338458
+      ],
+      "saved_difference": 0.0,
+      "what": "18 rules, one per paper, then the two steps"
+     }
+    ],
+    "legacy": [
+     0.38267165767814676,
+     0.5148669403847864
+    ],
+    "read_out": [
+     0.8456679144195367,
+     0.007499375981338458
+    ],
+    "read_out_rule": "best_route"
+   }
+  }
+ },
+ "request": [
+  {
+   "engine_seconds": 0.8095,
+   "errors": {
+    "chainer": 0,
+    "port": 0
+   },
+   "first": [
+    "Rosuvastatin",
+    "Atorvastatin",
+    "Carvedilol"
+   ],
+   "items": 108,
+   "k": 800,
+   "kb_version": "879b24a4c5e7078d94ac07cb1ad340278e76c3461b02170d9f39cecad9c7fee9",
+   "kendall_tau_to_default": 0.8487365870543441,
+   "numbers_compared": 720,
+   "over_tolerance": 0,
+   "process": {
+    "calls": 117,
+    "chainer_seconds": 1.7071071633836254,
+    "load_seconds": 1.4264097079867497,
+    "peak_rss_mb": 159.3,
+    "processes": 1,
+    "python": "3.10.22",
+    "start_seconds": 1.457122249994427,
+    "started": true,
+    "wall_seconds": 1.7147879174444824
+   },
+   "request": {
+    "disease": "CardiovascularDisease",
+    "pc_groups": [
+     "PC1M"
+    ],
+    "risk_window": "early",
+    "sex": "M"
+   },
+   "routes": 353,
+   "routes_by_links": {
+    "1": 175,
+    "2": 128,
+    "3": 50
+   },
+   "same_order": true,
+   "score_worst": 2.6020852139652106e-18,
+   "seconds_beta_variance": 7.18911754200235,
+   "seconds_pettachainer": 10.194855166017078,
+   "whole_items": {
+    "failed": [],
+    "how": {
+     "conditioned": 50,
+     "merge/revision": 26,
+     "specializes": 3
+    },
+    "items": 108,
+    "items_that_differ": 78,
+    "items_with_a_side_of_several_routes": 79,
+    "items_with_nulls_among_those_asked": 5,
+    "k": 800,
+    "kendall_tau": 0.745932848736587,
+    "largest": [
+     {
+      "name": "Acarbose",
+      "nulls": 1,
+      "protective": {
+       "difference": 0.24856153015020882,
+       "difference_to_merged": 0.12178438404547065,
+       "how": "conditioned",
+       "merged": [
+        0.5007845879792467,
+        0.7017518939525493
+       ],
+       "merged_routes": 3,
+       "read_out": [
+        0.2514384698497912,
+        0.8241370645816449
+       ],
+       "read_out_rule": "revision",
+       "routes": 4,
+       "rules": 7,
+       "whole": [
+        0.5,
+        0.82353627799802
+       ]
+      },
+      "score_read_out": 0.20721976246490734,
+      "score_whole": 0.41176813899901
+     },
+     {
+      "name": "Canagliflozin",
+      "nulls": 0,
+      "protective": {
+       "difference": 0.24722598224965386,
+       "difference_to_merged": 0.24722598224965386,
+       "how": "conditioned",
+       "merged": [
+        0.4119580487277191,
+        0.7018716427509333
+       ],
+       "merged_routes": 3,
+       "read_out": [
+        0.4119580487277191,
+        0.7018716427509333
+       ],
+       "read_out_rule": "revision",
+       "routes": 9,
+       "rules": 14,
+       "whole": [
+        0.41012241414406253,
+        0.9490976250005871
+       ]
+      },
+      "score_read_out": 0.2847241772085952,
+      "score_whole": 0.38482871402723895
+     },
+     {
+      "name": "Lixisenatide",
+      "nulls": 1,
+      "protective": {
+       "difference": 0.5090138428874706,
+       "difference_to_merged": 0.17867453496409727,
+       "how": "conditioned",
+       "merged": [
+        0.5,
+        0.013542072685559191
+       ],
+       "merged_routes": 1,
+       "read_out": [
+        0.0029245034833286316,
+        0.7012304505371271
+       ],
+       "read_out_rule": "best_route",
+       "routes": 7,
+       "rules": 10,
+       "whole": [
+        0.5,
+        0.19221660764965645
+       ]
+      },
+      "score_read_out": 0.0020507508952119337,
+      "score_whole": 0.09610830382482823
+     },
+     {
+      "name": "Dapagliflozin",
+      "nulls": 0,
+      "protective": {
+       "difference": 0.1384662915400332,
+       "difference_to_merged": 0.1384662915400332,
+       "how": "conditioned",
+       "merged": [
+        0.5808503337501304,
+        0.8506151200748914
+       ],
+       "merged_routes": 3,
+       "read_out": [
+        0.5808503337501304,
+        0.8506151200748914
+       ],
+       "read_out_rule": "revision",
+       "routes": 9,
+       "rules": 12,
+       "whole": [
+        0.5812404333728585,
+        0.9890814116149246
+       ]
+      },
+      "score_read_out": 0.4940800763884079,
+      "score_whole": 0.5748941083280974
+     },
+     {
+      "name": "Empagliflozin",
+      "nulls": 0,
+      "protective": {
+       "difference": 0.13846629154007017,
+       "difference_to_merged": 0.13846629154007017,
+       "how": "conditioned",
+       "merged": [
+        0.5697650346727726,
+        0.8506151200748914
+       ],
+       "merged_routes": 3,
+       "read_out": [
+        0.5697650346727726,
+        0.8506151200748914
+       ],
+       "read_out_rule": "revision",
+       "routes": 9,
+       "rules": 12,
+       "whole": [
+        0.5701016481713583,
+        0.9890814116149615
+       ]
+      },
+      "score_read_out": 0.4846507533826551,
+      "score_whole": 0.5638769429373433
+     },
+     {
+      "name": "Spironolactone",
+      "nulls": 0,
+      "protective": {
+       "difference": 0.1077270430771109,
+       "difference_to_merged": 0.10741890393605147,
+       "how": "conditioned",
+       "merged": [
+        0.621516716589208,
+        0.8503081391410594
+       ],
+       "merged_routes": 2,
+       "read_out": [
+        0.621811,
+        0.85
+       ],
+       "read_out_rule": "best_route",
+       "routes": 4,
+       "rules": 5,
+       "whole": [
+        0.6218096585402024,
+        0.9577270430771109
+       ]
+      },
+      "score_read_out": 0.52853935,
+      "score_whole": 0.595523925630496
+     },
+     {
+      "name": "Sotagliflozin",
+      "nulls": 0,
+      "protective": {
+       "difference": 0.12809912448889182,
+       "difference_to_merged": 0.12809912448889182,
+       "how": "conditioned",
+       "merged": [
+        0.5,
+        0.8503082447675148
+       ],
+       "merged_routes": 2,
+       "read_out": [
+        0.5,
+        0.8503082447675148
+       ],
+       "read_out_rule": "revision",
+       "routes": 8,
+       "rules": 11,
+       "whole": [
+        0.5,
+        0.9784073692564066
+       ]
+      },
+      "score_read_out": 0.4251541223837574,
+      "score_whole": 0.4892036846282033
+     },
+     {
+      "name": "Captopril",
+      "nulls": 0,
+      "protective": {
+       "difference": 0.12798966310638848,
+       "difference_to_merged": 0.12798966310638848,
+       "how": "conditioned",
+       "merged": [
+        0.49305033250935504,
+        0.8504285330366126
+       ],
+       "merged_routes": 3,
+       "read_out": [
+        0.49305033250935504,
+        0.8504285330366126
+       ],
+       "read_out_rule": "revision",
+       "routes": 7,
+       "rules": 10,
+       "whole": [
+        0.49281197057279524,
+        0.9784181961430011
+       ]
+      },
+      "score_read_out": 0.41930407098914485,
+      "score_whole": 0.48217619928551203
+     }
+    ],
+    "our_merge_counts_fewer_routes": {
+     "conditioned": 50,
+     "merge/revision": 25
+    },
+    "same_as_our_merged_conclusion": {
+     "merge/revision": 1
+    },
+    "sides_asked": 79,
+    "sides_of_one_route": 44,
+    "top10_read_out": [
+     "Rosuvastatin",
+     "Atorvastatin",
+     "Carvedilol",
+     "Metoprolol",
+     "Colchine",
+     "Amlodipine",
+     "Simvastatin",
+     "Spironolactone",
+     "Dapagliflozin",
+     "Empagliflozin"
+    ],
+    "top10_whole": [
+     "Spironolactone",
+     "Rosuvastatin",
+     "Colchine",
+     "Dapagliflozin",
+     "Carvedilol",
+     "Simvastatin",
+     "Empagliflozin",
+     "Amlodipine",
+     "Metoprolol",
+     "Atorvastatin"
+    ]
+   },
+   "worst": {
+    "chainer": [
+     0.8382592074248281,
+     0.007023468715968162
+    ],
+    "difference": 3.469446951953614e-18,
+    "item": "Quercetin",
+    "port": [
+     0.8382592074248281,
+     0.007023468715968159
+    ],
+    "what": "harmful"
+   }
+  },
+  {
+   "engine_seconds": 0.818,
+   "errors": {
+    "chainer": 0,
+    "port": 0
+   },
+   "first": [
+    "Spermidine",
+    "N_17alphaestradiol",
+    "Rapamycin"
+   ],
+   "items": 108,
+   "k": 1,
+   "kb_version": "879b24a4c5e7078d94ac07cb1ad340278e76c3461b02170d9f39cecad9c7fee9",
+   "kendall_tau_to_default": 0.5122879889235029,
+   "numbers_compared": 720,
+   "over_tolerance": 0,
+   "process": {
+    "calls": 118,
+    "chainer_seconds": 1.7078779191942886,
+    "load_seconds": 1.378173750010319,
+    "peak_rss_mb": 158.6,
+    "processes": 1,
+    "python": "3.10.22",
+    "start_seconds": 1.4010241669602692,
+    "started": true,
+    "wall_seconds": 1.7155620841076598
+   },
+   "request": {
+    "disease": "CardiovascularDisease",
+    "pc_groups": [
+     "PC1M"
+    ],
+    "risk_window": "early",
+    "sex": "M"
+   },
+   "routes": 353,
+   "routes_by_links": {
+    "1": 175,
+    "2": 128,
+    "3": 50
+   },
+   "same_order": true,
+   "score_worst": 1.1102230246251565e-16,
+   "seconds_beta_variance": 7.183738166000694,
+   "seconds_pettachainer": 10.227114708977751,
+   "whole_items": {
+    "failed": [],
+    "how": {
+     "conditioned": 50,
+     "merge/revision": 26,
+     "specializes": 3
+    },
+    "items": 108,
+    "items_that_differ": 79,
+    "items_with_a_side_of_several_routes": 79,
+    "items_with_nulls_among_those_asked": 5,
+    "k": 1,
+    "kendall_tau": 0.6618206992038768,
+    "largest": [
+     {
+      "name": "Canagliflozin",
+      "nulls": 0,
+      "protective": {
+       "difference": 0.4285231078396576,
+       "difference_to_merged": 0.2226572691888658,
+       "how": "conditioned",
+       "merged": [
+        0.6343978530327782,
+        0.9227251487980593
+       ],
+       "merged_routes": 3,
+       "read_out": [
+        0.84026369168357,
+        0.8420910223266234
+       ],
+       "read_out_rule": "best_route",
+       "routes": 9,
+       "rules": 14,
+       "whole": [
+        0.4117405838439124,
+        0.9176125
+       ]
+      },
+      "score_read_out": 0.059715306367392085,
+      "score_whole": -0.2700448982938959
+     },
+     {
+      "name": "Losartan",
+      "nulls": 0,
+      "protective": {
+       "difference": 0.4818662502543235,
+       "difference_to_merged": 0.15049175619151867,
+       "how": "conditioned",
+       "merged": [
+        0.5414637561915187,
+        0.932541152134201
+       ],
+       "merged_routes": 3,
+       "read_out": [
+        0.8728382502543235,
+        0.7615898764666373
+       ],
+       "read_out_rule": "best_route",
+       "routes": 4,
+       "rules": 7,
+       "whole": [
+        0.390972,
+        0.91375
+       ]
+      },
+      "score_read_out": 0.6647447751865461,
+      "score_whole": 0.35725066499999997
+     },
+     {
+      "name": "Hydralazine",
+      "nulls": 0,
+      "protective": {
+       "difference": 0.3010046277260917,
+       "difference_to_merged": 0.12320753909044713,
+       "how": "specializes",
+       "merged": [
+        0.6232075390904471,
+        0.9056023177133332
+       ],
+       "merged_routes": 2,
+       "read_out": [
+        0.8010046277260917,
+        0.7970290642370621
+       ],
+       "read_out_rule": "best_route",
+       "routes": 2,
+       "rules": 4,
+       "whole": [
+        0.5,
+        0.85
+       ]
+      },
+      "score_read_out": 0.04650478545173131,
+      "score_whole": -0.16691918343435191
+     },
+     {
+      "name": "Fenofibrate",
+      "nulls": 0,
+      "protective": {
+       "difference": 0.3717948717948718,
+       "difference_to_merged": 0.11772181687423766,
+       "how": "specializes",
+       "merged": [
+        0.6177218168742377,
+        0.8923834522686181
+       ],
+       "merged_routes": 2,
+       "read_out": [
+        0.8717948717948718,
+        0.7241824104581125
+       ],
+       "read_out_rule": "best_route",
+       "routes": 2,
+       "rules": 4,
+       "whole": [
+        0.5,
+        0.85
+       ]
+      },
+      "score_read_out": 0.6313385116814314,
+      "score_whole": 0.425
+     },
+     {
+      "name": "Metolazone",
+      "nulls": 0,
+      "protective": {
+       "difference": 0.39890820865345733,
+       "difference_to_merged": 0.0780489748469666,
+       "how": "conditioned",
+       "merged": [
+        0.5780489748469666,
+        0.9296517758781938
+       ],
+       "merged_routes": 3,
+       "read_out": [
+        0.8989082086534573,
+        0.7211066745111592
+       ],
+       "read_out_rule": "best_route",
+       "routes": 4,
+       "rules": 7,
+       "whole": [
+        0.5,
+        0.91375
+       ]
+      },
+      "score_read_out": 0.6482087090328779,
+      "score_whole": 0.456875
+     },
+     {
+      "name": "Lixisenatide",
+      "nulls": 1,
+      "protective": {
+       "difference": 0.1599035187287174,
+       "difference_to_merged": 0.14474252100438623,
+       "how": "conditioned",
+       "merged": [
+        0.5,
+        0.8322916666666667
+       ],
+       "merged_routes": 1,
+       "read_out": [
+        0.3400964812712826,
+        0.879460943349139
+       ],
+       "read_out_rule": "best_route",
+       "routes": 7,
+       "rules": 10,
+       "whole": [
+        0.5,
+        0.9770341876710529
+       ]
+      },
+      "score_read_out": 0.299101572248565,
+      "score_whole": 0.48851709383552644
+     },
+     {
+      "name": "Ezetimibe",
+      "nulls": 0,
+      "protective": {
+       "difference": 0.26594521276595745,
+       "difference_to_merged": 0.26594521276595745,
+       "how": "conditioned",
+       "merged": [
+        0.5,
+        0.8104166666666667
+       ],
+       "merged_routes": 1,
+       "read_out": [
+        0.5,
+        0.8104166666666667
+       ],
+       "read_out_rule": "best_route",
+       "routes": 4,
+       "rules": 5,
+       "whole": [
+        0.23405478723404255,
+        0.9277775695926352
+       ]
+      },
+      "score_read_out": 0.40520833333333334,
+      "score_whole": 0.21715078165152135
+     },
+     {
+      "name": "Acetazolamide",
+      "nulls": 0,
+      "protective": {
+       "difference": 0.2777777777777778,
+       "difference_to_merged": 0.08899447531659688,
+       "how": "specializes",
+       "merged": [
+        0.5889944753165969,
+        0.8929106205788364
+       ],
+       "merged_routes": 2,
+       "read_out": [
+        0.7777777777777778,
+        0.7276189604762776
+       ],
+       "read_out_rule": "best_route",
+       "routes": 2,
+       "rules": 4,
+       "whole": [
+        0.5,
+        0.85
+       ]
+      },
+      "score_read_out": 0.5659258581482159,
+      "score_whole": 0.425
+     }
+    ],
+    "our_merge_counts_fewer_routes": {
+     "conditioned": 50,
+     "merge/revision": 25
+    },
+    "same_as_our_merged_conclusion": {
+     "merge/revision": 1
+    },
+    "sides_asked": 79,
+    "sides_of_one_route": 44,
+    "top10_read_out": [
+     "Spermidine",
+     "N_17alphaestradiol",
+     "Rapamycin",
+     "Losartan",
+     "Metolazone",
+     "Captopril",
+     "Fenofibrate",
+     "Metoprolol",
+     "Everolimus",
+     "Rosuvastatin"
+    ],
+    "top10_whole": [
+     "N_17alphaestradiol",
+     "Rapamycin",
+     "Spermidine",
+     "Everolimus",
+     "Colchine",
+     "Meclizine",
+     "Simvastatin",
+     "Spironolactone",
+     "Carvedilol",
+     "Rosuvastatin"
+    ]
+   },
+   "worst": {
+    "chainer": [
+     0.6399346378682568,
+     0.9320666275296778
+    ],
+    "difference": 2.220446049250313e-16,
+    "item": "Metoprolol",
+    "port": [
+     0.6399346378682566,
+     0.9320666275296778
+    ],
+    "what": "protective revision"
+   }
+  }
+ ],
+ "rosuvastatin": {
+  "1": {
+   "item": {
+    "k": 1,
+    "links_from_counts": null,
+    "score": {
+     "chainer": 0.61856965,
+     "difference": 0.0,
+     "port": 0.61856965
+    }
+   },
+   "item_from_counts": {
+    "k": 1,
+    "links_from_counts": 0,
+    "score": {
+     "chainer": 0.61856965,
+     "difference": 0.0,
+     "port": 0.61856965
+    }
+   },
+   "rows": [
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 1,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "route Rosuvastatin → CardiovascularDisease"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 1,
+     "port": [
+      0.5,
+      0.85
+     ],
+     "what": "route Rosuvastatin → CoronaryHeartDisease"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.8104166666666667
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 1,
+     "port": [
+      0.5,
+      0.8104166666666667
+     ],
+     "what": "route Rosuvastatin → Biomarker_LDLCholesterol → AcuteMyocardialInfarction"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.8104166666666667
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 1,
+     "port": [
+      0.5,
+      0.8104166666666667
+     ],
+     "what": "route Rosuvastatin → Biomarker_LDLCholesterol → CoronaryHeartDisease"
+    },
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 1,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "protective side: best single route"
+    },
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 1,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "protective side: routes on disjoint evidence merged"
+    },
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 1,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "protective side: the side as read out (best route)"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.7
+     ],
+     "difference": 0.0,
+     "group": "The route through LDL cholesterol, link by link",
+     "k": 1,
+     "port": [
+      0.5,
+      0.7
+     ],
+     "proof": "(by l1 premise)",
+     "saved": [
+      0.5,
+      0.7
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 1, at Biomarker_LDLCholesterol"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.8104166666666667
+     ],
+     "difference": 0.0,
+     "group": "The route through LDL cholesterol, link by link",
+     "k": 1,
+     "port": [
+      0.5,
+      0.8104166666666667
+     ],
+     "proof": "(by l2 (by l1 premise))",
+     "saved": [
+      0.5,
+      0.8104166666666667
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 2, at CoronaryHeartDisease"
+    },
+    {
+     "chainer": [
+      0.9,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "The two links toward a mechanism (they reach no disease)",
+     "k": 1,
+     "port": [
+      0.9,
+      0.85
+     ],
+     "proof": "(by l1 premise)",
+     "saved": [
+      0.9,
+      0.85
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 1, at Gene_HMGCR"
+    },
+    {
+     "chainer": [
+      0.77,
+      0.7216864295125165
+     ],
+     "difference": 0.0,
+     "group": "The two links toward a mechanism (they reach no disease)",
+     "k": 1,
+     "port": [
+      0.77,
+      0.7216864295125165
+     ],
+     "proof": "(by l2 (by l1 premise))",
+     "saved": [
+      0.77,
+      0.7216864295125165
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 2, at Pathway_LipidMetabolism"
+    },
+    {
+     "chainer": [
+      0.6138644999999999,
+      0.9189189189189189
+     ],
+     "difference": 0.0,
+     "group": "Revisions the page shows",
+     "k": 1,
+     "port": [
+      0.6138644999999999,
+      0.9189189189189189
+     ],
+     "saved": [
+      0.6138644999999999,
+      0.9189189189189189
+     ],
+     "saved_difference": 0.0,
+     "what": "the trial link and the approval link revised (our ranker never does: one evidence unit)"
+    },
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "With `tv_two_sided`: links valued from their trials' counts",
+     "k": 1,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "route Rosuvastatin → CardiovascularDisease"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "With `tv_two_sided`: links valued from their trials' counts",
+     "k": 1,
+     "port": [
+      0.5,
+      0.85
+     ],
+     "what": "route Rosuvastatin → CoronaryHeartDisease"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.8104166666666667
+     ],
+     "difference": 0.0,
+     "group": "With `tv_two_sided`: links valued from their trials' counts",
+     "k": 1,
+     "port": [
+      0.5,
+      0.8104166666666667
+     ],
+     "what": "route Rosuvastatin → Biomarker_LDLCholesterol → AcuteMyocardialInfarction"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.8104166666666667
+     ],
+     "difference": 0.0,
+     "group": "With `tv_two_sided`: links valued from their trials' counts",
+     "k": 1,
+     "port": [
+      0.5,
+      0.8104166666666667
+     ],
+     "what": "route Rosuvastatin → Biomarker_LDLCholesterol → CoronaryHeartDisease"
+    },
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "With `tv_two_sided`: links valued from their trials' counts",
+     "k": 1,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "protective side: best single route"
+    },
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "With `tv_two_sided`: links valued from their trials' counts",
+     "k": 1,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "protective side: routes on disjoint evidence merged"
+    },
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "With `tv_two_sided`: links valued from their trials' counts",
+     "k": 1,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "protective side: the side as read out (best route)"
+    },
+    {
+     "chainer": [
+      0.09543436905516804,
+      0.9998943252668288
+     ],
+     "difference": 0.0,
+     "group": "A two-arm trial as a rule on both sides",
+     "k": 1,
+     "port": [
+      0.09543436905516804,
+      0.9998943252668288
+     ],
+     "saved": [
+      0.09543436905516804,
+      0.9998943252668288
+     ],
+     "saved_difference": 0.0,
+     "what": "the two-arm trial of the page (PMID 30403574) as one two-sided rule; premise certain"
+    },
+    {
+     "chainer": [
+      0.11118156837877827,
+      0.9998943252668288
+     ],
+     "difference": 0.0,
+     "group": "A two-arm trial as a rule on both sides",
+     "k": 1,
+     "port": [
+      0.11118156837877827,
+      0.9998943252668288
+     ],
+     "saved": [
+      0.11118156837877827,
+      0.9998943252668288
+     ],
+     "saved_difference": 0.0,
+     "what": "the same rule, premise certainly false (the control group)"
+    }
+   ],
+   "two_arm": {
+    "compound": "Alirocumab",
+    "pmid": "30403574",
+    "with": {
+     "events": 903,
+     "n": 9462
+    },
+    "without": {
+     "events": 1052,
+     "n": 9462
+    }
+   },
+   "whole_item": {
+    "cases": [
+     {
+      "case": "rosuTrialAndRoute",
+      "chainer": [
+       0.7277289999999998,
+       0.85
+      ],
+      "how": "specializes",
+      "k": 1,
+      "saved": [
+       0.7277289999999998,
+       0.85
+      ],
+      "saved_difference": 0.0,
+      "what": "the trial link and the LDL route"
+     },
+     {
+      "case": "rosuTrialAndApproval",
+      "chainer": [
+       0.6138644999999999,
+       0.9189189189189189
+      ],
+      "how": "merge/revision",
+      "k": 1,
+      "saved": [
+       0.6138644999999999,
+       0.9189189189189189
+      ],
+      "saved_difference": 0.0,
+      "what": "the trial link and the approval link"
+     },
+     {
+      "case": "rosuAll",
+      "chainer": [
+       0.6137422403364352,
+       0.9472972817045539
+      ],
+      "how": "conditioned",
+      "k": 1,
+      "saved": [
+       0.6137422403364352,
+       0.9472972817045539
+      ],
+      "saved_difference": 0.0,
+      "what": "all four counted routes"
+     }
+    ],
+    "legacy": [
+     0.727729,
+     0.85
+    ],
+    "read_out": [
+     0.727729,
+     0.85
+    ],
+    "read_out_rule": "best_route"
+   }
+  },
+  "800": {
+   "item": {
+    "k": 800,
+    "links_from_counts": null,
+    "score": {
+     "chainer": 0.61856965,
+     "difference": 0.0,
+     "port": 0.61856965
+    }
+   },
+   "item_from_counts": {
+    "k": 800,
+    "links_from_counts": 0,
+    "score": {
+     "chainer": 0.61856965,
+     "difference": 0.0,
+     "port": 0.61856965
+    }
+   },
+   "rows": [
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 800,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "route Rosuvastatin → CardiovascularDisease"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 800,
+     "port": [
+      0.5,
+      0.85
+     ],
+     "what": "route Rosuvastatin → CoronaryHeartDisease"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.013537485611083902
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 800,
+     "port": [
+      0.5,
+      0.013537485611083902
+     ],
+     "what": "route Rosuvastatin → Biomarker_LDLCholesterol → AcuteMyocardialInfarction"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.013537485611083902
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 800,
+     "port": [
+      0.5,
+      0.013537485611083902
+     ],
+     "what": "route Rosuvastatin → Biomarker_LDLCholesterol → CoronaryHeartDisease"
+    },
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 800,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "protective side: best single route"
+    },
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 800,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "protective side: routes on disjoint evidence merged"
+    },
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "As the ranker reads the item out",
+     "k": 800,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "protective side: the side as read out (best route)"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.7000000000000001
+     ],
+     "difference": 0.0,
+     "group": "The route through LDL cholesterol, link by link",
+     "k": 800,
+     "port": [
+      0.5,
+      0.7000000000000001
+     ],
+     "proof": "(by l1 premise)",
+     "saved": [
+      0.5,
+      0.7000000000000001
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 1, at Biomarker_LDLCholesterol"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.013537485611083902
+     ],
+     "difference": 0.0,
+     "group": "The route through LDL cholesterol, link by link",
+     "k": 800,
+     "port": [
+      0.5,
+      0.013537485611083902
+     ],
+     "proof": "(by l2 (by l1 premise))",
+     "saved": [
+      0.5,
+      0.013537485611083902
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 2, at CoronaryHeartDisease"
+    },
+    {
+     "chainer": [
+      0.9,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "The two links toward a mechanism (they reach no disease)",
+     "k": 800,
+     "port": [
+      0.9,
+      0.85
+     ],
+     "proof": "(by l1 premise)",
+     "saved": [
+      0.9,
+      0.85
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 1, at Gene_HMGCR"
+    },
+    {
+     "chainer": [
+      0.77,
+      0.19247178372226603
+     ],
+     "difference": 0.0,
+     "group": "The two links toward a mechanism (they reach no disease)",
+     "k": 800,
+     "port": [
+      0.77,
+      0.19247178372226603
+     ],
+     "proof": "(by l2 (by l1 premise))",
+     "saved": [
+      0.77,
+      0.19247178372226603
+     ],
+     "saved_difference": 0.0,
+     "what": "after link 2, at Pathway_LipidMetabolism"
+    },
+    {
+     "chainer": [
+      0.6138645,
+      0.9189189189189189
+     ],
+     "difference": 0.0,
+     "group": "Revisions the page shows",
+     "k": 800,
+     "port": [
+      0.6138645,
+      0.9189189189189189
+     ],
+     "saved": [
+      0.6138645,
+      0.9189189189189189
+     ],
+     "saved_difference": 0.0,
+     "what": "the trial link and the approval link revised (our ranker never does: one evidence unit)"
+    },
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "With `tv_two_sided`: links valued from their trials' counts",
+     "k": 800,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "route Rosuvastatin → CardiovascularDisease"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "With `tv_two_sided`: links valued from their trials' counts",
+     "k": 800,
+     "port": [
+      0.5,
+      0.85
+     ],
+     "what": "route Rosuvastatin → CoronaryHeartDisease"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.013537485611083902
+     ],
+     "difference": 0.0,
+     "group": "With `tv_two_sided`: links valued from their trials' counts",
+     "k": 800,
+     "port": [
+      0.5,
+      0.013537485611083902
+     ],
+     "what": "route Rosuvastatin → Biomarker_LDLCholesterol → AcuteMyocardialInfarction"
+    },
+    {
+     "chainer": [
+      0.5,
+      0.013537485611083902
+     ],
+     "difference": 0.0,
+     "group": "With `tv_two_sided`: links valued from their trials' counts",
+     "k": 800,
+     "port": [
+      0.5,
+      0.013537485611083902
+     ],
+     "what": "route Rosuvastatin → Biomarker_LDLCholesterol → CoronaryHeartDisease"
+    },
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "With `tv_two_sided`: links valued from their trials' counts",
+     "k": 800,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "protective side: best single route"
+    },
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "With `tv_two_sided`: links valued from their trials' counts",
+     "k": 800,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "protective side: routes on disjoint evidence merged"
+    },
+    {
+     "chainer": [
+      0.727729,
+      0.85
+     ],
+     "difference": 0.0,
+     "group": "With `tv_two_sided`: links valued from their trials' counts",
+     "k": 800,
+     "port": [
+      0.727729,
+      0.85
+     ],
+     "what": "protective side: the side as read out (best route)"
+    },
+    {
+     "chainer": [
+      0.09543436905516804,
+      0.9220424868446696
+     ],
+     "difference": 0.0,
+     "group": "A two-arm trial as a rule on both sides",
+     "k": 800,
+     "port": [
+      0.09543436905516804,
+      0.9220424868446696
+     ],
+     "saved": [
+      0.09543436905516804,
+      0.9220424868446696
+     ],
+     "saved_difference": 0.0,
+     "what": "the two-arm trial of the page (PMID 30403574) as one two-sided rule; premise certain"
+    },
+    {
+     "chainer": [
+      0.11118156837877827,
+      0.9220424868446696
+     ],
+     "difference": 0.0,
+     "group": "A two-arm trial as a rule on both sides",
+     "k": 800,
+     "port": [
+      0.11118156837877827,
+      0.9220424868446696
+     ],
+     "saved": [
+      0.11118156837877827,
+      0.9220424868446696
+     ],
+     "saved_difference": 0.0,
+     "what": "the same rule, premise certainly false (the control group)"
+    }
+   ],
+   "two_arm": {
+    "compound": "Alirocumab",
+    "pmid": "30403574",
+    "with": {
+     "events": 903,
+     "n": 9462
+    },
+    "without": {
+     "events": 1052,
+     "n": 9462
+    }
+   },
+   "whole_item": {
+    "cases": [
+     {
+      "case": "rosuTrialAndRoute",
+      "chainer": [
+       0.7277244422273481,
+       0.85
+      ],
+      "how": "specializes",
+      "k": 800,
+      "saved": [
+       0.7277244422273481,
+       0.85
+      ],
+      "saved_difference": 0.0,
+      "what": "the trial link and the LDL route"
+     },
+     {
+      "case": "rosuTrialAndApproval",
+      "chainer": [
+       0.6138645,
+       0.9189189189189189
+      ],
+      "how": "merge/revision",
+      "k": 800,
+      "saved": [
+       0.6138645,
+       0.9189189189189189
+      ],
+      "saved_difference": 0.0,
+      "what": "the trial link and the approval link"
+     },
+     {
+      "case": "rosuAll",
+      "chainer": [
+       0.613863246052088,
+       0.9577270430774698
+      ],
+      "how": "conditioned",
+      "k": 800,
+      "saved": [
+       0.613863246052088,
+       0.9577270430774698
+      ],
+      "saved_difference": 0.0,
+      "what": "all four counted routes"
+     }
+    ],
+    "legacy": [
+     0.727729,
+     0.85
+    ],
+    "read_out": [
+     0.727729,
+     0.85
+    ],
+    "read_out_rule": "best_route"
+   }
+  }
+ },
+ "run_on": "2026-12-19",
+ "schema": "pettachainer-in-runtime/1",
+ "service_petta": "fea83178af3722666d2948d074591d10a3134f56",
+ "spike": [
+  {
+   "chainer": [
+    0.5,
+    0.013537485611083902
+   ],
+   "difference": 0.0,
+   "group": "",
+   "k": 800,
+   "port": [
+    0.5,
+    0.013537485611083902
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "saved": [
+    0.5,
+    0.013537485611083902
+   ],
+   "saved_difference": 0.0,
+   "what": "Case 1. Two-link route, one-sided rules (0.5, 0.70), (0.5, 0.75)"
+  },
+  {
+   "chainer": [
+    0.26,
+    0.8086691946242723
+   ],
+   "difference": 0.0,
+   "group": "",
+   "k": 800,
+   "port": [
+    0.26,
+    0.8086691946242723
+   ],
+   "saved": [
+    0.26,
+    0.8086691946242723
+   ],
+   "saved_difference": 0.0,
+   "what": "Case 2. The same route, \"without\" side (0.02, 1.0) on both rules"
+  },
+  {
+   "chainer": [
+    0.0159532636782384,
+    0.9175342748170292
+   ],
+   "difference": 0.0,
+   "group": "",
+   "k": 800,
+   "port": [
+    0.0159532636782384,
+    0.9175342748170292
+   ],
+   "saved": [
+    0.0159532636782384,
+    0.9175342748170292
+   ],
+   "saved_difference": 0.0,
+   "what": "Case 3. A two-arm trial as one rule, 142 and 251 of 8,901; premise certain"
+  },
+  {
+   "chainer": [
+    0.028199078755196047,
+    0.9175342748170292
+   ],
+   "difference": 0.0,
+   "group": "",
+   "k": 800,
+   "port": [
+    0.028199078755196047,
+    0.9175342748170292
+   ],
+   "saved": [
+    0.028199078755196047,
+    0.9175342748170292
+   ],
+   "saved_difference": 0.0,
+   "what": "Case 3, the control group: the same rule, premise certainly false"
+  },
+  {
+   "chainer": [
+    0.0652,
+    0.9473684210526316
+   ],
+   "difference": 0.0,
+   "group": "",
+   "k": 800,
+   "port": [
+    0.0652,
+    0.9473684210526316
+   ],
+   "proof": "(merge/revision b a)",
+   "saved": [
+    0.0652,
+    0.9473684210526316
+   ],
+   "saved_difference": 0.0,
+   "what": "Case 4. Revision of (0.0, 0.90) and (0.1304, 0.90)"
+  },
+  {
+   "chainer": [
+    0.5,
+    0.8104166666666667
+   ],
+   "difference": 0.0,
+   "group": "",
+   "k": 1,
+   "port": [
+    0.5,
+    0.8104166666666667
+   ],
+   "proof": "(by l2 (by l1 premise))",
+   "saved": [
+    0.5,
+    0.8104166666666667
+   ],
+   "saved_difference": 0.0,
+   "what": "Case 1. Two-link route, one-sided rules (0.5, 0.70), (0.5, 0.75)"
+  },
+  {
+   "chainer": [
+    0.26,
+    0.8046127858627858
+   ],
+   "difference": 0.0,
+   "group": "",
+   "k": 1,
+   "port": [
+    0.26,
+    0.8046127858627858
+   ],
+   "saved": [
+    0.26,
+    0.8046127858627858
+   ],
+   "saved_difference": 0.0,
+   "what": "Case 2. The same route, \"without\" side (0.02, 1.0) on both rules"
+  },
+  {
+   "chainer": [
+    0.0159532636782384,
+    0.9998876656931027
+   ],
+   "difference": 0.0,
+   "group": "",
+   "k": 1,
+   "port": [
+    0.0159532636782384,
+    0.9998876656931027
+   ],
+   "saved": [
+    0.0159532636782384,
+    0.9998876656931027
+   ],
+   "saved_difference": 0.0,
+   "what": "Case 3. A two-arm trial as one rule, 142 and 251 of 8,901; premise certain"
+  },
+  {
+   "chainer": [
+    0.028199078755196047,
+    0.9998876656931027
+   ],
+   "difference": 0.0,
+   "group": "",
+   "k": 1,
+   "port": [
+    0.028199078755196047,
+    0.9998876656931027
+   ],
+   "saved": [
+    0.028199078755196047,
+    0.9998876656931027
+   ],
+   "saved_difference": 0.0,
+   "what": "Case 3, the control group: the same rule, premise certainly false"
+  },
+  {
+   "chainer": [
+    0.0652,
+    0.9473684210526316
+   ],
+   "difference": 0.0,
+   "group": "",
+   "k": 1,
+   "port": [
+    0.0652,
+    0.9473684210526316
+   ],
+   "proof": "(merge/revision b a)",
+   "saved": [
+    0.0652,
+    0.9473684210526316
+   ],
+   "saved_difference": 0.0,
+   "what": "Case 4. Revision of (0.0, 0.90) and (0.1304, 0.90)"
+  }
+ ],
+ "timings": {
+  "growth": [
+   {
+    "knowledge_bases_held": 1,
+    "revision_ms": 2.131042070686817,
+    "route_ms": 13.934916933067143
+   },
+   {
+    "knowledge_bases_held": 100,
+    "revision_ms": 2.4487910559400916,
+    "route_ms": 42.76995803229511
+   },
+   {
+    "knowledge_bases_held": 200,
+    "revision_ms": 2.656416967511177,
+    "route_ms": 73.04254197515547
+   },
+   {
+    "knowledge_bases_held": 300,
+    "revision_ms": 2.8533750446513295,
+    "route_ms": 99.71112501807511
+   },
+   {
+    "knowledge_bases_held": 400,
+    "revision_ms": 3.008957952260971,
+    "route_ms": 131.242208997719
+   }
+  ],
+  "peak_rss_mb_after_400": 217.1,
+  "peak_rss_mb_recycled": 168.1,
+  "recycled_300_routes": {
+   "processes": 2,
+   "recycle_after": 150,
+   "seconds": 13.37827708304394,
+   "start_seconds": 2.789555582916364
+  },
+  "start_cold_seconds": 15.927498708013445,
+  "start_warm_seconds": 1.404074167017825
+ }
+}

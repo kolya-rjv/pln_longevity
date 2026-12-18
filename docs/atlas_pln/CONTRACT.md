@@ -662,6 +662,11 @@ best. The result is reported BESIDE the default, never in its place.
 
 Both are in the request log's allowlist for `/atlas/rank` (they are not patient data).
 
+A fifth name, `pettachainer`, is accepted where PeTTaChainer is installed (`bash scripts/setup_pettachainer.sh`): the
+same routes and revisions valued by PeTTaChainer's own code in a child process, with `tv_k` as for `beta_variance`.
+It is never the default and the Atlas tab does not offer it. Without the install: 503 `tv_policy_unavailable`; a chainer
+that misses its deadline or dies: 504 or 502 `tv_policy_failed`. See `docs/pettachainer_spike/IN_RUNTIME.md`.
+
 ### The policies
 
 One route is an ordered list of links `(strength, confidence)` from a premise (the candidate, certain: `(1.0, 1.0)`).

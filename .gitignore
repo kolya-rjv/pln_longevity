@@ -242,3 +242,6 @@ data/nhanes/*.zip
 
 # PeTTa migration: pinned upstream checkouts (scripts/setup_petta.sh)
 .petta/
+
+# PeTTaChainer and the PeTTa it needs (scripts/setup_pettachainer.sh); not the service's engine
+.petta_chainer/
