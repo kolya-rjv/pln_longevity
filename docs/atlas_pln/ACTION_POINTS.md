@@ -3,7 +3,7 @@
 **As of 19 December 2026, after the call, the four follow-up sessions and the first repairs.** This list is the 11 December list plus what the 18 December call added (the Fibonacci step: list N + call N+1). It replaces `HANDOFF_2026-12-18.md` as the place to look for what is open.
 
 - **From the 11 December list (31 items):** 17 complete, 4 implemented with decisions open, 10 open.
-- **From the 18 December call and its follow-up sessions (14 items, G1–G14):** 6 complete (G1, G2, G5, G8, G11, G12), 1 with its design done and a decision open (G3), 7 open.
+- **From the 18 December call and its follow-up sessions (14 items, G1–G14):** 6 complete (G1, G2, G5, G8, G11, G12), 2 built with a decision open (G3 design, G13 behind a switch), 6 open.
 - **Next call:** not scheduled; the group is off for two weeks, so probably 8 January 2027.
 
 The four technical questions prepared for the PLN team were not raised on 18 December, so the five joint decisions are all still open.
@@ -57,7 +57,7 @@ Items that touch the same files must not run at the same time. The "Touches" lin
 | G10 | Atlas facts in the patient knowledge base | Triage | Open | Igor and Nikolai, then agent |
 | G11 | Stale pointers to the retired `RCT_Human` tier | Triage | Done 19 Dec | |
 | G12 | Repair the stale and environment-bound tests | Triage | Done 19 Dec | |
-| G13 | One study id, two spellings | G2, G5 | Open | Agent |
+| G13 | One study id, two spellings | G2, G5 | Built, switch off | Decision 2 |
 | G14 | Engine runs killed at the 60 s deadline | Triage | Open | Igor (server log) |
 
 ## What the 18 December call added
@@ -73,7 +73,7 @@ The demo showed the Atlas tab with the rule-set picker. Nil, Jonathan and Michae
 **G4. Clarifications to the PLN team.** Five things need a follow-up note, with the Atlas tab link once G7 is done:
 
 1. Harmful is not the complement of protective. They are two conclusions from routes of opposite sign, each with its own truth value.
-2. Double counting is guarded against by design: every link names its study, and routes that share a study are not merged. DrugAge holds animal lifespan experiments only, so no human trial is in it. The guard has a gap (G13): a paper cited by both an Atlas link and a DrugAge row is not recognised as one study. Say so, or fix G13 first.
+2. Double counting is guarded against by design: every link names its study, and routes that share a study are not merged. DrugAge holds animal lifespan experiments only, so no human trial is in it. The guard had one gap (G13): a paper cited by both an Atlas link and a DrugAge row was not recognised as one study. It is one paper and one compound, spermidine, whose score moves by 0.02; the fix is built and waits for decision 2.
 3. DrugAge-heavy compounds rise at k = 1 because many papers pool, not because strains or doses count separately. Rows of one paper count once.
 4. The engine is PeTTa with the lib_pln-based chainer. Roman's rules are his formulas ported to Python and applied to the same routes. PeTTaChainer itself was run on four cases only (`docs/pettachainer_spike/RESULTS.md`).
 5. "The ranking barely changes" is not evidence that the rule sets agree (G2). For approved drugs they are never asked to disagree, because one direct link decides each score.
@@ -98,22 +98,13 @@ People to tag: Nil Geisweiller, Jonathan Warrell, Michael Duncan, Matthew Ikle, 
 
 **G12. Repair the stale and environment-bound tests. Done.** Groups D, E and F of the triage. Two things to know. The runner loads the whole application knowledge base whatever files a caller names, so the tests pinned to the curated graph now drop `build/` through a fixture (`curated_kb` in `tests/test_pln_chainer.py`). And the ten setup errors of the chainer tests did not go away: one test passes and nine now fail on the Atlas routes of G10, which is what they fail on without `build/`. The Atlas tab's event is named `on_rank` again. No golden answer was re-recorded.
 
-**G13. One study id, two spellings.** Atlas links name a study as `PMID:27841876`; the DrugAge build names it `PMID_27841876`. Spermidine's human cohort link and its animal-lifespan route cite that one paper, and the ranker merges them as independent evidence. The paper reports both a mouse experiment and a human cohort, so whether they are one observation or two is decision 2; today the code does not get to ask. Brief below. Also noticed: the symbol for colchicine is spelled `Colchine`; one spermidine claim is stored twice with two citations; amlodipine and colchicine tie exactly, so their order is decided by name.
+**G13. One study id, two spellings. Built, switch off.** Atlas links name a study as `PMID:27841876`; the DrugAge build names it `PMID_27841876`, and the pooled animal-lifespan link took no part in the grouping by study at all. The request field `one_paper_one_unit` of `/atlas/rank` corrects it and is off by default; with it off, all 35 recorded rankings are reproduced exactly. Measured in `eval/STUDY_ID_REPORT.md`: one paper in the whole knowledge base is written both ways, and one compound, spermidine, is affected. Under today's rules its score falls from 0.397 to 0.375 and its rank from 70 to 75. At k = 1 nothing moves: spermidine is first there on the animal-lifespan route alone, so the double counting is not why. The switch waits for decision 2, because that paper reports both a mouse experiment and a human cohort. Reported, not changed: the symbol `Colchine` for colchicine (1,192 occurrences in 46 files); the spermidine claim stored twice cites two different papers, which the build does on purpose; six papers are cited by two or more Atlas links with no `EvidenceId` joining them, none on a counted cardiovascular route.
 
 **G14. Engine runs killed at the 60 s deadline.** Three engine runs out of roughly 3,000 were killed at the deadline on queries that take 7 seconds, each time with several engine processes running. The cause is not established. Search the deployed server's log for "exceeded the 60 s deadline" since 17 December before raising any timeout.
 
 ## Briefs an agent can take now
 
-These need no decision and no person. G13, B3-ITP and D5-inventory touch different files and can run in parallel. G9 is the only one that edits `pln_chat/atlas_tab.py`.
-
-### G13 · One study id, two spellings
-
-- **Goal:** a paper is one study to the ranker however its id was written.
-- **Start from:** `eval/TRACE_COMPARISON.md` (the spermidine worked item), `build/drugage_etl.metta` (`ReportedIn … PMID_<id>`), `pln_chat/core/atlas_ranker.py` (evidence units), `pln_chat/core/atlas_tv.py` (`TwoSidedTable.get`, which already strips `PMID:`).
-- **Do:** find every place a study id is compared and make one normalising function serve them all. List every compound whose routes share a paper across the two spellings, with its score before and after. Fix the `Colchine` symbol and the duplicated spermidine claim only if nothing else reads them; otherwise report them.
-- **Done when:** a test shows the two spellings name one evidence unit, and a short report lists the compounds whose score moves. The change stays behind a flag until decision 2 says whether a mouse experiment and a human cohort in one paper are one observation.
-- **Touches:** `pln_chat/core/atlas_ranker.py`, `pln_chat/core/atlas_tv.py`, a test file. Do not run with F4.
-- **Size:** 1 day.
+These need no decision and no person. B3-ITP and D5-inventory touch different files and can run in parallel. G9 is the only one that edits `pln_chat/atlas_tab.py`.
 
 ### B3-ITP · Verify the ITP cohort counts
 
@@ -148,7 +139,7 @@ These need no decision and no person. G13, B3-ITP and D5-inventory touch differe
 - **Start from:** `docs/pettachainer_spike/RESULTS.md`, branch `pettachainer-spike`, `pln_chat/core/metta_runtime.py`, `scripts/setup_petta.sh`.
 - **Do:** pin PeTTaChainer at a commit and the PeTTa it needs (the spike needed Roman's fork, branch `pr/compact-datatypes`, upstream pull request 293). Run the four spike cases and the rosuvastatin and rapamycin routes through it from the service, and compare with the Python port to six decimals.
 - **Done when:** a `tv_policy` value runs the real chainer behind a flag, the comparison is in a report, and the default is unchanged. If our pinned PeTTa and the one PeTTaChainer needs cannot coexist, say so and stop.
-- **Touches:** `pln_chat/core/`, `scripts/setup_petta.sh`, `deploy/`. Do not run with G10 or G13 in flight.
+- **Touches:** `pln_chat/core/`, `scripts/setup_petta.sh`, `deploy/`. Do not run with G10 in flight.
 - **Size:** 2–3 days. The pin is a question for Roman (G6); the spike can start without the answer.
 
 ### E1 · Candidate links without direct human evidence
@@ -222,6 +213,7 @@ Carried over; none was raised on 18 December.
 | G3 (design) | `docs/atlas_pln/NHANES_VALIDATION_DESIGN.md` |
 | G5 | `docs/atlas_pln/LINK_TYPES.md`, `scripts/atlas/link_types.py` |
 | G8 | `docs/atlas_pln/SUITE_TRIAGE_2026-12-18.md` |
+| G13 | `pln_chat/core/study_ids.py`, `docs/atlas_pln/eval/STUDY_ID_REPORT.md` |
 | G11 | `pln_chat/prompts/few_shot_examples.json`, `pln_chat/API.md`, `tests/test_ontology_expansion.py` |
 | G12 | `tests/` (`test_linage2.py`, `test_atlas_safety.py`, `test_pln_chainer.py`, `test_pln_fixes.py`, `test_patient_stack.py`, `test_petta_sandbox.py`, `test_runtime_grounding.py`) |
 | F2 | `kb/`, commit `c879295` |
