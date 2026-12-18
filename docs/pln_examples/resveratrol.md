@@ -52,7 +52,7 @@ A DrugAge row is one experiment: a compound, a species, a dose, and the change o
 Each row gets its own truth value:
 
 - **Strength** = |Δ| / (|Δ| + 20), where Δ is the reported change of average lifespan in percent. A change of 20% gives 0.50, and a change of zero gives 0. The 20 is set by hand.
-- **Confidence** = a tier constant × a significance gate. A *tier* is one of our 13 evidence categories, each with one hand-set confidence. An ITP row has the tier `ITP_Negative` or `ITP_Positive`, both 0.90, and no gate. Any other row takes its tier from the animal (Table 2.1) and a gate of 1.00 for a significant result, 0.60 when significance is not reported and 0.40 for a non-significant one.
+- **Confidence** = a tier constant × a significance gate. A *tier* is one of our 12 evidence categories, each with one hand-set confidence. An ITP row has the tier `ITP_Negative` or `ITP_Positive`, both 0.90, and no gate. Any other row takes its tier from the animal (Table 2.1) and a gate of 1.00 for a significant result, 0.60 when significance is not reported and 0.40 for a non-significant one.
 - **Direction** = the sign of Δ. A positive change goes to the protective side, a negative one to the harmful side. A change of exactly zero has no sign; section 4 is about that.
 
 **Table 2.1.** The 170 rows by species.
@@ -286,7 +286,7 @@ The chainer and the fold agree on revision, at both k: revision adds counts, and
 
 ## How this page was made
 
-- The run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `715352adec28`, engine petta, rule set `legacy`) into [`recorded/resveratrol.json`](recorded/resveratrol.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
+- The run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `5da1258111a4`, engine petta, rule set `legacy`) into [`recorded/resveratrol.json`](recorded/resveratrol.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
 - The rows, each side's members and the fold under each convention and for mice alone are recorded from `pln_chat/ontology/drugage_fold.py` (`fold_compound` with `zero_rows`), and the recorder checks that the default fold is the link the ranker chained.
 - Tables 5.1 and 5.2 are computed by `pln_chat/core/tv_policy.py`; nothing in them is typed.
 - The chainer's answers were produced by `scripts/atlas/examples/run_chainer_cases.sh` and are read from `chainer/output/`; the spike's answer is read from `docs/pettachainer_spike/output/`.

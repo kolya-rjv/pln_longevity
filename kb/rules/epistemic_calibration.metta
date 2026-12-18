@@ -27,7 +27,7 @@
 (: evidence-confidence (-> EvidenceCategory Number))
 
 ;; High Confidence (Clinical / Standardized)
-(= (evidence-confidence RCT_Human) 1.0)
+;; RCT_Human remains a legacy category. Use SingleHumanTrial for an individual trial.
 (= (evidence-confidence ITP_Positive) 0.90)
 (= (evidence-confidence ITP_Negative) 0.90)        ; High confidence in negative results too
 (= (evidence-confidence MultipleHumanTrials) 0.85)

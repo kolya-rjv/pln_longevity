@@ -55,7 +55,7 @@ DrugAge is a public database of lifespan experiments. Our build of it holds 37 r
 Each row gets its own truth value:
 
 - **Strength** = |Δ| / (|Δ| + 20), where Δ is the reported change of average lifespan in percent. A change of 20% gives 0.50. The 20 is set by hand.
-- **Confidence** = a tier constant × a significance gate. A *tier* is one of our 13 evidence categories, each with one hand-set confidence. An ITP row has the tier `ITP_Positive` when its result is significant and `ITP_Negative` when it is not, both 0.90, and no gate. Any other row takes its tier from the animal: `AnimalStudies_Single` (0.50) for a vertebrate, `InVitro` (0.35) for a worm or a fly. Its gate is 1.00 for a significant result, 0.60 when significance is not reported and 0.40 for a non-significant one.
+- **Confidence** = a tier constant × a significance gate. A *tier* is one of our 12 evidence categories, each with one hand-set confidence. An ITP row has the tier `ITP_Positive` when its result is significant and `ITP_Negative` when it is not, both 0.90, and no gate. Any other row takes its tier from the animal: `AnimalStudies_Single` (0.50) for a vertebrate, `InVitro` (0.35) for a worm or a fly. Its gate is 1.00 for a significant result, 0.60 when significance is not reported and 0.40 for a non-significant one.
 
 **Table 2.1.** The 16 ITP rows. A star marks the row that stands for its paper in the fold below.
 
@@ -280,7 +280,7 @@ What a count-based version of this page would need, and does not have: for each 
 
 ## How this page was made
 
-- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `715352adec28`, engine petta, rule set `legacy`) into [`recorded/rapamycin.json`](recorded/rapamycin.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
+- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `5da1258111a4`, engine petta, rule set `legacy`) into [`recorded/rapamycin.json`](recorded/rapamycin.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
 - The fold's members are recorded from `pln_chat/ontology/drugage_fold.py`, and the recorder checks that they pool to the link the ranker chained.
 - The one study size comes from [`recorded/full_text_quotes.json`](recorded/full_text_quotes.json), which says how it was read.
 - Tables 4.1, 6.1 and 6.2 are computed by `pln_chat/core/tv_policy.py`; nothing in them is typed.

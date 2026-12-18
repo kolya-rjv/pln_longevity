@@ -34398,7 +34398,8 @@
     "year": 2017,
     "design": "RandomizedControlledTrial",
     "comparator": "aspirin 100 mg alone (double-dummy: rivaroxaban placebo)",
-    "comparator_kind": "placebo",
+    "comparator_kind": "active",
+    "comparison": "rivaroxaban plus aspirin vs aspirin alone",
     "population": "27,395 participants with stable atherosclerotic vascular disease",
     "endpoint": "cardiovascular death, stroke, or MI (rivaroxaban 2.5 mg bid plus aspirin vs aspirin alone)",
     "measure": "hazard ratio",
@@ -34565,6 +34566,7 @@
     "design": "RandomizedControlledTrial",
     "comparator": "placebo, on low-dose aspirin",
     "comparator_kind": "placebo",
+    "comparison": "ticagrelor 60 mg twice daily vs placebo on aspirin",
     "population": "21,162 patients with a myocardial infarction 1 to 3 years earlier",
     "endpoint": "cardiovascular death, myocardial infarction, or stroke (primary efficacy end point), ticagrelor 60 mg twice daily vs placebo",
     "measure": "hazard ratio",
@@ -34608,7 +34610,7 @@
     "measure": "relative risk",
     "stated": "0.87",
     "hr": 0.87,
-    "ci95": [
+    "ci": [
      0.77,
      0.97
     ],

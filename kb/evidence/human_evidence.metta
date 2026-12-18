@@ -73,7 +73,7 @@
 ;; 0. Why there is still no MetaAnalysis_Human tier
 ;; ================================================================
 ;; The evaluation reported that the KB has "no human-evidence tier". That is not
-;; quite right: epistemic_calibration.metta already has RCT_Human (1.0),
+;; quite right: epistemic_calibration.metta already has
 ;; MultipleHumanTrials (0.85), SingleHumanTrial (0.70) and Epidemiological
 ;; (0.60), and every record below lands on one of them. What is genuinely absent
 ;; is a META-ANALYSIS tier and a MECHANISTIC-CONSENSUS tier, both already written

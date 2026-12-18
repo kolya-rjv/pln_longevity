@@ -517,6 +517,7 @@ def test_a_surrogate_route_on_the_study_of_a_null_is_dropped(tmp_path):
 @real_petta
 def test_a_null_at_confidence_one_is_left_out_by_name(tmp_path):
     copy = _fixture_copy(tmp_path, {"atlas_compounds_cvd.metta": _append(
+        "(= (evidence-confidence RCT_Human) 1.0)\n"
         '(HumanNull Colchicine CardiovascularDisease "66666666" RCT_Human)')})
     r = _rank_copy(copy)
     assert _item(r, "Colchicine")["human_nulls"] == [] and _item(r, "Colchicine")["score"] == _item(_canonical(), "Colchicine")["score"]

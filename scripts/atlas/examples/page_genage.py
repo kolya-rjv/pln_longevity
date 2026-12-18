@@ -198,7 +198,7 @@ def genage_page(inputs: Any) -> str:
             f"{count(counts['human_records'])} human records have more than one reason and would take the largest weight.", "",
             f"Two limits of this number. It is a confidence with no strength, and it is attached to no statement: it "
             f"does not say what about the gene is {num(weight)} certain. And no rule applies it. We searched every `.metta` "
-            f"file of the repository root: `selection-basis-confidence` is defined in `epistemic_calibration.metta` and "
+            f"file in the repository root and `kb/`. The function `selection-basis-confidence` is defined in `kb/rules/epistemic_calibration.metta` and "
             f"called nowhere, and the comment's \"use the maximum\" is not written as a rule.", ""]
 
     # ── 3 ──

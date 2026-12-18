@@ -69,10 +69,6 @@
     "file": "epistemic_calibration.metta:67",
     "value": 0.4
    },
-   "RCT_Human": {
-    "file": "epistemic_calibration.metta:30",
-    "value": 1.0
-   },
    "SingleHumanTrial": {
     "file": "epistemic_calibration.metta:52",
     "value": 0.7
@@ -5015,7 +5011,7 @@
    "lib_pln_restricted.metta",
    "atlas_ranking.metta"
   ],
-  "kb_version": "715352adec28b4e62a85691ba938468839b8ecb7388688748470b119ab49a0b1",
+  "kb_version": "5da1258111a434f6ba067298ad162365729fa3e24a773c7aa031f0bf896bffac",
   "leak": 0.02,
   "mapping": "affine",
   "mortality_in_score": true,

@@ -188,7 +188,7 @@ One filled record, PMID 38785209:
    "file": "atlas_compounds_risks.metta",
    "source_kind": "PubMedRandomizedControlledTrial",
    "category": "SingleHumanTrial",
-   "note": "PMID:38785209; FLOW; RCT; hazard ratio 0.76 (0.66-0.88) vs placebo",
+   "note": "PMID:38785209; FLOW; RCT; hazard ratio 0.76 (0.66-0.88) vs placebo; endpoint: major kidney disease events (kidney failure, at least 50% eGFR reduction, or death from kidney-related or cardiovascular causes)",
    "cited_in": [
     "EffectSource",
     "EvidenceId"
@@ -820,7 +820,7 @@ Two cautions. The outcome is the one the link's note uses, shown in the third co
 
 ## What the reading turned up about the knowledge base
 
-56 observations, none of them acted on: no `.metta` file was edited. They are for whoever owns the notes to accept or dismiss.
+56 original observations. See [the review](EVIDENCE_REVIEW.md) for corrections and pending decisions. The observations below preserve the original readings.
 
 ### The number is for another outcome than the link's
 

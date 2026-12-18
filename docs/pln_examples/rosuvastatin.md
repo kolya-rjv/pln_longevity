@@ -36,7 +36,7 @@ The next two candidates score 0.572 (Atorvastatin) and 0.5653 (Carvedilol).
 
 Truth values are assigned by three conventions:
 
-- **Confidence is a tier constant.** Every link is filed under one of 13 evidence categories, which we call *tiers* ("single human trial", "Mendelian randomisation" and so on). Each tier has one confidence, set by hand in `epistemic_calibration.metta`. A link's confidence is its tier's constant. It does not depend on the size of the study.
+- **Confidence is a tier constant.** Every link is filed under one of 12 evidence categories, which we call *tiers* ("single human trial", "Mendelian randomisation" and so on). Each tier has one confidence, set by hand in `epistemic_calibration.metta`. A link's confidence is its tier's constant. It does not depend on the size of the study.
 - **Strength follows one of three rules.** Where a trial's primary end point gives an outcome ratio (a hazard ratio, say), s = x / (x + h) with x = |ln ratio| and h = 0.2169. h is the median of x over the approved drugs that have such a ratio, so a drug with the median effect gets 0.50 (`atlas_compounds_cvd.metta:63`). Where there is no usable ratio, s = 0.50, which we call the *floor*: the direction is known, the size is not. Mechanism links take a fixed constant per kind of link.
 - **An evidence unit is a study.** A link names the study it rests on in `EvidenceId` atoms. Links whose study ids overlap are one *evidence unit*, and routes that share a unit are treated as one piece of evidence.
 
@@ -52,7 +52,7 @@ Truth values are assigned by three conventions:
 | L6 | `Rosuvastatin` → `Gene_HMGCR` | `Neg` | (0.90, 0.85) | fixed constant | `MultipleHumanTrials` 0.85 | none |
 | L7 | `Gene_HMGCR` → `Pathway_LipidMetabolism` | `Pos` | (0.80, 0.65) | fixed constant | `AnimalStudies_Replicated` 0.65 | none |
 
-**Table 2.2.** The tiers these links use (4 of the 13).
+**Table 2.2.** The tiers these links use (4 of the 12).
 
 | Tier | Confidence | Set in | Links |
 |---|---|---|---|
@@ -67,7 +67,7 @@ Truth values are assigned by three conventions:
 ; atlas_compounds_cvd.metta:605
 (Effect Rosuvastatin CardiovascularDisease Neg (stv 0.727729 0.85))
 ; atlas_compounds_cvd.metta:606
-(EffectSource Rosuvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1496:phase4:D002318,D003324,D050197; PMID:18997196; JUPITER; RCT; hazard ratio 0.56 (0.46-0.69) vs placebo" MultipleHumanTrials)
+(EffectSource Rosuvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1496:phase4:D002318,D003324,D050197; PMID:18997196; JUPITER; RCT; hazard ratio 0.56 (0.46-0.69) vs placebo; endpoint: MI, stroke, arterial revascularization, hospitalization for unstable angina, or death from cardiovascular causes" MultipleHumanTrials)
 ; atlas_biomarkers_cvd.metta:134
 (EvidenceId Rosuvastatin CardiovascularDisease "PMID:18997196")
 ; atlas_compounds_risks.metta:5564
@@ -396,7 +396,7 @@ The chainer returns exactly these: with the premise true, (0.0954, 0.922042) at 
 
 ## How this page was made
 
-- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `715352adec28`, engine petta, rule set `legacy`) into [`recorded/rosuvastatin.json`](recorded/rosuvastatin.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
+- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `5da1258111a4`, engine petta, rule set `legacy`) into [`recorded/rosuvastatin.json`](recorded/rosuvastatin.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
 - Study designs, sizes and effects come from `data/atlas/study_records.json`, one record per cited paper, read from its PubMed abstract.
 - Tables 3.7, 4.1 and 4.2 are computed by `pln_chat/core/tv_policy.py`; nothing in them is typed.
 - The chainer's answers were produced by `scripts/atlas/examples/run_chainer_cases.sh` and are read from `chainer/output/`.

@@ -115,7 +115,7 @@
 ;; One EvidenceLevel per supplement (single atom -> deterministic tier lookup). The
 ;; category is read straight back through evidence-confidence, so a supplement's
 ;; recommendation confidence is its evidence tier's confidence — and every one of these
-;; sits below RCT_Human / ITP, the Layer-4 "supplements carry lower confidence" invariant.
+;; sits below ITP, the Layer-4 "supplements carry lower confidence" invariant.
 (EvidenceLevel Omega3      MultipleHumanTrials)   ; 0.85  extensive human (Tier1)
 (EvidenceLevel Berberine   MultipleHumanTrials)   ; 0.85  multiple trials  (Tier1)
 (EvidenceLevel Fisetin     AnimalStudies_Single)  ; 0.50  animal + early human (Tier2)

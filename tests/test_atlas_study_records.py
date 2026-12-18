@@ -521,3 +521,12 @@ def test_the_command_line(stored, capsys):
     assert sr.main(["render", "--check"]) == 0
     assert sr.main(["check"] + ([] if stored["cache"] else ["--offline"])) == 0
     assert "FAIL" not in capsys.readouterr().out
+
+
+def test_nonstandard_interval_coverage_survives_collection():
+    effects = sr.snapshot_effects()
+    valsartan = next(r for r in sr.load_doc()["records"] if r["pmid"] == "11759645")
+    for link in valsartan["links"]:
+        kb = sr.kb_effect_of(link, valsartan["pmid"], effects)
+        assert kb["ci_level"] == 97.5
+        assert not sr.agrees_with_kb(dict(kb, ci_level=95), kb)

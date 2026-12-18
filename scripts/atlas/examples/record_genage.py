@@ -14,7 +14,7 @@ What is recorded, for the gene of `common.GENAGE`:
   ignored, the key the service's gene lookup uses), every field as the table has it, and counts over both tables;
 * `atoms`: the atoms the parsers write for those rows, each with the file and line it would stand on under build/;
 * `calibration`: the `selection-basis-confidence` table with file and line, and every place a `.metta` file of the
-  repository root uses that function or one of the GenAge predicates outside its own declaration;
+  curated knowledge base uses that function or one of the GenAge predicates outside its own declaration;
 * `lookup`: what the service's gene lookup (`GET /genes/<symbol>`, `ontology.gene_index`) returns;
 * `queries`: questions put to the ranker's knowledge base with the gene's GenAge atoms added, and the engine's answers;
 * `ranker`: the ranker's run for the drug that acts on the gene (`record.record_case`), with where its links lead;
@@ -122,7 +122,7 @@ def _calibration(stack: Stack) -> dict:
             break
         note_lines.append({"text": line.lstrip(";").strip(), "file": f"{name}:{number}"})
     policy_note = [n for n in reversed(note_lines) if n["text"] and set(n["text"]) != {"-"}]
-    # every use of the function or of a GenAge predicate in a .metta file of the repository root, outside a declaration
+    # every use of the function or of a GenAge predicate in a .metta file of the curated knowledge base, outside a declaration
     uses: dict[str, list] = {s: [] for s in (CALIBRATION_FUNCTION, *PREDICATES)}
     stack_files = {Path(p).name for p in pln_runner.full_kb_paths()}
     for path in curated_metta_paths(pln_runner.ONTOLOGY_DIR):
