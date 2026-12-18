@@ -309,3 +309,72 @@ def test_the_tab_shows_the_ranker_s_message_not_a_traceback(monkeypatch):
     monkeypatch.setattr(sel, "BUILD_DRUGAGE", REPO / "no-such-dir" / "drugage_etl.metta")
     status, *_ = atlas_tab.on_rank("M", ["PC1M"], "Early")
     assert "atlas_kb_missing" in status and "bash scripts/run_etl.sh" in status
+
+
+def _canned_outcome(payload):
+    """A two-item answer of the ranker's shape, with the `tv_policy` blocks a non-default rule set adds."""
+    items = [{"name": "DrugA", "display_name": "Drug A", "section": "treatment", "rank": 1, "section_rank": 1,
+              "score": 0.6, "evidence_kinds": ["trial"], "explanation": {"summary": "a", "bullets": []}},
+             {"name": "DrugB", "display_name": "Drug B", "section": "investigational", "rank": 2, "section_rank": 1,
+              "score": 0.2, "evidence_kinds": ["animal"], "explanation": {"summary": "b", "bullets": []}},
+             {"name": "DrugC", "display_name": "Drug C", "section": "investigational", "rank": 3, "section_rank": 2,
+              "score": 0.1, "evidence_kinds": ["animal"], "explanation": {"summary": "c", "bullets": []}}]
+    response = {"items": items, "not_scored": [], "disease_symbol": "CardiovascularDisease",
+                "pc_groups": payload["pc_groups"], "windows": ["early"],
+                "engine": {"runtime": "petta", "chainer": "pln", "kb_version": "0" * 40, "complete": True}}
+    if payload.get("tv_policy"):
+        k = payload.get("tv_k", 800 if payload["tv_policy"] == "beta_variance" else 1)
+        label = f"beta_variance(k={k:g})" if payload["tv_policy"] == "beta_variance" else payload["tv_policy"]
+        items[0]["tv_policy"] = {"policy": label, "score": 0.1, "rank": 2, "section_rank": 1}
+        items[1]["tv_policy"] = {"policy": label, "score": 0.3, "rank": 1, "section_rank": 1}
+        items[2]["tv_policy"] = {"policy": label, "error": "no record"}
+        response["tv_policy"] = {
+            "policy": {"name": payload["tv_policy"], "version": f"{payload['tv_policy']}/1", "label": label, "k": k,
+                       "formulas": {"route": "route words", "combine": "combine words"}},
+            "order": ["DrugB", "DrugA"], "default_order": ["DrugA", "DrugB"],
+            "comparison": {"kendall_tau": -1.0, "n": 2, "moved": 2, "max_rank_change": 1, "top10_changed": True,
+                           "top10_entered": [], "top10_left": []},
+            "errors": [{"name": "DrugC", "error": "no record"}]}
+        if payload.get("tv_two_sided"):
+            response["tv_policy"]["two_sided"] = {"trials": 46, "items_with_a_link_from_counts": 1,
+                                                  "links_valued_from_counts": 2}
+    return {"ok": True, "response": response}
+
+
+def test_the_tab_sends_the_picked_rule_set_and_shows_its_order_beside_the_default(monkeypatch):
+    atlas_tab = _tab_env(monkeypatch)
+    sent = []
+    monkeypatch.setattr(ar, "rank_atlas_outcome", lambda payload, **kw: sent.append(dict(payload)) or _canned_outcome(payload))
+    label = next(l for l, name in atlas_tab.POLICIES.items() if name == "beta_variance")
+
+    status, treatments, investigational, _exp, _ns, summary, rows = atlas_tab.on_rank_policy(
+        "M", ["PC1M"], "Both windows", label, 1, True)
+    assert sent[-1]["tv_policy"] == "beta_variance" and sent[-1]["tv_k"] == 1 and sent[-1]["tv_two_sided"] is True
+    assert [row[1] for row in treatments] == ["Drug A"] and len(investigational) == 2      # the default tables stand
+    assert rows == [[1, "Drug B", "investigational", 0.3, 2, 0.2, 1], [2, "Drug A", "treatment", 0.1, 1, 0.6, -1]]
+    assert "beta_variance(k=1)" in summary and "2 of 2 items change rank" in summary
+    assert "the same names in another order" in summary and "2 links of 1 items" in summary
+    assert "Not valued under this rule set:** Drug C" in summary and "route words" in summary
+
+    # today's rule set: nothing about a policy is sent, even with k and the checkbox left as they were
+    *_five, summary, rows = atlas_tab.on_rank_policy("M", ["PC1M"], "Both windows", atlas_tab.DEFAULT_POLICY_LABEL, 800, True)
+    assert not {"tv_policy", "tv_k", "tv_two_sided"} & set(sent[-1])
+    assert summary == atlas_tab.POLICY_IDLE and rows == []
+
+    # a rule set defined at k = 1 is never sent the k field
+    fixed = next(l for l, name in atlas_tab.POLICIES.items() if name == "libpln")
+    atlas_tab.on_rank_policy("M", ["PC1M"], "Both windows", fixed, 800, False)
+    assert sent[-1]["tv_policy"] == "libpln" and "tv_k" not in sent[-1] and "tv_two_sided" not in sent[-1]
+
+    assert len(atlas_tab.on_rank("M", ["PC1M"], "Both windows")) == 5
+
+
+def test_the_tab_offers_exactly_the_rule_sets_a_request_may_name(monkeypatch):
+    atlas_tab = _tab_env(monkeypatch)
+    from core import tv_policy as tvp
+    assert tuple(atlas_tab.POLICIES.values()) == tvp.REQUEST_POLICIES
+    assert tvp.get_policy(atlas_tab.K_POLICY).fixed_k is None
+    assert all(tvp.get_policy(name).fixed_k is not None for name in atlas_tab.POLICIES.values() if name != atlas_tab.K_POLICY)
+    status, *_rest = atlas_tab.on_rank_policy("M", ["PC1M"], "Both windows",
+                                             next(l for l, n in atlas_tab.POLICIES.items() if n == "beta_variance"), 0, False)
+    assert "invalid_tv_k" in status and "Traceback" not in status
