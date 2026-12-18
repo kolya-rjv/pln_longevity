@@ -37,7 +37,7 @@ Items that touch the same files must not run at the same time. The "Touches" lin
 | B7 | Evidence attribution corrections | 11 Dec | Applied, open | Decision 1, source checks (agent) |
 | C1–C3 | Truth-value policy layer and report | 11 Dec | Done | |
 | D1–D4 | Trial outcomes and backtest | 11 Dec | Done | |
-| D5 | Decide what the backtest result changes | 11 Dec | Open | Decision 5; inventory (agent) |
+| D5 | Decide what the backtest result changes | 11 Dec | Open, inventory done | Decision 5 |
 | E1–E3 | Hypothesis generation | 11 Dec | Open | D5 for hit rates; E1 can start |
 | F1 | Show the atlas at the call | 11 Dec | Done 18 Dec | |
 | F2 | KB layout and Atlas integration | 11 Dec | Done | |
@@ -102,9 +102,11 @@ People to tag: Nil Geisweiller, Jonathan Warrell, Michael Duncan, Matthew Ikle, 
 
 **G14. Engine runs killed at the 60 s deadline.** Three engine runs out of roughly 3,000 were killed at the deadline on queries that take 7 seconds, each time with several engine processes running. The cause is not established. Search the deployed server's log for "exceeded the 60 s deadline" since 17 December before raising any timeout.
 
+**D5-inventory. What could count against a compound. Done.** `eval/HARM_SIDE_INVENTORY.md` reads each of the 68 null or harm results that keep a protective route and says what stored evidence would have pointed the other way. By the kind that fits best: the null trial itself 23, a different population 20, a different endpoint 17, a stored safety finding 3, a dose or formulation mismatch 3, a harm trial 2. So 40 of the 68 are in another context than the route's support, and a null link for those is wrong unless it carries that context (decision 1). Two limits: 16 decisions rest on what the trial is known to be because the record does not state the population (marked in the table; check those before quoting the counts), and the two proposed harm outcomes are barely fed today, since the records hold primary outcomes only and 5 of the 25 relevant ones have posted results.
+
 ## Briefs an agent can take now
 
-These need no decision and no person. B3-ITP and D5-inventory touch different files and can run in parallel.
+These need no decision and no person. They touch different files, except that B7-sources and B3-ITP both edit the evidence review.
 
 ### B3-ITP · Verify the ITP cohort counts
 
@@ -122,15 +124,6 @@ These need no decision and no person. B3-ITP and D5-inventory touch different fi
 - **Do:** for each flagged link, read the cited paper and record whether the endpoint, population and arm support the link as stored. Propose a regrade; do not apply it.
 - **Done when:** a table of flagged links with verdict and quote is added to the evidence review. Applying any regrade waits for decision 1.
 - **Touches:** `docs/atlas_pln/EVIDENCE_REVIEW.md` only. Do not run at the same time as B3-ITP.
-- **Size:** 2 days.
-
-### D5-inventory · What could point against a compound
-
-- **Goal:** prepare decision 5 by listing the harm-side evidence we could add, since the backtest cannot work while every route is protective.
-- **Start from:** `docs/atlas_pln/eval/TRIAL_OUTCOMES.md`, `data/atlas/trial_outcomes.json` (129 null and 2 harm results), `atlas_safety_facts.metta`, `data/atlas/safety.json`.
-- **Do:** for the 68 null or harm results that keep a route, say what kind of stored evidence would have pointed the other way: a null trial as evidence, a harm trial, a safety finding, a population or dose mismatch. Count how many of the 68 each kind would reach. Propose two candidate harm outcomes and one trial-context comparison.
-- **Done when:** `docs/atlas_pln/eval/HARM_SIDE_INVENTORY.md` is generated from the data, with the counts per kind.
-- **Touches:** `docs/atlas_pln/eval/`, a script under `scripts/atlas/eval/`.
 - **Size:** 2 days.
 
 ### F4 · PeTTaChainer inside our PeTTa runtime
@@ -161,7 +154,7 @@ Unchanged since the cutoff. Record the answer here before changing a default.
 | 2 | **What counts as one observation?** Participants, events, independent cohorts or papers; shared controls and overlapping reports; two experiments in one paper. | B1, B3, G13, count-based confidence, ITP weighting |
 | 3 | **Which k, and where does reliability enter?** Separate, a single discount on confidence, or an explicit PLN rule. | B1, B4, B5, any default change |
 | 4 | **How do strength and transfer work?** Ratios and continuous biomarkers as strength, association against causation, animal results to humans. 58% of stored links carry the floor strength 0.5. | B3, B4, the open question of `LINK_TYPES.md` |
-| 5 | **What should be tested next?** A harm outcome and a trial-context comparison that can tell rule sets apart. | D5, E2, E3 |
+| 5 | **What should be tested next?** A harm outcome and a trial-context comparison that can tell rule sets apart. The inventory (`eval/HARM_SIDE_INVENTORY.md`) proposes bleeding on antiplatelets, hyperkalaemia and kidney failure on aldosterone and renin blockers, and a comparison across trial contexts; together they reach 48 of the 68 null or harm results that keep a route. | D5, E2, E3 |
 
 Two further decisions came out of the follow-up sessions: G10 (do Atlas facts belong in the patient knowledge base) and G3 (is a validation of the relevance layer, not of the ranking, worth two weeks).
 
@@ -204,6 +197,7 @@ Carried over; none was raised on 18 December.
 | G3 (design) | `docs/atlas_pln/NHANES_VALIDATION_DESIGN.md` |
 | G5 | `docs/atlas_pln/LINK_TYPES.md`, `scripts/atlas/link_types.py` |
 | G8 | `docs/atlas_pln/SUITE_TRIAGE_2026-12-18.md` |
+| D5-inventory | `docs/atlas_pln/eval/HARM_SIDE_INVENTORY.md`, `data/atlas/harm_side_decisions.json` |
 | G13 | `pln_chat/core/study_ids.py`, `docs/atlas_pln/eval/STUDY_ID_REPORT.md` |
 | G11 | `pln_chat/prompts/few_shot_examples.json`, `pln_chat/API.md`, `tests/test_ontology_expansion.py` |
 | G12 | `tests/` (`test_linage2.py`, `test_atlas_safety.py`, `test_pln_chainer.py`, `test_pln_fixes.py`, `test_patient_stack.py`, `test_petta_sandbox.py`, `test_runtime_grounding.py`) |
