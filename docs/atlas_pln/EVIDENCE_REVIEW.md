@@ -1,6 +1,6 @@
 # Evidence review for the 11 December action list
 
-18 December 2026 · Local integration branch `kb-evidence`, based on `main` at `4f04798`.
+18 December 2026 · See the [action-point handoff](HANDOFF_2026-12-18.md) for the review order and open decisions.
 
 ## B7 · What changed
 
