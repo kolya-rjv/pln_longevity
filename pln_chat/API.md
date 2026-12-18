@@ -389,7 +389,7 @@ byte.
 
 | Route                 | Logged                                                            | Withheld                                         |
 |-----------------------|-------------------------------------------------------------------|--------------------------------------------------|
-| `/atlas/rank`         | `disease`, `sex`, `pc_groups`, `risk_window`, `candidates`, `audit`, `trace_level`, `require_complete`, `tv_policy`, `tv_k` (the risk area and LinAge2 group every patient of that group shares, and the run's settings) | `patient`; `pc_contributions` (this patient's own LinAge2 numbers) |
+| `/atlas/rank`         | `disease`, `sex`, `pc_groups`, `risk_window`, `candidates`, `audit`, `trace_level`, `require_complete`, `tv_policy`, `tv_k`, `tv_two_sided` (the risk area and LinAge2 group every patient of that group shares, and the run's settings) | `patient`; `pc_contributions` (this patient's own LinAge2 numbers) |
 | `/query`              | `message`, the questions in `history`, the run's settings         | `patient`; every earlier **reply** in `history`  |
 | `/metta/run`          | `metta_query`, the run's settings                                 | `patient`; `extra_atoms`                         |
 | `/patients/preview`   | nothing (the body is the patient)                                 | every value                                      |
@@ -1682,9 +1682,33 @@ move on the 35 cardiovascular cases is in `docs/atlas_pln/eval/TV_POLICY_REPORT.
 |---|---|---|
 | `invalid_tv_policy` | 422 | `tv_policy` is not one of the four names |
 | `invalid_tv_k` | 422 | `tv_k` is not a number above 0, or the policy's k is fixed and `tv_k` differs from it (refused, not ignored) |
+| `invalid_tv_two_sided` | 422 | `tv_two_sided` with the default policy: the counts are reported inside the `tv_policy` block, so they need one |
+| `two_sided_rules_missing` | 503 | `tv_two_sided` and `data/atlas/two_sided_rules.json` is not built (`python -m scripts.atlas.two_sided_rules build`); never answered silently from the tiers |
 
 Over HTTP the field itself is validated first, so a wrong name or a `tv_k` of 0 comes back as the framework's 422 with
 the field named; the two codes above are what the Python entry point and a fixed-k mismatch answer.
+
+**Two-arm trials as rules on both sides** (`tv_two_sided`, optional, added 2026-12-18; docs/atlas_pln/CONTRACT.md,
+"Two-arm trials as rules on both sides"). A link whose evidence is a two-arm trial can be valued from that trial's own
+counts instead of the note's adjusted ratio and its evidence tier: the strength becomes the knowledge base's own
+saturating map of the two arms' crude risk ratio, and the confidence becomes what their group sizes are worth under the
+policy's `k` (`c = n / (n + k)`). 46 links of 27 papers have such a trial today (`data/atlas/two_sided_rules.json`, built
+from the study records); a link without one keeps its stored pair, and the quantity, the sign, the routes and the
+read-out are all unchanged.
+
+```json
+{"disease": "Cardiovascular disease including congestive cardiac failure", "sex": "M", "pc_groups": ["PC1M"],
+ "tv_policy": "beta_variance", "tv_k": 800, "tv_two_sided": true}
+```
+
+- needs a non-default `tv_policy` (422 `invalid_tv_two_sided`), because the result is reported inside that block;
+- per item, `tv_policy.two_sided`: `links_valued_from_counts` and one record per link replaced (its route, the stored
+  pair, the pair the counts give, the trial's PMID, the outcome it rests on and its observations);
+- on the response, `tv_policy.two_sided`: the file, its schema, how many trials it holds and the totals over the items;
+- what it changes, measured without the engine: `docs/atlas_pln/eval/TWO_SIDED_REPORT.md`
+  (`python -m scripts.atlas.eval.two_sided_report`). The strengths agree with the stored ones within 0.05 on 33 of 46
+  links and never differ in sign; the confidences move either way depending on `k` (the tier's 0.85 is 5.7 observations
+  at k = 1 and 4,533 at k = 800).
 
 **Control and completeness.** The planner refuses a candidate whose derivation cannot fit the largest queue, and the whole
 request when the modelled time is over 80 percent of its budget (422 `atlas_refused`). Every derivation reports

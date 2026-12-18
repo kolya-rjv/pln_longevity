@@ -829,7 +829,7 @@ _LOGGED_KEYS: dict[str, frozenset[str]] = {
     # groups, which every patient of that group shares -- the candidates another system proposes, and the switches
     # (among them the truth-value policy and its k: settings of the arithmetic, nothing of a patient).
     "/atlas/rank": frozenset({"disease", "sex", "pc_groups", "risk_window", "candidates", "audit", "trace_level",
-                              "require_complete", "tv_policy", "tv_k", "drugage_species"}),
+                              "require_complete", "tv_policy", "tv_k", "drugage_species", "tv_two_sided"}),
     # Withheld: `patient`, and the service's earlier replies in `history` (_withhold_replies). Logged: the question,
     # the earlier questions and the run's settings. A question is logged as typed, so a patient belongs in `patient`.
     "/query": frozenset({"message", "history", "ontology_files", "model", "temperature", "confidence_threshold",
@@ -2075,6 +2075,18 @@ class AtlasRankRequest(BaseModel):
         description="The policy's k: the evidence count that gives confidence 0.5. A parameter of `beta_variance` only "
                     "(omitted: 800, PeTTaChainer's default). `legacy`, `libpln` and `uptake_v1` are defined at k = 1; "
                     "another value with one of them is refused (422 `invalid_tv_k`), never ignored.",
+    )
+    tv_two_sided: bool = Field(
+        default=False,
+        description="Value a link whose evidence is a two-arm trial from that trial's own counts (CONTRACT.md "
+                    "'Two-arm trials as rules on both sides'; data/atlas/two_sided_rules.json, built from the study "
+                    "records). The strength becomes the knowledge base's own saturating map of the two arms' crude risk "
+                    "ratio and the confidence becomes what their group sizes are worth under the policy's k, in place of "
+                    "the note's ratio and the evidence tier's constant; the quantity, the sign, the routes and the "
+                    "read-out are unchanged, and a link with no such trial keeps its stored pair. Reported inside the "
+                    "`tv_policy` block (`two_sided` per item and on the response, with every link it replaced), so it "
+                    "needs a non-default `tv_policy` (422 `invalid_tv_two_sided`). 503 `two_sided_rules_missing` when the "
+                    "file has not been built.",
     )
 
 
@@ -4375,7 +4387,7 @@ def atlas_rank(req: AtlasRankRequest) -> AtlasRankResponse:
         "disease": req.disease, "sex": req.sex, "pc_groups": list(req.pc_groups), "risk_window": req.risk_window,
         "candidates": None if req.candidates is None else list(req.candidates), "trace_level": req.trace_level,
         "require_complete": req.require_complete, "audit": req.audit,
-        "tv_policy": req.tv_policy, "tv_k": req.tv_k,
+        "tv_policy": req.tv_policy, "tv_k": req.tv_k, "tv_two_sided": req.tv_two_sided,
     }
     if req.drugage_species is not None:
         payload["drugage_species"] = req.drugage_species

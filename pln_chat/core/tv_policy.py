@@ -58,10 +58,13 @@ Two parameters are never implicit
 `k`        the count that gives confidence 0.5. lib_pln and "Confidence at Uptake" fix it at 1; PeTTaChainer's default is
            800. For `legacy`, `libpln` and `uptake_v1` it is 1 and cannot be changed; for `beta_variance` and `sampled` it
            is 800 unless given.
-`without`  the rule's "without" side, P(B | not A), as `(strength, confidence)`. Our links do not have one. The default is
-           unknown, `(0.5, 0.0)`: for `beta_variance` a uniform prior (variance 1/12), which pulls a conclusion toward 0.5
-           and its confidence toward 0 as the antecedent weakens; for `uptake_v1` the otherwise-rate q0, unknown, which
-           turns the strength into a range.
+`without`  the rule's "without" side, P(B | not A), as `(strength, confidence)`. Most of our links do not have one. The
+           default is unknown, `(0.5, 0.0)`: for `beta_variance` a uniform prior (variance 1/12), which pulls a conclusion
+           toward 0.5 and its confidence toward 0 as the antecedent weakens; for `uptake_v1` the otherwise-rate q0,
+           unknown, which turns the strength into a range. A link that states its own two sides is passed as a `Rule`
+           instead of a pair, and its own "without" side is used in place of this default (package B6 of the action
+           points: a two-arm trial states both sides with their counts; `data/atlas/two_sided_rules.json` holds them and
+           core/atlas_tv.py attaches them to a recorded route).
 
 Nothing here imports an engine (no hyperon, janus, PeTTa, chainer).
 """
@@ -76,9 +79,10 @@ from ontology.drugage_fold import RevisionUndefined, revision as _truth_revision
 
 __all__ = [
     "POLICY_NAMES", "REQUEST_POLICIES", "DEFAULT_POLICY", "CERTAIN_PREMISE", "UNKNOWN_WITHOUT", "LIBPLN_LEAK",
-    "LEGACY_HOP_DISCOUNT", "BETA_VARIANCE_K", "TvPolicyError", "Valuation", "Policy", "LegacyPolicy", "LibPlnPolicy",
+    "LEGACY_HOP_DISCOUNT", "BETA_VARIANCE_K", "TvPolicyError", "Valuation", "Rule", "Policy", "LegacyPolicy", "LibPlnPolicy",
     "BetaVariancePolicy", "UptakeV1Policy", "SampledPolicy", "get_policy", "value_route", "combine", "compare",
-    "confidence_to_count", "count_to_confidence", "libpln_modus_ponens", "libpln_revision", "beta_variance",
+    "two_sided_count", "confidence_to_count", "count_to_confidence", "libpln_modus_ponens", "libpln_revision",
+    "beta_variance",
     "beta_confidence_from_variance", "beta_modus_ponens", "beta_revision", "uptake_deduction", "uptake_pool",
 ]
 
@@ -151,7 +155,34 @@ class Valuation:
         return out
 
 
-TruthLike = Union[Valuation, Sequence[float], dict]
+@dataclass(frozen=True)
+class Rule:
+    """A link stated on both sides: how often the consequent holds with the antecedent, and how often without it.
+
+    `with_side` is the link's own truth value, the one every rule set uses. `without_side` is P(B | not A) with the
+    confidence its own evidence is worth; None, or a confidence of 0, means the link does not state it and the policy's
+    default stands. A rule set that has no "without" side in its formulas (`legacy`, `libpln`) uses `with_side` and
+    reports how many two-sided links it ignored.
+
+    Both sides are frequencies of the same consequent, so they are comparable: in a two-arm trial, how many of the
+    treated had the outcome and how many of the comparison group did (scripts/atlas/two_sided_rules.py)."""
+    with_side: TV
+    without_side: Optional[TV] = None
+    #: where the two sides come from, e.g. "PMID:1386652 mortality from all causes"
+    source: Optional[str] = None
+    detail: dict = field(default_factory=dict)
+
+    @property
+    def two_sided(self) -> bool:
+        """Whether this rule states a "without" side with evidence behind it."""
+        return self.without_side is not None and float(self.without_side[1]) > 0.0
+
+    def as_dict(self) -> dict:
+        return {"with": list(self.with_side), "without": None if self.without_side is None else list(self.without_side),
+                "two_sided": self.two_sided, "source": self.source, **({"detail": self.detail} if self.detail else {})}
+
+
+TruthLike = Union[Valuation, Rule, Sequence[float], dict]
 
 
 def _num(x: Any, what: str) -> float:
@@ -165,8 +196,11 @@ def _num(x: Any, what: str) -> float:
 
 
 def _tv(x: TruthLike, what: str = "a truth value") -> TV:
-    """(strength, confidence) of a Valuation, a pair or a {"strength", "confidence"} dict, both in [0, 1]."""
-    if isinstance(x, Valuation):
+    """(strength, confidence) of a Valuation, a Rule (its "with" side), a pair or a {"strength", "confidence"} dict,
+    both in [0, 1]."""
+    if isinstance(x, Rule):
+        s, c = x.with_side
+    elif isinstance(x, Valuation):
         s, c = x.strength, x.confidence
     elif isinstance(x, dict):
         if "strength" not in x or "confidence" not in x:
@@ -199,6 +233,33 @@ def _links(links: Sequence[TruthLike]) -> list[TV]:
     if not out:
         raise TvPolicyError("a route has at least one link")
     return out
+
+
+def _sides(links: Sequence[TruthLike], default: TV) -> list[tuple[TV, TV, Optional[Rule]]]:
+    """Each link as ("with" side, "without" side, the Rule it came from or None). A link that is not a `Rule`, or whose
+    "without" side has no evidence, takes the policy's `default`."""
+    out = []
+    for i, link in enumerate(links, start=1):
+        with_side = _tv(link, f"link {i}")
+        if isinstance(link, Rule) and link.two_sided:
+            out.append((with_side, _tv(link.without_side, f"the \"without\" side of link {i}"), link))
+        else:
+            out.append((with_side, default, link if isinstance(link, Rule) else None))
+    if not out:
+        raise TvPolicyError("a route has at least one link")
+    return out
+
+
+def two_sided_count(links: Sequence[TruthLike]) -> int:
+    """How many of the links state a "without" side of their own."""
+    return sum(1 for link in links if isinstance(link, Rule) and link.two_sided)
+
+
+def _ignored_two_sided(links: Sequence[TruthLike]) -> dict:
+    """What a rule set with no "without" side in its formulas leaves unused, so an output says so rather than looking
+    as though the two sides were read."""
+    n = two_sided_count(links)
+    return {"two_sided_links_ignored": n} if n else {}
 
 
 # ── counts and confidences ──────────────────────────────────────────────────────
@@ -397,7 +458,9 @@ class Policy:
         if self.uses_without:
             s, c = self.without
             out["without"] = {"strength": s, "confidence": c, "known": c > 0.0,
-                              "meaning": "P(conclusion | the premise does not hold), which our links do not state"}
+                              "meaning": "P(conclusion | the premise does not hold): the default, used for every link "
+                                         "that does not state its own (a link given as a `Rule` with both sides uses "
+                                         "its own, and the step says so)"}
         return out
 
     def _parameters(self) -> dict:
@@ -430,7 +493,8 @@ class LegacyPolicy(Policy):
                           "confidence": c * (self.hop_discount ** (hop - 1)), "confidence_before_discount": c,
                           "discount": self.hop_discount ** (hop - 1)})
         hops = len(steps)
-        return Valuation(s, c * (self.hop_discount ** (hops - 1)), self.label, hops=hops, steps=tuple(steps))
+        return Valuation(s, c * (self.hop_discount ** (hops - 1)), self.label, hops=hops, steps=tuple(steps),
+                         detail=_ignored_two_sided(links))
 
     def revise(self, a: TruthLike, b: TruthLike) -> Valuation:
         s, c = libpln_revision(_tv(a), _tv(b))
@@ -463,7 +527,8 @@ class LibPlnPolicy(Policy):
             tv = libpln_modus_ponens(tv, link, self.leak)
             steps.append({"hop": hop, "rule": "Truth_ModusPonens", "premise": list(before), "link": list(link),
                           "strength": tv[0], "confidence": tv[1]})
-        return Valuation(tv[0], tv[1], self.label, hops=len(steps), steps=tuple(steps))
+        return Valuation(tv[0], tv[1], self.label, hops=len(steps), steps=tuple(steps),
+                         detail=_ignored_two_sided(links))
 
     def revise(self, a: TruthLike, b: TruthLike) -> Valuation:
         s, c = libpln_revision(_tv(a), _tv(b))
@@ -492,16 +557,22 @@ class BetaVariancePolicy(Policy):
         tv = _tv(premise, "the premise")
         steps = []
         variance = beta_variance(tv[0], tv[1], self.k)
-        for hop, link in enumerate(_links(links), start=1):
+        two_sided = 0
+        for hop, (link, without, rule) in enumerate(_sides(links, self.without), start=1):
             before = tv
-            s, c, variance = beta_modus_ponens(tv, link, self.without, self.k)
+            s, c, variance = beta_modus_ponens(tv, link, without, self.k)
             tv = (s, c)
+            own = rule is not None and rule.two_sided
+            two_sided += int(own)
             steps.append({"hop": hop, "rule": "CTVModusPonensFormula", "antecedent": list(before), "link": list(link),
-                          "without": list(self.without), "strength": s, "confidence": c, "variance": variance,
+                          "without": list(without), "without_from_the_link": own,
+                          "without_source": rule.source if own else None,
+                          "strength": s, "confidence": c, "variance": variance,
                           "variances": {"with": beta_variance(link[0], link[1], self.k),
-                                        "without": beta_variance(self.without[0], self.without[1], self.k),
+                                        "without": beta_variance(without[0], without[1], self.k),
                                         "antecedent": beta_variance(before[0], before[1], self.k)}})
-        return Valuation(tv[0], tv[1], self.label, hops=len(steps), variance=variance, steps=tuple(steps))
+        return Valuation(tv[0], tv[1], self.label, hops=len(steps), variance=variance, steps=tuple(steps),
+                         detail={"two_sided_links": two_sided})
 
     def revise(self, a: TruthLike, b: TruthLike) -> Valuation:
         s, c = beta_revision(_tv(a), _tv(b), self.k)
@@ -545,13 +616,20 @@ class UptakeV1Policy(Policy):
         a, c = _tv(premise, "the premise")
         rng = (a, a)
         steps = []
-        for hop, link in enumerate(_links(links), start=1):
+        two_sided = 0
+        for hop, (link, without, rule) in enumerate(_sides(links, self.without), start=1):
             before, c_before = rng, c
-            rng, c = uptake_deduction(rng, link, c, self.q0, self.fidelity)
+            own = rule is not None and rule.two_sided
+            two_sided += int(own)
+            #: a rule that states its "without" side states this step's otherwise-rate; otherwise q0 is unknown
+            q0 = without[0] if own else self.q0
+            rng, c = uptake_deduction(rng, link, c, q0, self.fidelity)
             steps.append({"hop": hop, "rule": "deduction policy v1", "premise_read": list(before),
-                          "premise_confidence": c_before, "link": list(link), "q0": self.q0,
+                          "premise_confidence": c_before, "link": list(link), "q0": q0,
+                          "q0_from_the_link": own, "q0_source": rule.source if own else None,
                           "strength": self._point(rng), "strength_range": list(rng), "confidence": c})
-        return self._valuation(rng, c, hops=len(steps), steps=tuple(steps))
+        return self._valuation(rng, c, hops=len(steps), steps=tuple(steps),
+                               detail={"two_sided_links": two_sided})
 
     def revise(self, a: TruthLike, b: TruthLike) -> Valuation:
         parts = []
@@ -607,8 +685,8 @@ class SampledPolicy(Policy):
         return lambda: rng.betavariate(alpha, beta)
 
     def route(self, links: Sequence[TruthLike], premise: TruthLike = CERTAIN_PREMISE) -> Valuation:
-        start, chain = _tv(premise, "the premise"), _links(links)
-        key = (start, tuple(chain))
+        start, chain = _tv(premise, "the premise"), _sides(links, self.without)
+        key = (start, tuple((w, wo) for w, wo, _ in chain))
         if key in self._memo:
             return self._memo[key]
         rng = random.Random(self.seed)       # the same stream for every route: a run is reproducible
@@ -617,19 +695,23 @@ class SampledPolicy(Policy):
         z = [draw_premise() for _ in range(n)]
         steps = []
         mean = variance = 0.0
-        for hop, link in enumerate(chain, start=1):
-            draw_u, draw_v = self._draw(link, rng), self._draw(self.without, rng)
+        two_sided = 0
+        for hop, (link, without, rule) in enumerate(chain, start=1):
+            own = rule is not None and rule.two_sided
+            two_sided += int(own)
+            draw_u, draw_v = self._draw(link, rng), self._draw(without, rng)
             for i in range(n):
                 zi = z[i]
                 z[i] = (draw_u() * zi) + (draw_v() * (1.0 - zi))
             mean = math.fsum(z) / n
             variance = math.fsum((x - mean) * (x - mean) for x in z) / (n - 1)
-            steps.append({"hop": hop, "rule": "sample", "link": list(link), "without": list(self.without),
-                          "strength": mean, "variance": variance,
+            steps.append({"hop": hop, "rule": "sample", "link": list(link), "without": list(without),
+                          "without_from_the_link": own, "strength": mean, "variance": variance,
                           "confidence": beta_confidence_from_variance(mean, variance, self.k)})
         out = Valuation(mean, beta_confidence_from_variance(mean, variance, self.k), self.label, hops=len(steps),
                         variance=variance, steps=tuple(steps),
-                        detail={"samples": n, "seed": self.seed, "standard_error": math.sqrt(variance / n)})
+                        detail={"samples": n, "seed": self.seed, "standard_error": math.sqrt(variance / n),
+                                "two_sided_links": two_sided})
         self._memo[key] = out
         return out
 
