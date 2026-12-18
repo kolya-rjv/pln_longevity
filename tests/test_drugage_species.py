@@ -37,3 +37,23 @@ def test_missing_provenance_and_conflicting_rows_fail():
         pool_species([replace(row(1, 1, 0), block="")])
     with pytest.raises(ValueError, match="conflicting"):
         pool_species([row(1, 1, 2), row(1, 1, 4)])
+
+
+def test_signed_fold_preserves_nulls_and_isolates_species():
+    from ontology.drugage_species import signed_fold
+
+    def entry(i, paper, change, species="Mouse"):
+        return {"compound": "X", "target": "Lifespan", "rows": [str(i)], "papers": [paper],
+                "species": species, "change": change, "confidence": 0.5, "strength": 0.2,
+                "direction": "Neg" if change < 0 else "Pos"}
+
+    report = {}
+    items = [entry(1, "A", -20), entry(2, "A", 10), entry(3, "B", 0), entry(4, "C", 80, "Fly")]
+    link, = signed_fold(items, "Mouse", 20, report)
+    assert link["direction"] == "Neg" and link["change_pct"] == -2.5
+    assert link["confidence"] == pytest.approx(2/3)
+    assert link["strength"] == pytest.approx(2.5/22.5)
+    assert link["papers"] == ("A", "B")
+    assert signed_fold(items[2:], "Mouse", 20, report) == []
+    assert report["X"]["change_pct"] == 0
+    assert signed_fold(items, "Worm", 20, {}) == []

@@ -995,3 +995,47 @@ def test_http_without_petta_is_a_503(monkeypatch):
     monkeypatch.setattr(mr.PettaRuntime, "available", lambda self: False)
     response = _post(monkeypatch, _BODY)
     assert response.status_code == 503 and response.json()["detail"]["code"] == "petta_unavailable"
+
+
+@real_petta
+def test_signed_species_is_opt_in_and_reaches_the_ranker(monkeypatch):
+    body = dict(_BODY, drugage_species="Mus_musculus", candidates=["Rapamycin"])
+    response = _post(monkeypatch, body)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    policy = result["engine"]["drugage_policy"]
+    assert policy["name"] == "signed_species_v1"
+    estimate = policy["estimates"]["Rapamycin"]
+    assert estimate["change_pct"] == pytest.approx(28/3)
+    assert estimate["strength"] == pytest.approx(28/88)
+    assert len(estimate["papers"]) == 3
+    assert result["engine"]["translation"]["Rapamycin"] == "AnimalStudies_Replicated"
+    assert result["items"][0]["animal_lifespan"]["rows"] == 3
+    assert _post(monkeypatch, dict(body, drugage_species="(invalid)")).status_code == 422
+
+
+@real_petta
+def test_named_reliability_uses_existing_tier_path_once():
+    changes = {"AnimalStudies_Replicated": {"value": 0.42, "source": "test only"}}
+    body = dict(_BODY, drugage_species="Mus_musculus", candidates=["Rapamycin"])
+    opts = dict(data_dir=FIXTURE, drugage_source=ROWS)
+    new = ar.rank(body, reliability=changes, **opts)
+    old = ar.rank(body, tier_overrides={"AnimalStudies_Replicated": 0.42}, **opts)
+    assert new["items"] == old["items"]
+    assert new["engine"]["reliability"] == changes
+    with pytest.raises(ValueError):
+        ar.rank(body, tier_overrides={}, reliability=changes, **opts)
+    with pytest.raises(ar.AtlasError, match="absent"):
+        ar.rank(dict(body, drugage_species="Unknown_species"), **opts)
+
+
+@real_petta
+def test_species_translation_does_not_borrow_the_other_species_tier(tmp_path):
+    rows = tmp_path / "mixed.metta"
+    rows.write_text(ROWS.read_text().replace("(UsesSpecies AtlasFixtureRow_1 Mus_musculus)",
+                                             "(UsesSpecies AtlasFixtureRow_1 Caenorhabditis_elegans)"))
+    request = dict(_BODY, drugage_species="Caenorhabditis_elegans", candidates=["Rapamycin"])
+    result = ar.rank(request, data_dir=FIXTURE, drugage_source=rows)
+    assert result["engine"]["translation"]["Rapamycin"] == "AnimalStudies_Single"
+    assert result["engine"]["drugage_policy"]["estimates"]["Rapamycin"]["change_pct"] == 9
+    assert result["items"][0]["animal_lifespan"]["rows"] == 1

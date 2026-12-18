@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from statistics import fmean
 from typing import Iterable
 
+from ontology.valuation import lifespan_strength
 from ontology.drugage_selector import DrugAgeRow
 
 
@@ -49,3 +50,32 @@ def pool_species(rows: Iterable[DrugAgeRow]) -> list[SpeciesEffect]:
                        for pmid, changes in sorted(studies.items()))
         results.append(SpeciesEffect(compound, species, papers))
     return results
+
+
+def signed_fold(items: list[dict], species: str, halfsat: float, report: dict) -> list[dict]:
+    """Adapt one compound's PeTTa lifts to the Atlas link format.
+
+    Reuse the live tier and significance gates. Average confidence within
+    each paper before combining paper weights with the existing revision rule.
+    """
+    from ontology.drugage_fold import _lifted_from_item, fold_truth_values
+
+    selected = [item for item in items if item["species"] == species]
+    if not selected:
+        return []
+    lifted = [_lifted_from_item(item, evidence_unit="paper", chain_discount=1.0) for item in selected]
+    if any(l.row.avg_change is None for l in lifted) or halfsat <= 0:
+        raise ValueError("Signed pooling needs measured changes and positive half-saturation")
+    effect, = pool_species(l.row for l in lifted)
+    confidence = {l.row.row_id: l.native_confidence for l in lifted}
+    papers = [{"pmid": p.pmid, "rows": list(p.row_ids), "change_pct": p.change_pct,
+               "confidence": fmean(confidence[r] for r in p.row_ids)} for p in effect.papers]
+    _, pooled = fold_truth_values([(0.0, p["confidence"]) for p in papers])
+    change = effect.change_pct
+    strength = lifespan_strength(change, halfsat)
+    report[effect.compound] = dict(change_pct=change, strength=strength, confidence=pooled, papers=papers)
+    if change == 0:
+        return []  # preserve the neutral observation in the report without asserting either sign
+    return [dict(compound=effect.compound, target=selected[0]["target"], direction="Pos" if change > 0 else "Neg",
+                 strength=strength, confidence=pooled, rows=tuple(sorted(confidence)),
+                 papers=tuple(p.pmid for p in effect.papers), species=species, change_pct=change)]

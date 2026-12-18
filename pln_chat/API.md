@@ -1462,6 +1462,9 @@ python scripts/regen_pln_chainer_goldens.py                  # rewrite tests/fix
 
 ## The atlas ranker (`POST /atlas/rank`, PeTTa + pln only)
 
+An optional `drugage_species` (for example `Mus_musculus`) uses the experimental signed DrugAge fold for that species only. Omit the field for the default directional fold. An invalid symbol or species absent from the loaded DrugAge rows returns 422. A candidate without measurements for the selected species receives no animal route. `engine.drugage_policy` reports the policy, species, half-saturation, and estimates by compound with supporting papers and rows. The switch changes the primary ranking for this request. `tv_policy` can still compare valuation rules on the selected routes.
+
+
 ALIS's Intervention Atlas sends, for one risk area, the disease, the sex, the contributing LinAge2 PC groups (strongest
 first) and optionally the risk window. `POST /atlas/rank` returns the disease's candidate interventions ranked by PLN truth
 values, each with the routes and evidence behind it. The contract is `docs/atlas_pln/CONTRACT.md`; the code is

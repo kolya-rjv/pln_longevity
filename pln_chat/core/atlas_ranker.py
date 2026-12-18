@@ -225,6 +225,7 @@ class AtlasRequest:
     tv_policy: str = "legacy"
     #: the policy's `k` (the count that gives confidence 0.5) where it is a parameter (beta_variance: default 800)
     tv_k: Optional[float] = None
+    drugage_species: Optional[str] = None
 
     @classmethod
     def from_dict(cls, data: dict) -> "AtlasRequest":
@@ -234,11 +235,14 @@ class AtlasRequest:
                    candidates=None if cands is None else tuple(cands), trace_level=int(data.get("trace_level") or 0),
                    require_complete=bool(data.get("require_complete", True)), audit=bool(data.get("audit", False)),
                    patient=data.get("patient"), tv_policy=str(data.get("tv_policy") or "legacy"),
-                   tv_k=data.get("tv_k"))
+                   tv_k=data.get("tv_k"), drugage_species=data.get("drugage_species"))
 
     def validate(self) -> None:
         """Refuse a malformed request (422) before anything runs. No request string ever reaches MeTTa text unless it
         matched one of these patterns."""
+        if self.drugage_species is not None and (
+                not isinstance(self.drugage_species, str) or not SYMBOL_RE.fullmatch(self.drugage_species)):
+            raise AtlasError(422, "invalid_drugage_species", "Use a single DrugAge species symbol")
         if self.sex not in ("M", "F"):
             raise AtlasError(422, "invalid_sex", f"sex must be 'M' or 'F'; got {self.sex!r}")
         if not self.pc_groups:
@@ -613,8 +617,15 @@ class AtlasStep:
             if link.kind == "drugage" and link.dst == LIFESPAN:
                 link.dst = ANIMAL_LIFESPAN
         nodes.setdefault(ANIMAL_LIFESPAN, ANIMAL_LIFESPAN)
+        species = self.request.drugage_species
+        if species:
+            vertebrates = ev("(match &self (Inheritance $sp Vertebrate) $sp)")
+            tier = "AnimalStudies_Replicated" if species in vertebrates else "AnimalStudies_Single"
         for comp in drug:
-            got = ev(f"(atlas-translation &self {comp})") if SYMBOL_RE.match(comp) else []
+            if species:
+                got = ev(f"(AtlasTranslation {tier} (stv 1.0 (evidence-confidence {tier})))")
+            else:
+                got = ev(f"(atlas-translation &self {comp})") if SYMBOL_RE.match(comp) else []
             tree = pc.parse_sexpr(got[0]) if len(got) == 1 else None
             if not (isinstance(tree, tuple) and len(tree) == 3 and tree[0] == "AtlasTranslation"):
                 raise pc.PlnChainerError(f"atlas-translation gave no translation hop for {comp}: {got!r}"[:200])
@@ -853,7 +864,18 @@ class AtlasStep:
 
         # the links, read off the space with the knowledge base's own functions (the chainer's reader)
         sources, problems = effect_sources(self.blocks)
-        links, skipped, nodes = pc.collect_links(ev, self.blocks, caller_blocks=(), drugage_fold=st.drugage_fold,
+        folder = None
+        signed = {}
+        if req.drugage_species:
+            from functools import partial
+            from ontology.drugage_species import signed_fold
+            if req.drugage_species not in ev("(match &self (, (UsesIntervention $row $compound) (UsesSpecies $row $sp)) $sp)"):
+                raise AtlasError(422, "invalid_drugage_species", "Species is absent from the loaded DrugAge rows")
+            halfsat = pc.number(pc._one(ev, "(lifespan-halfsat)"))
+            if halfsat is None or halfsat <= 0:
+                raise pc.PlnChainerError("Signed DrugAge pooling needs a positive lifespan-halfsat")
+            folder = partial(signed_fold, species=req.drugage_species, halfsat=halfsat, report=signed)
+        links, skipped, nodes = pc.collect_links(ev, self.blocks, caller_blocks=(), fold=folder, drugage_fold=st.drugage_fold,
                                                  zero_rows=st.drugage_zero_rows)
         _attach_support(links, self.blocks, sources)
         warnings = list(problems)
@@ -1043,6 +1065,14 @@ class AtlasStep:
                              "derive": round(t4 - t3, 4), "readout": round(t5 - t4, 4), "total": round(t5 - t0, 4)},
             },
         }
+        if req.drugage_species:
+            out["engine"]["drugage_policy"] = {
+                "name": "signed_species_v1", "species": req.drugage_species, "halfsat": halfsat,
+                "estimates": {c: signed[c] for c in sorted(pool) if c in signed}}
+            out["semantics"]["animal_lifespan"] = (
+                "Signed percent change averaged within PMID then across papers of the selected species. "
+                "Confidence revises paper means of native row confidence. A zero estimate creates no route. "
+                "Translation uses only the selected species' vertebrate status.")
         if self.safety is not None:
             from core.atlas_safety import SEMANTICS as SAFETY_SEMANTICS
             out["blocked"] = blocked

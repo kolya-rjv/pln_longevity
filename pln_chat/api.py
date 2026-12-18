@@ -829,7 +829,7 @@ _LOGGED_KEYS: dict[str, frozenset[str]] = {
     # groups, which every patient of that group shares -- the candidates another system proposes, and the switches
     # (among them the truth-value policy and its k: settings of the arithmetic, nothing of a patient).
     "/atlas/rank": frozenset({"disease", "sex", "pc_groups", "risk_window", "candidates", "audit", "trace_level",
-                              "require_complete", "tv_policy", "tv_k"}),
+                              "require_complete", "tv_policy", "tv_k", "drugage_species"}),
     # Withheld: `patient`, and the service's earlier replies in `history` (_withhold_replies). Logged: the question,
     # the earlier questions and the run's settings. A question is logged as typed, so a patient belongs in `patient`.
     "/query": frozenset({"message", "history", "ontology_files", "model", "temperature", "confidence_threshold",
@@ -2056,6 +2056,9 @@ class AtlasRankRequest(BaseModel):
                     "and its trace); a contraindication moves the item to `blocked`. Omitted: the response is exactly what "
                     "it is without the safety layer.",
     )
+    drugage_species: Optional[str] = Field(
+        default=None, pattern=r"^[A-Za-z][A-Za-z0-9_]{0,120}$",
+        description="Select signed per-paper pooling for one DrugAge species, e.g. Mus_musculus. Omit for legacy.")
     tv_policy: Literal["legacy", "libpln", "beta_variance", "uptake_v1"] = Field(
         default="legacy",
         description="The truth-value policy (CONTRACT.md 'Truth-value policies'; core/tv_policy.py). `legacy` (the "
@@ -4374,6 +4377,8 @@ def atlas_rank(req: AtlasRankRequest) -> AtlasRankResponse:
         "require_complete": req.require_complete, "audit": req.audit,
         "tv_policy": req.tv_policy, "tv_k": req.tv_k,
     }
+    if req.drugage_species is not None:
+        payload["drugage_species"] = req.drugage_species
     if req.patient is not None:
         payload["patient"] = req.patient.model_dump(exclude_none=True)
     try:
