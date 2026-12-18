@@ -3,7 +3,7 @@
 **As of 19 December 2026, after the call, the four follow-up sessions and the first repairs.** This list is the 11 December list plus what the 18 December call added (the Fibonacci step: list N + call N+1). It replaces `HANDOFF_2026-12-18.md` as the place to look for what is open.
 
 - **From the 11 December list (31 items):** 17 complete, 4 implemented with decisions open, 10 open.
-- **From the 18 December call and its follow-up sessions (14 items, G1–G14):** 6 complete (G1, G2, G5, G8, G11, G12), 2 built with a decision open (G3 design, G13 behind a switch), 6 open.
+- **From the 18 December call and its follow-up sessions (14 items, G1–G14):** 7 complete (G1, G2, G5, G8, G9, G11, G12), 2 built with a decision open (G3 design, G13 behind a switch), 5 open.
 - **Next call:** not scheduled; the group is off for two weeks, so probably 8 January 2027.
 
 The four technical questions prepared for the PLN team were not raised on 18 December, so the five joint decisions are all still open.
@@ -53,7 +53,7 @@ Items that touch the same files must not run at the same time. The "Touches" lin
 | G6 | Questions for Roman | 18 Dec | Open | Nikolai, Roman |
 | G7 | Redeploy `main`; name `markdown-it-py` | 18 Dec | Open | Igor |
 | G8 | Triage the 57 failing tests | 18 Dec | Done 18 Dec | |
-| G9 | Atlas tab: explain the PC groups | 18 Dec | Open, optional | Agent |
+| G9 | Atlas tab: explain the PC groups | 18 Dec | Done 19 Dec | Redeploy (G7) |
 | G10 | Atlas facts in the patient knowledge base | Triage | Open | Igor and Nikolai, then agent |
 | G11 | Stale pointers to the retired `RCT_Human` tier | Triage | Done 19 Dec | |
 | G12 | Repair the stale and environment-bound tests | Triage | Done 19 Dec | |
@@ -88,7 +88,7 @@ People to tag: Nil Geisweiller, Jonathan Warrell, Michael Duncan, Matthew Ikle, 
 
 **G8. Triage the 57 failing tests. Done.** `SUITE_TRIAGE_2026-12-18.md` explains all 47 failures and 10 errors. Twelve failures are two real changes in what `main` answers (G10, G11). The other 35 failures and the 10 errors are tests that are stale or assume `build/` is absent (G12), and one run that could not be reproduced (G14). The earlier breakage of `tests/test_api.py` is gone.
 
-**G9. Atlas tab: explain the PC groups. Optional.** Nobody asked for this. The dropdown shows raw `PC1M` with no meaning attached, and the tab is fixed to cardiovascular disease. Brief below.
+**G9. Atlas tab: explain the PC groups. Done.** The dropdown shows each group with the mechanisms its rows list, for example `PC1M — Vascular aging, Metabolic aging, Inflammation, Neurodegeneration`, and after a ranking the status names the mechanisms and biomarkers the chosen groups made relevant. Checked in the browser. Three groups (PC42M, PC22F, PC28F) list no mechanism and say so. The tab is still fixed to cardiovascular disease; a disease selector is the natural next step and nobody has scoped it.
 
 ## What the follow-up sessions added
 
@@ -104,7 +104,7 @@ People to tag: Nil Geisweiller, Jonathan Warrell, Michael Duncan, Matthew Ikle, 
 
 ## Briefs an agent can take now
 
-These need no decision and no person. B3-ITP and D5-inventory touch different files and can run in parallel. G9 is the only one that edits `pln_chat/atlas_tab.py`.
+These need no decision and no person. B3-ITP and D5-inventory touch different files and can run in parallel.
 
 ### B3-ITP · Verify the ITP cohort counts
 
@@ -150,15 +150,6 @@ These need no decision and no person. B3-ITP and D5-inventory touch different fi
 - **Done when:** `docs/atlas_pln/eval/CANDIDATE_LINKS.md` is generated. E2 (a card per candidate) and E3 (route patterns as learned rules) wait for D5.
 - **Touches:** `docs/atlas_pln/eval/`, a script under `scripts/atlas/eval/`.
 - **Size:** 2 days.
-
-### G9 · Atlas tab: explain the PC groups
-
-- **Goal:** make the PC-group dropdown readable to someone who does not know LinAge2.
-- **Start from:** `pln_chat/atlas_tab.py` (`pc_choices`), `atlas_linage2_pc.metta`, `tests/test_atlas_explain.py`.
-- **Do:** label each group with the mechanisms its rows list. After a ranking, list the mechanisms and biomarkers the chosen groups made relevant. A disease selector and taking the groups from a patient in the My Patient tab are larger; propose them, do not build them.
-- **Done when:** the labels and the relevance list render on a real ranking and the tab tests pass.
-- **Touches:** `pln_chat/atlas_tab.py`, `tests/test_atlas_explain.py`. The only brief that edits the tab.
-- **Size:** half a day.
 
 ## Decisions for Igor and Nikolai
 
@@ -208,7 +199,7 @@ Carried over; none was raised on 18 December.
 | C1–C3 | `pln_chat/core/tv_policy.py`, `pln_chat/core/atlas_tv.py`, `docs/atlas_pln/eval/TV_POLICY_REPORT.md` |
 | D1 | `data/atlas/trial_outcomes.json`, `docs/atlas_pln/eval/TRIAL_OUTCOMES.md` |
 | D2–D4 | `scripts/atlas/eval/backtest.py`, `docs/atlas_pln/eval/BACKTEST_REPORT.md` |
-| F1, G1 | `pln_chat/atlas_tab.py` |
+| F1, G1, G9 | `pln_chat/atlas_tab.py` |
 | G2 | `docs/atlas_pln/eval/TRACE_COMPARISON.md`, `scripts/atlas/eval/trace_comparison.py` |
 | G3 (design) | `docs/atlas_pln/NHANES_VALIDATION_DESIGN.md` |
 | G5 | `docs/atlas_pln/LINK_TYPES.md`, `scripts/atlas/link_types.py` |
