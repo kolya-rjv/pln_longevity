@@ -69,10 +69,6 @@
     "file": "epistemic_calibration.metta:67",
     "value": 0.4
    },
-   "RCT_Human": {
-    "file": "epistemic_calibration.metta:30",
-    "value": 1.0
-   },
    "SingleHumanTrial": {
     "file": "epistemic_calibration.metta:52",
     "value": 0.7
@@ -5015,7 +5011,7 @@
    "lib_pln_restricted.metta",
    "atlas_ranking.metta"
   ],
-  "kb_version": "715352adec28b4e62a85691ba938468839b8ecb7388688748470b119ab49a0b1",
+  "kb_version": "879b24a4c5e7078d94ac07cb1ad340278e76c3461b02170d9f39cecad9c7fee9",
   "leak": 0.02,
   "mapping": "affine",
   "mortality_in_score": true,
@@ -7486,7 +7482,7 @@
      "evidence": [
       {
        "confidence": 0.9229534991378187,
-       "evidence_id": 2194,
+       "evidence_id": 2167,
        "file": null,
        "from": "Resveratrol",
        "kind": "drugage",
@@ -7523,7 +7519,7 @@
       },
       {
        "confidence": 0.65,
-       "evidence_id": 2715,
+       "evidence_id": 2677,
        "file": "atlas_ranking.metta:102",
        "from": "AnimalLifespan",
        "kind": "translation",
@@ -7536,7 +7532,7 @@
       },
       {
        "confidence": 1.0,
-       "evidence_id": 1470,
+       "evidence_id": 1455,
        "file": "drugage_calibration.metta:225",
        "from": "Lifespan",
        "kind": "curated",
@@ -7558,16 +7554,16 @@
      ],
      "sign": "Pos",
      "stamp": [
-      1470,
-      2194,
-      2715
+      1455,
+      2167,
+      2677
      ],
      "strength": 0.09403021263121386,
      "through": [],
      "units": [
-      1470,
-      2194,
-      2715
+      1455,
+      2167,
+      2677
      ]
     },
     {
@@ -7576,7 +7572,7 @@
      "evidence": [
       {
        "confidence": 0.9711464565264504,
-       "evidence_id": 2195,
+       "evidence_id": 2168,
        "file": null,
        "from": "Resveratrol",
        "kind": "drugage",
@@ -7663,7 +7659,7 @@
       },
       {
        "confidence": 0.65,
-       "evidence_id": 2715,
+       "evidence_id": 2677,
        "file": "atlas_ranking.metta:102",
        "from": "AnimalLifespan",
        "kind": "translation",
@@ -7676,7 +7672,7 @@
       },
       {
        "confidence": 1.0,
-       "evidence_id": 1470,
+       "evidence_id": 1455,
        "file": "drugage_calibration.metta:225",
        "from": "Lifespan",
        "kind": "curated",
@@ -7698,16 +7694,16 @@
      ],
      "sign": "Neg",
      "stamp": [
-      1470,
-      2195,
-      2715
+      1455,
+      2168,
+      2677
      ],
      "strength": 0.245362620581789,
      "through": [],
      "units": [
-      1470,
-      2195,
-      2715
+      1455,
+      2168,
+      2677
      ]
     }
    ],
@@ -7776,7 +7772,7 @@
    "supportive_value": 0.12545602031888844,
    "value": 0.12545602031888844
   },
-  "rank": 94,
+  "rank": 92,
   "routes": [],
   "score": 0.0797634473175872,
   "section": "investigational",
@@ -7795,9 +7791,9 @@
     {
      "confidence": 0.48593501729606153,
      "evidence_ids": [
-      2194,
-      2715,
-      1470
+      2167,
+      2677,
+      1455
      ],
      "expressions": [],
      "path": [
@@ -7850,7 +7846,7 @@
         "source": "DrugAgeRow_765, DrugAgeRow_848, DrugAgeRow_971, DrugAgeRow_1088, DrugAgeRow_1229, DrugAgeRow_1415, DrugAgeRow_1461, DrugAgeRow_1868, DrugAgeRow_2196, DrugAgeRow_2315 (PMID_15684413, PMID_17875315, PMID_19264118, PMID_20974732, PMID_22083438, PMID_23600385, PMID_24133070, PMID_25848933, PMID_28412652, PMID_29324667)",
         "tier": null
        },
-       "evidence_id": 2194,
+       "evidence_id": 2167,
        "from": "Resveratrol",
        "hop": 1,
        "link": {
@@ -7872,7 +7868,7 @@
           ],
           "stamp": [
            0,
-           2194
+           2167
           ],
           "term": "(Not (State AnimalLifespan))"
          },
@@ -7915,7 +7911,7 @@
           ],
           "stamp": [
            0,
-           2194
+           2167
           ],
           "term": "(State AnimalLifespan)"
          },
@@ -7948,7 +7944,7 @@
         "source": "atlas_ranking.metta:102",
         "tier": "AnimalStudies_Replicated"
        },
-       "evidence_id": 2715,
+       "evidence_id": 2677,
        "from": "AnimalLifespan",
        "hop": 2,
        "link": {
@@ -7970,8 +7966,8 @@
           ],
           "stamp": [
            0,
-           2194,
-           2715
+           2167,
+           2677
           ],
           "term": "(State Lifespan)"
          },
@@ -8015,7 +8011,7 @@
         "source": "drugage_calibration.metta:225",
         "tier": null
        },
-       "evidence_id": 1470,
+       "evidence_id": 1455,
        "from": "Lifespan",
        "hop": 3,
        "link": {
@@ -8037,9 +8033,9 @@
           ],
           "stamp": [
            0,
-           1470,
-           2194,
-           2715
+           1455,
+           2167,
+           2677
           ],
           "term": "(Not (State Mortality))"
          },
@@ -8082,9 +8078,9 @@
           ],
           "stamp": [
            0,
-           1470,
-           2194,
-           2715
+           1455,
+           2167,
+           2677
           ],
           "term": "(State Mortality)"
          },
@@ -8118,9 +8114,9 @@
     {
      "confidence": 0.5113086093611762,
      "evidence_ids": [
-      2195,
-      2715,
-      1470
+      2168,
+      2677,
+      1455
      ],
      "expressions": [],
      "path": [
@@ -8223,7 +8219,7 @@
         "source": "DrugAgeRow_689, DrugAgeRow_738, DrugAgeRow_765, DrugAgeRow_770, DrugAgeRow_776, DrugAgeRow_790, DrugAgeRow_809, DrugAgeRow_888, DrugAgeRow_950, DrugAgeRow_1088, DrugAgeRow_1117, DrugAgeRow_1134, DrugAgeRow_1228, DrugAgeRow_1273, DrugAgeRow_1284, DrugAgeRow_1330, DrugAgeRow_1337, DrugAgeRow_1339, DrugAgeRow_1383, DrugAgeRow_1394, DrugAgeRow_1414, DrugAgeRow_1424, DrugAgeRow_1463, DrugAgeRow_1698, DrugAgeRow_1866, DrugAgeRow_1878, DrugAgeRow_2034, DrugAgeRow_2104, DrugAgeRow_2111, DrugAgeRow_2137, DrugAgeRow_2238, DrugAgeRow_2360, DrugAgeRow_2462, DrugAgeRow_2643, DrugAgeRow_2693 (PMID_12939617, PMID_15254550, PMID_15684413, PMID_16256736, PMID_16461283, PMID_17156081, PMID_17460219, PMID_17875315, PMID_19264118, PMID_20974732, PMID_21364612, PMID_21597195, PMID_22083438, PMID_22451473, PMID_22484922, PMID_22868943, PMID_22950425, PMID_22960591, PMID_23220248, PMID_23439553, PMID_23600385, PMID_23698443, PMID_24133070, PMID_25569124, PMID_25848933, PMID_25976661, PMID_27190265, PMID_27683245, PMID_27732590, PMID_27882602, PMID_28727758, PMID_29874838, PMID_30320257, PMID_31281576, PMID_31820364)",
         "tier": null
        },
-       "evidence_id": 2195,
+       "evidence_id": 2168,
        "from": "Resveratrol",
        "hop": 1,
        "link": {
@@ -8245,7 +8241,7 @@
           ],
           "stamp": [
            0,
-           2195
+           2168
           ],
           "term": "(State AnimalLifespan)"
          },
@@ -8289,7 +8285,7 @@
         "source": "atlas_ranking.metta:102",
         "tier": "AnimalStudies_Replicated"
        },
-       "evidence_id": 2715,
+       "evidence_id": 2677,
        "from": "AnimalLifespan",
        "hop": 2,
        "link": {
@@ -8311,8 +8307,8 @@
           ],
           "stamp": [
            0,
-           2195,
-           2715
+           2168,
+           2677
           ],
           "term": "(State Lifespan)"
          },
@@ -8356,7 +8352,7 @@
         "source": "drugage_calibration.metta:225",
         "tier": null
        },
-       "evidence_id": 1470,
+       "evidence_id": 1455,
        "from": "Lifespan",
        "hop": 3,
        "link": {
@@ -8378,9 +8374,9 @@
           ],
           "stamp": [
            0,
-           1470,
-           2195,
-           2715
+           1455,
+           2168,
+           2677
           ],
           "term": "(Not (State Mortality))"
          },
@@ -8423,9 +8419,9 @@
           ],
           "stamp": [
            0,
-           1470,
-           2195,
-           2715
+           1455,
+           2168,
+           2677
           ],
           "term": "(State Mortality)"
          },
@@ -8628,7 +8624,7 @@
    "kendall_tau": 1.0,
    "name": "legacy",
    "policy": "legacy",
-   "rank": 94,
+   "rank": 92,
    "score": 0.07976344731758708,
    "score_range": null,
    "section_rank": 8
@@ -8747,10 +8743,10 @@
    ],
    "first": "Rosuvastatin",
    "k": 1.0,
-   "kendall_tau": 0.9883236030025021,
+   "kendall_tau": 0.9882312218760817,
    "name": "libpln",
    "policy": "libpln",
-   "rank": 96,
+   "rank": 94,
    "score": 0.09581433215998664,
    "score_range": null,
    "section_rank": 10
@@ -8869,10 +8865,10 @@
    ],
    "first": "Rosuvastatin",
    "k": 1.0,
-   "kendall_tau": 0.9959966638865722,
+   "kendall_tau": 0.9961924541363794,
    "name": "uptake_v1",
    "policy": "uptake_v1",
-   "rank": 94,
+   "rank": 92,
    "score": 0.0984733917501075,
    "score_range": [
     -0.44503579873725074,
@@ -8994,10 +8990,10 @@
    ],
    "first": "Rosuvastatin",
    "k": 800.0,
-   "kendall_tau": 0.8455379482902419,
+   "kendall_tau": 0.8487365870543441,
    "name": "beta_variance",
    "policy": "beta_variance(k=800)",
-   "rank": 101,
+   "rank": 99,
    "score": 0.0013028002415136869,
    "score_range": null,
    "section_rank": 15
@@ -9110,10 +9106,10 @@
    ],
    "first": "Spermidine",
    "k": 1.0,
-   "kendall_tau": 0.509257714762302,
+   "kendall_tau": 0.5122879889235029,
    "name": "beta_variance",
    "policy": "beta_variance(k=1)",
-   "rank": 95,
+   "rank": 94,
    "score": 0.06733220107740612,
    "score_range": null,
    "section_rank": 14
@@ -9123,10 +9119,10 @@
   "in_section": 24,
   "not_scored": 2,
   "route_kinds": {
-   "biomarker": 132,
-   "direct": 195
+   "biomarker": 128,
+   "direct": 175
   },
-  "size": 110,
+  "size": 108,
   "top": [
    {
     "name": "Rosuvastatin",
@@ -9144,7 +9140,7 @@
     "section": "treatment"
    }
   ],
-  "with_animal_lifespan_in_score": 38
+  "with_animal_lifespan_in_score": 37
  },
  "request": {
   "disease": "CardiovascularDisease",

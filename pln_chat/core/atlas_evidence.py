@@ -59,7 +59,7 @@ __all__ = [
 
 _REPO = Path(__file__).resolve().parents[2]
 RISK_AREAS_JSON = _REPO / "data" / "atlas" / "risk_areas.json"
-CALIBRATION = _REPO / "epistemic_calibration.metta"
+CALIBRATION = _REPO / "kb/rules/epistemic_calibration.metta"
 CVD_COMPOUNDS = _REPO / "atlas_compounds_cvd.metta"
 
 # ── the cardiovascular build's rules, restated (scripts/atlas/build_compounds.py; a test compares them) ───────────
@@ -264,8 +264,15 @@ def _medrt(rec: dict, area: RiskArea) -> list[dict]:
     return sorted(out, key=lambda m: (m["mesh_id"], m["rela"]))
 
 
+# Class-wide language in the hypertension section is not a drug-specific indication.
+_GENERIC_BP = re.compile(
+    r"lowering blood pressure (?:reduces|lowers) the risk of fatal and non-?fatal cardiovascular events, "
+    r"primarily strokes and myocardial infarctions(?: \( *[0-9.]+ *\))?\.?", re.I)
+
+
 def _label_hits(rec: dict, area: RiskArea) -> list[dict]:
-    return sorted((x for x in rec.get("fda") or [] if x.get("area") == area.symbol and x.get("quote")),
+    return sorted((x for x in rec.get("fda") or [] if x.get("area") == area.symbol and x.get("quote")
+                   and not _GENERIC_BP.fullmatch(" ".join(x["quote"].split()))),
                   key=lambda x: x["set_id"])
 
 
@@ -304,11 +311,36 @@ def approval(rec: dict, area: RiskArea, labels: Sequence[dict] = ()) -> tuple[Op
     return None, "no approved indication in the risk area's MeSH set (ChEMBL phase 4 confirmed by NLM MED-RT or the FDA label)"
 
 
+def outcome_interval(record: dict) -> list[float]:
+    """Old snapshots use ci95. Other levels require explicit bounds and coverage."""
+    if "ci" in record:
+        if "ci95" in record or not 0 < record.get("ci_level", 0) < 1:
+            raise EvidenceRuleError("Expected one interval with an explicit fractional ci_level")
+        return record["ci"]
+    if record.get("ci_level", 0.95) != 0.95:
+        raise EvidenceRuleError("ci95 cannot describe a non-95% interval")
+    return record["ci95"]
+
+
+def outcome_note(record: dict) -> str:
+    """Describe the measured endpoint even when it only bounds a broader indication."""
+    lo, hi = outcome_interval(record)
+    level = record.get("ci_level", 0.95)
+    label = f"{level:.1%} CI " if level != 0.95 else ""
+    measure = record["measure"]
+    if measure == "relative risk reduction" and record.get("ratio_derivation"):
+        measure = "relative risk"
+    comparison = record.get("comparison") or "vs " + (record.get("comparator_kind") or "control")
+    endpoint = record.get("endpoint")
+    return (f"{measure} {num(record['hr'])} ({label}{num(lo)}-{num(hi)}) {comparison}"
+            + (f"; endpoint: {endpoint}" if endpoint else ""))
+
+
 def _check_outcome(r: dict) -> None:
     if r.get("use") not in OUTCOME_USES:
         raise EvidenceRuleError(f"{r.get('compound')}: unknown outcome use {r.get('use')!r}")
     if r.get("hr") is not None:
-        lo, hi = r["ci95"]
+        lo, hi = outcome_interval(r)
         if not (0 < lo <= r["hr"] <= hi):
             raise EvidenceRuleError(f"{r['compound']} {r.get('pmid')}: the interval {lo}-{hi} does not hold the ratio {r['hr']}")
         if r.get("endpoint_role") not in ("primary", "secondary"):
@@ -408,14 +440,13 @@ def assemble_compound(symbol: str, rec: Optional[dict], targets: dict, areas: Se
             evidence_ids.append({"from": symbol, "to": area.symbol, "id": unit})
             if grading:
                 oe = grading[0]
-                lo, hi = oe["ci95"]
+                lo, hi = outcome_interval(oe)
                 if not (oe["hr"] < 1.0 and hi < 1.0):
                     raise EvidenceRuleError(f"{symbol}/{area.symbol}: ratio {oe['hr']} ({lo}-{hi}) is not a significant protective effect")
                 if oe.get("endpoint_role") != "primary" or oe["design"] not in RANDOMIZED_DESIGNS:
                     raise EvidenceRuleError(f"{symbol}/{area.symbol}: only a randomized primary endpoint grades an indication link")
                 s = hr_strength_saturating(oe["hr"], k)
-                ref += (f"; {study_id(oe)}; {oe['trial']}; {DESIGN_LABEL[oe['design']]}; {oe['measure']} "
-                        f"{num(oe['hr'])} ({num(lo)}-{num(hi)}) vs {oe['comparator_kind']}")
+                ref += (f"; {study_id(oe)}; {oe['trial']}; {DESIGN_LABEL[oe['design']]}; {outcome_note(oe)}")
                 evidence_ids.append({"from": symbol, "to": area.symbol, "id": study_id(oe)})
             else:
                 # no trial in this area's own population: the floor ("assume a typical proven effect"), but an assumption
@@ -427,8 +458,7 @@ def assemble_compound(symbol: str, rec: Optional[dict], targets: dict, areas: Se
                     if bound < s:
                         s = bound
                         ref += (f"; bounded by its landmark trial in the parent risk area; {study_id(oe)}; {oe['trial']}; "
-                                f"{DESIGN_LABEL[oe['design']]}; {oe['measure']} {num(oe['hr'])} "
-                                f"({num(oe['ci95'][0])}-{num(oe['ci95'][1])}) vs {oe['comparator_kind']}")
+                                f"{DESIGN_LABEL[oe['design']]}; {outcome_note(oe)}")
                         evidence_ids.append({"from": symbol, "to": area.symbol, "id": study_id(oe)})
             effects.append({"from": symbol, "to": area.symbol, "sign": "Neg", "s": s, "c": conf[INDICATION_CATEGORY],
                             "kind": ap["link_kind"], "ref": ref, "cat": INDICATION_CATEGORY, "layer": "compound_disease"})
@@ -446,8 +476,7 @@ def assemble_compound(symbol: str, rec: Optional[dict], targets: dict, areas: Se
                 ref += f"; {r['trial']}"
             ref += f"; {DESIGN_LABEL[r['design']]}"
             if r.get("hr") is not None:
-                ref += (f"; {r['measure']} {num(r['hr'])} ({num(r['ci95'][0])}-{num(r['ci95'][1])})"
-                        f" vs {r.get('comparator_kind') or 'control'}")
+                ref += f"; {outcome_note(r)}"
             effects.append({"from": symbol, "to": area.symbol, "sign": DIRECTION_SIGN[r["direction"]], "s": study_strength(r, k),
                             "c": conf[cat], "kind": kind, "ref": ref, "cat": cat, "layer": "compound_disease"})
             evidence_ids.append({"from": symbol, "to": area.symbol, "id": study_id(r)})

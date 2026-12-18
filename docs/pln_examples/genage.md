@@ -9,7 +9,7 @@ Four terms are used throughout:
 - A **truth value** is a pair (strength, confidence). The strength says how much; the confidence says how far the strength can be trusted.
 - A **link** is our unit of knowledge with a truth value: `(Effect A B Sign (stv s c))`, read "A moves B". `Pos` means more A gives more B; `Neg` means more A gives less B.
 - A **route** is a chain of links from a compound to an outcome. The **ranker** scores a compound by its routes: the protective side minus the harmful side.
-- A **tier** is one of our 13 evidence categories, each with one hand-set confidence, for example `AnimalStudies_Single` at 0.50.
+- A **tier** is one of our 12 evidence categories, each with one hand-set confidence, for example `AnimalStudies_Single` at 0.50.
 
 **What this case shows.** A GenAge record reaches our knowledge base as plain facts with no truth value. The human record of `GHR` can be given a confidence (0.65) by a table that no rule applies, and it has no strength. The mouse record has a direction and a size and no truth value at all. So no route uses either, although the gene is a node the ranker already knows, because a drug acts on it.
 
@@ -126,7 +126,7 @@ Three things to notice:
 
 The weights are set by hand. The file gives no derivation. 7 of the 9 have the same value as one of our tier constants; the file does not say whether that is intended. The comment above the table (`epistemic_calibration.metta:79`) says how several reasons combine: "When a gene has multiple selection bases, PLN should use the maximum, not average." For `GHR` there is one reason, so the number is 0.65. 64 of the 307 human records have more than one reason and would take the largest weight.
 
-Two limits of this number. It is a confidence with no strength, and it is attached to no statement: it does not say what about the gene is 0.65 certain. And no rule applies it. We searched every `.metta` file of the repository root: `selection-basis-confidence` is defined in `epistemic_calibration.metta` and called nowhere, and the comment's "use the maximum" is not written as a rule.
+Two limits of this number. It is a confidence with no strength, and it is attached to no statement: it does not say what about the gene is 0.65 certain. And no rule applies it. We searched every `.metta` file in the repository root and `kb/`. The function `selection-basis-confidence` is defined in `kb/rules/epistemic_calibration.metta` and called nowhere, and the comment's "use the maximum" is not written as a rule.
 
 ## 3. What is missing, shown by recorded queries
 
@@ -169,7 +169,7 @@ The CellAge rules use `InvolvesGene` for cellular experiments. No rule converts 
 | Rank | 7 of 7 scored candidates |
 | Protective side | (0.50, 0.85), from the one route `Somatropin` → `Obesity` |
 | Harmful side | none |
-| Links on no route | `(Effect Somatropin Gene_GHR Pos (stv 0.9 0.85))` at `atlas_compounds_risks.metta:4765` |
+| Links on no route | `(Effect Somatropin Gene_GHR Pos (stv 0.9 0.85))` at `atlas_compounds_risks.metta:4652` |
 
 The ranker knows that somatropin raises the activity of `Gene_GHR`, with truth value (0.90, 0.85). The link leads nowhere: the knowledge base records that the gene belongs to a pathway (`(GeneInPathway Gene_GHR Pathway_CytokineRegulation)`) and has no link with a truth value from the gene onward. What GenAge knows about this gene and lifespan would be exactly such a link.
 
@@ -281,7 +281,7 @@ For ALIS:
 
 ## How this page was made
 
-- `python -m scripts.atlas.examples.record_genage` wrote [`recorded/genage.json`](recorded/genage.json): the records read from the committed archives, the atoms the two parsers write for them (run into a temporary folder, as `scripts/run_etl.sh` runs them into `build/`), the table of weights with file and line, the search of the `.metta` files, the 7 queries run on PeTTa, and the ranker's run for somatropin (knowledge base version `715352adec28`, engine petta, rule set `legacy`).
+- `python -m scripts.atlas.examples.record_genage` wrote [`recorded/genage.json`](recorded/genage.json): the records read from the committed archives, the atoms the two parsers write for them (run into a temporary folder, as `scripts/run_etl.sh` runs them into `build/`), the table of weights with file and line, the search of the `.metta` files, the 7 queries run on PeTTa, and the ranker's run for somatropin (knowledge base version `879b24a4c5e7`, engine petta, rule set `legacy`).
 - The proposed link is computed by the DrugAge row rule itself (`ontology.drugage_fold.lift_row`), not restated.
 - M2 and M3 are read from the recorded rapamycin run ([`recorded/rapamycin.json`](recorded/rapamycin.json)).
 - Tables 4.3, 4.4 and 4.5 are computed by `pln_chat/core/tv_policy.py`; nothing in them is typed.

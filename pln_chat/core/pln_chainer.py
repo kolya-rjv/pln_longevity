@@ -145,7 +145,7 @@ ANSWER_HEAD = "PLNAnswer"
 AUDIT_HEADS = ("PLNEvidence", "PLNStatus", "PLNSkipped")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 #: the equations that read the table (appended to the knowledge base under pln)
-CHAIN_FILE = REPO_ROOT / "pln_chainer.metta"
+CHAIN_FILE = REPO_ROOT / "kb" / "rules" / "pln_chainer.metta"
 #: the vendored library, restricted rule set (generated and tested by scripts/make_pln_restricted.py)
 LIBRARY_FILE = REPO_ROOT / "vendor" / "pln_fork" / "lib_pln_restricted.metta"
 #: the vendored library, all seventeen rules: the research lane PLN_RULESET=full, never a request

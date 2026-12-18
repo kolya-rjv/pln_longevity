@@ -214,8 +214,8 @@ def test_score_semantics_are_returned_and_match_the_calibration_knobs():
 
 def test_halfsat_and_chain_discount_still_match_the_metta_source():
     """The semantics block must not drift from the .metta knobs it describes."""
-    calib = (REPO / "drugage_calibration.metta").read_text(encoding="utf-8")
-    deduction = (REPO / "pln_deduction.metta").read_text(encoding="utf-8")
+    calib = (REPO / "kb/rules/drugage_calibration.metta").read_text(encoding="utf-8")
+    deduction = (REPO / "kb/rules/pln_deduction.metta").read_text(encoding="utf-8")
     assert "(= (lifespan-halfsat) 20.0)" in calib
     assert "(= (chain-discount) 0.9)" in deduction
     assert "+ 20)" in SCORE_SEMANTICS["strength"]
@@ -243,9 +243,9 @@ def test_confidence_threshold_removes_low_confidence_atoms_from_run_query():
     require_runtime()
     from core.pln_runner import run_query
 
-    kb = [REPO / f for f in (
-        "system_types.metta", "logical_predicates.metta",
-        "epistemic_calibration.metta", "pln_deduction.metta",
+    kb = [REPO / "kb" / relative for relative in (
+        "ontology/system_types.metta", "ontology/logical_predicates.metta",
+        "rules/epistemic_calibration.metta", "rules/pln_deduction.metta",
     )]
     # Two independent two-hop chains: one lands at c=0.648, one at c=0.054.
     extra = (

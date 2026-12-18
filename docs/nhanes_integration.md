@@ -47,7 +47,7 @@ NHANES-derived value could be computed *or verified*.
 
 The response was not to approximate. It was:
 
-- **Repo-root `.metta` files added here contain types, accessors and rules only.** No
+- **The NHANES `.metta` files in `kb/rules/` contain types, accessors and rules only.** No
   numeric reference value, no baseline risk — not transcribed from a paper, not marked
   "illustrative", not behind a `TODO`. A number in a `.metta` file is consumed by
   inference and becomes a claim, and this repository's whole thesis is that it does not

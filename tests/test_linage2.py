@@ -106,7 +106,7 @@ def test_the_catalog_is_read_off_the_ontology_and_has_every_input():
     assert catalog["fs1Score"].symbol == "ComorbidityScore"
     assert all(f.description for f in catalog.values())
     # every symbol is a (ModelInput <F> LinAge2) fact in the file, and no code is a fact
-    core = (REPO / "linage2_core.metta").read_text(encoding="utf-8")
+    core = (REPO / "kb/ontology/linage2_core.metta").read_text(encoding="utf-8")
     for f in catalog.values():
         assert f"(ModelInput {f.symbol} LinAge2)" in core
     assert not re.search(r"^\(NHANESCode", core, re.M), "the codes are structured comments, not atoms (budget)"
@@ -119,7 +119,7 @@ def test_the_fixture_matches_the_catalog_exactly():
 
 
 def test_the_sd_knob_is_read_from_the_rules_file():
-    text = (REPO / "pln_linage2.metta").read_text(encoding="utf-8")
+    text = (REPO / "kb/rules/pln_linage2.metta").read_text(encoding="utf-8")
     m = re.search(r"\(=\s*\(linage-sd-to-years\)\s*([\d.]+)\s*\)", text)
     assert m and float(m.group(1)) == linage_sd_to_years()
 
@@ -909,7 +909,7 @@ def test_the_rdw_and_albumin_levers_are_chronic_inflammations_and_share_its_year
 
 def test_the_weaker_evidence_tier_sets_the_confidence_of_the_new_edges():
     """Human observational evidence: Epidemiological (0.60), not the animal-replicated tier of the CRP edge."""
-    text = (REPO / "mechanistic_bridges.metta").read_text(encoding="utf-8")
+    text = (REPO / "kb/evidence/mechanistic_bridges.metta").read_text(encoding="utf-8")
     for node in ("RDW", "LowSerumAlbumin"):
         assert re.search(rf"\(Effect ChronicInflammation {node} Pos\s+\(stv 0\.\d+ \(evidence-confidence Epidemiological\)\)\)", text), node
     assert "(Inheritance RDW Biomarker)" in text and "(Inheritance LowSerumAlbumin Biomarker)" in text

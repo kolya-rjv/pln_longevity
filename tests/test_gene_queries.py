@@ -31,6 +31,8 @@ from unittest.mock import Mock
 
 import pytest
 
+from kb_layout import curated_metta_paths
+
 REPO = Path(__file__).resolve().parent.parent
 PLN_CHAT = REPO / "pln_chat"
 if str(PLN_CHAT) not in sys.path:
@@ -372,7 +374,7 @@ def test_the_confidence_really_comes_from_epistemic_calibration():
     # epistemic_calibration.metta rather than appending a second equation, which
     # MeTTa would keep alongside the first.
     blocks = []
-    for path in sorted(REPO.glob("*.metta")):
+    for path in curated_metta_paths(REPO):
         if path.name == "pln_chainer.metta":
             continue
         text = path.read_text(encoding="utf-8")
@@ -455,7 +457,7 @@ def test_a_fixture_backed_answer_says_it_is_a_sample(monkeypatch):
 
 
 def test_the_calibration_layer_is_discoverable():
-    assert REPO / "cellage_calibration.metta" in api_module._runtime_kb_paths()
+    assert REPO / "kb/rules/cellage_calibration.metta" in api_module._runtime_kb_paths()
     files = _get("/ontology/files").json()
     assert "cellage_calibration.metta" in files["files"]
 

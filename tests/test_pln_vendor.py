@@ -38,6 +38,8 @@ from pathlib import Path
 
 import pytest
 
+from kb_layout import curated_metta_paths
+
 REPO = Path(__file__).resolve().parent.parent
 PLN_CHAT = REPO / "pln_chat"
 if str(PLN_CHAT) not in sys.path:
@@ -226,7 +228,7 @@ def test_the_library_defines_no_name_the_knowledge_base_defines():
                     if f.kind == "def" and f.name != "|-"}
     assert len(defined) == 48
     taken = {}
-    for path in sorted(REPO.glob("*.metta")):
+    for path in curated_metta_paths(REPO):
         text = re.sub(r";[^\n]*", "", path.read_text(encoding="utf-8"))
         for m in re.finditer(r"\(=\s+\(\s*([^\s()]+)", text):
             taken.setdefault(m.group(1), path.name)

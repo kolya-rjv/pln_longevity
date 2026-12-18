@@ -54,8 +54,11 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "pln_chat"))
+from core.atlas_evidence import outcome_interval, outcome_note  # noqa: E402
+
 SNAPSHOT = ROOT / "data" / "atlas" / "compounds_cvd.json"
-CALIBRATION = ROOT / "epistemic_calibration.metta"
+CALIBRATION = ROOT / "kb/rules/epistemic_calibration.metta"
 TARGET = ROOT / "atlas_compounds_cvd.metta"
 DISEASE = "CardiovascularDisease"
 
@@ -123,7 +126,7 @@ OUTCOME_USES = frozenset({"indication", "indication_floor", "human_evidence"})
 
 GENE_PATHWAY_CATEGORY = "AnimalStudies_Replicated"   # mechanistic consensus, as mechanistic_bridges.metta maps it
 INDICATION_CATEGORY = "MultipleHumanTrials"          # a phase-4 indication rests on more than one adequate trial
-DESIGN_CATEGORY = {                                   # human study design -> tier (RCT_Human is 1.0: never used)
+DESIGN_CATEGORY = {                                   # human study design -> tier (legacy RCT_Human is unused)
     "RandomizedControlledTrial": "SingleHumanTrial",
     "MetaAnalysisOfRCTs": "MultipleHumanTrials",
     "ObservationalCohort": "Epidemiological",
@@ -232,7 +235,7 @@ def indication_outcome(snap: dict, compound: str) -> dict | None:
     if len(used) > 1:
         raise ValueError(f"{compound}: more than one outcome record grades the indication link (it would be counted twice)")
     r = used[0]
-    lo, hi = r["ci95"]
+    lo, hi = outcome_interval(r)
     if not (r["hr"] < 1.0 and lo <= r["hr"] <= hi < 1.0):
         raise ValueError(f"{compound}: ratio {r['hr']} ({lo}-{hi}) is not a significant protective effect")
     if r.get("endpoint_role") != "primary":
@@ -354,8 +357,7 @@ def assemble(snap: dict, conf: dict[str, float]) -> dict:
                 s, cat = FLOOR, INDICATION_CATEGORY
             else:
                 s, cat = hr_strength_saturating(oe["hr"], k), INDICATION_CATEGORY
-                ref += (f"; PMID:{oe['pmid']}; {oe['trial']}; {DESIGN_LABEL[oe['design']]}; {oe['measure']} "
-                        f"{num(oe['hr'])} ({num(oe['ci95'][0])}-{num(oe['ci95'][1])}) vs {oe['comparator_kind']}")
+                ref += (f"; PMID:{oe['pmid']}; {oe['trial']}; {DESIGN_LABEL[oe['design']]}; {outcome_note(oe)}")
             effects.append({"from": c["name"], "to": DISEASE, "sign": "Neg", "s": s, "c": conf[cat],
                             "kind": link_kind, "ref": ref, "cat": cat, "layer": "compound_disease",
                             "outcome_pmid": oe["pmid"] if oe else None})
@@ -481,7 +483,7 @@ def _header(snap: dict, conf: dict[str, float]) -> list[str]:
         ";;     human studies: RCT SingleHumanTrial, meta-analysis of RCTs MultipleHumanTrials, cohort Epidemiological;",
         ";;     s = (hr->strength-saturating ratio k) on a randomized trial's (or RCT meta-analysis's) primary-endpoint",
         ";;     ratio; 0.5 when none is stated, and for an observational cohort (a confounded ratio: direction only).",
-        ";;     RCT_Human (c = 1.0) is never used: lib_pln's Truth_Revision has no result at c = 1.",
+        ";;     Confidence 1.0 is never used: lib_pln's Truth_Revision has no result at c = 1.",
         ";;   A reported null gives a HumanNull fact and no link; a reported harm gives Pos.",
         ";;   An effect size comes only from a trial's primary endpoint (or a meta-analysis's primary pooled outcome); a",
         ";;     secondary or modified-ITT endpoint supports the direction only, at the strength floor 0.5.",

@@ -37,6 +37,8 @@ from typing import Iterable, Optional, Sequence
 import numpy as np
 import pandas as pd
 
+from pln_chat.kb_layout import curated_metta_paths
+
 # ════════════════════════════════════════════════════════════════════════════
 # 1. Reading NHANES files
 # ════════════════════════════════════════════════════════════════════════════
@@ -1080,7 +1082,7 @@ def declared_biomarker_symbols(repo_root: Path) -> dict[str, str]:
     put the symbol in, so ``--show-registry`` can print where the claim was checked.
     """
     edges: dict[str, list[tuple[str, str]]] = {}        # parent -> [(child, where)]
-    for path in sorted(repo_root.glob("*.metta")):
+    for path in curated_metta_paths(repo_root):
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:

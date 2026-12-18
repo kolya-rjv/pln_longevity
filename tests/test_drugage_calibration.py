@@ -36,7 +36,10 @@ sys.path.insert(0, str(REPO / "pln_chat"))
 from core.pln_runner import run_drugage_ranking  # noqa: E402
 from core.knowledge_base import full_kb_paths  # noqa: E402
 
-RULE_FILES = [path for path in full_kb_paths() if path.parent == REPO and path.name != "drugage_etl_short.metta"]
+RULE_FILES = [
+    path for path in full_kb_paths()
+    if path.is_relative_to(REPO / "kb") and path.name != "drugage_etl_short.metta"
+]
 from ontology.drugage_selector import (  # noqa: E402
     BUILD_DRUGAGE,
     build_drugage_slice,

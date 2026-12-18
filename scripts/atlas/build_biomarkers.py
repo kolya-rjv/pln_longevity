@@ -50,7 +50,7 @@ from build_compounds import load_confidences  # noqa: E402  (the compound layer'
 ROOT = Path(__file__).resolve().parent.parent.parent
 SNAPSHOT = ROOT / "data" / "atlas" / "biomarkers_cvd.json"
 COMPOUNDS = ROOT / "data" / "atlas" / "compounds_cvd.json"
-CALIBRATION = ROOT / "epistemic_calibration.metta"
+CALIBRATION = ROOT / "kb/rules/epistemic_calibration.metta"
 TARGET = ROOT / "atlas_biomarkers_cvd.metta"
 DISEASE = "CardiovascularDisease"
 

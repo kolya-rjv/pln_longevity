@@ -75,6 +75,7 @@ WORKDIR /src
 COPY pln_chat/ pln_chat/
 COPY vendor/ vendor/
 COPY *.metta ./
+COPY kb/ kb/
 # The committed data the code reads (gene_index reads the zips in memory; nothing is extracted into data/ at run time).
 COPY data/drugage/dataset.zip data/drugage/dataset.zip
 COPY data/cellage/cellAge.zip data/cellage/cellSignatures.zip data/cellage/

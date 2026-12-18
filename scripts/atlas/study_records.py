@@ -46,7 +46,7 @@ DOC = ROOT / "docs" / "atlas_pln" / "STUDY_RECORDS.md"
 #: the fetched abstracts; git-ignored (`.cache`), rebuilt by `fetch`
 CACHE = ROOT / "data" / "atlas" / ".cache" / "study_abstracts.json"
 SNAPSHOTS = ROOT / "data" / "atlas"
-EPISTEMIC = ROOT / "epistemic_calibration.metta"
+EPISTEMIC = ROOT / "kb/rules/epistemic_calibration.metta"
 ATLAS_GLOB = "atlas_*.metta"
 
 SCHEMA = "atlas-study-records/1"
@@ -203,6 +203,15 @@ def collect(root: Path = ROOT, files: Optional[Iterable[Path]] = None) -> dict:
         for lid, where in support.get(pmid, {}).items():
             link = dict(by_id[lid])
             link["cited_in"] = sorted(where)
+            # EvidenceId can prevent double counting without supplying an outcome.
+            # Preserve the ranker's study grouping while exposing that distinction.
+            note = link.get("note") or ""
+            if f"overlaps the null outcome study PMID:{pmid}" in note:
+                link["citation_role"] = "overlap_only"
+            elif "class estimate (" in note:
+                link["citation_role"] = "class_estimate"
+            elif "bounded by its landmark trial in the parent risk area" in note:
+                link["citation_role"] = "parent_ceiling"
             supported.append(link)
         supported.sort(key=lambda l: (l["file"], l["from"], l["to"], l["note"] or ""))
         papers[pmid] = {"links": supported,
@@ -219,7 +228,7 @@ def collect(root: Path = ROOT, files: Optional[Iterable[Path]] = None) -> dict:
 def snapshot_effects(folder: Path = SNAPSHOTS) -> list[dict]:
     """Every effect with an interval that a snapshot JSON states for a PMID: {pmid, from, value, ci_low, ci_high,
     measure, per, where}. Found by walking the files, not by their layout: an object with a `pmid` and either `hr` +
-    `ci95` or an `effect` object holding `value` + `ci95`."""
+    `ci95` (or `ci` with `ci_level`) or an `effect` object holding `value` + `ci95`."""
     out: list[dict] = []
 
     def visit(node: Any, where: str) -> None:
@@ -228,9 +237,11 @@ def snapshot_effects(folder: Path = SNAPSHOTS) -> list[dict]:
             eff = node.get("effect") if isinstance(node.get("effect"), dict) else None
             frm = node.get("compound") or node.get("symbol") or node.get("biomarker")
             if pmid and frm:
-                if node.get("hr") is not None and node.get("ci95"):
+                bounds = node.get("ci") or node.get("ci95")
+                if node.get("hr") is not None and bounds:
                     out.append({"pmid": str(pmid), "from": frm, "value": float(node["hr"]),
-                                "ci_low": float(node["ci95"][0]), "ci_high": float(node["ci95"][1]),
+                                "ci_low": float(bounds[0]), "ci_high": float(bounds[1]),
+                                **({"ci_level": 100 * node["ci_level"]} if "ci" in node else {}),
                                 "measure": node.get("measure"), "per": None,
                                 "derivation": node.get("ratio_derivation"), "quote": node.get("quote"),
                                 "quote_location": node.get("quote_location"), "where": where})
@@ -270,7 +281,10 @@ def kb_effect_of(link: dict, pmid: str, effects: list[dict]) -> Optional[dict]:
     if len(found) > 1:
         raise ValueError(f"{link['from']} -> {link['to']} (PMID {pmid}): the note matches {len(found)} snapshot effects")
     e = found[0]
-    return {k: e[k] for k in ("measure", "value", "ci_low", "ci_high", "per", "derivation", "quote_location", "where")}
+    result = {k: e[k] for k in ("measure", "value", "ci_low", "ci_high", "per", "derivation", "quote_location", "where")}
+    if "ci_level" in e:
+        result["ci_level"] = e["ci_level"]
+    return result
 
 
 # ── numbers and sentences ───────────────────────────────────────────────────────────────────────────────────────
@@ -705,8 +719,10 @@ def _same(a: Optional[float], b: Optional[float], tol: float = 5e-4) -> bool:
 
 
 def agrees_with_kb(effect: Optional[dict], kb: dict) -> bool:
-    """The read effect is the knowledge base's: value and both interval bounds equal as numbers."""
+    """Compare ratio, bounds and, when both readings specify it, coverage in percent."""
     if not effect:
+        return False
+    if "ci_level" in kb and "ci_level" in effect and not _same(effect["ci_level"], kb["ci_level"]):
         return False
     return any(_same(v, kb["value"]) and _same(lo, kb["ci_low"]) and _same(hi, kb["ci_high"])
                for v, lo, hi in ratio_forms(effect))
@@ -1064,7 +1080,12 @@ def first_read_as_compared(doc: dict, second: dict) -> dict[str, dict]:
     """{pmid: record} of the first read as the second reader's records were compared with it: a record corrected
     afterwards is taken as it was (`second["corrected_after"]` keeps it)."""
     before = {c["pmid"]: c["before"] for c in second.get("corrected_after") or []}
-    return {r["pmid"]: before.get(r["pmid"], r) for r in doc.get("records") or []}
+    first = {r["pmid"]: before.get(r["pmid"], r) for r in doc.get("records") or []}
+    # Retired attributions still belong in the historical reader-agreement comparison.
+    for pmid, links in second.get("retired_links_first_read", {}).items():
+        record = first[pmid]
+        first[pmid] = {**record, "links": record["links"] + links}
+    return first
 
 
 def agreement(first: dict[str, dict], second: dict, pmids: Optional[Iterable[str]] = None) -> dict:
@@ -1486,7 +1507,14 @@ def second_read_problems(doc: dict, second: Optional[dict], cache: Optional[dict
         if pmid not in want and pmid not in rest:
             out.append(f"{pmid}: read a second time, but in neither the sample nor `rest`")
         keys2 = {key for _, key, _ in _anchors(rec2)}
-        for label, key, _ in _anchors(records[pmid]):
+        # A newly generated candidate reason can repeat an already reviewed study link.
+        derived = second.get("derived_candidate_reasons", {}).get(pmid, {})
+        for label, key, pointer in _anchors(records[pmid]):
+            if label == derived.get("atom") and any(
+                name == derived["link"] and source in keys2 and link.get("outcome") == pointer.get("outcome")
+                for name, source, link in _anchors(records[pmid])
+            ):
+                continue
             if key not in keys2:
                 out.append(f"{pmid}: the second read has no pointer for {label}")
     out += [f"second read {p}" for p in record_problems({"records": list(got.values())}, cache)]
@@ -2251,8 +2279,8 @@ def render(doc: dict, second: Optional[dict]) -> str:
     observations = doc.get("kb_observations") or []
     add("## What the reading turned up about the knowledge base")
     add("")
-    add(f"{len(observations)} observations, none of them acted on: no `.metta` file was edited. They are for whoever "
-        "owns the notes to accept or dismiss.")
+    add(f"{len(observations)} original observations. See [the review](EVIDENCE_REVIEW.md) for "
+        "corrections and pending decisions. The observations below preserve the original readings.")
     add("")
     for kind, heading in OBSERVATION_KINDS.items():
         mine = [o for o in observations if o.get("kind") == kind]

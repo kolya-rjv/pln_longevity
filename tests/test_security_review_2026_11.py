@@ -101,7 +101,7 @@ def stub_pipeline(monkeypatch):
 
 
 def _snapshot(directory: Path) -> dict[str, bytes]:
-    return {p.name: p.read_bytes() for p in sorted(directory.glob("*.metta"))} if directory.exists() else {}
+    return {str(p.relative_to(directory)): p.read_bytes() for p in sorted(directory.rglob("*.metta"))}
 
 
 # ── Finding 1: remote code execution through /ontology/apply ──────────────────
@@ -180,8 +180,9 @@ def test_a_file_planted_before_the_fix_is_neither_loaded_nor_run(client, custom_
         runtime = api_module._runtime_kb_paths()
     loaded_custom = {p.name for p in runtime if p.parent == custom_dir.resolve()}
     assert loaded_custom == {"agent_extra.metta"}, "only the inert, uniquely named custom file loads"
-    assert any(p.name == "epistemic_calibration.metta" and p.parent == config_module.ONTOLOGY_DIR.resolve()
-               for p in runtime), "the curated file still loads"
+    curated = config_module.KB_DIR / "rules" / "epistemic_calibration.metta"
+    assert curated.resolve() in runtime
+    assert api_module._discover_metta_files()[curated.name] == curated
     assert "curated file's name" in caplog.text and "refusing to load" in caplog.text
 
     # Even handed straight to the guard, the unsafe ones are refused.
@@ -194,15 +195,12 @@ def test_a_file_planted_before_the_fix_is_neither_loaded_nor_run(client, custom_
 def test_cellage_metadata_left_the_stack_in_both_surfaces():
     """It was a generated ETL output, never committed and read by no rule; its empty
     slot is what let a custom file into the runtime stack."""
-    tree = ast.parse((PLN_CHAT / "app.py").read_text(encoding="utf-8"))
-    app_stack = next(
-        ast.literal_eval(node.value) for node in ast.walk(tree)
-        if isinstance(node, (ast.Assign, ast.AnnAssign))
-        and any(isinstance(t, ast.Name) and t.id == "_INFERENCE_STACK"
-                for t in (node.targets if isinstance(node, ast.Assign) else [node.target]))
-    )
-    assert "cellage_metadata.metta" not in api_module._INFERENCE_STACK
-    assert app_stack == api_module._INFERENCE_STACK
+    assert "cellage_metadata.metta" not in kb_module.default_ontology_names()
+    pytest.importorskip("gradio")
+    import app as app_module
+
+    choices = [*api_module._discover_metta_files(), "cellage_metadata.metta"]
+    assert api_module._default_selection(choices) == app_module._DEFAULT_SELECTION
 
 
 # ── Finding 2: /ontology/expand replaced curated stack files ──────────────────
@@ -214,18 +212,18 @@ def test_cellage_metadata_left_the_stack_in_both_surfaces():
     ({"target_file": " PLN_Deduction.metta "}, 403, "curated_file_is_read_only"),
 ])
 def test_expand_cannot_shadow_a_curated_stack_file(client, custom_dir, stub_pipeline, payload, status, code):
-    from config import ONTOLOGY_DIR
+    from config import KB_DIR
 
-    root_before = _snapshot(ONTOLOGY_DIR)
+    kb_before = _snapshot(KB_DIR)
     response = client.post("/ontology/expand", json={"paper_text": "x", "apply": True, **payload})
 
     assert response.status_code == status, response.text
     assert response.json()["detail"]["code"] == code
-    assert _snapshot(ONTOLOGY_DIR) == root_before
+    assert _snapshot(KB_DIR) == kb_before
     assert _snapshot(custom_dir) == {}, "no custom twin may be created"
     assert stub_pipeline == [], "refused before the (paid) extraction call"
     for name in ("epistemic_calibration.metta", "pln_deduction.metta"):
-        assert next(p for p in api_module._runtime_kb_paths() if p.name == name).parent == ONTOLOGY_DIR
+        assert (KB_DIR / "rules" / name).resolve() in api_module._runtime_kb_paths()
 
 
 def test_a_stack_name_with_no_root_file_is_reserved(custom_dir):
@@ -234,7 +232,7 @@ def test_a_stack_name_with_no_root_file_is_reserved(custom_dir):
             "ghost_layer", discovered={}, stack_names=["ghost_layer.metta"], custom_dir=custom_dir,
         )
     assert refused.value.code == "reserved_ontology_filename"
-    for name in api_module._INFERENCE_STACK:
+    for name in kb_module.default_ontology_names():
         with pytest.raises(OntologyWriteRefused):
             check_target_path(custom_dir / name, custom_dir=custom_dir)
 

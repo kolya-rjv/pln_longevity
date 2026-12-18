@@ -1,9 +1,9 @@
 """Discover and assemble the complete application knowledge base.
 
-Application sources live in the ontology root, build/ (generated data), and the
-custom ontology directory. Tests, examples and vendored interpreter libraries are
-not application data. pln_chainer.metta is an alternative implementation installed
-by core.pln_chainer only when PLN_CHAINER=pln, not an additional set of facts.
+Application sources live in kb/, build/ (generated data), and the custom
+ontology directory. Legacy files in the repository root are also loaded.
+Tests, examples and vendored interpreter libraries are outside this search.
+core.pln_chainer loads pln_chainer.metta separately when PLN_CHAINER=pln.
 """
 import logging
 from pathlib import Path
@@ -11,6 +11,7 @@ from typing import Iterable
 
 import config
 from core.metta_runtime import petta_tokens, split_top_level_forms
+from kb_layout import curated_metta_paths
 
 _log = logging.getLogger(__name__)
 
@@ -73,15 +74,31 @@ def _defines_rules(text: str) -> bool:
 def full_kb_paths(additional: Iterable[Path] = ()) -> list[Path]:
     """Discover every application .metta file, without query or byte-size filters.
 
-    Custom files pass `refuse_unsafe_custom_files` first."""
-    curated_roots = (config.ONTOLOGY_DIR, config.ONTOLOGY_DIR / "build")
-    curated = [p for root in curated_roots for p in sorted(root.glob("*.metta"))
-               if p.name != "pln_chainer.metta"]
-    custom = [p for p in sorted(config.CUSTOM_ONTOLOGY_DIR.glob("*.metta")) if p.name != "pln_chainer.metta"]
-    paths = [*curated, *custom]
+    Custom files pass `refuse_unsafe_custom_files` first.
+    """
+    generated = sorted((config.ONTOLOGY_DIR / "build").glob("*.metta"))
+    sources = curated_metta_paths(config.ONTOLOGY_DIR) + generated
+    custom = sorted(config.CUSTOM_ONTOLOGY_DIR.glob("*.metta"))
+    paths = [path for path in [*sources, *custom] if path.name != "pln_chainer.metta"]
     # Explicit extra sources are supported by the ETL tools and callers too.
     unique = list(dict.fromkeys(p.resolve() for p in [*paths, *additional]))
-    return refuse_unsafe_custom_files(unique, curated_names=[p.name for p in curated])
+    return refuse_unsafe_custom_files(unique, curated_names=[path.name for path in sources])
+
+
+def default_ontology_names() -> list[str]:
+    """Read the shared list of names used by prompt selection and write validation."""
+    manifest = config.PROMPTS_DIR / "default_ontology_files.txt"
+    names = [line.strip() for line in manifest.read_text(encoding="utf-8").splitlines()]
+    return [name for name in names if name and not name.startswith("#")]
+
+
+def default_ontology_selection(choices: list[str]) -> list[str]:
+    """Choose the ordered prompt defaults from the files available to the caller."""
+    return (
+        [name for name in default_ontology_names() if name in choices]
+        or [name for name in choices if "epistemic" in name.lower()]
+        or choices[:1]
+    )
 
 
 def unique_fact_blocks(blocks: list[str]) -> list[str]:

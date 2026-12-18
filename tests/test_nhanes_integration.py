@@ -198,9 +198,7 @@ def test_the_hand_written_layers_ship_no_nhanes_records():
     in comments; what must not appear is an actual record atom.
     """
     for name in ("nhanes_reference.metta", "patient_profile.metta", "nhanes_baseline.metta"):
-        path = REPO / name
-        if not path.exists():                 # nhanes_baseline.metta may not exist yet
-            continue
+        path = REPO / "kb" / "rules" / name
         code = "\n".join(
             line for line in path.read_text(encoding="utf-8").splitlines()
             if not line.lstrip().startswith(";;")

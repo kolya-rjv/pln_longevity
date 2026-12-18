@@ -10,17 +10,17 @@ Every link of the atlas carries `(stv strength confidence)`, and the confidence 
 
 ## In short
 
-- The 9 atlas files cite **195 papers** for 332 links (334 paper-link pairs) and 35 other facts. 195 have a record.
+- The 9 atlas files cite **195 papers** for 329 links (331 paper-link pairs) and 36 other facts. 195 have a record.
 - **Size:** 154 of 195 (79%) records state the study's size; among trials, 107 of 107 (100%).
 - **Interval:** 147 of 195 (75%) records state an effect with its interval.
 - **Events per group:** 49 of 195 (25%) records state the number with the event in a treated and in a comparison group; 34 of them with both groups' sizes.
 - **Two-sided rules:** 46 links could be stated on both sides with counts today: the abstract gives both groups' event counts and sizes for the outcome the link's note rests on. They rest on 27 results from 27 trials, because several links of one drug share one result, which is often a composite and not the single disease a link names. 16 more links have both event counts but not the group sizes.
-- **Against the knowledge base:** 139 of the 334 paper-link pairs carry an effect with an interval in their note. The record agrees with 136 of them; the other 3 are listed below with what was found.
+- **Against the knowledge base:** 136 of the 331 paper-link pairs carry an effect with an interval in their note. The record agrees with 133 of them; the other 3 are listed below with what was found.
 - **A second, independent read** of every paper (a 39-paper sample first, then the other 156), counted where either reader filled the field: the same study size in 148 of 152, the same group sizes in 50 of 53, the same events per group in 64 of 82, the same effect size in 263 of 310 and the same interval in 199 of 241. Every effect size the first read uses for a link was also read by the second reader for some outcome of the paper (305 of 305). Of the 281 differences, 179 come from the two readers resting a link on different outcomes of the same abstract, and 32 were errors or omissions of the first read. 31 of its records were corrected after the second read; the list is in the section on it.
 
 ## What was collected
 
-`collect` reads the atlas files at the repository root (`atlas_biomarkers_cvd.metta`, `atlas_compounds_cvd.metta`, `atlas_compounds_risks.metta`, `atlas_layers_risks.metta`, `atlas_linage2_pc.metta`, `atlas_pathways.metta`, `atlas_ranking.metta`, `atlas_safety.metta`, `atlas_safety_facts.metta`). They hold 1,414 `Effect` links, of which 332 name a paper: in the note of their `EffectSource`, in an `EvidenceId` atom, or both. A paper named by another atom (`HumanNull`, `CandidateReason`) is kept with that atom as a fact.
+`collect` reads the atlas files at the repository root (`atlas_biomarkers_cvd.metta`, `atlas_compounds_cvd.metta`, `atlas_compounds_risks.metta`, `atlas_layers_risks.metta`, `atlas_linage2_pc.metta`, `atlas_pathways.metta`, `atlas_ranking.metta`, `atlas_safety.metta`, `atlas_safety_facts.metta`). They hold 1,376 `Effect` links, of which 329 name a paper: in the note of their `EffectSource`, in an `EvidenceId` atom, or both. A paper named by another atom (`HumanNull`, `CandidateReason`) is kept with that atom as a fact.
 
 Named only in a comment, and so supporting no link: PMID 40268972 (`atlas_linage2_pc.metta`). It has a record too.
 
@@ -188,7 +188,7 @@ One filled record, PMID 38785209:
    "file": "atlas_compounds_risks.metta",
    "source_kind": "PubMedRandomizedControlledTrial",
    "category": "SingleHumanTrial",
-   "note": "PMID:38785209; FLOW; RCT; hazard ratio 0.76 (0.66-0.88) vs placebo",
+   "note": "PMID:38785209; FLOW; RCT; hazard ratio 0.76 (0.66-0.88) vs placebo; endpoint: major kidney disease events (kidney failure, at least 50% eGFR reduction, or death from kidney-related or cardiovascular causes)",
    "cited_in": [
     "EffectSource",
     "EvidenceId"
@@ -254,15 +254,15 @@ The study's size is participants in 150; cases + controls in 4.
 
 The same per paper-link pair, by the evidence category the link is stored under (its confidence today in brackets):
 
-| The record states | MultipleHumanTrials [0.85] (198) | MendelianRandomization [0.75] (27) | SingleHumanTrial [0.7] (57) | Epidemiological [0.6] (35) | MechanisticReview [0.55] (17) | All (334) |
+| The record states | MultipleHumanTrials [0.85] (194) | MendelianRandomization [0.75] (27) | SingleHumanTrial [0.7] (58) | Epidemiological [0.6] (35) | MechanisticReview [0.55] (17) | All (331) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| an outcome the link rests on | 198 | 27 | 56 | 33 | 17 | 331 (99%) |
-| an effect size for it | 178 | 25 | 37 | 31 | 0 | 271 (81%) |
-| an interval | 127 | 24 | 24 | 30 | 0 | 205 (61%) |
-| a p-value | 98 | 9 | 30 | 4 | 0 | 141 (42%) |
+| an outcome the link rests on | 194 | 27 | 57 | 33 | 17 | 328 (99%) |
+| an effect size for it | 174 | 25 | 38 | 31 | 0 | 268 (81%) |
+| an interval | 123 | 24 | 25 | 30 | 0 | 202 (61%) |
+| a p-value | 94 | 9 | 31 | 4 | 0 | 138 (42%) |
 | the number with the event on both sides | 57 | 0 | 5 | 0 | 0 | 62 (19%) |
 | the same, with both groups' sizes | 41 | 0 | 5 | 0 | 0 | 46 (14%) |
-| the study's size | 188 | 16 | 56 | 20 | 0 | 280 (84%) |
+| the study's size | 184 | 16 | 57 | 20 | 0 | 277 (84%) |
 
 ## Checks
 
@@ -274,7 +274,7 @@ Every number in a record must be written in the sentence quoted for it, and ever
 
 ### Against the notes of the knowledge base
 
-Where a link's note states an effect with an interval, the outcome the record gives for that link must state the same three numbers (a stated percentage reduction of 19% is the ratio 0.81). 139 pairs have such a note; 136 agree.
+Where a link's note states an effect with an interval, the outcome the record gives for that link must state the same three numbers (a stated percentage reduction of 19% is the ratio 0.81). 136 pairs have such a note; 133 agree.
 
 | PMID | Links | Knowledge base | Read from the abstract | Verdict | What was found |
 | --- | --- | --- | --- | --- | --- |
@@ -297,7 +297,7 @@ Neither number in the other: PMID 28237263 `Liraglutide>Biomarker_BodyMassIndex`
 
 ### Directions and null facts
 
-A link has a sign, and a read effect a direction. Of the 271 pairs where the effect has one, 266 point the way the link does. The other 5 are estimates stated for the opposite change (a decrease of the exposure, a drug that lowers it), each listed in the observations below; `check` fails on one that is not explained.
+A link has a sign, and a read effect a direction. Of the 268 pairs where the effect has one, 263 point the way the link does. The other 5 are estimates stated for the opposite change (a decrease of the exposure, a drug that lowers it), each listed in the observations below; `check` fails on one that is not explained.
 
 A `HumanNull` fact says that a trial found no effect. 15 of the 15 such facts rest on an outcome whose ratio and interval the record holds; the interval includes 1 in 15 of them.
 
@@ -324,10 +324,10 @@ Agreement is counted where at least one reader filled the field, against the fir
 | Registry id | per paper | 16 of 17 | 94% | 49 of 50 | 98% | 99% |
 | An outcome named for the link | per link | 55 of 56 | 98% | 303 of 311 | 97% | 98% |
 | Effect measure | per link | 47 of 52 | 90% | 245 of 258 | 95% | 95% |
-| Effect value | per link | 42 of 52 | 81% | 221 of 258 | 86% | 85% |
+| Effect value | per link | 42 of 52 | 81% | 221 of 258 | 86% | 86% |
 | Interval | per link | 34 of 41 | 83% | 165 of 200 | 82% | 83% |
 | Interval level | per link | 39 of 41 | 95% | 183 of 196 | 93% | 94% |
-| P-value | per link | 26 of 37 | 70% | 110 of 137 | 80% | 82% |
+| P-value | per link | 26 of 37 | 70% | 110 of 137 | 80% | 83% |
 | Events per arm | per link | 20 of 22 | 91% | 44 of 60 | 73% | 78% |
 | Other per-arm figures | per link | 27 of 32 | 84% | 81 of 111 | 73% | 80% |
 | Events in all arms together | per link | 2 of 3 | 67% | 15 of 25 | 60% | 64% |
@@ -577,7 +577,7 @@ Every record with a size, largest first:
 | 26043746 | Circ Cardiovasc Genet 2015 | meta analysis of trials | 7,021 | participants | 0.9999 | 0.898 | MultipleHumanTrials 0.85 |
 | 30418475 | JAMA 2019 | randomised trial | 6,979 | participants | 0.9999 | 0.897 | SingleHumanTrial 0.7 |
 | 18665787 | J Bone Miner Res 2008 | randomised trial | 6,847 | participants | 0.9999 | 0.895 | SingleHumanTrial 0.7 |
-| 12668699 | N Engl J Med 2003 | randomised trial | 6,632 | participants | 0.9998 | 0.892 | MultipleHumanTrials 0.85 |
+| 12668699 | N Engl J Med 2003 | randomised trial | 6,632 | participants | 0.9998 | 0.892 | MultipleHumanTrials 0.85; SingleHumanTrial 0.7 |
 | 36331190 | N Engl J Med 2023 | randomised trial | 6,609 | participants | 0.9998 | 0.892 | MultipleHumanTrials 0.85 |
 | 32222135 | N Engl J Med 2020 | randomised trial | 6,564 | participants | 0.9998 | 0.891 | MultipleHumanTrials 0.85 |
 | 20801500 | Lancet 2010 | randomised trial | 6,558 | participants | 0.9998 | 0.891 | MultipleHumanTrials 0.85 |
@@ -820,7 +820,7 @@ Two cautions. The outcome is the one the link's note uses, shown in the third co
 
 ## What the reading turned up about the knowledge base
 
-56 observations, none of them acted on: no `.metta` file was edited. They are for whoever owns the notes to accept or dismiss.
+56 original observations. See [the review](EVIDENCE_REVIEW.md) for corrections and pending decisions. The observations below preserve the original readings.
 
 ### The number is for another outcome than the link's
 

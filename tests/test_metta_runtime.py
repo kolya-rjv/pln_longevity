@@ -37,6 +37,8 @@ from pathlib import Path
 
 import pytest
 
+from kb_layout import curated_metta_paths
+
 REPO = Path(__file__).resolve().parent.parent
 PLN_CHAT = REPO / "pln_chat"
 if str(PLN_CHAT) not in sys.path:
@@ -522,7 +524,7 @@ def test_the_kb_scan_does_not_refuse_a_top_level_equals():
     assert mr.petta_refused_forms_in_kb("!(= 1 1)") == []
 
 
-@pytest.mark.parametrize("path", sorted((REPO).glob("*.metta")))
+@pytest.mark.parametrize("path", curated_metta_paths(REPO))
 def test_no_tracked_metta_file_is_refused_as_kb_text(path):
     """Every file this repo's stacks are assembled from must load under PeTTa: confirms the KB
     scan added for the kb_text gap (finding 2) does not turn an ordinary load into a 422/`kind="refused"`."""
@@ -1585,7 +1587,8 @@ def petta():
 
 @pytest.fixture(scope="module")
 def smoke_kb() -> str:
-    return _kb_text(REPO / f"{name}.metta" for name in SMOKE_FILES)
+    files = {path.stem: path for path in curated_metta_paths(REPO)}
+    return _kb_text(files[name] for name in SMOKE_FILES)
 
 
 @pytest.fixture(scope="module")
@@ -1894,7 +1897,7 @@ def test_run_query_runs_on_petta_when_selected_and_reports_the_engines_failures(
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
     reset_runtime_cache()
     try:
-        ok = pln_runner.run_query("!(evidence-confidence ITP_Positive)", kb_files=[REPO / "epistemic_calibration.metta"])
+        ok = pln_runner.run_query("!(evidence-confidence ITP_Positive)", kb_files=[REPO / "kb/rules/epistemic_calibration.metta"])
         assert (ok.status, ok.runtime_name, [r.atom for r in ok.results]) == ("ok", "petta", ["0.9"])
         bad = pln_runner.run_query("(car-atom ())", kb_files=[])
         assert (bad.status, bad.error_code) == ("error", "runtime_error") and "car-atom" in bad.error
@@ -2028,7 +2031,7 @@ def test_the_executors_daemonic_worker_forks_a_petta_child(monkeypatch, tmp_path
     try:
         result = executor.run_offloaded(
             "run_query",
-            {"metta_query": "!(evidence-confidence ITP_Positive)", "kb_files": [REPO / "epistemic_calibration.metta"]},
+            {"metta_query": "!(evidence-confidence ITP_Positive)", "kb_files": [REPO / "kb/rules/epistemic_calibration.metta"]},
             lambda: pytest.fail("should not run inline when a pool is configured"),
         )
     finally:

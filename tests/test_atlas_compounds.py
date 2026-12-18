@@ -180,7 +180,7 @@ def test_the_metta_function_gives_the_builders_strengths_on_petta():
         pytest.skip("PeTTa is not installed here")
     from core.metta_runtime import PettaRuntime
     ratios = [0.56, 0.69, 0.8, 0.87, 0.936, 1.25, 1.6]
-    kb = (REPO / "evidence_calibration.metta").read_text(encoding="utf-8")
+    kb = (REPO / "kb/rules/evidence_calibration.metta").read_text(encoding="utf-8")
     out = PettaRuntime().run_program(kb, [f"!(hr->strength-saturating {r} {B.num(K['k'])})" for r in ratios], deadline_s=120)
     for r, got in zip(ratios, out):
         assert len(got) == 1 and float(got[0]) == pytest.approx(B.hr_strength_saturating(r, K["k"]), abs=1e-12), (r, got)
@@ -286,7 +286,7 @@ def test_every_outcome_effect_has_a_pmid_and_a_quote_containing_its_ratio():
         assert r["trial"] and r["endpoint"] and r["population"] and r["comparator"] and r["query"], r
         assert r["comparator_kind"] in ("placebo", "active") and r["design"] in B.DESIGN_CATEGORY, r
         assert r["retrieved"] == "2026-11-29" and r["use"] in B.OUTCOME_USES, r
-        lo, hi = r["ci95"]
+        lo, hi = B.outcome_interval(r)
         assert lo <= r["hr"] <= hi, r
         assert r["stated"] in r["quote"], (r["compound"], r["stated"])
         if r["measure"] in RATIO_MEASURES:
@@ -315,7 +315,7 @@ def test_every_approved_compound_is_graded_by_an_outcome_trial_or_says_why_not()
         assert len(f["reason"]) > 40 and f["query"] and f["date"] == "2026-11-29", f
     # a null primary endpoint never grades the link
     for r in OUTCOMES:
-        if r["ci95"][1] >= 1.0:
+        if B.outcome_interval(r)[1] >= 1.0:
             assert r["use"] != "indication", r
     assert {"Digoxin", "Fenofibrate", "Sacubitril", "Hydralazine"} <= floored
     assert {"Atorvastatin", "Rosuvastatin", "Ticagrelor"} <= graded
@@ -399,7 +399,7 @@ def test_an_effect_size_comes_only_from_a_primary_endpoint():
 
 def test_the_old_buckets_are_left_alone_for_the_other_stacks():
     """effect->strength (the GrimAge stack, the hyperon goldens) is unchanged; the atlas rule is a new function."""
-    src = (REPO / "evidence_calibration.metta").read_text(encoding="utf-8")
+    src = (REPO / "kb/rules/evidence_calibration.metta").read_text(encoding="utf-8")
     assert """(= (effect->strength "hazard_ratio" $hr)
    (if (> $hr 1.5) 0.70
        (if (> $hr 1.1) 0.60 0.50)))""" in src
@@ -574,3 +574,23 @@ def test_the_file_loads_on_petta_and_reads_back():
     assert len(out[3]) == len(_facts("HumanNull"))
     assert out[4] == ['"Colchicine"']
     assert len(out[5]) == 1 and out[5][0].startswith(f"(Neg (stv {B.num(B.hr_strength_saturating(0.56, K['k']))} 0.85")
+
+
+def test_generated_outcome_notes_distinguish_arm_measure_and_interval():
+    by_trial = {r["trial"]: r for r in OUTCOMES}
+    assert "rivaroxaban plus aspirin vs aspirin alone" in B.outcome_note(by_trial["COMPASS"])
+    assert "60 mg twice daily" in B.outcome_note(by_trial["PEGASUS-TIMI 54"])
+    for trial in ("SAVE", "SOLVD-Treatment", "WARIS"):
+        note = B.outcome_note(by_trial[trial])
+        assert note.startswith("relative risk 0.") and "death from any cause" in note
+    valsartan = by_trial["Val-HeFT"]
+    assert "ci95" not in valsartan
+    assert "97.5% CI 0.77-0.97" in B.outcome_note(valsartan)
+    with pytest.raises(ValueError, match="interval"):
+        B.outcome_interval(dict(valsartan, ci95=valsartan["ci"]))
+
+
+def test_no_production_tier_claims_certainty():
+    values = B.load_confidences()
+    assert "RCT_Human" not in values
+    assert all(0 < c < 1 for c in values.values())

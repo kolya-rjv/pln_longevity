@@ -316,3 +316,14 @@ def test_trials_nulls_and_harms_decide_the_new_areas():
     assert by["EstrogensConjugated"]["score"] < 0 and "human_trial_harm" in by["EstrogensConjugated"]["evidence_kinds"]
     assert by["Warfarin"]["score"] > by["Atorvastatin"]["score"] > 0
     assert [c["symbol"] for c in stroke["candidate_resolution"]] == ["EstrogensConjugated", "Warfarin", "Atorvastatin"]
+
+
+def test_generic_hypertension_language_does_not_confirm_specific_approvals(text):
+    assert "Lowering blood pressure reduces the risk of fatal and nonfatal cardiovascular" not in text
+    assert "Lowering blood pressure lowers the risk of fatal and non-fatal cardiovascular" not in text
+    assert "(Approved Ramipril Stroke)" not in text
+    assert "(Approved Atorvastatin Stroke)" in text
+    for target in ("AcuteMyocardialInfarction", "CoronaryHeartDisease"):
+        assert f'(EvidenceId Valsartan {target} "PMID:11759645")' not in text
+        assert f"(Effect Valsartan {target} " not in text
+    assert '(EvidenceId Valsartan CongestiveHeartFailure "PMID:11759645")' in text

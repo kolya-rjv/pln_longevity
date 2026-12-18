@@ -34,7 +34,7 @@ METTA = REPO / "atlas_biomarkers_cvd.metta"
 SNAP = json.loads((REPO / "data" / "atlas" / "biomarkers_cvd.json").read_text(encoding="utf-8"))
 COMPOUNDS_METTA = REPO / "atlas_compounds_cvd.metta"
 PC_METTA = REPO / "atlas_linage2_pc.metta"
-TIERS = bb.load_confidences(REPO / "epistemic_calibration.metta")
+TIERS = bb.load_confidences(REPO / "kb/rules/epistemic_calibration.metta")
 FIXTURE = REPO / "tests" / "fixtures" / "atlas"
 ROWS = FIXTURE / "atlas_drugage_rows.metta"
 EFFECT_RE = re.compile(r"^\(Effect (\S+) (\S+) (Pos|Neg) \(stv ([0-9.]+) ([0-9.]+)\)\)$")
@@ -133,7 +133,7 @@ def test_no_confidence_or_strength_of_one():
 
 def test_the_mendelian_randomization_tier_sits_between_one_trial_and_many():
     assert TIERS["SingleHumanTrial"] < TIERS["MendelianRandomization"] < TIERS["MultipleHumanTrials"]
-    text = (REPO / "epistemic_calibration.metta").read_text(encoding="utf-8")
+    text = (REPO / "kb/rules/epistemic_calibration.metta").read_text(encoding="utf-8")
     assert "(: MendelianRandomization EvidenceCategory)" in text
     assert re.search(r";; MendelianRandomization: .*\n(;;.*\n)*\(= \(evidence-confidence MendelianRandomization\) 0\.75\)", text)
 

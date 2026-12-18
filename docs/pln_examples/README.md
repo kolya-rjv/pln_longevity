@@ -8,9 +8,9 @@ Each page takes one question through the ranker from the stored links to the fin
 
 | Page | What it shows | Score | Rank | Protective side (s, c) |
 |---|---|---|---|---|
-| [Rosuvastatin](rosuvastatin.md) | A drug with a large human trial: the direct trial link, the route through LDL cholesterol, the mechanism links, and how they combine. | 0.6186 | 1 of 110 | (0.7277, 0.85) |
-| [Rapamycin](rapamycin.md) | A compound with animal evidence only: lifespan experiments, their pooling by paper, and the step from animal lifespan to human mortality. | 0.197 | 90 of 110 | (0.3827, 0.5149) |
-| [Resveratrol](resveratrol.md) | A compound whose experiments disagree: the pooling into a protective and a harmful side, and how the sign of the net depends on where an experiment that found no change is filed and on which species are kept. | 0.0798 | 94 of 110 | (0.2454, 0.5113) |
+| [Rosuvastatin](rosuvastatin.md) | A drug with a large human trial: the direct trial link, the route through LDL cholesterol, the mechanism links, and how they combine. | 0.6186 | 1 of 108 | (0.7277, 0.85) |
+| [Rapamycin](rapamycin.md) | A compound with animal evidence only: lifespan experiments, their pooling by paper, and the step from animal lifespan to human mortality. | 0.197 | 88 of 108 | (0.3827, 0.5149) |
+| [Resveratrol](resveratrol.md) | A compound whose experiments disagree: the pooling into a protective and a harmful side, and how the sign of the net depends on where an experiment that found no change is filed and on which species are kept. | 0.0798 | 92 of 108 | (0.2454, 0.5113) |
 
 **Table 2.** The page about a dataset. It follows a gene, not a compound, so it has no score.
 

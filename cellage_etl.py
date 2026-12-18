@@ -30,6 +30,8 @@ from typing import Any
 
 import pandas as pd
 
+from pln_chat.ontology.valuation import legacy_cellage, legacy_expression
+
 
 def atom(value: Any, prefix_if_numeric: str = "") -> str:
     """Convert arbitrary table value into a conservative MeTTa atom."""
@@ -129,14 +131,7 @@ def effect_expr(value: Any) -> str | None:
 
 
 def calibrated_stv(effect: str, sen_type: str, cancer_context: str) -> str:
-    # Curated CellAge records are useful but single-record database evidence.
-    # Penalize unspecified senescence type and cancer-only context slightly.
-    strength = 0.82 if effect == "Induces" else 0.78
-    conf = 0.78
-    if sen_type == "UnspecifiedSenescenceType":
-        conf -= 0.08
-    if cancer_context == "CancerCellContext":
-        conf -= 0.05
+    strength, conf = legacy_cellage(effect, sen_type, cancer_context)
     return f"(stv {strength:.2f} {conf:.2f})"
 
 
@@ -213,7 +208,7 @@ def write_expression(df: pd.DataFrame, out_path: Path, p_value_max: float) -> di
         assoc = "(Increases CellularSenescence)" if direction == "OverexpressedInSenescentCells" else "(Decreases CellularSenescence)"
         # Associative evidence, not causal. Strength is bounded by p-value but kept moderate.
         p = float(row[pval])
-        conf = max(0.55, min(0.95, 1.0 - p))
+        strength, conf = legacy_expression(p)
         lines.extend([
             f"; source row {i}",
             f"(InstanceOf {row_id} SenescenceExpressionRecord)",
@@ -224,7 +219,7 @@ def write_expression(df: pd.DataFrame, out_path: Path, p_value_max: float) -> di
             f"(ExpressionSampleCount {row_id} {num_or_unknown(row[total])})",
             f"(DifferentialExpressionDirection {row_id} {direction})",
             f"(PValue {row_id} {num_or_unknown(row[pval])})",
-            f"(CorrelatedWith {gene} {assoc} (stv 0.65 {conf:.2f}))",
+            f"(CorrelatedWith {gene} {assoc} (stv {strength:.2f} {conf:.2f}))",
             "",
         ])
 

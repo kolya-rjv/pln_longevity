@@ -399,7 +399,7 @@ def test_the_side_value_is_never_below_its_best_route():
 
 def _null_ev():
     """_ranking_ev plus the tier table, which atlas-null-truth reads."""
-    text = (pc.library_text("restricted") + "\n" + (REPO / "epistemic_calibration.metta").read_text(encoding="utf-8") + "\n"
+    text = (pc.library_text("restricted") + "\n" + (REPO / "kb/rules/epistemic_calibration.metta").read_text(encoding="utf-8") + "\n"
             + (REPO / pln_runner.ATLAS_RANKING_FILE).read_text(encoding="utf-8"))
     return lambda expr: [str(x) for x in PettaRuntime().run_program(text, ["!" + expr])[0]]
 
@@ -517,6 +517,7 @@ def test_a_surrogate_route_on_the_study_of_a_null_is_dropped(tmp_path):
 @real_petta
 def test_a_null_at_confidence_one_is_left_out_by_name(tmp_path):
     copy = _fixture_copy(tmp_path, {"atlas_compounds_cvd.metta": _append(
+        "(= (evidence-confidence RCT_Human) 1.0)\n"
         '(HumanNull Colchicine CardiovascularDisease "66666666" RCT_Human)')})
     r = _rank_copy(copy)
     assert _item(r, "Colchicine")["human_nulls"] == [] and _item(r, "Colchicine")["score"] == _item(_canonical(), "Colchicine")["score"]
@@ -722,7 +723,7 @@ def test_animal_evidence_reaches_mortality_through_the_translation_hop(tmp_path)
     of AnimalStudies_Replicated for vertebrate rows, else AnimalStudies_Single, both read from the tier table) -> Mortality.
     The hop is a hop like any other: the route's confidence carries it, and the trace names it."""
     from core.metta_runtime import read_tier_table
-    tiers = read_tier_table((REPO / "epistemic_calibration.metta").read_text(encoding="utf-8"))
+    tiers = read_tier_table((REPO / "kb/rules/epistemic_calibration.metta").read_text(encoding="utf-8"))
     rapa = _item(_canonical(), "Rapamycin")
     (route,) = rapa["animal_lifespan"]["routes"]
     assert route["nodes"] == ["Rapamycin", "AnimalLifespan", "Lifespan", "Mortality"] and route["hops"] == 3
@@ -901,7 +902,7 @@ def test_a_missing_drugage_build_is_a_503_naming_the_build_command(monkeypatch, 
     assert err.value.status == 503 and err.value.code == "atlas_kb_missing"
     assert "bash scripts/run_etl.sh" in err.value.message and err.value.extra["build_command"] == "bash scripts/run_etl.sh"
     _, info = ar.assemble_kb(pln_runner.atlas_stack(FIXTURE), sel.SAMPLE_DRUGAGE)
-    assert info["drugage_source"] == "drugage_etl_short.metta" and info["drugage_path"] == "drugage_etl_short.metta"
+    assert info["drugage_source"] == "drugage_etl_short.metta" and info["drugage_path"] == "kb/evidence/drugage_etl_short.metta"
     assert info["drugage_rows"] == 0                     # the sample has no rows of the fixture's candidates
     _, info = ar.assemble_kb(pln_runner.atlas_stack(FIXTURE), ROWS)
     assert info == {"drugage_source": "atlas_drugage_rows.metta",
@@ -994,3 +995,47 @@ def test_http_without_petta_is_a_503(monkeypatch):
     monkeypatch.setattr(mr.PettaRuntime, "available", lambda self: False)
     response = _post(monkeypatch, _BODY)
     assert response.status_code == 503 and response.json()["detail"]["code"] == "petta_unavailable"
+
+
+@real_petta
+def test_signed_species_is_opt_in_and_reaches_the_ranker(monkeypatch):
+    body = dict(_BODY, drugage_species="Mus_musculus", candidates=["Rapamycin"])
+    response = _post(monkeypatch, body)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    policy = result["engine"]["drugage_policy"]
+    assert policy["name"] == "signed_species_v1"
+    estimate = policy["estimates"]["Rapamycin"]
+    assert estimate["change_pct"] == pytest.approx(28/3)
+    assert estimate["strength"] == pytest.approx(28/88)
+    assert len(estimate["papers"]) == 3
+    assert result["engine"]["translation"]["Rapamycin"] == "AnimalStudies_Replicated"
+    assert result["items"][0]["animal_lifespan"]["rows"] == 3
+    assert _post(monkeypatch, dict(body, drugage_species="(invalid)")).status_code == 422
+
+
+@real_petta
+def test_named_reliability_uses_existing_tier_path_once():
+    changes = {"AnimalStudies_Replicated": {"value": 0.42, "source": "test only"}}
+    body = dict(_BODY, drugage_species="Mus_musculus", candidates=["Rapamycin"])
+    opts = dict(data_dir=FIXTURE, drugage_source=ROWS)
+    new = ar.rank(body, reliability=changes, **opts)
+    old = ar.rank(body, tier_overrides={"AnimalStudies_Replicated": 0.42}, **opts)
+    assert new["items"] == old["items"]
+    assert new["engine"]["reliability"] == changes
+    with pytest.raises(ValueError):
+        ar.rank(body, tier_overrides={}, reliability=changes, **opts)
+    with pytest.raises(ar.AtlasError, match="absent"):
+        ar.rank(dict(body, drugage_species="Unknown_species"), **opts)
+
+
+@real_petta
+def test_species_translation_does_not_borrow_the_other_species_tier(tmp_path):
+    rows = tmp_path / "mixed.metta"
+    rows.write_text(ROWS.read_text().replace("(UsesSpecies AtlasFixtureRow_1 Mus_musculus)",
+                                             "(UsesSpecies AtlasFixtureRow_1 Caenorhabditis_elegans)"))
+    request = dict(_BODY, drugage_species="Caenorhabditis_elegans", candidates=["Rapamycin"])
+    result = ar.rank(request, data_dir=FIXTURE, drugage_source=rows)
+    assert result["engine"]["translation"]["Rapamycin"] == "AnimalStudies_Single"
+    assert result["engine"]["drugage_policy"]["estimates"]["Rapamycin"]["change_pct"] == 9
+    assert result["items"][0]["animal_lifespan"]["rows"] == 1

@@ -19,7 +19,7 @@ Three terms are used throughout:
 | Item | Value |
 |---|---|
 | Score | 0.197 |
-| Rank | 90 of 110 scored candidates; 4 of 24 among the investigational compounds (those not approved for the disease) |
+| Rank | 88 of 108 scored candidates; 4 of 24 among the investigational compounds (those not approved for the disease) |
 | Protective side | (0.3827, 0.5149), read from the one route `Rapamycin` → `AnimalLifespan` → `Lifespan` → `Mortality` |
 | Harmful side | none |
 
@@ -55,7 +55,7 @@ DrugAge is a public database of lifespan experiments. Our build of it holds 37 r
 Each row gets its own truth value:
 
 - **Strength** = |Δ| / (|Δ| + 20), where Δ is the reported change of average lifespan in percent. A change of 20% gives 0.50. The 20 is set by hand.
-- **Confidence** = a tier constant × a significance gate. A *tier* is one of our 13 evidence categories, each with one hand-set confidence. An ITP row has the tier `ITP_Positive` when its result is significant and `ITP_Negative` when it is not, both 0.90, and no gate. Any other row takes its tier from the animal: `AnimalStudies_Single` (0.50) for a vertebrate, `InVitro` (0.35) for a worm or a fly. Its gate is 1.00 for a significant result, 0.60 when significance is not reported and 0.40 for a non-significant one.
+- **Confidence** = a tier constant × a significance gate. A *tier* is one of our 12 evidence categories, each with one hand-set confidence. An ITP row has the tier `ITP_Positive` when its result is significant and `ITP_Negative` when it is not, both 0.90, and no gate. Any other row takes its tier from the animal: `AnimalStudies_Single` (0.50) for a vertebrate, `InVitro` (0.35) for a worm or a fly. Its gate is 1.00 for a significant result, 0.60 when significance is not reported and 0.40 for a non-significant one.
 
 **Table 2.1.** The 16 ITP rows. A star marks the row that stands for its paper in the fold below.
 
@@ -196,17 +196,17 @@ We can value a route in five ways. The first is what the ranker uses today.
 
 Under `beta_variance` the strength rises along the chain, from 0.3827 to 0.6913 to 0.8457. The reason is the unknown "without" side, centred on 0.5: M2 says what follows when animal lifespan is raised, and where it is not raised (probability 0.6173) the rule set fills in one half. Each further link adds half of what is still missing. So a weak animal effect becomes a strong statement about mortality, and its confidence is 0.0075 or 0.8536 depending on k alone.
 
-**Table 4.2.** Rapamycin in the whole list of 110 candidates under each rule set.
+**Table 4.2.** Rapamycin in the whole list of 108 candidates under each rule set.
 
 | Rule set | Score | Rank | Rank among the 24 investigational compounds | First in the list |
 |---|---|---|---|---|
-| `legacy` | 0.197 | 90 | 4 | Rosuvastatin |
-| `libpln` | 0.2588 | 87 | 3 | Rosuvastatin |
-| `uptake_v1` | 0.2432 (up to 0.6356) | 87 | 3 | Rosuvastatin |
-| `beta_variance`, k = 800 | 0.0063 | 93 | 7 | Rosuvastatin |
+| `legacy` | 0.197 | 88 | 4 | Rosuvastatin |
+| `libpln` | 0.2588 | 85 | 3 | Rosuvastatin |
+| `uptake_v1` | 0.2432 (up to 0.6356) | 85 | 3 | Rosuvastatin |
+| `beta_variance`, k = 800 | 0.0063 | 91 | 7 | Rosuvastatin |
 | `beta_variance`, k = 1 | 0.7219 | 3 | 3 | Spermidine |
 
-The choice of k alone moves rapamycin from rank 93 to rank 3. 38 of the 110 candidates have an animal-lifespan route in their score, so this is not a detail of one compound.
+The choice of k alone moves rapamycin from rank 91 to rank 3. 37 of the 108 candidates have an animal-lifespan route in their score, so this is not a detail of one compound.
 
 ## 5. The same case in PeTTaChainer
 
@@ -270,7 +270,7 @@ What a count-based version of this page would need, and does not have: for each 
 
 ## 7. Open questions for the PLN team
 
-1. **Which k, and what is one observation in a lifespan experiment?** A mouse, a death, a cohort, a test site, a paper? The answer moves rapamycin between rank 93 and rank 3 (Table 4.2).
+1. **Which k, and what is one observation in a lifespan experiment?** A mouse, a death, a cohort, a test site, a paper? The answer moves rapamycin between rank 91 and rank 3 (Table 4.2).
 2. **What should the strength of a lifespan result be?** We store a saturating function of the percent change of average lifespan, with a hand-set 20%. The chainer reads a strength as a probability. Which probability should a lifespan experiment state?
 3. **How should the step from animals to humans be written?** Ours is a rule with strength 1.00 and a tier confidence of 0.65. In the chainer a one-sided rule of strength 1.00 raises the conclusion from 0.3827 to 0.6913. Is the right form a two-sided rule with a stated "without" side, a similarity between species, or something else? And where should "mouse results carry over to humans this reliably" live: in a strength, in a confidence, or in a rule of its own?
 4. **Pooling across species.** One fold pools mouse, fly and worm papers, weighted by tier. Should each species be pooled and carried to humans by its own rule instead?
@@ -280,7 +280,7 @@ What a count-based version of this page would need, and does not have: for each 
 
 ## How this page was made
 
-- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `715352adec28`, engine petta, rule set `legacy`) into [`recorded/rapamycin.json`](recorded/rapamycin.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
+- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `879b24a4c5e7`, engine petta, rule set `legacy`) into [`recorded/rapamycin.json`](recorded/rapamycin.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
 - The fold's members are recorded from `pln_chat/ontology/drugage_fold.py`, and the recorder checks that they pool to the link the ranker chained.
 - The one study size comes from [`recorded/full_text_quotes.json`](recorded/full_text_quotes.json), which says how it was read.
 - Tables 4.1, 6.1 and 6.2 are computed by `pln_chat/core/tv_policy.py`; nothing in them is typed.

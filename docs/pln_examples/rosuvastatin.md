@@ -21,14 +21,14 @@ The request names the disease and a risk profile (`PC1M`, early window: one row 
 | Item | Value |
 |---|---|
 | Score | 0.6186 |
-| Rank | 1 of 110 scored candidates |
+| Rank | 1 of 108 scored candidates |
 | Protective side | (0.7277, 0.85), read from one route: L1, the trial link |
 | Harmful side | none |
 | Routes found | 4; none is revised with another (section 3) |
 
 The next two candidates score 0.572 (Atorvastatin) and 0.5653 (Carvedilol).
 
-**What this case shows.** The answer rests on one stored link, L1. All 4 routes include a link that rests on the same study, so they share one evidence unit and nothing is revised: the chains of section 3 are computed and then set aside in favour of the best route. No candidate in this request has a route through a mechanism (the 110 candidates' routes to the disease are 195 direct links and 132 routes through a biomarker). For a case where a chain and a real revision, of 18 papers, decide the score, see the [rapamycin page](rapamycin.md).
+**What this case shows.** The answer rests on one stored link, L1. All 4 routes include a link that rests on the same study, so they share one evidence unit and nothing is revised: the chains of section 3 are computed and then set aside in favour of the best route. No candidate in this request has a route through a mechanism (the 108 candidates' routes to the disease are 175 direct links and 128 routes through a biomarker). For a case where a chain and a real revision, of 18 papers, decide the score, see the [rapamycin page](rapamycin.md).
 
 ## 2. The starting links
 
@@ -36,7 +36,7 @@ The next two candidates score 0.572 (Atorvastatin) and 0.5653 (Carvedilol).
 
 Truth values are assigned by three conventions:
 
-- **Confidence is a tier constant.** Every link is filed under one of 13 evidence categories, which we call *tiers* ("single human trial", "Mendelian randomisation" and so on). Each tier has one confidence, set by hand in `epistemic_calibration.metta`. A link's confidence is its tier's constant. It does not depend on the size of the study.
+- **Confidence is a tier constant.** Every link is filed under one of 12 evidence categories, which we call *tiers* ("single human trial", "Mendelian randomisation" and so on). Each tier has one confidence, set by hand in `epistemic_calibration.metta`. A link's confidence is its tier's constant. It does not depend on the size of the study.
 - **Strength follows one of three rules.** Where a trial's primary end point gives an outcome ratio (a hazard ratio, say), s = x / (x + h) with x = |ln ratio| and h = 0.2169. h is the median of x over the approved drugs that have such a ratio, so a drug with the median effect gets 0.50 (`atlas_compounds_cvd.metta:63`). Where there is no usable ratio, s = 0.50, which we call the *floor*: the direction is known, the size is not. Mechanism links take a fixed constant per kind of link.
 - **An evidence unit is a study.** A link names the study it rests on in `EvidenceId` atoms. Links whose study ids overlap are one *evidence unit*, and routes that share a unit are treated as one piece of evidence.
 
@@ -52,7 +52,7 @@ Truth values are assigned by three conventions:
 | L6 | `Rosuvastatin` → `Gene_HMGCR` | `Neg` | (0.90, 0.85) | fixed constant | `MultipleHumanTrials` 0.85 | none |
 | L7 | `Gene_HMGCR` → `Pathway_LipidMetabolism` | `Pos` | (0.80, 0.65) | fixed constant | `AnimalStudies_Replicated` 0.65 | none |
 
-**Table 2.2.** The tiers these links use (4 of the 13).
+**Table 2.2.** The tiers these links use (4 of the 12).
 
 | Tier | Confidence | Set in | Links |
 |---|---|---|---|
@@ -67,10 +67,10 @@ Truth values are assigned by three conventions:
 ; atlas_compounds_cvd.metta:605
 (Effect Rosuvastatin CardiovascularDisease Neg (stv 0.727729 0.85))
 ; atlas_compounds_cvd.metta:606
-(EffectSource Rosuvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1496:phase4:D002318,D003324,D050197; PMID:18997196; JUPITER; RCT; hazard ratio 0.56 (0.46-0.69) vs placebo" MultipleHumanTrials)
+(EffectSource Rosuvastatin CardiovascularDisease ChEMBLIndication "CHEMBL1496:phase4:D002318,D003324,D050197; PMID:18997196; JUPITER; RCT; hazard ratio 0.56 (0.46-0.69) vs placebo; endpoint: MI, stroke, arterial revascularization, hospitalization for unstable angina, or death from cardiovascular causes" MultipleHumanTrials)
 ; atlas_biomarkers_cvd.metta:134
 (EvidenceId Rosuvastatin CardiovascularDisease "PMID:18997196")
-; atlas_compounds_risks.metta:5564
+; atlas_compounds_risks.metta:5422
 (EvidenceId Rosuvastatin CardiovascularDisease "CHEMBL1496:phase4")
 ```
 
@@ -82,11 +82,11 @@ Truth values are assigned by three conventions:
 **L2: the approval link: rosuvastatin lowers coronary heart disease.**
 
 ```metta
-; atlas_compounds_risks.metta:3883
+; atlas_compounds_risks.metta:3792
 (Effect Rosuvastatin CoronaryHeartDisease Neg (stv 0.5 0.85))
-; atlas_compounds_risks.metta:3884
+; atlas_compounds_risks.metta:3793
 (EffectSource Rosuvastatin CoronaryHeartDisease ChEMBLIndication "CHEMBL1496:phase4:D003324; MED-RT may_prevent:D003324,may_treat:D003324" MultipleHumanTrials)
-; atlas_compounds_risks.metta:5566
+; atlas_compounds_risks.metta:5424
 (EvidenceId Rosuvastatin CoronaryHeartDisease "CHEMBL1496:phase4")
 ```
 
@@ -229,12 +229,12 @@ Two routes may be revised (merged as independent evidence) only if they share no
 
 | Route | Links | (s, c) | s × c | Evidence units | What the ranker does |
 |---|---|---|---|---|---|
-| R1 | L1 | (0.7277, 0.85) | 0.6186 | 2246 | kept: the best route of its unit |
-| R2 | L2 | (0.50, 0.85) | 0.425 | 2246 | shares unit 2246 with R1: not counted again |
-| R3 | L3 then L4 | (0.25, 0.4725) | 0.1181 | 352, 2246 | shares unit 2246 with R1: not counted again |
-| R4 | L3 then L5 | (0.25, 0.4725) | 0.1181 | 351, 2246 | shares unit 2246 with R1: not counted again |
+| R1 | L1 | (0.7277, 0.85) | 0.6186 | 2219 | kept: the best route of its unit |
+| R2 | L2 | (0.50, 0.85) | 0.425 | 2219 | shares unit 2219 with R1: not counted again |
+| R3 | L3 then L4 | (0.25, 0.4725) | 0.1181 | 346, 2219 | shares unit 2219 with R1: not counted again |
+| R4 | L3 then L5 | (0.25, 0.4725) | 0.1181 | 345, 2219 | shares unit 2219 with R1: not counted again |
 
-Unit 2246 is formed by L1, L2 and L3: their study ids overlap (`CHEMBL1496:phase4`, `PMID:18997196`), so the trial and the approval record count as one study. Every route contains one of these links, so all 4 routes are one piece of evidence. The ranker keeps the best of them, R1, and revises nothing. The protective side is therefore (0.7277, 0.85) and the score is 0.7277 × 0.85 = 0.6186.
+Unit 2219 is formed by L1, L2 and L3: their study ids overlap (`CHEMBL1496:phase4`, `PMID:18997196`), so the trial and the approval record count as one study. Every route contains one of these links, so all 4 routes are one piece of evidence. The ranker keeps the best of them, R1, and revises nothing. The protective side is therefore (0.7277, 0.85) and the score is 0.7277 × 0.85 = 0.6186.
 
 Routes that end at coronary heart disease or heart attack count for the request because the knowledge base declares them subtypes of cardiovascular disease (`(Inheritance CoronaryHeartDisease CardiovascularDisease)`, `(Inheritance AcuteMyocardialInfarction CoronaryHeartDisease)`). No truth value is attached to that step.
 
@@ -254,7 +254,7 @@ In every row revision lowers s × c, because revision averages the two strengths
 
 ### The mechanism route that stops
 
-L6 and L7 lead from the drug to its target enzyme and on to `Pathway_LipidMetabolism`. A mechanism route needs one more link, from the pathway to an ageing mechanism, and the knowledge base declines to state it: "mixed: the term covers synthesis, oxidation and transport of both atherogenic and protective lipids". So rosuvastatin has no mechanism route. In this request no candidate has one: the 110 candidates have 195 direct routes and 132 routes through a biomarker. Section 4 still values the two links, to show what each rule set would make of them.
+L6 and L7 lead from the drug to its target enzyme and on to `Pathway_LipidMetabolism`. A mechanism route needs one more link, from the pathway to an ageing mechanism, and the knowledge base declines to state it: "mixed: the term covers synthesis, oxidation and transport of both atherogenic and protective lipids". So rosuvastatin has no mechanism route. In this request no candidate has one: the 108 candidates have 175 direct routes and 128 routes through a biomarker. Section 4 still values the two links, to show what each rule set would make of them.
 
 ## 4. The conclusion under each rule set
 
@@ -288,15 +288,15 @@ A route of one link (R1, R2) comes back unchanged under every rule set, because 
 
 The strength does not fall along the chain because the unknown "without" side is centred on 0.5: whatever the first link leaves undecided is filled with one half. The uniform prior's variance (1/12) dominates the result, so at either k the conclusion stands for only a handful of observations. k then decides what a handful is worth.
 
-**Table 4.3.** Rosuvastatin in the whole list of 110 candidates under each rule set.
+**Table 4.3.** Rosuvastatin in the whole list of 108 candidates under each rule set.
 
 | Rule set | Score | Rank | First in the list | Kendall tau against today's order |
 |---|---|---|---|---|
 | `legacy` | 0.6186 | 1 | Rosuvastatin | 1.00 |
-| `libpln` | 0.6186 | 1 | Rosuvastatin | 0.9883 |
-| `uptake_v1` | 0.6186 | 1 | Rosuvastatin | 0.996 |
-| `beta_variance`, k = 800 | 0.6186 | 1 | Rosuvastatin | 0.8455 |
-| `beta_variance`, k = 1 | 0.6186 | 10 | Spermidine | 0.5093 |
+| `libpln` | 0.6186 | 1 | Rosuvastatin | 0.9882 |
+| `uptake_v1` | 0.6186 | 1 | Rosuvastatin | 0.9962 |
+| `beta_variance`, k = 800 | 0.6186 | 1 | Rosuvastatin | 0.8487 |
+| `beta_variance`, k = 1 | 0.6186 | 10 | Spermidine | 0.5123 |
 
 Rosuvastatin's own score never changes, because it rests on a single link. Under `beta_variance`, k = 1 it falls to rank 10: the 9 candidates that overtake it all hold animal-lifespan evidence, whose three-link route this rule set values far above what `legacy` gives it (the rapamycin page shows that route).
 
@@ -396,7 +396,7 @@ The chainer returns exactly these: with the premise true, (0.0954, 0.922042) at 
 
 ## How this page was made
 
-- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `715352adec28`, engine petta, rule set `legacy`) into [`recorded/rosuvastatin.json`](recorded/rosuvastatin.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
+- The ranker's run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `879b24a4c5e7`, engine petta, rule set `legacy`) into [`recorded/rosuvastatin.json`](recorded/rosuvastatin.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
 - Study designs, sizes and effects come from `data/atlas/study_records.json`, one record per cited paper, read from its PubMed abstract.
 - Tables 3.7, 4.1 and 4.2 are computed by `pln_chat/core/tv_policy.py`; nothing in them is typed.
 - The chainer's answers were produced by `scripts/atlas/examples/run_chainer_cases.sh` and are read from `chainer/output/`.

@@ -7,6 +7,8 @@ legacy-only vs legacy + library + N Derive expressions in the same child (the in
 from g0lib import *  # noqa: F401,F403
 import statistics
 
+from kb_layout import curated_metta_paths
+
 OUT = {"data": {}}
 CAND = ["DasatinibPlusQuercetin", "Fisetin", "Spermidine", "Metformin", "Berberine"]
 SMOKE10 = ["system_types", "logical_predicates", "epistemic_calibration", "grim_age_core", "grim_age_lu2019_evidence",
@@ -21,7 +23,8 @@ def stats(xs):
 
 
 def kb_text_of(names):
-    return "\n".join(open(REPO + "/%s.metta" % n, encoding="utf-8").read() for n in names)
+    files = {path.stem: path for path in curated_metta_paths(Path(REPO))}
+    return "\n".join(files[name].read_text(encoding="utf-8") for name in names)
 
 
 def patient_kb_text():

@@ -30,8 +30,8 @@ GENAGE_HUMAN_ZIP = REPO / "data" / "genage" / "human_genes.zip"
 GENAGE_MODELS_ZIP = REPO / "data" / "genage" / "models_genes.zip"
 CELLAGE_ZIP = REPO / "data" / "cellage" / "cellAge.zip"
 CELLAGE_SIGNATURES_ZIP = REPO / "data" / "cellage" / "cellSignatures.zip"
-EPISTEMIC = REPO / "epistemic_calibration.metta"
-HUMAN_EVIDENCE = REPO / "human_evidence.metta"
+EPISTEMIC = REPO / "kb/rules/epistemic_calibration.metta"
+HUMAN_EVIDENCE = REPO / "kb/evidence/human_evidence.metta"
 ATLAS_DATA = REPO / "data" / "atlas"
 
 # Atlas KB files by the contract's file table (A and B); missing ones are skipped. The last one holds the

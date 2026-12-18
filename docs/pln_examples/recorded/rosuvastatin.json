@@ -69,10 +69,6 @@
     "file": "epistemic_calibration.metta:67",
     "value": 0.4
    },
-   "RCT_Human": {
-    "file": "epistemic_calibration.metta:30",
-    "value": 1.0
-   },
    "SingleHumanTrial": {
     "file": "epistemic_calibration.metta:52",
     "value": 0.7
@@ -97,7 +93,7 @@
    "text": "(Approved Rosuvastatin CardiovascularDisease)"
   },
   {
-   "file": "atlas_compounds_risks.metta:2609",
+   "file": "atlas_compounds_risks.metta:2583",
    "text": "(Approved Rosuvastatin CoronaryHeartDisease)"
   },
   {
@@ -191,7 +187,7 @@
    "lib_pln_restricted.metta",
    "atlas_ranking.metta"
   ],
-  "kb_version": "715352adec28b4e62a85691ba938468839b8ecb7388688748470b119ab49a0b1",
+  "kb_version": "879b24a4c5e7078d94ac07cb1ad340278e76c3461b02170d9f39cecad9c7fee9",
   "leak": 0.02,
   "mapping": "affine",
   "mortality_in_score": true,
@@ -248,11 +244,11 @@
     "evidence": [
      {
       "confidence": 0.85,
-      "evidence_id": 2247,
+      "evidence_id": 2220,
       "file": "atlas_compounds_cvd.metta:605",
       "from": "Rosuvastatin",
       "kind": "curated",
-      "reference": "CHEMBL1496:phase4:D002318,D003324,D050197; PMID:18997196; JUPITER; RCT; hazard ratio 0.56 (0.46-0.69) vs placebo",
+      "reference": "CHEMBL1496:phase4:D002318,D003324,D050197; PMID:18997196; JUPITER; RCT; hazard ratio 0.56 (0.46-0.69) vs placebo; endpoint: MI, stroke, arterial revascularization, hospitalization for unstable angina, or death from cardiovascular causes",
       "sign": "Neg",
       "source": "ChEMBLIndication",
       "strength": 0.727729,
@@ -272,12 +268,12 @@
     ],
     "sign": "Neg",
     "stamp": [
-     2247
+     2220
     ],
     "strength": 0.727729,
     "through": [],
     "units": [
-     2246
+     2219
     ]
    },
    {
@@ -286,8 +282,8 @@
     "evidence": [
      {
       "confidence": 0.85,
-      "evidence_id": 2248,
-      "file": "atlas_compounds_risks.metta:3883",
+      "evidence_id": 2221,
+      "file": "atlas_compounds_risks.metta:3792",
       "from": "Rosuvastatin",
       "kind": "curated",
       "reference": "CHEMBL1496:phase4:D003324; MED-RT may_prevent:D003324,may_treat:D003324",
@@ -309,12 +305,12 @@
     ],
     "sign": "Neg",
     "stamp": [
-     2248
+     2221
     ],
     "strength": 0.5,
     "through": [],
     "units": [
-     2246
+     2219
     ]
    },
    {
@@ -323,7 +319,7 @@
     "evidence": [
      {
       "confidence": 0.7,
-      "evidence_id": 2246,
+      "evidence_id": 2219,
       "file": "atlas_biomarkers_cvd.metta:130",
       "from": "Rosuvastatin",
       "kind": "curated",
@@ -339,7 +335,7 @@
      },
      {
       "confidence": 0.75,
-      "evidence_id": 351,
+      "evidence_id": 345,
       "file": "atlas_layers_risks.metta:313",
       "from": "Biomarker_LDLCholesterol",
       "kind": "curated",
@@ -363,16 +359,16 @@
     ],
     "sign": "Neg",
     "stamp": [
-     351,
-     2246
+     345,
+     2219
     ],
     "strength": 0.25,
     "through": [
      "Biomarker_LDLCholesterol"
     ],
     "units": [
-     351,
-     2246
+     345,
+     2219
     ]
    },
    {
@@ -381,7 +377,7 @@
     "evidence": [
      {
       "confidence": 0.7,
-      "evidence_id": 2246,
+      "evidence_id": 2219,
       "file": "atlas_biomarkers_cvd.metta:130",
       "from": "Rosuvastatin",
       "kind": "curated",
@@ -397,7 +393,7 @@
      },
      {
       "confidence": 0.75,
-      "evidence_id": 352,
+      "evidence_id": 346,
       "file": "atlas_biomarkers_cvd.metta:41",
       "from": "Biomarker_LDLCholesterol",
       "kind": "curated",
@@ -421,16 +417,16 @@
     ],
     "sign": "Neg",
     "stamp": [
-     352,
-     2246
+     346,
+     2219
     ],
     "strength": 0.25,
     "through": [
      "Biomarker_LDLCholesterol"
     ],
     "units": [
-     352,
-     2246
+     346,
+     2219
     ]
    }
   ],
@@ -451,8 +447,8 @@
     {
      "confidence": 0.4724999999999999,
      "evidence_ids": [
-      2246,
-      351
+      2219,
+      345
      ],
      "expressions": [],
      "path": [
@@ -480,7 +476,7 @@
         "source": "atlas_biomarkers_cvd.metta:130",
         "tier": null
        },
-       "evidence_id": 2246,
+       "evidence_id": 2219,
        "from": "Rosuvastatin",
        "hop": 1,
        "link": {
@@ -502,7 +498,7 @@
           ],
           "stamp": [
            0,
-           2246
+           2219
           ],
           "term": "(Not (State Biomarker_LDLCholesterol))"
          },
@@ -545,7 +541,7 @@
           ],
           "stamp": [
            0,
-           2246
+           2219
           ],
           "term": "(State Biomarker_LDLCholesterol)"
          },
@@ -578,7 +574,7 @@
         "source": "atlas_layers_risks.metta:313",
         "tier": null
        },
-       "evidence_id": 351,
+       "evidence_id": 345,
        "from": "Biomarker_LDLCholesterol",
        "hop": 2,
        "link": {
@@ -600,8 +596,8 @@
           ],
           "stamp": [
            0,
-           351,
-           2246
+           345,
+           2219
           ],
           "term": "(State AcuteMyocardialInfarction)"
          },
@@ -646,7 +642,7 @@
     {
      "confidence": 0.85,
      "evidence_ids": [
-      2247
+      2220
      ],
      "expressions": [],
      "path": [
@@ -673,7 +669,7 @@
         "source": "atlas_compounds_cvd.metta:605",
         "tier": null
        },
-       "evidence_id": 2247,
+       "evidence_id": 2220,
        "from": "Rosuvastatin",
        "hop": 1,
        "link": {
@@ -695,7 +691,7 @@
           ],
           "stamp": [
            0,
-           2247
+           2220
           ],
           "term": "(Not (State CardiovascularDisease))"
          },
@@ -738,7 +734,7 @@
           ],
           "stamp": [
            0,
-           2247
+           2220
           ],
           "term": "(State CardiovascularDisease)"
          },
@@ -772,7 +768,7 @@
     {
      "confidence": 0.85,
      "evidence_ids": [
-      2248
+      2221
      ],
      "expressions": [],
      "path": [
@@ -796,10 +792,10 @@
       {
        "evidence": {
         "kind": "curated",
-        "source": "atlas_compounds_risks.metta:3883",
+        "source": "atlas_compounds_risks.metta:3792",
         "tier": null
        },
-       "evidence_id": 2248,
+       "evidence_id": 2221,
        "from": "Rosuvastatin",
        "hop": 1,
        "link": {
@@ -821,7 +817,7 @@
           ],
           "stamp": [
            0,
-           2248
+           2221
           ],
           "term": "(Not (State CoronaryHeartDisease))"
          },
@@ -864,7 +860,7 @@
           ],
           "stamp": [
            0,
-           2248
+           2221
           ],
           "term": "(State CoronaryHeartDisease)"
          },
@@ -898,8 +894,8 @@
     {
      "confidence": 0.4724999999999999,
      "evidence_ids": [
-      2246,
-      352
+      2219,
+      346
      ],
      "expressions": [],
      "path": [
@@ -927,7 +923,7 @@
         "source": "atlas_biomarkers_cvd.metta:130",
         "tier": null
        },
-       "evidence_id": 2246,
+       "evidence_id": 2219,
        "from": "Rosuvastatin",
        "hop": 1,
        "link": {
@@ -949,7 +945,7 @@
           ],
           "stamp": [
            0,
-           2246
+           2219
           ],
           "term": "(Not (State Biomarker_LDLCholesterol))"
          },
@@ -992,7 +988,7 @@
           ],
           "stamp": [
            0,
-           2246
+           2219
           ],
           "term": "(State Biomarker_LDLCholesterol)"
          },
@@ -1025,7 +1021,7 @@
         "source": "atlas_biomarkers_cvd.metta:41",
         "tier": null
        },
-       "evidence_id": 352,
+       "evidence_id": 346,
        "from": "Biomarker_LDLCholesterol",
        "hop": 2,
        "link": {
@@ -1047,8 +1043,8 @@
           ],
           "stamp": [
            0,
-           352,
-           2246
+           346,
+           2219
           ],
           "term": "(State CoronaryHeartDisease)"
          },
@@ -1167,18 +1163,18 @@
      "text": "(EvidenceId Rosuvastatin CardiovascularDisease \"PMID:18997196\")"
     },
     {
-     "file": "atlas_compounds_risks.metta:5564",
+     "file": "atlas_compounds_risks.metta:5422",
      "text": "(EvidenceId Rosuvastatin CardiovascularDisease \"CHEMBL1496:phase4\")"
     },
     {
-     "file": "atlas_compounds_risks.metta:5565",
+     "file": "atlas_compounds_risks.metta:5423",
      "text": "(EvidenceId Rosuvastatin CardiovascularDisease \"PMID:18997196\")"
     }
    ],
    "file": "atlas_compounds_cvd.metta:605",
    "from": "Rosuvastatin",
    "source": [
-    "(EffectSource Rosuvastatin CardiovascularDisease ChEMBLIndication \"CHEMBL1496:phase4:D002318,D003324,D050197; PMID:18997196; JUPITER; RCT; hazard ratio 0.56 (0.46-0.69) vs placebo\" MultipleHumanTrials)"
+    "(EffectSource Rosuvastatin CardiovascularDisease ChEMBLIndication \"CHEMBL1496:phase4:D002318,D003324,D050197; PMID:18997196; JUPITER; RCT; hazard ratio 0.56 (0.46-0.69) vs placebo; endpoint: MI, stroke, arterial revascularization, hospitalization for unstable angina, or death from cardiovascular causes\" MultipleHumanTrials)"
    ],
    "source_file": [
     "atlas_compounds_cvd.metta:606"
@@ -1189,17 +1185,17 @@
    "atom": "(Effect Rosuvastatin CoronaryHeartDisease Neg (stv 0.5 0.85))",
    "evidence_ids": [
     {
-     "file": "atlas_compounds_risks.metta:5566",
+     "file": "atlas_compounds_risks.metta:5424",
      "text": "(EvidenceId Rosuvastatin CoronaryHeartDisease \"CHEMBL1496:phase4\")"
     }
    ],
-   "file": "atlas_compounds_risks.metta:3883",
+   "file": "atlas_compounds_risks.metta:3792",
    "from": "Rosuvastatin",
    "source": [
     "(EffectSource Rosuvastatin CoronaryHeartDisease ChEMBLIndication \"CHEMBL1496:phase4:D003324; MED-RT may_prevent:D003324,may_treat:D003324\" MultipleHumanTrials)"
    ],
    "source_file": [
-    "atlas_compounds_risks.metta:3884"
+    "atlas_compounds_risks.metta:3793"
    ],
    "to": "CoronaryHeartDisease"
   }
@@ -1282,7 +1278,7 @@
    "above": [],
    "first": "Rosuvastatin",
    "k": 1.0,
-   "kendall_tau": 0.9883236030025021,
+   "kendall_tau": 0.9882312218760817,
    "name": "libpln",
    "policy": "libpln",
    "rank": 1,
@@ -1294,7 +1290,7 @@
    "above": [],
    "first": "Rosuvastatin",
    "k": 1.0,
-   "kendall_tau": 0.9959966638865722,
+   "kendall_tau": 0.9961924541363794,
    "name": "uptake_v1",
    "policy": "uptake_v1",
    "rank": 1,
@@ -1309,7 +1305,7 @@
    "above": [],
    "first": "Rosuvastatin",
    "k": 800.0,
-   "kendall_tau": 0.8455379482902419,
+   "kendall_tau": 0.8487365870543441,
    "name": "beta_variance",
    "policy": "beta_variance(k=800)",
    "rank": 1,
@@ -1400,7 +1396,7 @@
    ],
    "first": "Spermidine",
    "k": 1.0,
-   "kendall_tau": 0.509257714762302,
+   "kendall_tau": 0.5122879889235029,
    "name": "beta_variance",
    "policy": "beta_variance(k=1)",
    "rank": 10,
@@ -1410,13 +1406,13 @@
   }
  ],
  "pool": {
-  "in_section": 86,
+  "in_section": 84,
   "not_scored": 2,
   "route_kinds": {
-   "biomarker": 132,
-   "direct": 195
+   "biomarker": 128,
+   "direct": 175
   },
-  "size": 110,
+  "size": 108,
   "top": [
    {
     "name": "Rosuvastatin",
@@ -1434,7 +1430,7 @@
     "section": "treatment"
    }
   ],
-  "with_animal_lifespan_in_score": 38
+  "with_animal_lifespan_in_score": 37
  },
  "request": {
   "disease": "CardiovascularDisease",

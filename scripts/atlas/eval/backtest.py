@@ -92,7 +92,7 @@ SCORE_BIN_EDGES = (0.001, 0.01, 0.05, 0.1, 0.2)
 LABELS = ("benefit", "null", "harm", "mixed")
 SEXES = ("M", "F")
 ATLAS_DATA = REPO / "data" / "atlas"
-HUMAN_EVIDENCE = REPO / "human_evidence.metta"
+HUMAN_EVIDENCE = REPO / "kb/evidence/human_evidence.metta"
 
 NODE_PREFIXES = (("Gene_", "gene"), ("Pathway_", "pathway"), ("Mech_", "mechanism"), ("Biomarker_", "biomarker"),
                  ("Lifestyle_", "lifestyle"))

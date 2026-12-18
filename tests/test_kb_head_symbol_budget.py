@@ -116,26 +116,21 @@ def _run_etl_in_scratch_tree(tmp_path: Path, out_dir: Optional[str]) -> subproce
     )
 
 
-@pytest.mark.parametrize("out_dir", [".", "ROOT", "ROOT/", "scripts/.."])
-def test_run_etl_refuses_to_write_into_the_repo_root(tmp_path, out_dir):
-    """`OUT_DIR=.` was a documented invocation, and it is refused before anything is written.
-
-    The root holds the curated layers: the NHANES reference ETL writes nhanes_reference.metta, the name
-    of the committed rules file, and the code reads generated records from ./build.
-    """
+@pytest.mark.parametrize("out_dir", [".", "ROOT", "ROOT/", "scripts/..", "kb", "kb/rules"])
+def test_run_etl_refuses_to_write_into_the_root_or_curated_kb(tmp_path, out_dir):
+    """Generated records must not overwrite or shadow curated rules."""
     if shutil.which("bash") is None:
         pytest.skip("bash is not available to run the script")
     root = tmp_path / "root"
     done = _run_etl_in_scratch_tree(tmp_path, out_dir.replace("ROOT", str(root)))
     assert done.returncode == 2, (out_dir, done.returncode, done.stderr[-1000:])
     assert "must not be the repo root" in done.stderr
-    assert not list(root.glob("*.metta"))
+    assert not list(root.rglob("*.metta"))
 
 
 @pytest.mark.parametrize("out_dir", [None, "OUTSIDE"])
 def test_run_etl_lets_any_other_output_directory_through(tmp_path, out_dir):
-    """The guard refuses the root and nothing else: the default ./build and a path
-    outside the repo get past it (and then stop at the missing data archives)."""
+    """The default build directory and an outside path reach the archive step."""
     if shutil.which("bash") is None:
         pytest.skip("bash is not available to run the script")
     target = None if out_dir is None else str(tmp_path / "outside")

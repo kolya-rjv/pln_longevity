@@ -16,7 +16,7 @@ _REPO = Path(__file__).resolve().parent.parent.parent
 # committed 201-row sample if the ETL has not been run. NB: the sample has NO
 # ITP rows (they start ~row 908), so ITP demos need the build/ file.
 BUILD_DRUGAGE = _REPO / "build" / "drugage_etl.metta"
-SAMPLE_DRUGAGE = _REPO / "drugage_etl_short.metta"
+SAMPLE_DRUGAGE = _REPO / "kb" / "evidence" / "drugage_etl_short.metta"
 
 # Evidence rank for picking one representative row per compound (higher = better
 # evidence). ITP (gold-standard replicated mouse program) beats any single-lab

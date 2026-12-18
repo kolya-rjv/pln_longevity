@@ -60,7 +60,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Optional
 
-from config import ONTOLOGY_DIR
+from config import KB_DIR
 from ontology.inventory import RuntimeInventory, iter_top_level, split_args
 
 # ================================================================
@@ -84,7 +84,7 @@ _FALLBACK_HALFSAT = 20.0
 
 
 def _ontology_file(name: str, ontology_dir: Optional[Path] = None) -> Optional[Path]:
-    base = ontology_dir or ONTOLOGY_DIR
+    base = ontology_dir if ontology_dir is not None else KB_DIR / "rules"
     path = base / name
     return path if path.exists() else None
 

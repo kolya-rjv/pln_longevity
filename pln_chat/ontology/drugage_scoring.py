@@ -27,7 +27,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Optional
 
-from config import ONTOLOGY_DIR
+from config import KB_DIR
+from ontology.valuation import lifespan_strength
 from ontology.drugage_selector import DrugAgeRow
 
 # ── Reading the knobs out of the .metta sources ──────────────────────────────
@@ -64,9 +65,9 @@ class ScoringKnobs:
         }
 
 
-def _read(name: str) -> str:
+def _read(path: Path) -> str:
     try:
-        return (ONTOLOGY_DIR / name).read_text(encoding="utf-8")
+        return path.read_text(encoding="utf-8")
     except OSError:
         return ""
 
@@ -80,10 +81,10 @@ def load_knobs(force: bool = False) -> ScoringKnobs:
     if _KNOBS is not None and not force:
         return _KNOBS
 
-    calib = _read("drugage_calibration.metta")
-    epistemic = _read("epistemic_calibration.metta")
-    deduction = _read("pln_deduction.metta")
-    taxonomy = _read("species_taxonomy.metta")
+    calib = _read(KB_DIR / "rules" / "drugage_calibration.metta")
+    epistemic = _read(KB_DIR / "rules" / "epistemic_calibration.metta")
+    deduction = _read(KB_DIR / "rules" / "pln_deduction.metta")
+    taxonomy = _read(KB_DIR / "ontology" / "species_taxonomy.metta")
 
     halfsat_match = _RE_HALFSAT.search(calib)
     chain_match = _RE_CHAIN.search(deduction)
@@ -150,19 +151,9 @@ class RowScore:
         return "protective" if self.protective else "harmful"
 
 
-def score_row(row: DrugAgeRow, knobs: Optional[ScoringKnobs] = None) -> Optional[RowScore]:
-    """Score ONE row, or None when the row reports no lifespan change.
-
-    A row with no `AvgLifespanChangePercent` cannot be lifted into an Effect
-    link by `drugage-effect`, so it has no score — the same silence the MeTTa
-    path produces, made explicit.
-    """
-    if row.avg_change is None:
-        return None
-    k = knobs or load_knobs()
-
-    magnitude = abs(row.avg_change)
-    strength = magnitude / (magnitude + k.halfsat) if (magnitude + k.halfsat) else 0.0
+def native_row_value(row: DrugAgeRow, k: ScoringKnobs) -> tuple[float, float, str]:
+    """Strength, confidence before the mortality hop, and the underlying tier."""
+    strength = lifespan_strength(row.avg_change, k.halfsat)
 
     if row.is_itp:
         category = "ITP_Positive" if row.significance == "Significant" else "ITP_Negative"
@@ -177,7 +168,22 @@ def score_row(row: DrugAgeRow, knobs: Optional[ScoringKnobs] = None) -> Optional
         tier = k.evidence_confidence.get(category, 0.35)
         gate = k.sig_gates.get(row.significance or "Unreported", 0.6)
 
-    confidence = tier * gate * k.chain_discount
+    return strength, tier * gate, category
+
+
+def score_row(row: DrugAgeRow, knobs: Optional[ScoringKnobs] = None) -> Optional[RowScore]:
+    """Score ONE row, or None when the row reports no lifespan change.
+
+    A row with no `AvgLifespanChangePercent` cannot be lifted into an Effect
+    link by `drugage-effect`, so it has no score — the same silence the MeTTa
+    path produces, made explicit.
+    """
+    if row.avg_change is None:
+        return None
+    k = knobs or load_knobs()
+
+    strength, native, category = native_row_value(row, k)
+    confidence = native * k.chain_discount
     # pct > 0 raises Lifespan (Pos), chained through the curated
     # (Effect Lifespan Mortality Neg) adapter => net Neg = protective.
     sign = "Pos" if row.avg_change < 0 else "Neg"

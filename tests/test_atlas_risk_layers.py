@@ -320,9 +320,10 @@ def test_the_pc_rows_decide_which_stroke_routes_count():
     assert _through(inc, B + "LDLCholesterol")[0]["nodes"][-1] == "Stroke"
     assert _item(other, "Inclisiran") is None
     # an approved drug keeps its approval's value: the weaker surrogate route never lowers a side below its best route
-    ram1, ram2 = _item(one, "Ramipril"), _item(other, "Ramipril")
-    assert _through(ram1, B + "SystolicBloodPressure") and not _through(ram2, B + "SystolicBloodPressure")
-    assert ram1["score"] == pytest.approx(ram2["score"]) == pytest.approx(0.425)
+    assert _item(other, "Ramipril") is None  # generic blood-pressure label is not a stroke indication
+    statin1, statin2 = _item(one, "Atorvastatin"), _item(other, "Atorvastatin")
+    assert _through(statin1, B + "LDLCholesterol") and not _through(statin2, B + "LDLCholesterol")
+    assert statin1["score"] == pytest.approx(statin2["score"]) == pytest.approx(0.37875235)
     # so the two answers differ, where before this layer a stroke request gave one answer whatever the PC group
     s1 = {it["name"]: it["score"] for it in one["items"]}
     s2 = {it["name"]: it["score"] for it in other["items"]}

@@ -190,10 +190,10 @@ def test_a_raw_value_reports_the_formula_that_standardised_it():
 
 
 def test_the_years_conversion_uses_the_kbs_own_knob():
-    risk = (REPO / "pln_risk_prediction.metta").read_text(encoding="utf-8")
+    risk = (REPO / "kb/rules/pln_risk_prediction.metta").read_text(encoding="utf-8")
     sd_to_years, elevated = api_module._patient_knobs()
     assert f"(= (grimaccel-sd-to-years) {sd_to_years})" in risk
-    profile = (REPO / "patient_profile.metta").read_text(encoding="utf-8")
+    profile = (REPO / "kb/rules/patient_profile.metta").read_text(encoding="utf-8")
     assert f"(= (elevated-z-threshold) {elevated})" in profile
 
 
