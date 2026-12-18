@@ -418,7 +418,9 @@ def test_the_tab_shows_each_item_s_statements_routes_conclusions_and_trace(monke
                         "tv_k": 800, "trace_level": 2})
     items = response["items"]
     assert explanations.count("PLN statements and derivation") == len(items) == len(rows)
-    assert explanations.count("<details>") == 2 * len(items)
+    assert explanations.count("<details") == 2 * len(items)
+    assert explanations.count("<details open>") == len(items) + 1            # every derivation, and the first item
+    assert "Click a name to open" in explanations
     assert "beta_variance(k=800)" in explanations and "PLN reasoning trace" in explanations
     n = atlas_tab._n
     for it in items:

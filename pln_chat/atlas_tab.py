@@ -238,7 +238,7 @@ def _markdown_html(text: str) -> str:
 def _derivation_html(item: dict, disease: str, label: Optional[str], level: int) -> str:
     """How the item's score was derived: its starting links, its routes, both conclusions and the chainer's trace."""
     trace = _markdown_html(render_trace(item.get("trace"), level, unavailable_reason()))
-    return ("<details><summary>PLN statements and derivation"
+    return ("<details open><summary>PLN statements and derivation"
             + (f" (today's rules and {_code(label)})" if label else " (today's rules)") + "</summary>"
             "<p><b>Links the routes start from</b>, as stored</p>" + _statements_html(item, label)
             + "<p><b>Routes</b>: each route's (strength, confidence), and whether the side's revision merged it</p>"
@@ -251,16 +251,22 @@ def _explanations_html(items: list[dict], disease: str = DISEASE, label: Optiona
     """One expandable <details> block per item, treatments first. With `level` above 0 each block also holds the item's
     derivation (`_derivation_html`), under the rule set labelled `label` when one was picked."""
     out = []
+    if level > 0 and items:
+        out.append("<p><i>Click a name to open its explanation and its PLN derivation: the stored links, the routes, both "
+                   "conclusions and the chainer's trace. The first one is open.</i></p>")
+    first = True
     for section, title in (("treatment", "Treatments"), ("investigational", "Investigational")):
         block = [it for it in items if it["section"] == section]
         if not block:
             continue
         out.append(f"<h4>{title}</h4>")
         for it in block:
+            opened = "<details open>" if level > 0 and first else "<details>"
+            first = False
             exp = it.get("explanation") or {}
             name = html.escape(it.get("display_name") or it["name"])
             bullets = "".join(f"<li>{html.escape(b)}</li>" for b in exp.get("bullets", ()))
-            out.append(f"<details><summary><b>{it['section_rank']}. {name}</b> (score {float(it['score']):.2f})</summary>"
+            out.append(f"{opened}<summary><b>{it['section_rank']}. {name}</b> (score {float(it['score']):.2f})</summary>"
                        f"<p>{html.escape(exp.get('summary', ''))}</p><ul>{bullets}</ul>"
                        + (_derivation_html(it, disease, label, level) if level > 0 else "") + "</details>")
     return "\n".join(out) or "<p><i>No ranked items.</i></p>"
@@ -407,7 +413,7 @@ def build_tab() -> None:
         policy_summary = gr.Markdown(POLICY_IDLE)
         policy_table = gr.Dataframe(headers=POLICY_HEADERS, value=[], label="Order under the picked rule set",
                                     interactive=False, wrap=True)
-    with gr.Accordion("Why each item ranks where it does", open=True):
+    with gr.Accordion("Why each item ranks where it does, with its PLN derivation", open=True):
         explanations = gr.HTML("")
     with gr.Accordion("Not scored", open=False):
         not_scored = gr.Markdown("")
