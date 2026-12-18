@@ -378,3 +378,55 @@ def test_the_tab_offers_exactly_the_rule_sets_a_request_may_name(monkeypatch):
     status, *_rest = atlas_tab.on_rank_policy("M", ["PC1M"], "Both windows",
                                              next(l for l, n in atlas_tab.POLICIES.items() if n == "beta_variance"), 0, False)
     assert "invalid_tv_k" in status and "Traceback" not in status
+
+
+def test_without_a_derivation_level_the_blocks_are_as_before_and_no_trace_is_asked_for(monkeypatch):
+    atlas_tab = _tab_env(monkeypatch)
+    sent = []
+    monkeypatch.setattr(ar, "rank_atlas_outcome", lambda payload, **kw: sent.append(dict(payload)) or _canned_outcome(payload))
+    _s, _t, _i, explanations, *_ = atlas_tab.on_rank_policy("M", ["PC1M"], "Both windows")
+    assert sent[-1]["trace_level"] == 0 and explanations.count("<details>") == 3 and "PLN statements" not in explanations
+    atlas_tab.on_rank_policy("M", ["PC1M"], "Both windows", atlas_tab.DEFAULT_POLICY_LABEL, None, False, 2)
+    assert sent[-1]["trace_level"] == 2
+    atlas_tab.on_rank_policy("M", ["PC1M"], "Both windows", atlas_tab.DEFAULT_POLICY_LABEL, None, False, None)
+    assert sent[-1]["trace_level"] == 0
+
+
+def test_a_derivation_block_escapes_what_the_knowledge_base_wrote(monkeypatch):
+    atlas_tab = _tab_env(monkeypatch)
+    item = {"name": "Drug<A>", "score": 0.4, "protective": {"strength": 0.5, "confidence": 0.8, "value": 0.4,
+                                                            "read_out": "best_route",
+                                                            "best_route": {"nodes": ["Drug<A>", "Disease"]}},
+            "harmful": None,
+            "routes": [{"nodes": ["Drug<A>", "Disease"], "sign": "Neg", "strength": 0.5, "confidence": 0.8, "stamp": [1],
+                        "combined": True,
+                        "evidence": [{"from": "Drug<A>", "to": "Disease", "sign": "Neg", "strength": 0.5, "confidence": 0.8,
+                                      "tier": "<script>", "file": "f.metta:1", "study": ["PMID:1"]}]}]}
+    block = atlas_tab._derivation_html(item, "Disease", None, 2)
+    assert "<script>" not in block and "Drug<A>" not in block and "Drug&lt;A&gt;" in block
+    assert "(Effect Drug&lt;A&gt; Disease Neg (stv 0.5 0.8))" in block and "no route, so 0" in block
+
+
+@real_petta
+def test_the_tab_shows_each_item_s_statements_routes_conclusions_and_trace(monkeypatch):
+    """On the fixture, with a rule set picked: every number in an item's derivation block is the response's."""
+    atlas_tab = _tab_env(monkeypatch)
+    label = next(l for l, name in atlas_tab.POLICIES.items() if name == "beta_variance")
+    _status, _t, _i, explanations, _ns, _summary, rows = atlas_tab.on_rank_policy("M", ["PC1M"], "Both windows", label, 800,
+                                                                                 False, 2)
+    response = ar.rank({"disease": "CardiovascularDisease", "sex": "M", "pc_groups": ["PC1M"], "tv_policy": "beta_variance",
+                        "tv_k": 800, "trace_level": 2})
+    items = response["items"]
+    assert explanations.count("PLN statements and derivation") == len(items) == len(rows)
+    assert explanations.count("<details>") == 2 * len(items)
+    assert "beta_variance(k=800)" in explanations and "PLN reasoning trace" in explanations
+    n = atlas_tab._n
+    for it in items:
+        for route in it["routes"]:
+            for e in route["evidence"]:
+                assert f"(Effect {e['from']} {e['to']} {e['sign']} (stv {n(e['strength'])} {n(e['confidence'])}))" in explanations
+            assert f"({n(route['strength'])}, {n(route['confidence'])})" in explanations
+        for route in it["tv_policy"]["routes"]:
+            assert f"({n(route['strength'])}, {n(route['confidence'])})" in explanations
+        assert f"<b>{n(it['score'])}</b>" in explanations and f"<b>{n(it['tv_policy']['score'])}</b>" in explanations
+    assert "(Implication (State " in explanations
