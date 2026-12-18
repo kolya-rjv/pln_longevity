@@ -305,8 +305,12 @@ def test_the_evidence_category_enum_is_read_from_the_calibration_authority():
     # declared in confidence order, as the reader's docstring says (equal tiers keep the file's order)
     confidence = {k: float(v) for k, v in
                   re.findall(r"\(=\s*\(evidence-confidence\s+(\w+)\)\s+([\d.]+)\)", text)}
-    assert [confidence[c] for c in categories] == sorted((confidence[c] for c in categories), reverse=True)
+    # RCT_Human stays declared as a legacy category and has no confidence since 13c046c: no production tier claims
+    # certainty (tests/test_atlas_compounds.py::test_no_production_tier_claims_certainty). Every other category has one.
     assert "RCT_Human" in categories and "TraditionalUse" in categories
+    valued = [c for c in categories if c in confidence]
+    assert valued == [c for c in categories if c != "RCT_Human"]
+    assert [confidence[c] for c in valued] == sorted((confidence[c] for c in valued), reverse=True)
 
 
 # ── the prompt no longer asks for the failure ────────────────────────────────
