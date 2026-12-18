@@ -1,6 +1,6 @@
 # Evidence review for the 11 December action list
 
-18 December 2026 · Local integration branch `igor/kb-evidence`, based on `main` at `4f04798`.
+18 December 2026 · Local integration branch `kb-evidence`, based on `main` at `4f04798`.
 
 ## B7 · What changed
 
