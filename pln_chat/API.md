@@ -1456,6 +1456,10 @@ python scripts/regen_pln_chainer_goldens.py                  # rewrite tests/fix
 ```
 
 
+## Optional source valuations
+
+`GET /genes/{symbol_or_entrez}?valuation=tier` adds a `valuation` object to each record. Its `kind` distinguishes selection, association, intervention and model-organism evidence. `valuation=separate` leaves confidence unset and reports the reliability factor separately. Missing magnitudes and selection-only rows never receive a complete truth value. The default `legacy` leaves the response unchanged. The optional PeTTa inference block still uses the existing rules. See the [evidence review](../docs/atlas_pln/EVIDENCE_REVIEW.md).
+
 ## The atlas ranker (`POST /atlas/rank`, PeTTa + pln only)
 
 ALIS's Intervention Atlas sends, for one risk area, the disease, the sex, the contributing LinAge2 PC groups (strongest

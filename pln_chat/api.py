@@ -3459,7 +3459,8 @@ def gene_list(
 
 
 @app.get("/genes/{symbol_or_entrez}", response_model=GeneLookupResponse)
-def gene_lookup(symbol_or_entrez: str, infer: bool = False) -> GeneLookupResponse:
+def gene_lookup(symbol_or_entrez: str, infer: bool = False,
+                valuation: Literal["legacy", "tier", "separate"] = "legacy") -> GeneLookupResponse:
     """Everything the KB knows about one gene, across all four sources. No LLM.
 
     The key is a symbol (`TP53`, case-insensitive) or an entrez id (`7157`). The
@@ -3504,6 +3505,12 @@ def gene_lookup(symbol_or_entrez: str, infer: bool = False) -> GeneLookupRespons
     if infer:
         inference = _cellage_inference(symbols or [symbol_or_entrez], entrez, records)
 
+    rows = [r.as_dict() for r in records]
+    if valuation != "legacy":
+        from ontology.valuation import Valuation
+        policy = Valuation(mode=valuation)
+        for row, record in zip(rows, records):
+            row["valuation"] = policy.gene(record)
     return GeneLookupResponse(
         query=symbol_or_entrez,
         resolved_as=resolved_as if records else None,
@@ -3511,7 +3518,7 @@ def gene_lookup(symbol_or_entrez: str, infer: bool = False) -> GeneLookupRespons
         symbols=symbols,
         gene_name=next((r.gene_name for r in records if r.gene_name), None),
         sources=sources,
-        records=[r.as_dict() for r in records],
+        records=rows,
         inference=inference,
         unavailable_sources=_unavailable(index),
         note=note,
