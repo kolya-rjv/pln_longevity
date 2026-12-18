@@ -267,6 +267,9 @@ def test_a_trial_reaches_a_link_only_when_the_endpoints_the_sign_and_the_paper_m
     assert table.get(link)["pmid"] == "1386652"
     assert table.get({**link, "papers": ["99999999"]}) is None          # another paper's link
     assert table.get({**link, "study": ["99999999"], "papers": []}) is None
+    # the engine names a route's studies with their scheme, beside the drug's registry entry
+    assert table.get({**link, "papers": None, "study": ["CHEMBL1560:phase4", "PMID:1386652"]})["pmid"] == "1386652"
+    assert table.get({**link, "papers": None, "study": ["CHEMBL1560:phase4", "PMID:99999999"]}) is None
     assert table.get({**link, "sign": "Pos"}) is None                   # the other direction
     assert table.get({**link, "to": "Stroke"}) is None                  # another disease
     assert table.get({"from": "Captopril", "to": "CardiovascularDisease", "sign": "Neg"})["pmid"] == "1386652"
@@ -391,3 +394,17 @@ def test_a_direct_link_s_conclusion_is_its_with_side(data):
     rows = report["direct_rules"]["k=800"]
     assert rows and all(r["is_the_with_side"] for r in rows)
     assert all(not math.isnan(r["confidence"]) for r in rows)
+
+
+@pytest.mark.skipif(not (REPO / ".petta" / "PeTTa").is_dir() or not (REPO / "build" / "drugage_etl.metta").is_file(),
+                    reason="needs PeTTa and the DrugAge build (bash scripts/run_etl.sh)")
+def test_the_engine_s_own_routes_reach_their_trials():
+    """On a real ranking the field values links from counts: the engine's study ids (`PMID:...`) match the table's."""
+    from core import atlas_ranker
+    out = atlas_ranker.rank_atlas_outcome({"disease": "CardiovascularDisease", "sex": "M", "pc_groups": ["PC1M"],
+                                           "tv_policy": "beta_variance", "tv_k": 800, "tv_two_sided": True})
+    assert out["ok"], out.get("error")
+    summary = out["response"]["tv_policy"]["two_sided"]
+    assert summary["links_valued_from_counts"] > 0 and summary["items_with_a_link_from_counts"] > 0
+    metoprolol = next(it for it in out["response"]["items"] if it["name"] == "Metoprolol")
+    assert any(r["pmid"] == "10376614" for r in metoprolol["tv_policy"]["two_sided"]["links"])

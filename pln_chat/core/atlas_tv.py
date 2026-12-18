@@ -119,8 +119,10 @@ class TwoSidedTable:
         entry = self.by_link.get((str(link.get("from")), str(link.get("to")), str(link.get("sign"))))
         if entry is None:
             return None
-        named = {str(p) for p in (link.get("papers") or ())} | {str(p) for p in (link.get("study") or ())}
-        if named and str(entry.get("pmid")) not in named:
+        # the engine writes a route's study ids with their scheme (`PMID:10376614`, `CHEMBL13:phase4`); the table holds
+        # the bare PubMed id
+        named = {str(p).removeprefix("PMID:") for key in ("papers", "study") for p in (link.get(key) or ())}
+        if named and str(entry.get("pmid")).removeprefix("PMID:") not in named:
             return None
         return entry
 
