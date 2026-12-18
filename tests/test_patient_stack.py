@@ -29,13 +29,21 @@ RANK = "!(rank-interventions-for-patient &self {P} (Metformin Berberine CaloricR
 RISK = "!(predict-risk-patient &self {P})"
 
 
-def _run(query: str, extra: str = "") -> dict:
-    """Run one query in a fresh process; {'rc', 'status', 'atoms'}."""
+def _run(query: str, extra: str = "", *, kb_only: bool = False) -> dict:
+    """Run one query in a fresh process; {'rc', 'status', 'atoms'}. `kb_only` loads the files under kb/ alone, for a
+    measurement that must not depend on what else is loaded (build/, the Atlas files in the repository root); the
+    runner loads the whole application knowledge base whatever a caller names, so its file list is replaced."""
     require_runtime()
     probe = "\n".join([
         "import sys, json",
+        "from pathlib import Path",
         f"sys.path.insert(0, {str(PLN_CHAT)!r})",
+        "import core.pln_runner as runner",
         "from core.pln_runner import run_query",
+        f"kb = Path({str(REPO / 'kb')!r}).resolve()",
+        "everything = runner.full_kb_paths",
+        ("runner.full_kb_paths = lambda additional=(): [p for p in everything(additional) if p.is_relative_to(kb)]"
+         if kb_only else "pass"),
         "r = run_query(sys.argv[1], extra_atoms=sys.argv[2] or None)",
         "from core.metta_runtime import get_runtime",
         "queries_s = getattr(get_runtime(), 'last_run', {}).get('queries_s')",
@@ -342,12 +350,15 @@ def test_the_single_supplement_form_costs_one_evaluation_not_two():
     wall clock cannot show it (0.8 s against 0.8 s); the child's own evaluation time (`queries_s`, the
     adapter's `last_run`) is used instead, with enough inert labs for it to be measurable (3000: 32 ms
     for the plan, 11 ms for one supplement, 22 ms with the old second equation: ratios 0.36 and 0.68).
-    Hence a 0.55 threshold there, and the best of four interleaved runs of each form."""
+    Hence a 0.55 threshold there, and the best of four interleaved runs of each form.
+
+    Measured on the files under kb/ alone. Everything else that is loaded adds the same evaluation time to both forms
+    (about 9 ms for the Atlas files, about 85 ms for build/), which moves the ratio towards 1 whatever the form costs."""
     atoms = TAB_SMOKER + "\n" + "\n".join(f"(MeasuredZ Caller_Me InertLab{i:04d} 0.3)" for i in range(1, 3001))
     plan_runs, one_runs = [], []
     for _ in range(4):                  # interleaved, so a busy machine slows both forms alike
-        plan_runs.append(_run(SUPPLEMENTS.format(P="Caller_Me"), atoms))
-        one_runs.append(_run("!(supplement-for-patient &self Caller_Me Berberine)", atoms))
+        plan_runs.append(_run(SUPPLEMENTS.format(P="Caller_Me"), atoms, kb_only=True))
+        one_runs.append(_run("!(supplement-for-patient &self Caller_Me Berberine)", atoms, kb_only=True))
     for r in plan_runs + one_runs:
         assert r["status"] == "ok" and r["queries_s"] is not None, r
     assert all(len(r["atoms"]) == 1 for r in one_runs)

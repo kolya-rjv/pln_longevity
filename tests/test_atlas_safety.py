@@ -663,7 +663,10 @@ def test_the_ui_never_logs_the_patient_text_the_session_patient_or_a_reply(monke
 def test_the_ui_logs_an_event_without_patient_data_as_sent_and_withholds_what_it_cannot_place(ui):
     _, events = ui
     import api
-    atlas = json.dumps({"fn_index": events["on_rank"], "data": ["M", ["PC1M"], "early"], "session_hash": "s1"})
+    import atlas_tab
+    # the seven inputs of the Rank button: sex, PC groups, window, rule set, k, two-arm counts, derivation level
+    atlas = json.dumps({"fn_index": events["on_rank"], "session_hash": "s1", "data": [
+        "M", ["PC1M"], "early", atlas_tab.DEFAULT_POLICY_LABEL, atlas_tab.DEFAULT_K, False, "Steps"]})
     assert api._loggable_ui_body("/gradio_api/queue/join", atlas.encode()) == atlas
     # a call by name: by position (run/...) or by parameter name (call/v2/...)
     by_position = api._loggable_ui_body("/gradio_api/run/on_read_model", b'{"data": ["Zebedee, CRP 1.2345"]}')

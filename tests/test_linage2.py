@@ -49,6 +49,7 @@ if str(PLN_CHAT) not in sys.path:
 pytest.importorskip("fastapi")
 
 from core.knowledge_base import full_kb_paths
+from kb_layout import is_curated_metta_path  # noqa: E402
 from core.linage2_builder import (  # noqa: E402
     build_linage2,
     feature_catalog,
@@ -360,8 +361,9 @@ def _same_members(got: str, recorded: str) -> bool:
 
 
 def _space(extra: str, *more_files: Path) -> Kb:
-    # File-based fixtures can supply a baseline independently of local build data.
-    files = [path for path in full_kb_paths() if path.parent == REPO]
+    # File-based fixtures can supply a baseline independently of local build data: the curated files (the root and kb/),
+    # without build/ and without custom files.
+    files = [path for path in full_kb_paths() if is_curated_metta_path(path, REPO)]
     return new_kb([*files, *more_files], extra)
 
 
