@@ -1,0 +1,1347 @@
+{
+ "animal": {
+  "conclusion": {
+   "confidence": 0.5148669403847864,
+   "evidence_ids": [
+    2152,
+    2708,
+    1455
+   ],
+   "path": [
+    "Rapamycin",
+    "AnimalLifespan",
+    "Lifespan",
+    "Mortality"
+   ],
+   "readout": {
+    "confidence_factor": 0.81,
+    "divisor": 0.9411919999999999,
+    "hops": 3,
+    "level0": 0.941192,
+    "level1": 0.5810244971665898,
+    "library_confidence": 0.6356381980059091,
+    "note": "this application's read-out, not a PLN rule",
+    "product_of_link_strengths": 0.38267165767814665,
+    "strength_equals_product": true
+   },
+   "sign": "Neg",
+   "steps": [
+    {
+     "evidence_id": 2152,
+     "from": "Rapamycin",
+     "hop": 1,
+     "link": {
+      "confidence": 0.9779049200090909,
+      "sign": "Pos",
+      "strength": 0.38267165767814665
+     },
+     "rules": [
+      {
+       "checked": true,
+       "conclusion": {
+        "level0": [
+         0.02,
+         0.9779049200090909
+        ],
+        "level1": [
+         0.39501822452458374,
+         0.9779049200090909
+        ],
+        "stamp": [
+         0,
+         2152
+        ],
+        "term": "(State AnimalLifespan)"
+       },
+       "premises": [
+        {
+         "level0": [
+          0.0,
+          1.0
+         ],
+         "level1": [
+          1.0,
+          1.0
+         ],
+         "term": "(State Rapamycin)"
+        },
+        {
+         "level0": [
+          0.39501822452458374,
+          0.9779049200090909
+         ],
+         "level1": [
+          0.39501822452458374,
+          0.9779049200090909
+         ],
+         "term": "(Implication (State Rapamycin) (State AnimalLifespan))"
+        }
+       ],
+       "rule": "ModusPonens"
+      }
+     ],
+     "so_far": {
+      "confidence": 0.9779049200090909,
+      "sign": "Pos",
+      "strength": 0.38267165767814665
+     },
+     "to": "AnimalLifespan"
+    },
+    {
+     "evidence_id": 2708,
+     "from": "AnimalLifespan",
+     "hop": 2,
+     "link": {
+      "confidence": 0.65,
+      "sign": "Pos",
+      "strength": 1.0
+     },
+     "rules": [
+      {
+       "checked": true,
+       "conclusion": {
+        "level0": [
+         0.039599999999999996,
+         0.6356381980059091
+        ],
+        "level1": [
+         0.40711786003409206,
+         0.6356381980059091
+        ],
+        "stamp": [
+         0,
+         2152,
+         2708
+        ],
+        "term": "(State Lifespan)"
+       },
+       "premises": [
+        {
+         "level0": [
+          0.02,
+          0.9779049200090909
+         ],
+         "level1": [
+          0.39501822452458374,
+          0.9779049200090909
+         ],
+         "term": "(State AnimalLifespan)"
+        },
+        {
+         "level0": [
+          1.0,
+          0.65
+         ],
+         "level1": [
+          1.0,
+          0.65
+         ],
+         "term": "(Implication (State AnimalLifespan) (State Lifespan))"
+        }
+       ],
+       "rule": "ModusPonens"
+      }
+     ],
+     "so_far": {
+      "confidence": 0.5720743782053183,
+      "sign": "Pos",
+      "strength": 0.38267165767814665
+     },
+     "to": "Lifespan"
+    },
+    {
+     "evidence_id": 1455,
+     "from": "Lifespan",
+     "hop": 3,
+     "link": {
+      "confidence": 1.0,
+      "sign": "Neg",
+      "strength": 1.0
+     },
+     "rules": [
+      {
+       "checked": true,
+       "conclusion": {
+        "level0": [
+         0.058808,
+         0.6356381980059091
+        ],
+        "level1": [
+         0.41897550283341023,
+         0.6356381980059091
+        ],
+        "stamp": [
+         0,
+         1455,
+         2152,
+         2708
+        ],
+        "term": "(Not (State Mortality))"
+       },
+       "premises": [
+        {
+         "level0": [
+          0.039599999999999996,
+          0.6356381980059091
+         ],
+         "level1": [
+          0.40711786003409206,
+          0.6356381980059091
+         ],
+         "term": "(State Lifespan)"
+        },
+        {
+         "level0": [
+          1.0,
+          1.0
+         ],
+         "level1": [
+          1.0,
+          1.0
+         ],
+         "term": "(Implication (State Lifespan) (Not (State Mortality)))"
+        }
+       ],
+       "rule": "ModusPonens"
+      },
+      {
+       "checked": true,
+       "conclusion": {
+        "level0": [
+         0.941192,
+         0.6356381980059091
+        ],
+        "level1": [
+         0.5810244971665898,
+         0.6356381980059091
+        ],
+        "stamp": [
+         0,
+         1455,
+         2152,
+         2708
+        ],
+        "term": "(State Mortality)"
+       },
+       "premises": [
+        {
+         "level0": [
+          0.058808,
+          0.6356381980059091
+         ],
+         "level1": [
+          0.41897550283341023,
+          0.6356381980059091
+         ],
+         "term": "(Not (State Mortality))"
+        }
+       ],
+       "rule": "NegationElimination"
+      }
+     ],
+     "so_far": {
+      "confidence": 0.5148669403847864,
+      "sign": "Neg",
+      "strength": 0.38267165767814676
+     },
+     "to": "Mortality"
+    }
+   ],
+   "strength": 0.38267165767814676
+  },
+  "disease_routes": 0,
+  "item": "Rapamycin",
+  "papers": 18,
+  "rank": 88,
+  "score": 0.1970249855607218,
+  "translation_tier": "AnimalStudies_Replicated"
+ },
+ "answer": {
+  "disease_symbol": "CardiovascularDisease",
+  "disease_targets": [
+   "CardiovascularDisease",
+   "CoronaryHeartDisease",
+   "AcuteMyocardialInfarction",
+   "Angina",
+   "CongestiveHeartFailure",
+   "PeripheralArterialDisease"
+  ],
+  "items": 108,
+  "not_scored": 2,
+  "relevant_biomarkers": [
+   "Biomarker_BodyMassIndex",
+   "Biomarker_HbA1c",
+   "Biomarker_LDLCholesterol",
+   "Biomarker_SystolicBloodPressure",
+   "Biomarker_BoneMineralDensity"
+  ],
+  "relevant_mechanisms": [
+   "Mech_VascularAging",
+   "Mech_MetabolicAging",
+   "Mech_Inflammation",
+   "Mech_Neurodegeneration"
+  ],
+  "windows": [
+   "EarlyWindow",
+   "LateWindow",
+   "UnspecifiedWindow"
+  ]
+ },
+ "chain": {
+  "check": {
+   "applications": 5,
+   "mismatched": 0,
+   "reproduced": 5
+  },
+  "conclusions": [
+   {
+    "confidence": 0.15506741250000003,
+    "evidence_ids": [
+     79,
+     1144,
+     1960,
+     1538
+    ],
+    "path": [
+     "Adalimumab",
+     "Gene_TNF",
+     "Pathway_NFKBSignaling",
+     "Mech_Inflammation",
+     "CardiovascularDisease"
+    ],
+    "readout": {
+     "confidence_factor": 0.7290000000000001,
+     "divisor": 0.9223681599999999,
+     "hops": 4,
+     "level0": 0.21907563200000002,
+     "level1": 0.053049363200000005,
+     "library_confidence": 0.2127125,
+     "note": "this application's read-out, not a PLN rule",
+     "product_of_link_strengths": 0.18000000000000002,
+     "strength_equals_product": true
+    },
+    "sign": "Neg",
+    "steps": [
+     {
+      "evidence_id": 79,
+      "from": "Adalimumab",
+      "hop": 1,
+      "link": {
+       "confidence": 0.85,
+       "sign": "Neg",
+       "strength": 0.9
+      },
+      "rules": [
+       {
+        "checked": true,
+        "conclusion": {
+         "level0": [
+          0.02,
+          0.85
+         ],
+         "level1": [
+          0.902,
+          0.85
+         ],
+         "stamp": [
+          0,
+          79
+         ],
+         "term": "(Not (State Gene_TNF))"
+        },
+        "premises": [
+         {
+          "level0": [
+           0.0,
+           1.0
+          ],
+          "level1": [
+           1.0,
+           1.0
+          ],
+          "term": "(State Adalimumab)"
+         },
+         {
+          "level0": [
+           0.902,
+           0.85
+          ],
+          "level1": [
+           0.902,
+           0.85
+          ],
+          "term": "(Implication (State Adalimumab) (Not (State Gene_TNF)))"
+         }
+        ],
+        "rule": "ModusPonens"
+       },
+       {
+        "checked": true,
+        "conclusion": {
+         "level0": [
+          0.98,
+          0.85
+         ],
+         "level1": [
+          0.09799999999999998,
+          0.85
+         ],
+         "stamp": [
+          0,
+          79
+         ],
+         "term": "(State Gene_TNF)"
+        },
+        "premises": [
+         {
+          "level0": [
+           0.02,
+           0.85
+          ],
+          "level1": [
+           0.902,
+           0.85
+          ],
+          "term": "(Not (State Gene_TNF))"
+         }
+        ],
+        "rule": "NegationElimination"
+       }
+      ],
+      "so_far": {
+       "confidence": 0.85,
+       "sign": "Neg",
+       "strength": 0.9
+      },
+      "to": "Gene_TNF"
+     },
+     {
+      "evidence_id": 1144,
+      "from": "Gene_TNF",
+      "hop": 2,
+      "link": {
+       "confidence": 0.65,
+       "sign": "Pos",
+       "strength": 0.8
+      },
+      "rules": [
+       {
+        "checked": true,
+        "conclusion": {
+         "level0": [
+          0.78832,
+          0.5525
+         ],
+         "level1": [
+          0.09683199999999999,
+          0.5525
+         ],
+         "stamp": [
+          0,
+          79,
+          1144
+         ],
+         "term": "(State Pathway_NFKBSignaling)"
+        },
+        "premises": [
+         {
+          "level0": [
+           0.98,
+           0.85
+          ],
+          "level1": [
+           0.09799999999999998,
+           0.85
+          ],
+          "term": "(State Gene_TNF)"
+         },
+         {
+          "level0": [
+           0.804,
+           0.65
+          ],
+          "level1": [
+           0.804,
+           0.65
+          ],
+          "term": "(Implication (State Gene_TNF) (State Pathway_NFKBSignaling))"
+         }
+        ],
+        "rule": "ModusPonens"
+       }
+      ],
+      "so_far": {
+       "confidence": 0.49725,
+       "sign": "Neg",
+       "strength": 0.7200000000000001
+      },
+      "to": "Pathway_NFKBSignaling"
+     },
+     {
+      "evidence_id": 1960,
+      "from": "Pathway_NFKBSignaling",
+      "hop": 3,
+      "link": {
+       "confidence": 0.55,
+       "sign": "Pos",
+       "strength": 0.5
+      },
+      "rules": [
+       {
+        "checked": true,
+        "conclusion": {
+         "level0": [
+          0.40627680000000005,
+          0.303875
+         ],
+         "level1": [
+          0.06744768,
+          0.303875
+         ],
+         "stamp": [
+          0,
+          79,
+          1144,
+          1960
+         ],
+         "term": "(State Mech_Inflammation)"
+        },
+        "premises": [
+         {
+          "level0": [
+           0.78832,
+           0.5525
+          ],
+          "level1": [
+           0.09683199999999999,
+           0.5525
+          ],
+          "term": "(State Pathway_NFKBSignaling)"
+         },
+         {
+          "level0": [
+           0.51,
+           0.55
+          ],
+          "level1": [
+           0.51,
+           0.55
+          ],
+          "term": "(Implication (State Pathway_NFKBSignaling) (State Mech_Inflammation))"
+         }
+        ],
+        "rule": "ModusPonens"
+       }
+      ],
+      "so_far": {
+       "confidence": 0.24613875000000002,
+       "sign": "Neg",
+       "strength": 0.3600000000000001
+      },
+      "to": "Mech_Inflammation"
+     },
+     {
+      "evidence_id": 1538,
+      "from": "Mech_Inflammation",
+      "hop": 4,
+      "link": {
+       "confidence": 0.7,
+       "sign": "Pos",
+       "strength": 0.5
+      },
+      "rules": [
+       {
+        "checked": true,
+        "conclusion": {
+         "level0": [
+          0.21907563200000002,
+          0.2127125
+         ],
+         "level1": [
+          0.053049363200000005,
+          0.2127125
+         ],
+         "stamp": [
+          0,
+          79,
+          1144,
+          1538,
+          1960
+         ],
+         "term": "(State CardiovascularDisease)"
+        },
+        "premises": [
+         {
+          "level0": [
+           0.40627680000000005,
+           0.303875
+          ],
+          "level1": [
+           0.06744768,
+           0.303875
+          ],
+          "term": "(State Mech_Inflammation)"
+         },
+         {
+          "level0": [
+           0.51,
+           0.7
+          ],
+          "level1": [
+           0.51,
+           0.7
+          ],
+          "term": "(Implication (State Mech_Inflammation) (State CardiovascularDisease))"
+         }
+        ],
+        "rule": "ModusPonens"
+       }
+      ],
+      "so_far": {
+       "confidence": 0.15506741250000003,
+       "sign": "Neg",
+       "strength": 0.18000000000000005
+      },
+      "to": "CardiovascularDisease"
+     }
+    ],
+    "strength": 0.18000000000000005
+   }
+  ],
+  "links": [
+   [
+    "Adalimumab",
+    "Gene_TNF"
+   ],
+   [
+    "Gene_TNF",
+    "Pathway_NFKBSignaling"
+   ],
+   [
+    "Pathway_NFKBSignaling",
+    "Mech_Inflammation"
+   ],
+   [
+    "Mech_Inflammation",
+    "CardiovascularDisease"
+   ]
+  ],
+  "routes": [
+   {
+    "confidence": 0.85,
+    "end": "State",
+    "hops": 1,
+    "native_confidence": 0.85,
+    "path": [
+     "Adalimumab",
+     "Gene_TNF"
+    ],
+    "sign": "Neg",
+    "stamp": [
+     79
+    ],
+    "strength": 0.9
+   },
+   {
+    "confidence": 0.49725,
+    "end": "State",
+    "hops": 2,
+    "native_confidence": 0.5525,
+    "path": [
+     "Adalimumab",
+     "Gene_TNF",
+     "Pathway_NFKBSignaling"
+    ],
+    "sign": "Neg",
+    "stamp": [
+     79,
+     1144
+    ],
+    "strength": 0.7200000000000001
+   },
+   {
+    "confidence": 0.24613875000000002,
+    "end": "State",
+    "hops": 3,
+    "native_confidence": 0.303875,
+    "path": [
+     "Adalimumab",
+     "Gene_TNF",
+     "Pathway_NFKBSignaling",
+     "Mech_Inflammation"
+    ],
+    "sign": "Neg",
+    "stamp": [
+     79,
+     1144,
+     1960
+    ],
+    "strength": 0.3600000000000001
+   },
+   {
+    "confidence": 0.15506741250000003,
+    "end": "State",
+    "hops": 4,
+    "native_confidence": 0.2127125,
+    "path": [
+     "Adalimumab",
+     "Gene_TNF",
+     "Pathway_NFKBSignaling",
+     "Mech_Inflammation",
+     "CardiovascularDisease"
+    ],
+    "sign": "Neg",
+    "stamp": [
+     79,
+     1144,
+     1538,
+     1960
+    ],
+    "strength": 0.18000000000000005
+   }
+  ],
+  "source": "Adalimumab",
+  "target": "CardiovascularDisease"
+ },
+ "engine": {
+  "chain_confidence": "legacy",
+  "chainer": "pln",
+  "complete": true,
+  "discount": 0.9,
+  "drugage_rows": 3423,
+  "generated_files": {
+   "cellage_expression.metta": 0,
+   "cellage_genes.metta": 0,
+   "cellage_metadata.metta": 0,
+   "drugage_etl.metta": 0,
+   "genage_human_etl.metta": 0,
+   "genage_models_etl.metta": 0
+  },
+  "kb_files": 48,
+  "kb_version": "879b24a4c5e7078d94ac07cb1ad340278e76c3461b02170d9f39cecad9c7fee9",
+  "leak": 0.02,
+  "links": 2713,
+  "mapping": "affine",
+  "mortality_in_score": true,
+  "queue_size": 256,
+  "ruleset": "restricted",
+  "rungs": 3,
+  "runtime": "petta",
+  "skipped": 0,
+  "translation_hops": 37,
+  "warnings": 0
+ },
+ "reader": {
+  "by_kind": [
+   {
+    "from": "Biomarker",
+    "links": 2,
+    "origin": "curated",
+    "sign": "Neg",
+    "to": "Disease"
+   },
+   {
+    "from": "Biomarker",
+    "links": 25,
+    "origin": "curated",
+    "sign": "Pos",
+    "to": "Disease"
+   },
+   {
+    "from": "Compound",
+    "links": 124,
+    "origin": "curated",
+    "sign": "Neg",
+    "to": "Biomarker"
+   },
+   {
+    "from": "Compound",
+    "links": 11,
+    "origin": "curated",
+    "sign": "Pos",
+    "to": "Biomarker"
+   },
+   {
+    "from": "Compound",
+    "links": 700,
+    "origin": "curated",
+    "sign": "Neg",
+    "to": "Disease"
+   },
+   {
+    "from": "Compound",
+    "links": 4,
+    "origin": "curated",
+    "sign": "Pos",
+    "to": "Disease"
+   },
+   {
+    "from": "Compound",
+    "links": 356,
+    "origin": "curated",
+    "sign": "Neg",
+    "to": "Gene"
+   },
+   {
+    "from": "Compound",
+    "links": 93,
+    "origin": "curated",
+    "sign": "Pos",
+    "to": "Gene"
+   },
+   {
+    "from": "Compound",
+    "links": 4,
+    "origin": "curated",
+    "sign": "Neg",
+    "to": "Other"
+   },
+   {
+    "from": "Compound",
+    "links": 1,
+    "origin": "curated",
+    "sign": "Pos",
+    "to": "Other"
+   },
+   {
+    "from": "Gene",
+    "links": 10,
+    "origin": "curated",
+    "sign": "Pos",
+    "to": "Pathway"
+   },
+   {
+    "from": "Lifespan",
+    "links": 1,
+    "origin": "curated",
+    "sign": "Neg",
+    "to": "Mortality"
+   },
+   {
+    "from": "Mechanism",
+    "links": 36,
+    "origin": "curated",
+    "sign": "Pos",
+    "to": "Disease"
+   },
+   {
+    "from": "Other",
+    "links": 1,
+    "origin": "curated",
+    "sign": "Pos",
+    "to": "Disease"
+   },
+   {
+    "from": "Other",
+    "links": 5,
+    "origin": "curated",
+    "sign": "Neg",
+    "to": "Other"
+   },
+   {
+    "from": "Other",
+    "links": 13,
+    "origin": "curated",
+    "sign": "Pos",
+    "to": "Other"
+   },
+   {
+    "from": "Pathway",
+    "links": 4,
+    "origin": "curated",
+    "sign": "Neg",
+    "to": "Mechanism"
+   },
+   {
+    "from": "Pathway",
+    "links": 11,
+    "origin": "curated",
+    "sign": "Pos",
+    "to": "Mechanism"
+   },
+   {
+    "from": "Compound",
+    "links": 24,
+    "origin": "drugage",
+    "sign": "Neg",
+    "to": "Lifespan"
+   },
+   {
+    "from": "Compound",
+    "links": 50,
+    "origin": "drugage",
+    "sign": "Pos",
+    "to": "Lifespan"
+   },
+   {
+    "from": "Other",
+    "links": 382,
+    "origin": "drugage",
+    "sign": "Neg",
+    "to": "Lifespan"
+   },
+   {
+    "from": "Other",
+    "links": 814,
+    "origin": "drugage",
+    "sign": "Pos",
+    "to": "Lifespan"
+   },
+   {
+    "from": "Other",
+    "links": 3,
+    "origin": "record",
+    "sign": "Pos",
+    "to": "Disease"
+   },
+   {
+    "from": "Other",
+    "links": 2,
+    "origin": "record",
+    "sign": "Pos",
+    "to": "Other"
+   }
+  ],
+  "by_origin": {
+   "curated": 1401,
+   "drugage": 1270,
+   "record": 5
+  },
+  "discount": 0.9,
+  "drugage": {
+   "candidate_compounds": 56,
+   "candidate_links": 74,
+   "compounds": 1035,
+   "links": 1270,
+   "neg": 406,
+   "pos": 864
+  },
+  "leak": 0.02,
+  "links": 2676,
+  "skipped": 0,
+  "support_copies": 1
+ },
+ "request": {
+  "disease": "CardiovascularDisease",
+  "pc_groups": [
+   "PC1M"
+  ],
+  "sex": "M",
+  "trace_level": 2
+ },
+ "routes": {
+  "animal_in_score": 50,
+  "by_kind": {
+   "biomarker": 128,
+   "direct": 175
+  },
+  "by_links": {
+   "1": 175,
+   "2": 128
+  },
+  "items_with_two_routes_to_one_node": 45,
+  "links_on_routes": [
+   {
+    "from": "Biomarker",
+    "links": 9,
+    "to": "Disease"
+   },
+   {
+    "from": "Compound",
+    "links": 61,
+    "to": "Biomarker"
+   },
+   {
+    "from": "Compound",
+    "links": 175,
+    "to": "Disease"
+   }
+  ]
+ },
+ "schema": "atlas-link-types-record/1",
+ "sentences": {
+  "Adalimumab -> Gene_TNF": {
+   "as_sent": "(Sentence ((Implication (State n51) (Not (State n744))) (stv 0.902 0.85)) (79))",
+   "confidence": 0.85,
+   "id": 79,
+   "opaque": {
+    "from": "n51",
+    "to": "n744"
+   },
+   "q": 0.902,
+   "sign": "Neg",
+   "strength": 0.9
+  },
+  "Biomarker_LDLCholesterol -> AcuteMyocardialInfarction": {
+   "as_sent": "(Sentence ((Implication (State n175) (State n50)) (stv 0.51 0.75)) (345))",
+   "confidence": 0.75,
+   "id": 345,
+   "opaque": {
+    "from": "n175",
+    "to": "n50"
+   },
+   "q": 0.51,
+   "sign": "Pos",
+   "strength": 0.5
+  },
+  "Gene_TNF -> Pathway_NFKBSignaling": {
+   "as_sent": "(Sentence ((Implication (State n744) (State n1235)) (stv 0.804 0.65)) (1144))",
+   "confidence": 0.65,
+   "id": 1144,
+   "opaque": {
+    "from": "n744",
+    "to": "n1235"
+   },
+   "q": 0.804,
+   "sign": "Pos",
+   "strength": 0.8
+  },
+  "Lifespan -> Mortality": {
+   "as_sent": "(Sentence ((Implication (State n947) (Not (State n1050))) (stv 1.0 1.0)) (1455))",
+   "confidence": 1.0,
+   "id": 1455,
+   "opaque": {
+    "from": "n947",
+    "to": "n1050"
+   },
+   "q": 1.0,
+   "sign": "Neg",
+   "strength": 1.0
+  },
+  "Mech_Inflammation -> CardiovascularDisease": {
+   "as_sent": "(Sentence ((Implication (State n995) (State n234)) (stv 0.51 0.7)) (1538))",
+   "confidence": 0.7,
+   "id": 1538,
+   "opaque": {
+    "from": "n995",
+    "to": "n234"
+   },
+   "q": 0.51,
+   "sign": "Pos",
+   "strength": 0.5
+  },
+  "Pathway_NFKBSignaling -> Mech_Inflammation": {
+   "as_sent": "(Sentence ((Implication (State n1235) (State n995)) (stv 0.51 0.55)) (1960))",
+   "confidence": 0.55,
+   "id": 1960,
+   "opaque": {
+    "from": "n1235",
+    "to": "n995"
+   },
+   "q": 0.51,
+   "sign": "Pos",
+   "strength": 0.5
+  },
+  "Rosuvastatin -> Biomarker_LDLCholesterol": {
+   "as_sent": "(Sentence ((Implication (State n1377) (Not (State n175))) (stv 0.51 0.7)) (2219))",
+   "confidence": 0.7,
+   "id": 2219,
+   "opaque": {
+    "from": "n1377",
+    "to": "n175"
+   },
+   "q": 0.51,
+   "sign": "Neg",
+   "strength": 0.5
+  },
+  "Rosuvastatin -> CardiovascularDisease": {
+   "as_sent": "(Sentence ((Implication (State n1377) (Not (State n234))) (stv 0.73317442 0.85)) (2220))",
+   "confidence": 0.85,
+   "id": 2220,
+   "opaque": {
+    "from": "n1377",
+    "to": "n234"
+   },
+   "q": 0.73317442,
+   "sign": "Neg",
+   "strength": 0.727729
+  }
+ },
+ "trace": {
+  "check": {
+   "applications": 951,
+   "mismatched": 0,
+   "omitted": 0,
+   "reproduced": 951
+  },
+  "conclusions": 353,
+  "rules": {
+   "ModusPonens": 581,
+   "NegationElimination": 370
+  },
+  "strength_equals_product": 353
+ },
+ "walk": {
+  "conclusion": {
+   "confidence": 0.4724999999999999,
+   "evidence_ids": [
+    2219,
+    345
+   ],
+   "path": [
+    "Rosuvastatin",
+    "Biomarker_LDLCholesterol",
+    "AcuteMyocardialInfarction"
+   ],
+   "readout": {
+    "confidence_factor": 0.9,
+    "divisor": 0.9603999999999999,
+    "hops": 2,
+    "level0": 0.5002,
+    "level1": 0.2601,
+    "library_confidence": 0.5249999999999999,
+    "note": "this application's read-out, not a PLN rule",
+    "product_of_link_strengths": 0.25,
+    "strength_equals_product": true
+   },
+   "sign": "Neg",
+   "steps": [
+    {
+     "evidence_id": 2219,
+     "from": "Rosuvastatin",
+     "hop": 1,
+     "link": {
+      "confidence": 0.7,
+      "sign": "Neg",
+      "strength": 0.5
+     },
+     "rules": [
+      {
+       "checked": true,
+       "conclusion": {
+        "level0": [
+         0.02,
+         0.7
+        ],
+        "level1": [
+         0.51,
+         0.7
+        ],
+        "stamp": [
+         0,
+         2219
+        ],
+        "term": "(Not (State Biomarker_LDLCholesterol))"
+       },
+       "premises": [
+        {
+         "level0": [
+          0.0,
+          1.0
+         ],
+         "level1": [
+          1.0,
+          1.0
+         ],
+         "term": "(State Rosuvastatin)"
+        },
+        {
+         "level0": [
+          0.51,
+          0.7
+         ],
+         "level1": [
+          0.51,
+          0.7
+         ],
+         "term": "(Implication (State Rosuvastatin) (Not (State Biomarker_LDLCholesterol)))"
+        }
+       ],
+       "rule": "ModusPonens"
+      },
+      {
+       "checked": true,
+       "conclusion": {
+        "level0": [
+         0.98,
+         0.7
+        ],
+        "level1": [
+         0.49,
+         0.7
+        ],
+        "stamp": [
+         0,
+         2219
+        ],
+        "term": "(State Biomarker_LDLCholesterol)"
+       },
+       "premises": [
+        {
+         "level0": [
+          0.02,
+          0.7
+         ],
+         "level1": [
+          0.51,
+          0.7
+         ],
+         "term": "(Not (State Biomarker_LDLCholesterol))"
+        }
+       ],
+       "rule": "NegationElimination"
+      }
+     ],
+     "so_far": {
+      "confidence": 0.7,
+      "sign": "Neg",
+      "strength": 0.5
+     },
+     "to": "Biomarker_LDLCholesterol"
+    },
+    {
+     "evidence_id": 345,
+     "from": "Biomarker_LDLCholesterol",
+     "hop": 2,
+     "link": {
+      "confidence": 0.75,
+      "sign": "Pos",
+      "strength": 0.5
+     },
+     "rules": [
+      {
+       "checked": true,
+       "conclusion": {
+        "level0": [
+         0.5002,
+         0.5249999999999999
+        ],
+        "level1": [
+         0.2601,
+         0.5249999999999999
+        ],
+        "stamp": [
+         0,
+         345,
+         2219
+        ],
+        "term": "(State AcuteMyocardialInfarction)"
+       },
+       "premises": [
+        {
+         "level0": [
+          0.98,
+          0.7
+         ],
+         "level1": [
+          0.49,
+          0.7
+         ],
+         "term": "(State Biomarker_LDLCholesterol)"
+        },
+        {
+         "level0": [
+          0.51,
+          0.75
+         ],
+         "level1": [
+          0.51,
+          0.75
+         ],
+         "term": "(Implication (State Biomarker_LDLCholesterol) (State AcuteMyocardialInfarction))"
+        }
+       ],
+       "rule": "ModusPonens"
+      }
+     ],
+     "so_far": {
+      "confidence": 0.4724999999999999,
+      "sign": "Neg",
+      "strength": 0.25
+     },
+     "to": "AcuteMyocardialInfarction"
+    }
+   ],
+   "strength": 0.25
+  },
+  "item": "Rosuvastatin",
+  "protective": {
+   "confidence": 0.85,
+   "read_out": "best_route",
+   "strength": 0.727729,
+   "value": 0.61856965
+  },
+  "rank": 1,
+  "routes": [
+   {
+    "combined": true,
+    "confidence": 0.85,
+    "hops": 1,
+    "kind": "direct",
+    "nodes": [
+     "Rosuvastatin",
+     "CardiovascularDisease"
+    ],
+    "sign": "Neg",
+    "stamp": [
+     2220
+    ],
+    "strength": 0.727729,
+    "units": [
+     2219
+    ]
+   },
+   {
+    "combined": false,
+    "confidence": 0.85,
+    "hops": 1,
+    "kind": "direct",
+    "nodes": [
+     "Rosuvastatin",
+     "CoronaryHeartDisease"
+    ],
+    "sign": "Neg",
+    "stamp": [
+     2221
+    ],
+    "strength": 0.5,
+    "units": [
+     2219
+    ]
+   },
+   {
+    "combined": false,
+    "confidence": 0.4724999999999999,
+    "hops": 2,
+    "kind": "biomarker",
+    "nodes": [
+     "Rosuvastatin",
+     "Biomarker_LDLCholesterol",
+     "AcuteMyocardialInfarction"
+    ],
+    "sign": "Neg",
+    "stamp": [
+     345,
+     2219
+    ],
+    "strength": 0.25,
+    "units": [
+     345,
+     2219
+    ]
+   },
+   {
+    "combined": false,
+    "confidence": 0.4724999999999999,
+    "hops": 2,
+    "kind": "biomarker",
+    "nodes": [
+     "Rosuvastatin",
+     "Biomarker_LDLCholesterol",
+     "CoronaryHeartDisease"
+    ],
+    "sign": "Neg",
+    "stamp": [
+     346,
+     2219
+    ],
+    "strength": 0.25,
+    "units": [
+     346,
+     2219
+    ]
+   }
+  ],
+  "score": 0.61856965
+ }
+}
