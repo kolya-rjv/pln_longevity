@@ -1,0 +1,4269 @@
+{
+ "generated_by": "scripts/atlas/eval/candidate_links.py",
+ "source": "data/atlas/pc_groups.json",
+ "label": "candidate_links",
+ "reference_case": "cvd-M-early-PC1M",
+ "kb_versions": {
+  "879b24a4c5e7078d94ac07cb1ad340278e76c3461b02170d9f39cecad9c7fee9": 35
+ },
+ "engine": {
+  "runtime": "petta",
+  "chainer": "pln",
+  "ranker": "atlas-ranker/1",
+  "ruleset": "restricted",
+  "chain_confidence": "legacy",
+  "leak": 0.02,
+  "discount": 0.9
+ },
+ "disease": "CardiovascularDisease",
+ "disease_targets": ["CardiovascularDisease", "CoronaryHeartDisease", "AcuteMyocardialInfarction", "Angina", "CongestiveHeartFailure", "PeripheralArterialDisease"],
+ "sources": {
+  "trial_outcomes.json": "1b908d42d0cc4e98e77fa1a8a7d64d18f47d1135ac809765f2c95e7f0b0a6417",
+  "harm_side_decisions.json": "9922191d23d2fec58accff645342eb01c4e3ffcbaa9edcb789e287c9467e1aa9",
+  "trace_comparison.json": "f7316f2194bc3075c7409b29553bbfb342c68e9424b6d01ed417c4da4f9bea34"
+ },
+ "rule_sets": [
+  {
+   "id": "legacy",
+   "name": "legacy",
+   "k": null
+  },
+  {
+   "id": "libpln",
+   "name": "libpln",
+   "k": null
+  },
+  {
+   "id": "beta_variance k=800",
+   "name": "beta_variance",
+   "k": 800.0
+  },
+  {
+   "id": "beta_variance k=1",
+   "name": "beta_variance",
+   "k": 1.0
+  },
+  {
+   "id": "uptake_v1",
+   "name": "uptake_v1",
+   "k": null
+  }
+ ],
+ "registry": {
+  "results": 217,
+  "decisions": 68
+ },
+ "assumptions": {
+  "single_trial": {
+   "tier": "SingleHumanTrial",
+   "links": 5,
+   "protective_links": 5,
+   "confidence": 0.7,
+   "strength_median": 0.410118,
+   "strength_min": 0.23365,
+   "strength_max": 0.5,
+   "tier_table": 0.7
+  },
+  "decisive": {
+   "strength": 1.0,
+   "confidence": 0.7
+  },
+  "typical": {
+   "strength": 0.410118,
+   "confidence": 0.7
+  },
+  "null": {
+   "strength": 0.0,
+   "confidence": 0.7
+  }
+ },
+ "backtest": {
+  "file": "backtest_report.json",
+  "sha256": "5cbd1e59530530c06bf38c36b518b91728989ec25384d6f0ef1087eaa5a86c3a",
+  "units_with_a_route": 104,
+  "benefit": 36,
+  "null": 66,
+  "harm": 2,
+  "auc": {
+   "legacy": {
+    "auc": 0.58129085,
+    "low": 0.448759348,
+    "high": 0.715817901
+   },
+   "libpln": {
+    "auc": 0.583333333,
+    "low": 0.451521398,
+    "high": 0.71645354
+   },
+   "uptake_v1": {
+    "auc": 0.582924837,
+    "low": 0.444086439,
+    "high": 0.718894135
+   },
+   "uptake_v1 (upper end)": {
+    "auc": 0.587418301,
+    "low": 0.446882494,
+    "high": 0.716767215
+   },
+   "beta_variance k=800": {
+    "auc": 0.573120915,
+    "low": 0.430530144,
+    "high": 0.708648859
+   },
+   "beta_variance k=1": {
+    "auc": 0.552696078,
+    "low": 0.406697231,
+    "high": 0.686647727
+   },
+   "sampled k=800": {
+    "auc": 0.573120915,
+    "low": 0.435707173,
+    "high": 0.700698988
+   }
+  },
+  "pairs_of_rule_sets": 21,
+  "pairs_told_apart": 0,
+  "patterns": {
+   "compound → biomarker → disease": {
+    "units": 70,
+    "benefit": 28
+   },
+   "compound → animal lifespan → lifespan → mortality": {
+    "units": 30,
+    "benefit": 5
+   },
+   "compound → gene → pathway → mechanism → disease": {
+    "units": 12,
+    "benefit": 4
+   },
+   "compound → animal lifespan → lifespan → mortality (reported only)": {
+    "units": 2,
+    "benefit": 1
+   }
+  }
+ },
+ "columns": {
+  "rows": ["rank", "rank within the investigational list", "score", "score with a decisive trial link (strength 1.0)", "rank with it", "rank within the investigational list with it", "score with a typical trial link (median stored strength)", "score with a null trial", "rank with it", "rank within the investigational list with it"]
+ },
+ "case_groups": {
+  "g1": {
+   "cases": ["cvd-M-early-PC1M", "cvd-M-early-PC1M+PC2M", "cvd-M-late-PC1M", "cvd-M-late-PC1M+PC2M", "cvd-F-early-PC1F", "cvd-F-early-PC1F+PC2F", "cvd-F-late-PC1F", "cvd-F-late-PC1F+PC2F", "cvd-F-late-PC1F+PC4F"],
+   "items": 108
+  },
+  "g2": {
+   "cases": ["cvd-M-early-PC2M", "cvd-M-late-PC2M"],
+   "items": 103
+  },
+  "g3": {
+   "cases": ["cvd-M-early-PC5M", "cvd-M-late-PC5M"],
+   "items": 104
+  },
+  "g4": {
+   "cases": ["cvd-M-early-PC19M", "cvd-M-late-PC19M"],
+   "items": 91
+  },
+  "g5": {
+   "cases": ["cvd-M-early-PC25M", "cvd-M-late-PC25M"],
+   "items": 89
+  },
+  "g6": {
+   "cases": ["cvd-M-early-PC31M", "cvd-M-late-PC31M"],
+   "items": 107
+  },
+  "g7": {
+   "cases": ["cvd-M-early-PC1M+PC5M", "cvd-M-late-PC1M+PC5M", "cvd-F-early-PC1F+PC6F"],
+   "items": 108
+  },
+  "g8": {
+   "cases": ["cvd-F-early-PC2F", "cvd-F-late-PC2F"],
+   "items": 105
+  },
+  "g9": {
+   "cases": ["cvd-F-early-PC6F", "cvd-F-late-PC6F"],
+   "items": 105
+  },
+  "g10": {
+   "cases": ["cvd-F-early-PC11F"],
+   "items": 104
+  },
+  "g11": {
+   "cases": ["cvd-F-early-PC20F", "cvd-F-early-PC35F", "cvd-F-late-PC35F"],
+   "items": 104
+  },
+  "g12": {
+   "cases": ["cvd-F-early-PC22F", "cvd-F-late-PC22F"],
+   "items": 88
+  },
+  "g13": {
+   "cases": ["cvd-F-late-PC4F"],
+   "items": 107
+  },
+  "g14": {
+   "cases": ["cvd-F-late-PC11F"],
+   "items": 88
+  },
+  "g15": {
+   "cases": ["cvd-F-late-PC20F"],
+   "items": 88
+  }
+ },
+ "pairs": [
+  {
+   "compound": "Alpha_ketoglutarate",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Alpha_ketoglutarate > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Pos",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [125, 1455, 2679],
+     "values": {
+      "legacy": [0.2828970957, 0.07371],
+      "libpln": [0.3112943707, 0.091],
+      "beta_variance k=800": [0.8207242739, 0.0060208209],
+      "beta_variance k=1": [0.8207242739, 0.6983561887],
+      "uptake_v1": [0.2828970957, 0.091]
+     },
+     "evidence": [
+      {
+       "from": "Alpha_ketoglutarate",
+       "to": "AnimalLifespan",
+       "sign": "Neg",
+       "strength": 0.2828970957,
+       "confidence": 0.14,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_31820364"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Alpha_ketoglutarate"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    },
+    {
+     "path": "Alpha_ketoglutarate > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Neg",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [126, 1455, 2679],
+     "values": {
+      "legacy": [0.1631788529, 0.4895027027],
+      "libpln": [0.1963169703, 0.6043243243],
+      "beta_variance k=800": [0.7907947132, 0.0048015682],
+      "beta_variance k=1": [0.7907947132, 0.787793827],
+      "uptake_v1": [0.1631788529, 0.6043243243]
+     },
+     "evidence": [
+      {
+       "from": "Alpha_ketoglutarate",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "strength": 0.1631788529,
+       "confidence": 0.9297297297,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_24828042", "PMID_25643626", "PMID_26190651", "PMID_31242135", "PMID_31820364", "PMID_32877690", "PMID_33008901", "PMID_38753230"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Alpha_ketoglutarate"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "nulls": [],
+   "by_group": {
+    "g1": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [100, 16, 0.0590241446, 0.6791476551, 1, 1, 0.2662302551, 0.015601623, 101, 17],
+      "libpln": [95, 11, 0.0903113327, 0.6716722123, 1, 1, 0.2587548123, 0.0333592198, 101, 17],
+      "beta_variance k=800": [105, 21, -0.0011443791, 0.6951897943, 1, 1, 0.2828691955, -0.0037984758, 108, 24],
+      "beta_variance k=1": [97, 17, 0.0498253176, 0.1746818879, 92, 13, 0.0498253176, -0.1564878853, 104, 21],
+      "uptake_v1": [100, 16, 0.0728693143, 0.6742563643, 1, 1, 0.2613389643, 0.0255306638, 101, 17]
+     }
+    },
+    "g2": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [95, 11, 0.0590241446, 0.6791476551, 1, 1, 0.2662302551, 0.015601623, 96, 12],
+      "libpln": [94, 10, 0.0903113327, 0.6716722123, 1, 1, 0.2587548123, 0.0333592198, 96, 12],
+      "beta_variance k=800": [100, 16, -0.0011443791, 0.6951897943, 1, 1, 0.2828691955, -0.0037984758, 103, 19],
+      "beta_variance k=1": [92, 12, 0.0498253176, 0.1746818879, 87, 8, 0.0498253176, -0.1564878853, 98, 16],
+      "uptake_v1": [95, 11, 0.0728693143, 0.6742563643, 1, 1, 0.2613389643, 0.0255306638, 96, 12]
+     }
+    },
+    "g3": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [96, 12, 0.0590241446, 0.6791476551, 1, 1, 0.2662302551, 0.015601623, 97, 13],
+      "libpln": [94, 10, 0.0903113327, 0.6716722123, 1, 1, 0.2587548123, 0.0333592198, 97, 13],
+      "beta_variance k=800": [101, 17, -0.0011443791, 0.6951897943, 1, 1, 0.2828691955, -0.0037984758, 104, 20],
+      "beta_variance k=1": [93, 13, 0.0498253176, 0.1746818879, 88, 9, 0.0498253176, -0.1564878853, 100, 17],
+      "uptake_v1": [96, 12, 0.0728693143, 0.6742563643, 1, 1, 0.2613389643, 0.0255306638, 97, 13]
+     }
+    },
+    "g6": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [99, 15, 0.0590241446, 0.6791476551, 1, 1, 0.2662302551, 0.015601623, 100, 16],
+      "libpln": [94, 10, 0.0903113327, 0.6716722123, 1, 1, 0.2587548123, 0.0333592198, 100, 16],
+      "beta_variance k=800": [104, 20, -0.0011443791, 0.6951897943, 1, 1, 0.2828691955, -0.0037984758, 107, 23],
+      "beta_variance k=1": [96, 16, 0.0498253176, 0.1746818879, 91, 12, 0.0498253176, -0.1564878853, 102, 20],
+      "uptake_v1": [99, 15, 0.0728693143, 0.6742563643, 1, 1, 0.2613389643, 0.0255306638, 100, 16]
+     }
+    },
+    "g7": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [100, 16, 0.0590241446, 0.6791476551, 1, 1, 0.2662302551, 0.015601623, 101, 17],
+      "libpln": [95, 11, 0.0903113327, 0.6716722123, 1, 1, 0.2587548123, 0.0333592198, 101, 17],
+      "beta_variance k=800": [105, 21, -0.0011443791, 0.6951897943, 1, 1, 0.2828691955, -0.0037984758, 108, 24],
+      "beta_variance k=1": [97, 17, 0.0498253176, 0.1746818879, 92, 13, 0.0498253176, -0.1564878853, 104, 21],
+      "uptake_v1": [100, 16, 0.0728693143, 0.6742563643, 1, 1, 0.2613389643, 0.0255306638, 101, 17]
+     }
+    },
+    "g8": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [97, 13, 0.0590241446, 0.6791476551, 1, 1, 0.2662302551, 0.015601623, 98, 14],
+      "libpln": [95, 11, 0.0903113327, 0.6716722123, 1, 1, 0.2587548123, 0.0333592198, 98, 14],
+      "beta_variance k=800": [102, 18, -0.0011443791, 0.6951897943, 1, 1, 0.2828691955, -0.0037984758, 105, 21],
+      "beta_variance k=1": [94, 14, 0.0498253176, 0.1746818879, 89, 10, 0.0498253176, -0.1564878853, 101, 18],
+      "uptake_v1": [97, 13, 0.0728693143, 0.6742563643, 1, 1, 0.2613389643, 0.0255306638, 98, 14]
+     }
+    },
+    "g9": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [97, 13, 0.0590241446, 0.6791476551, 1, 1, 0.2662302551, 0.015601623, 98, 14],
+      "libpln": [95, 11, 0.0903113327, 0.6716722123, 1, 1, 0.2587548123, 0.0333592198, 98, 14],
+      "beta_variance k=800": [102, 18, -0.0011443791, 0.6951897943, 1, 1, 0.2828691955, -0.0037984758, 105, 21],
+      "beta_variance k=1": [94, 14, 0.0498253176, 0.1746818879, 89, 10, 0.0498253176, -0.1564878853, 101, 18],
+      "uptake_v1": [97, 13, 0.0728693143, 0.6742563643, 1, 1, 0.2613389643, 0.0255306638, 98, 14]
+     }
+    },
+    "g10": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [96, 12, 0.0590241446, 0.6791476551, 1, 1, 0.2662302551, 0.015601623, 97, 13],
+      "libpln": [94, 10, 0.0903113327, 0.6716722123, 1, 1, 0.2587548123, 0.0333592198, 97, 13],
+      "beta_variance k=800": [101, 17, -0.0011443791, 0.6951897943, 1, 1, 0.2828691955, -0.0037984758, 104, 20],
+      "beta_variance k=1": [93, 13, 0.0498253176, 0.1746818879, 88, 9, 0.0498253176, -0.1564878853, 100, 17],
+      "uptake_v1": [96, 12, 0.0728693143, 0.6742563643, 1, 1, 0.2613389643, 0.0255306638, 97, 13]
+     }
+    },
+    "g11": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [96, 12, 0.0590241446, 0.6791476551, 1, 1, 0.2662302551, 0.015601623, 97, 13],
+      "libpln": [95, 11, 0.0903113327, 0.6716722123, 1, 1, 0.2587548123, 0.0333592198, 97, 13],
+      "beta_variance k=800": [101, 17, -0.0011443791, 0.6951897943, 1, 1, 0.2828691955, -0.0037984758, 104, 20],
+      "beta_variance k=1": [93, 13, 0.0498253176, 0.1746818879, 88, 9, 0.0498253176, -0.1564878853, 99, 17],
+      "uptake_v1": [96, 12, 0.0728693143, 0.6742563643, 1, 1, 0.2613389643, 0.0255306638, 97, 13]
+     }
+    },
+    "g13": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [99, 15, 0.0590241446, 0.6791476551, 1, 1, 0.2662302551, 0.015601623, 100, 16],
+      "libpln": [94, 10, 0.0903113327, 0.6716722123, 1, 1, 0.2587548123, 0.0333592198, 100, 16],
+      "beta_variance k=800": [104, 20, -0.0011443791, 0.6951897943, 1, 1, 0.2828691955, -0.0037984758, 107, 23],
+      "beta_variance k=1": [96, 16, 0.0498253176, 0.1746818879, 91, 12, 0.0498253176, -0.1564878853, 103, 20],
+      "uptake_v1": [99, 15, 0.0728693143, 0.6742563643, 1, 1, 0.2613389643, 0.0255306638, 100, 16]
+     }
+    }
+   },
+   "trials": []
+  },
+  {
+   "compound": "Everolimus",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Everolimus > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Neg",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [998, 1455, 2688],
+     "values": {
+      "legacy": [0.4535519126, 0.14175],
+      "libpln": [0.4751912568, 0.175],
+      "beta_variance k=800": [0.8633879781, 0.0087848512],
+      "beta_variance k=1": [0.8633879781, 0.7251752904],
+      "uptake_v1": [0.4535519126, 0.175]
+     },
+     "evidence": [
+      {
+       "from": "Everolimus",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "strength": 0.4535519126,
+       "confidence": 0.35,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_22363408"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.5,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Single",
+       "study": ["atlas-translation: the animal -> human hop of Everolimus"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "nulls": [],
+   "by_group": {
+    "g1": {
+     "routes": [0],
+     "rows": {
+      "legacy": [98, 14, 0.0642909836, 0.7, 1, 1, 0.2949415076, 0.0214118899, 101, 17],
+      "libpln": [100, 16, 0.0831584699, 0.7, 1, 1, 0.2983369641, 0.0284302461, 101, 17],
+      "beta_variance k=800": [88, 4, 0.0075847349, 0.700433266, 1, 1, 0.2886108248, 0.0022894995, 94, 10],
+      "beta_variance k=1": [9, 4, 0.6261076278, 0.7721915441, 1, 1, 0.6261076278, 0.3814804005, 85, 8],
+      "uptake_v1": [98, 14, 0.0793715847, 0.7, 1, 1, 0.2970423025, 0.0271355845, 101, 17]
+     }
+    },
+    "g2": {
+     "routes": [0],
+     "rows": {
+      "legacy": [93, 9, 0.0642909836, 0.7, 1, 1, 0.2949415076, 0.0214118899, 96, 12],
+      "libpln": [95, 11, 0.0831584699, 0.7, 1, 1, 0.2983369641, 0.0284302461, 96, 12],
+      "beta_variance k=800": [88, 4, 0.0075847349, 0.700433266, 1, 1, 0.2886108248, 0.0022894995, 93, 9],
+      "beta_variance k=1": [9, 4, 0.6261076278, 0.7721915441, 1, 1, 0.6261076278, 0.3814804005, 78, 7],
+      "uptake_v1": [93, 9, 0.0793715847, 0.7, 1, 1, 0.2970423025, 0.0271355845, 96, 12]
+     }
+    },
+    "g3": {
+     "routes": [0],
+     "rows": {
+      "legacy": [94, 10, 0.0642909836, 0.7, 1, 1, 0.2949415076, 0.0214118899, 97, 13],
+      "libpln": [96, 12, 0.0831584699, 0.7, 1, 1, 0.2983369641, 0.0284302461, 97, 13],
+      "beta_variance k=800": [88, 4, 0.0075847349, 0.700433266, 1, 1, 0.2886108248, 0.0022894995, 93, 9],
+      "beta_variance k=1": [9, 4, 0.6261076278, 0.7721915441, 1, 1, 0.6261076278, 0.3814804005, 80, 7],
+      "uptake_v1": [94, 10, 0.0793715847, 0.7, 1, 1, 0.2970423025, 0.0271355845, 97, 13]
+     }
+    },
+    "g6": {
+     "routes": [0],
+     "rows": {
+      "legacy": [97, 13, 0.0642909836, 0.7, 1, 1, 0.2949415076, 0.0214118899, 100, 16],
+      "libpln": [99, 15, 0.0831584699, 0.7, 1, 1, 0.2983369641, 0.0284302461, 100, 16],
+      "beta_variance k=800": [88, 4, 0.0075847349, 0.700433266, 1, 1, 0.2886108248, 0.0022894995, 93, 9],
+      "beta_variance k=1": [9, 4, 0.6261076278, 0.7721915441, 1, 1, 0.6261076278, 0.3814804005, 78, 7],
+      "uptake_v1": [97, 13, 0.0793715847, 0.7, 1, 1, 0.2970423025, 0.0271355845, 100, 16]
+     }
+    },
+    "g7": {
+     "routes": [0],
+     "rows": {
+      "legacy": [98, 14, 0.0642909836, 0.7, 1, 1, 0.2949415076, 0.0214118899, 101, 17],
+      "libpln": [100, 16, 0.0831584699, 0.7, 1, 1, 0.2983369641, 0.0284302461, 101, 17],
+      "beta_variance k=800": [88, 4, 0.0075847349, 0.700433266, 1, 1, 0.2886108248, 0.0022894995, 94, 10],
+      "beta_variance k=1": [9, 4, 0.6261076278, 0.7721915441, 1, 1, 0.6261076278, 0.3814804005, 85, 8],
+      "uptake_v1": [98, 14, 0.0793715847, 0.7, 1, 1, 0.2970423025, 0.0271355845, 101, 17]
+     }
+    },
+    "g8": {
+     "routes": [0],
+     "rows": {
+      "legacy": [95, 11, 0.0642909836, 0.7, 1, 1, 0.2949415076, 0.0214118899, 98, 14],
+      "libpln": [97, 13, 0.0831584699, 0.7, 1, 1, 0.2983369641, 0.0284302461, 98, 14],
+      "beta_variance k=800": [88, 4, 0.0075847349, 0.700433266, 1, 1, 0.2886108248, 0.0022894995, 94, 10],
+      "beta_variance k=1": [9, 4, 0.6261076278, 0.7721915441, 1, 1, 0.6261076278, 0.3814804005, 85, 8],
+      "uptake_v1": [95, 11, 0.0793715847, 0.7, 1, 1, 0.2970423025, 0.0271355845, 98, 14]
+     }
+    },
+    "g9": {
+     "routes": [0],
+     "rows": {
+      "legacy": [95, 11, 0.0642909836, 0.7, 1, 1, 0.2949415076, 0.0214118899, 98, 14],
+      "libpln": [97, 13, 0.0831584699, 0.7, 1, 1, 0.2983369641, 0.0284302461, 98, 14],
+      "beta_variance k=800": [88, 4, 0.0075847349, 0.700433266, 1, 1, 0.2886108248, 0.0022894995, 94, 10],
+      "beta_variance k=1": [9, 4, 0.6261076278, 0.7721915441, 1, 1, 0.6261076278, 0.3814804005, 85, 8],
+      "uptake_v1": [95, 11, 0.0793715847, 0.7, 1, 1, 0.2970423025, 0.0271355845, 98, 14]
+     }
+    },
+    "g10": {
+     "routes": [0],
+     "rows": {
+      "legacy": [94, 10, 0.0642909836, 0.7, 1, 1, 0.2949415076, 0.0214118899, 97, 13],
+      "libpln": [96, 12, 0.0831584699, 0.7, 1, 1, 0.2983369641, 0.0284302461, 97, 13],
+      "beta_variance k=800": [88, 4, 0.0075847349, 0.700433266, 1, 1, 0.2886108248, 0.0022894995, 93, 9],
+      "beta_variance k=1": [9, 4, 0.6261076278, 0.7721915441, 1, 1, 0.6261076278, 0.3814804005, 80, 7],
+      "uptake_v1": [94, 10, 0.0793715847, 0.7, 1, 1, 0.2970423025, 0.0271355845, 97, 13]
+     }
+    },
+    "g11": {
+     "routes": [0],
+     "rows": {
+      "legacy": [94, 10, 0.0642909836, 0.7, 1, 1, 0.2949415076, 0.0214118899, 97, 13],
+      "libpln": [96, 12, 0.0831584699, 0.7, 1, 1, 0.2983369641, 0.0284302461, 97, 13],
+      "beta_variance k=800": [88, 4, 0.0075847349, 0.700433266, 1, 1, 0.2886108248, 0.0022894995, 94, 10],
+      "beta_variance k=1": [9, 4, 0.6261076278, 0.7721915441, 1, 1, 0.6261076278, 0.3814804005, 83, 8],
+      "uptake_v1": [94, 10, 0.0793715847, 0.7, 1, 1, 0.2970423025, 0.0271355845, 97, 13]
+     }
+    },
+    "g13": {
+     "routes": [0],
+     "rows": {
+      "legacy": [97, 13, 0.0642909836, 0.7, 1, 1, 0.2949415076, 0.0214118899, 100, 16],
+      "libpln": [99, 15, 0.0831584699, 0.7, 1, 1, 0.2983369641, 0.0284302461, 100, 16],
+      "beta_variance k=800": [88, 4, 0.0075847349, 0.700433266, 1, 1, 0.2886108248, 0.0022894995, 93, 9],
+      "beta_variance k=1": [9, 4, 0.6261076278, 0.7721915441, 1, 1, 0.6261076278, 0.3814804005, 80, 7],
+      "uptake_v1": [97, 13, 0.0793715847, 0.7, 1, 1, 0.2970423025, 0.0271355845, 100, 16]
+     }
+    }
+   },
+   "trials": []
+  },
+  {
+   "compound": "Glycine",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Glycine > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Pos",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1174, 1455, 2692],
+     "values": {
+      "legacy": [0.1666666667, 0.07371],
+      "libpln": [0.1996666667, 0.091],
+      "beta_variance k=800": [0.7916666667, 0.004812669],
+      "beta_variance k=1": [0.7916666667, 0.714853697],
+      "uptake_v1": [0.1666666667, 0.091]
+     },
+     "evidence": [
+      {
+       "from": "Glycine",
+       "to": "AnimalLifespan",
+       "sign": "Neg",
+       "strength": 0.1666666667,
+       "confidence": 0.14,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_25643626"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Glycine"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    },
+    {
+     "path": "Glycine > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Neg",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1175, 1455, 2692],
+     "values": {
+      "legacy": [0.1916788479, 0.47896875],
+      "libpln": [0.2236883655, 0.5913194444],
+      "beta_variance k=800": [0.797919712, 0.0050695906],
+      "beta_variance k=1": [0.797919712, 0.7933822136],
+      "uptake_v1": [0.1916788479, 0.5913194444]
+     },
+     "evidence": [
+      {
+       "from": "Glycine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "strength": 0.1916788479,
+       "confidence": 0.9097222222,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_25643626", "PMID_30845140", "PMID_30916479"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Glycine"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "nulls": [],
+   "by_group": {
+    "g1": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [93, 9, 0.0795231782, 0.687715, 1, 1, 0.2747976, 0.0291495525, 101, 17],
+      "libpln": [92, 8, 0.1141016134, 0.6818303333, 1, 1, 0.2689129333, 0.0495371797, 101, 17],
+      "beta_variance k=800": [101, 17, 0.0002350967, 0.6963394246, 1, 1, 0.2840522578, -0.0025921699, 105, 21],
+      "beta_variance k=1": [95, 15, 0.0671294639, 0.1864912199, 92, 13, 0.0671294639, -0.1387941935, 104, 21],
+      "uptake_v1": [93, 9, 0.0981767632, 0.6848333333, 1, 1, 0.2719159333, 0.042851417, 101, 17]
+     }
+    },
+    "g2": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [92, 8, 0.0795231782, 0.687715, 1, 1, 0.2747976, 0.0291495525, 96, 12],
+      "libpln": [91, 7, 0.1141016134, 0.6818303333, 1, 1, 0.2689129333, 0.0495371797, 96, 12],
+      "beta_variance k=800": [96, 12, 0.0002350967, 0.6963394246, 1, 1, 0.2840522578, -0.0025921699, 100, 16],
+      "beta_variance k=1": [90, 10, 0.0671294639, 0.1864912199, 87, 8, 0.0671294639, -0.1387941935, 98, 16],
+      "uptake_v1": [92, 8, 0.0981767632, 0.6848333333, 1, 1, 0.2719159333, 0.042851417, 96, 12]
+     }
+    },
+    "g3": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [92, 8, 0.0795231782, 0.687715, 1, 1, 0.2747976, 0.0291495525, 97, 13],
+      "libpln": [91, 7, 0.1141016134, 0.6818303333, 1, 1, 0.2689129333, 0.0495371797, 97, 13],
+      "beta_variance k=800": [97, 13, 0.0002350967, 0.6963394246, 1, 1, 0.2840522578, -0.0025921699, 101, 17],
+      "beta_variance k=1": [91, 11, 0.0671294639, 0.1864912199, 88, 9, 0.0671294639, -0.1387941935, 100, 17],
+      "uptake_v1": [92, 8, 0.0981767632, 0.6848333333, 1, 1, 0.2719159333, 0.042851417, 97, 13]
+     }
+    },
+    "g6": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [92, 8, 0.0795231782, 0.687715, 1, 1, 0.2747976, 0.0291495525, 100, 16],
+      "libpln": [91, 7, 0.1141016134, 0.6818303333, 1, 1, 0.2689129333, 0.0495371797, 100, 16],
+      "beta_variance k=800": [100, 16, 0.0002350967, 0.6963394246, 1, 1, 0.2840522578, -0.0025921699, 104, 20],
+      "beta_variance k=1": [94, 14, 0.0671294639, 0.1864912199, 91, 12, 0.0671294639, -0.1387941935, 102, 20],
+      "uptake_v1": [92, 8, 0.0981767632, 0.6848333333, 1, 1, 0.2719159333, 0.042851417, 100, 16]
+     }
+    },
+    "g7": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [93, 9, 0.0795231782, 0.687715, 1, 1, 0.2747976, 0.0291495525, 101, 17],
+      "libpln": [92, 8, 0.1141016134, 0.6818303333, 1, 1, 0.2689129333, 0.0495371797, 101, 17],
+      "beta_variance k=800": [101, 17, 0.0002350967, 0.6963394246, 1, 1, 0.2840522578, -0.0025921699, 105, 21],
+      "beta_variance k=1": [95, 15, 0.0671294639, 0.1864912199, 92, 13, 0.0671294639, -0.1387941935, 104, 21],
+      "uptake_v1": [93, 9, 0.0981767632, 0.6848333333, 1, 1, 0.2719159333, 0.042851417, 101, 17]
+     }
+    },
+    "g8": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [93, 9, 0.0795231782, 0.687715, 1, 1, 0.2747976, 0.0291495525, 98, 14],
+      "libpln": [92, 8, 0.1141016134, 0.6818303333, 1, 1, 0.2689129333, 0.0495371797, 98, 14],
+      "beta_variance k=800": [98, 14, 0.0002350967, 0.6963394246, 1, 1, 0.2840522578, -0.0025921699, 102, 18],
+      "beta_variance k=1": [92, 12, 0.0671294639, 0.1864912199, 89, 10, 0.0671294639, -0.1387941935, 101, 18],
+      "uptake_v1": [93, 9, 0.0981767632, 0.6848333333, 1, 1, 0.2719159333, 0.042851417, 98, 14]
+     }
+    },
+    "g9": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [93, 9, 0.0795231782, 0.687715, 1, 1, 0.2747976, 0.0291495525, 98, 14],
+      "libpln": [92, 8, 0.1141016134, 0.6818303333, 1, 1, 0.2689129333, 0.0495371797, 98, 14],
+      "beta_variance k=800": [98, 14, 0.0002350967, 0.6963394246, 1, 1, 0.2840522578, -0.0025921699, 102, 18],
+      "beta_variance k=1": [92, 12, 0.0671294639, 0.1864912199, 89, 10, 0.0671294639, -0.1387941935, 101, 18],
+      "uptake_v1": [93, 9, 0.0981767632, 0.6848333333, 1, 1, 0.2719159333, 0.042851417, 98, 14]
+     }
+    },
+    "g10": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [92, 8, 0.0795231782, 0.687715, 1, 1, 0.2747976, 0.0291495525, 97, 13],
+      "libpln": [91, 7, 0.1141016134, 0.6818303333, 1, 1, 0.2689129333, 0.0495371797, 97, 13],
+      "beta_variance k=800": [97, 13, 0.0002350967, 0.6963394246, 1, 1, 0.2840522578, -0.0025921699, 101, 17],
+      "beta_variance k=1": [91, 11, 0.0671294639, 0.1864912199, 88, 9, 0.0671294639, -0.1387941935, 100, 17],
+      "uptake_v1": [92, 8, 0.0981767632, 0.6848333333, 1, 1, 0.2719159333, 0.042851417, 97, 13]
+     }
+    },
+    "g11": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [93, 9, 0.0795231782, 0.687715, 1, 1, 0.2747976, 0.0291495525, 97, 13],
+      "libpln": [92, 8, 0.1141016134, 0.6818303333, 1, 1, 0.2689129333, 0.0495371797, 97, 13],
+      "beta_variance k=800": [97, 13, 0.0002350967, 0.6963394246, 1, 1, 0.2840522578, -0.0025921699, 101, 17],
+      "beta_variance k=1": [91, 11, 0.0671294639, 0.1864912199, 88, 9, 0.0671294639, -0.1387941935, 99, 17],
+      "uptake_v1": [93, 9, 0.0981767632, 0.6848333333, 1, 1, 0.2719159333, 0.042851417, 97, 13]
+     }
+    },
+    "g13": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [92, 8, 0.0795231782, 0.687715, 1, 1, 0.2747976, 0.0291495525, 100, 16],
+      "libpln": [91, 7, 0.1141016134, 0.6818303333, 1, 1, 0.2689129333, 0.0495371797, 100, 16],
+      "beta_variance k=800": [100, 16, 0.0002350967, 0.6963394246, 1, 1, 0.2840522578, -0.0025921699, 104, 20],
+      "beta_variance k=1": [94, 14, 0.0671294639, 0.1864912199, 91, 12, 0.0671294639, -0.1387941935, 103, 20],
+      "uptake_v1": [92, 8, 0.0981767632, 0.6848333333, 1, 1, 0.2719159333, 0.042851417, 100, 16]
+     }
+    }
+   },
+   "trials": []
+  },
+  {
+   "compound": "Inclisiran",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Inclisiran > Biomarker_LDLCholesterol > AcuteMyocardialInfarction",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [345, 1263],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "Inclisiran",
+       "to": "Biomarker_LDLCholesterol",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedRandomizedControlledTrial",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:32187462"],
+       "note": "PMID:32187462; ORION-10 and ORION-11; TwoRandomizedControlledTrials; 52.3% (ORION-10) and 49.9% (ORION-11) lower LDL cholesterol vs placebo at day 510"
+      },
+      {
+       "from": "Biomarker_LDLCholesterol",
+       "to": "AcuteMyocardialInfarction",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:22607825"],
+       "note": "PMID:22607825; MendelianRandomization; odds ratio 2.13 (1.69-2.69) per 1 SD increase in LDL cholesterol; myocardial infarction"
+      }
+     ]
+    },
+    {
+     "path": "Inclisiran > Biomarker_LDLCholesterol > CoronaryHeartDisease",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [346, 1263],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "Inclisiran",
+       "to": "Biomarker_LDLCholesterol",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedRandomizedControlledTrial",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:32187462"],
+       "note": "PMID:32187462; ORION-10 and ORION-11; TwoRandomizedControlledTrials; 52.3% (ORION-10) and 49.9% (ORION-11) lower LDL cholesterol vs placebo at day 510"
+      },
+      {
+       "from": "Biomarker_LDLCholesterol",
+       "to": "CoronaryHeartDisease",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:23083789"],
+       "note": "PMID:23083789; MendelianRandomizationMetaAnalysis; odds ratio (1 - relative risk reduction) 0.455 (0.405-0.512) per 1 mmol/L (38.7 mg/dL) lower LDL cholesterol; coronary heart disease"
+      }
+     ]
+    }
+   ],
+   "nulls": [],
+   "by_group": {
+    "g1": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [90, 6, 0.1434375, 0.7, 1, 1, 0.2870826, 0.0719135158, 93, 9],
+      "libpln": [89, 5, 0.16575, 0.7, 1, 1, 0.2870826, 0.0897968397, 95, 11],
+      "beta_variance k=800": [89, 5, 0.0067710363, 0.7, 1, 1, 0.2879558811, 0.0020507509, 94, 10],
+      "beta_variance k=1": [81, 8, 0.4161458333, 0.7, 4, 4, 0.4161458333, 0.2991015722, 87, 8],
+      "uptake_v1": [91, 7, 0.159375, 0.7, 1, 1, 0.2870826, 0.0863431151, 93, 9]
+     }
+    },
+    "g5": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [88, 4, 0.1434375, 0.7, 1, 1, 0.2870826, 0.0719135158, 88, 4],
+      "libpln": [88, 4, 0.16575, 0.7, 1, 1, 0.2870826, 0.0897968397, 88, 4],
+      "beta_variance k=800": [88, 4, 0.0067710363, 0.7, 1, 1, 0.2879558811, 0.0020507509, 88, 4],
+      "beta_variance k=1": [76, 1, 0.4161458333, 0.7, 1, 1, 0.4161458333, 0.2991015722, 87, 3],
+      "uptake_v1": [88, 4, 0.159375, 0.7, 1, 1, 0.2870826, 0.0863431151, 88, 4]
+     }
+    },
+    "g7": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [90, 6, 0.1434375, 0.7, 1, 1, 0.2870826, 0.0719135158, 93, 9],
+      "libpln": [89, 5, 0.16575, 0.7, 1, 1, 0.2870826, 0.0897968397, 95, 11],
+      "beta_variance k=800": [89, 5, 0.0067710363, 0.7, 1, 1, 0.2879558811, 0.0020507509, 94, 10],
+      "beta_variance k=1": [81, 8, 0.4161458333, 0.7, 4, 4, 0.4161458333, 0.2991015722, 87, 8],
+      "uptake_v1": [91, 7, 0.159375, 0.7, 1, 1, 0.2870826, 0.0863431151, 93, 9]
+     }
+    },
+    "g8": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [90, 6, 0.1434375, 0.7, 1, 1, 0.2870826, 0.0719135158, 93, 9],
+      "libpln": [89, 5, 0.16575, 0.7, 1, 1, 0.2870826, 0.0897968397, 95, 11],
+      "beta_variance k=800": [89, 5, 0.0067710363, 0.7, 1, 1, 0.2879558811, 0.0020507509, 94, 10],
+      "beta_variance k=1": [81, 8, 0.4161458333, 0.7, 4, 4, 0.4161458333, 0.2991015722, 87, 8],
+      "uptake_v1": [91, 7, 0.159375, 0.7, 1, 1, 0.2870826, 0.0863431151, 93, 9]
+     }
+    },
+    "g9": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [90, 6, 0.1434375, 0.7, 1, 1, 0.2870826, 0.0719135158, 93, 9],
+      "libpln": [89, 5, 0.16575, 0.7, 1, 1, 0.2870826, 0.0897968397, 95, 11],
+      "beta_variance k=800": [89, 5, 0.0067710363, 0.7, 1, 1, 0.2879558811, 0.0020507509, 94, 10],
+      "beta_variance k=1": [81, 8, 0.4161458333, 0.7, 4, 4, 0.4161458333, 0.2991015722, 87, 8],
+      "uptake_v1": [91, 7, 0.159375, 0.7, 1, 1, 0.2870826, 0.0863431151, 93, 9]
+     }
+    },
+    "g11": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [90, 6, 0.1434375, 0.7, 1, 1, 0.2870826, 0.0719135158, 93, 9],
+      "libpln": [90, 6, 0.16575, 0.7, 1, 1, 0.2870826, 0.0897968397, 95, 11],
+      "beta_variance k=800": [89, 5, 0.0067710363, 0.7, 1, 1, 0.2879558811, 0.0020507509, 94, 10],
+      "beta_variance k=1": [80, 8, 0.4161458333, 0.7, 4, 4, 0.4161458333, 0.2991015722, 87, 8],
+      "uptake_v1": [91, 7, 0.159375, 0.7, 1, 1, 0.2870826, 0.0863431151, 93, 9]
+     }
+    },
+    "g15": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [88, 4, 0.1434375, 0.7, 1, 1, 0.2870826, 0.0719135158, 88, 4],
+      "libpln": [88, 4, 0.16575, 0.7, 1, 1, 0.2870826, 0.0897968397, 88, 4],
+      "beta_variance k=800": [88, 4, 0.0067710363, 0.7, 1, 1, 0.2879558811, 0.0020507509, 88, 4],
+      "beta_variance k=1": [74, 1, 0.4161458333, 0.7, 1, 1, 0.4161458333, 0.2991015722, 86, 2],
+      "uptake_v1": [88, 4, 0.159375, 0.7, 1, 1, 0.2870826, 0.0863431151, 88, 4]
+     }
+    }
+   },
+   "trials": []
+  },
+  {
+   "compound": "Linagliptin",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Linagliptin > Biomarker_HbA1c > AcuteMyocardialInfarction",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [340, 1458],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "Linagliptin",
+       "to": "Biomarker_HbA1c",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedMetaAnalysis",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:30242726"],
+       "note": "PMID:30242726; Ling 2019 network meta-analysis of 58 RCTs; MetaAnalysisOfRCTs; HbA1c decreased vs placebo for all DPP-4 inhibitors except alogliptin (stated without a number); in type 2 diabetes, 31356 patients, vs pl..."
+      },
+      {
+       "from": "Biomarker_HbA1c",
+       "to": "AcuteMyocardialInfarction",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:22698489"],
+       "note": "PMID:22698489; MendelianRandomization; odds ratio 1.69 (1.28-2.23) per 1-mmol/l (18-mg/dl) increase in nonfasting glucose; myocardial infarction (Copenhagen studies)"
+      }
+     ]
+    },
+    {
+     "path": "Linagliptin > Biomarker_HbA1c > CoronaryHeartDisease",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [341, 1458],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "Linagliptin",
+       "to": "Biomarker_HbA1c",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedMetaAnalysis",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:30242726"],
+       "note": "PMID:30242726; Ling 2019 network meta-analysis of 58 RCTs; MetaAnalysisOfRCTs; HbA1c decreased vs placebo for all DPP-4 inhibitors except alogliptin (stated without a number); in type 2 diabetes, 31356 patients, vs pl..."
+      },
+      {
+       "from": "Biomarker_HbA1c",
+       "to": "CoronaryHeartDisease",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:29950300"],
+       "note": "PMID:29950300; MendelianRandomization; odds ratio 1.5 (1.08-2.11) per 1 percentage point higher HbA1c; coronary artery disease (the composite CVD outcome was not significant: OR 1.11, 0.83-1.48, so the link ends at Co..."
+      }
+     ]
+    }
+   ],
+   "nulls": [
+    {
+     "pmid": "30418475",
+     "disease": "CardiovascularDisease",
+     "tier": "SingleHumanTrial",
+     "strength": 0.0,
+     "confidence": 0.7,
+     "applied": true
+    }
+   ],
+   "by_group": {
+    "g1": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [94, 10, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 101, 17],
+      "libpln": [96, 12, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 101, 17],
+      "beta_variance k=800": [95, 11, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 99, 15],
+      "beta_variance k=1": [88, 9, 0.2991015722, 0.4529606545, 49, 8, 0.3234715594, 0.2334437086, 91, 12],
+      "uptake_v1": [94, 10, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 101, 17]
+     }
+    },
+    "g4": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [88, 4, 0.0719135158, 0.4117647059, 73, 1, 0.1844440572, 0.047985782, 91, 7],
+      "libpln": [88, 4, 0.0897968397, 0.4117647059, 73, 1, 0.1904550372, 0.0615789474, 91, 7],
+      "beta_variance k=800": [88, 4, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 91, 7],
+      "beta_variance k=1": [87, 4, 0.2991015722, 0.4529606545, 17, 1, 0.3234715594, 0.2334437086, 90, 7],
+      "uptake_v1": [88, 4, 0.0863431151, 0.4117647059, 73, 1, 0.1880866161, 0.0592105263, 91, 7]
+     }
+    },
+    "g6": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [93, 9, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 100, 16],
+      "libpln": [95, 11, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 100, 16],
+      "beta_variance k=800": [94, 10, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 98, 14],
+      "beta_variance k=1": [86, 8, 0.2991015722, 0.4529606545, 33, 8, 0.3234715594, 0.2334437086, 89, 11],
+      "uptake_v1": [93, 9, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 100, 16]
+     }
+    },
+    "g7": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [94, 10, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 101, 17],
+      "libpln": [96, 12, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 101, 17],
+      "beta_variance k=800": [95, 11, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 99, 15],
+      "beta_variance k=1": [88, 9, 0.2991015722, 0.4529606545, 50, 8, 0.3234715594, 0.2334437086, 91, 12],
+      "uptake_v1": [94, 10, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 101, 17]
+     }
+    },
+    "g13": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [93, 9, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 100, 16],
+      "libpln": [95, 11, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 100, 16],
+      "beta_variance k=800": [94, 10, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 98, 14],
+      "beta_variance k=1": [86, 8, 0.2991015722, 0.4529606545, 48, 8, 0.3234715594, 0.2334437086, 89, 11],
+      "uptake_v1": [93, 9, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 100, 16]
+     }
+    }
+   },
+   "trials": []
+  },
+  {
+   "compound": "Lixisenatide",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Lixisenatide > Biomarker_BodyMassIndex > CongestiveHeartFailure",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [330, 1478],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "Lixisenatide",
+       "to": "Biomarker_BodyMassIndex",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedMetaAnalysis",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:27981757"],
+       "note": "PMID:27981757; Htike 2017 network meta-analysis of 34 RCTs; MetaAnalysisOfRCTs; body weight reduced vs placebo by every agent except albiglutide (no figure in the abstract), at fixed height a lower weight is a lower B..."
+      },
+      {
+       "from": "Biomarker_BodyMassIndex",
+       "to": "CongestiveHeartFailure",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:34954789"],
+       "note": "PMID:34954789; MendelianRandomization; causal risk ratio 1.39 (1.27-1.52) per 1 kg/m2 increment of BMI; heart failure incidence (Copenhagen studies + GIANT + HERMES + UK Biobank, 53 850 events)"
+      }
+     ]
+    },
+    {
+     "path": "Lixisenatide > Biomarker_BodyMassIndex > CoronaryHeartDisease",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [331, 1478],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "Lixisenatide",
+       "to": "Biomarker_BodyMassIndex",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedMetaAnalysis",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:27981757"],
+       "note": "PMID:27981757; Htike 2017 network meta-analysis of 34 RCTs; MetaAnalysisOfRCTs; body weight reduced vs placebo by every agent except albiglutide (no figure in the abstract), at fixed height a lower weight is a lower B..."
+      },
+      {
+       "from": "Biomarker_BodyMassIndex",
+       "to": "CoronaryHeartDisease",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:28500271"],
+       "note": "PMID:28500271; MendelianRandomization; odds ratio 1.36 (1.22-1.52) per 1 SD (about 4.6 kg/m2) higher BMI; coronary heart disease"
+      }
+     ]
+    },
+    {
+     "path": "Lixisenatide > Biomarker_BodyMassIndex > PeripheralArterialDisease",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [337, 1478],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "Lixisenatide",
+       "to": "Biomarker_BodyMassIndex",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedMetaAnalysis",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:27981757"],
+       "note": "PMID:27981757; Htike 2017 network meta-analysis of 34 RCTs; MetaAnalysisOfRCTs; body weight reduced vs placebo by every agent except albiglutide (no figure in the abstract), at fixed height a lower weight is a lower B..."
+      },
+      {
+       "from": "Biomarker_BodyMassIndex",
+       "to": "PeripheralArterialDisease",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:31195408"],
+       "note": "PMID:31195408; MendelianRandomization; peripheral artery disease, UK Biobank (n=367 703)"
+      }
+     ]
+    },
+    {
+     "path": "Lixisenatide > Biomarker_HbA1c > AcuteMyocardialInfarction",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [340, 1479],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "Lixisenatide",
+       "to": "Biomarker_HbA1c",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedMetaAnalysis",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:27981757"],
+       "note": "PMID:27981757; Htike 2017 network meta-analysis of 34 RCTs; MetaAnalysisOfRCTs; HbA1c reduced vs placebo by -0.55% (lixisenatide) to -1.21% (dulaglutide); in type 2 diabetes, 14 464 participants, trials of 24 to 32 we..."
+      },
+      {
+       "from": "Biomarker_HbA1c",
+       "to": "AcuteMyocardialInfarction",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:22698489"],
+       "note": "PMID:22698489; MendelianRandomization; odds ratio 1.69 (1.28-2.23) per 1-mmol/l (18-mg/dl) increase in nonfasting glucose; myocardial infarction (Copenhagen studies)"
+      }
+     ]
+    },
+    {
+     "path": "Lixisenatide > Biomarker_HbA1c > CoronaryHeartDisease",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [341, 1479],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "Lixisenatide",
+       "to": "Biomarker_HbA1c",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedMetaAnalysis",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:27981757"],
+       "note": "PMID:27981757; Htike 2017 network meta-analysis of 34 RCTs; MetaAnalysisOfRCTs; HbA1c reduced vs placebo by -0.55% (lixisenatide) to -1.21% (dulaglutide); in type 2 diabetes, 14 464 participants, trials of 24 to 32 we..."
+      },
+      {
+       "from": "Biomarker_HbA1c",
+       "to": "CoronaryHeartDisease",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:29950300"],
+       "note": "PMID:29950300; MendelianRandomization; odds ratio 1.5 (1.08-2.11) per 1 percentage point higher HbA1c; coronary artery disease (the composite CVD outcome was not significant: OR 1.11, 0.83-1.48, so the link ends at Co..."
+      }
+     ]
+    },
+    {
+     "path": "Lixisenatide > Biomarker_SystolicBloodPressure > CongestiveHeartFailure",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [348, 1480],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "Lixisenatide",
+       "to": "Biomarker_SystolicBloodPressure",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedMetaAnalysis",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:27981757"],
+       "note": "PMID:27981757; Htike 2017 network meta-analysis of 34 RCTs; MetaAnalysisOfRCTs; systolic blood pressure reduced vs placebo by every agent except dulaglutide and taspoglutide (no figure in the abstract); in type 2 diab..."
+      },
+      {
+       "from": "Biomarker_SystolicBloodPressure",
+       "to": "CongestiveHeartFailure",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:36129112"],
+       "note": "PMID:36129112; MendelianRandomization; odds ratio 1.237 (1.188-1.289) per not stated in the abstract; heart failure (HERMES: 47 309 cases, 930 014 controls)"
+      }
+     ]
+    },
+    {
+     "path": "Lixisenatide > Biomarker_SystolicBloodPressure > CoronaryHeartDisease",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [349, 1480],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "Lixisenatide",
+       "to": "Biomarker_SystolicBloodPressure",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedMetaAnalysis",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:27981757"],
+       "note": "PMID:27981757; Htike 2017 network meta-analysis of 34 RCTs; MetaAnalysisOfRCTs; systolic blood pressure reduced vs placebo by every agent except dulaglutide and taspoglutide (no figure in the abstract); in type 2 diab..."
+      },
+      {
+       "from": "Biomarker_SystolicBloodPressure",
+       "to": "CoronaryHeartDisease",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:31475726"],
+       "note": "PMID:31475726; MendelianRandomization; odds ratio 0.82 (0.79-0.85) per 2.9 mm Hg lower systolic blood pressure (SBP genetic score above the median, UK Biobank); major coronary events (coronary death, nonfatal MI, coro..."
+      }
+     ]
+    }
+   ],
+   "nulls": [
+    {
+     "pmid": "26630143",
+     "disease": "CardiovascularDisease",
+     "tier": "SingleHumanTrial",
+     "strength": 0.0,
+     "confidence": 0.7,
+     "applied": true
+    }
+   ],
+   "by_group": {
+    "g1": {
+     "routes": [0, 1, 2, 3, 4, 5, 6],
+     "rows": {
+      "legacy": [95, 11, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 101, 17],
+      "libpln": [97, 13, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 101, 17],
+      "beta_variance k=800": [96, 12, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 99, 15],
+      "beta_variance k=1": [89, 10, 0.2991015722, 0.4529606545, 49, 8, 0.3234715594, 0.2334437086, 91, 12],
+      "uptake_v1": [95, 11, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 101, 17]
+     }
+    },
+    "g3": {
+     "routes": [5, 6],
+     "rows": {
+      "legacy": [93, 9, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 97, 13],
+      "libpln": [95, 11, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 97, 13],
+      "beta_variance k=800": [94, 10, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 95, 11],
+      "beta_variance k=1": [86, 8, 0.2991015722, 0.4529606545, 48, 8, 0.3234715594, 0.2334437086, 86, 8],
+      "uptake_v1": [93, 9, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 97, 13]
+     }
+    },
+    "g4": {
+     "routes": [3, 4],
+     "rows": {
+      "legacy": [89, 5, 0.0719135158, 0.4117647059, 73, 1, 0.1844440572, 0.047985782, 91, 7],
+      "libpln": [89, 5, 0.0897968397, 0.4117647059, 73, 1, 0.1904550372, 0.0615789474, 91, 7],
+      "beta_variance k=800": [89, 5, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 91, 7],
+      "beta_variance k=1": [88, 5, 0.2991015722, 0.4529606545, 17, 1, 0.3234715594, 0.2334437086, 90, 7],
+      "uptake_v1": [89, 5, 0.0863431151, 0.4117647059, 73, 1, 0.1880866161, 0.0592105263, 91, 7]
+     }
+    },
+    "g5": {
+     "routes": [0, 1, 2, 5, 6],
+     "rows": {
+      "legacy": [89, 5, 0.0719135158, 0.4117647059, 73, 1, 0.1844440572, 0.047985782, 89, 5],
+      "libpln": [89, 5, 0.0897968397, 0.4117647059, 73, 1, 0.1904550372, 0.0615789474, 89, 5],
+      "beta_variance k=800": [89, 5, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 89, 5],
+      "beta_variance k=1": [88, 4, 0.2991015722, 0.4529606545, 38, 1, 0.3234715594, 0.2334437086, 88, 4],
+      "uptake_v1": [89, 5, 0.0863431151, 0.4117647059, 73, 1, 0.1880866161, 0.0592105263, 89, 5]
+     }
+    },
+    "g6": {
+     "routes": [0, 1, 2, 3, 4],
+     "rows": {
+      "legacy": [94, 10, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 100, 16],
+      "libpln": [96, 12, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 100, 16],
+      "beta_variance k=800": [95, 11, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 98, 14],
+      "beta_variance k=1": [87, 9, 0.2991015722, 0.4529606545, 33, 8, 0.3234715594, 0.2334437086, 89, 11],
+      "uptake_v1": [94, 10, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 100, 16]
+     }
+    },
+    "g7": {
+     "routes": [0, 1, 2, 3, 4, 5, 6],
+     "rows": {
+      "legacy": [95, 11, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 101, 17],
+      "libpln": [97, 13, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 101, 17],
+      "beta_variance k=800": [96, 12, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 99, 15],
+      "beta_variance k=1": [89, 10, 0.2991015722, 0.4529606545, 50, 8, 0.3234715594, 0.2334437086, 91, 12],
+      "uptake_v1": [95, 11, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 101, 17]
+     }
+    },
+    "g8": {
+     "routes": [5, 6],
+     "rows": {
+      "legacy": [94, 10, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 98, 14],
+      "libpln": [96, 12, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 98, 14],
+      "beta_variance k=800": [95, 11, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 96, 12],
+      "beta_variance k=1": [88, 9, 0.2991015722, 0.4529606545, 48, 8, 0.3234715594, 0.2334437086, 88, 9],
+      "uptake_v1": [94, 10, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 98, 14]
+     }
+    },
+    "g9": {
+     "routes": [0, 1, 2, 5, 6],
+     "rows": {
+      "legacy": [94, 10, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 98, 14],
+      "libpln": [96, 12, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 98, 14],
+      "beta_variance k=800": [95, 11, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 96, 12],
+      "beta_variance k=1": [88, 9, 0.2991015722, 0.4529606545, 50, 8, 0.3234715594, 0.2334437086, 88, 9],
+      "uptake_v1": [94, 10, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 98, 14]
+     }
+    },
+    "g10": {
+     "routes": [5, 6],
+     "rows": {
+      "legacy": [93, 9, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 97, 13],
+      "libpln": [95, 11, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 97, 13],
+      "beta_variance k=800": [94, 10, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 95, 11],
+      "beta_variance k=1": [86, 8, 0.2991015722, 0.4529606545, 47, 8, 0.3234715594, 0.2334437086, 86, 8],
+      "uptake_v1": [93, 9, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 97, 13]
+     }
+    },
+    "g12": {
+     "routes": [0, 1, 2, 5, 6],
+     "rows": {
+      "legacy": [88, 4, 0.0719135158, 0.4117647059, 73, 1, 0.1844440572, 0.047985782, 88, 4],
+      "libpln": [88, 4, 0.0897968397, 0.4117647059, 73, 1, 0.1904550372, 0.0615789474, 88, 4],
+      "beta_variance k=800": [88, 4, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 88, 4],
+      "beta_variance k=1": [86, 3, 0.2991015722, 0.4529606545, 36, 1, 0.3234715594, 0.2334437086, 86, 3],
+      "uptake_v1": [88, 4, 0.0863431151, 0.4117647059, 73, 1, 0.1880866161, 0.0592105263, 88, 4]
+     }
+    },
+    "g13": {
+     "routes": [0, 1, 2, 3, 4, 5, 6],
+     "rows": {
+      "legacy": [94, 10, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 100, 16],
+      "libpln": [96, 12, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 100, 16],
+      "beta_variance k=800": [95, 11, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 98, 14],
+      "beta_variance k=1": [87, 9, 0.2991015722, 0.4529606545, 48, 8, 0.3234715594, 0.2334437086, 89, 11],
+      "uptake_v1": [94, 10, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 100, 16]
+     }
+    },
+    "g14": {
+     "routes": [5, 6],
+     "rows": {
+      "legacy": [88, 4, 0.0719135158, 0.4117647059, 73, 1, 0.1844440572, 0.047985782, 88, 4],
+      "libpln": [88, 4, 0.0897968397, 0.4117647059, 73, 1, 0.1904550372, 0.0615789474, 88, 4],
+      "beta_variance k=800": [88, 4, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 88, 4],
+      "beta_variance k=1": [86, 3, 0.2991015722, 0.4529606545, 35, 1, 0.3234715594, 0.2334437086, 86, 3],
+      "uptake_v1": [88, 4, 0.0863431151, 0.4117647059, 73, 1, 0.1880866161, 0.0592105263, 88, 4]
+     }
+    }
+   },
+   "trials": [
+    {
+     "nct": "NCT01147250",
+     "disease": "CardiovascularDisease",
+     "here": true,
+     "label": "null",
+     "comparison": "lixisenatide vs placebo",
+     "primary_outcome": "time to first CV death, non-fatal MI, non-fatal stroke or hospitalization for unstable angina",
+     "quote": "p-value 0.8542; Hazard Ratio (HR) 1.017, 95% CI 0.886 to 1.168",
+     "decision": {
+      "kind": "null_trial",
+      "also": [],
+      "reason": "Lixisenatide against placebo on CV death, nonfatal MI, nonfatal stroke or hospitalisation for unstable angina in type 2 diabetes (HR 1.017, 0.886 to 1.168, p=0.854); the route is the class (GLP-1 receptor agonists) lowering glucose.",
+      "caveat": null
+     },
+     "stored_null": ["26630143"]
+    }
+   ]
+  },
+  {
+   "compound": "Meclizine",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Meclizine > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Neg",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1455, 1574, 2696],
+     "values": {
+      "legacy": [0.1304347826, 0.47385],
+      "libpln": [0.1648695652, 0.585],
+      "beta_variance k=800": [0.7826086957, 0.0045149615],
+      "beta_variance k=1": [0.7826086957, 0.7765431904],
+      "uptake_v1": [0.1304347826, 0.585]
+     },
+     "evidence": [
+      {
+       "from": "Meclizine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "strength": 0.1304347826,
+       "confidence": 0.9,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_38041783"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Meclizine"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "nulls": [],
+   "by_group": {
+    "g1": {
+     "routes": [0],
+     "rows": {
+      "legacy": [99, 15, 0.0618065217, 0.7, 1, 1, 0.2870826, 0.0277447521, 101, 17],
+      "libpln": [93, 9, 0.0964486957, 0.7, 1, 1, 0.2870826, 0.0490001841, 101, 17],
+      "beta_variance k=800": [92, 8, 0.0035334481, 0.7001122473, 1, 1, 0.2877559124, 0.0010633953, 99, 15],
+      "beta_variance k=1": [12, 5, 0.6077294534, 0.74216462, 1, 1, 0.6077294534, 0.3994542947, 85, 8],
+      "uptake_v1": [99, 15, 0.0763043478, 0.7, 1, 1, 0.2870826, 0.0387659684, 101, 17]
+     }
+    },
+    "g2": {
+     "routes": [0],
+     "rows": {
+      "legacy": [94, 10, 0.0618065217, 0.7, 1, 1, 0.2870826, 0.0277447521, 96, 12],
+      "libpln": [92, 8, 0.0964486957, 0.7, 1, 1, 0.2870826, 0.0490001841, 96, 12],
+      "beta_variance k=800": [91, 7, 0.0035334481, 0.7001122473, 1, 1, 0.2877559124, 0.0010633953, 94, 10],
+      "beta_variance k=1": [13, 5, 0.6077294534, 0.74216462, 1, 1, 0.6077294534, 0.3994542947, 78, 7],
+      "uptake_v1": [94, 10, 0.0763043478, 0.7, 1, 1, 0.2870826, 0.0387659684, 96, 12]
+     }
+    },
+    "g3": {
+     "routes": [0],
+     "rows": {
+      "legacy": [95, 11, 0.0618065217, 0.7, 1, 1, 0.2870826, 0.0277447521, 97, 13],
+      "libpln": [92, 8, 0.0964486957, 0.7, 1, 1, 0.2870826, 0.0490001841, 97, 13],
+      "beta_variance k=800": [91, 7, 0.0035334481, 0.7001122473, 1, 1, 0.2877559124, 0.0010633953, 95, 11],
+      "beta_variance k=1": [12, 5, 0.6077294534, 0.74216462, 1, 1, 0.6077294534, 0.3994542947, 80, 7],
+      "uptake_v1": [95, 11, 0.0763043478, 0.7, 1, 1, 0.2870826, 0.0387659684, 97, 13]
+     }
+    },
+    "g6": {
+     "routes": [0],
+     "rows": {
+      "legacy": [98, 14, 0.0618065217, 0.7, 1, 1, 0.2870826, 0.0277447521, 100, 16],
+      "libpln": [92, 8, 0.0964486957, 0.7, 1, 1, 0.2870826, 0.0490001841, 100, 16],
+      "beta_variance k=800": [91, 7, 0.0035334481, 0.7001122473, 1, 1, 0.2877559124, 0.0010633953, 98, 14],
+      "beta_variance k=1": [13, 5, 0.6077294534, 0.74216462, 1, 1, 0.6077294534, 0.3994542947, 78, 7],
+      "uptake_v1": [98, 14, 0.0763043478, 0.7, 1, 1, 0.2870826, 0.0387659684, 100, 16]
+     }
+    },
+    "g7": {
+     "routes": [0],
+     "rows": {
+      "legacy": [99, 15, 0.0618065217, 0.7, 1, 1, 0.2870826, 0.0277447521, 101, 17],
+      "libpln": [93, 9, 0.0964486957, 0.7, 1, 1, 0.2870826, 0.0490001841, 101, 17],
+      "beta_variance k=800": [92, 8, 0.0035334481, 0.7001122473, 1, 1, 0.2877559124, 0.0010633953, 99, 15],
+      "beta_variance k=1": [12, 5, 0.6077294534, 0.74216462, 1, 1, 0.6077294534, 0.3994542947, 85, 8],
+      "uptake_v1": [99, 15, 0.0763043478, 0.7, 1, 1, 0.2870826, 0.0387659684, 101, 17]
+     }
+    },
+    "g8": {
+     "routes": [0],
+     "rows": {
+      "legacy": [96, 12, 0.0618065217, 0.7, 1, 1, 0.2870826, 0.0277447521, 98, 14],
+      "libpln": [93, 9, 0.0964486957, 0.7, 1, 1, 0.2870826, 0.0490001841, 98, 14],
+      "beta_variance k=800": [92, 8, 0.0035334481, 0.7001122473, 1, 1, 0.2877559124, 0.0010633953, 96, 12],
+      "beta_variance k=1": [12, 5, 0.6077294534, 0.74216462, 1, 1, 0.6077294534, 0.3994542947, 85, 8],
+      "uptake_v1": [96, 12, 0.0763043478, 0.7, 1, 1, 0.2870826, 0.0387659684, 98, 14]
+     }
+    },
+    "g9": {
+     "routes": [0],
+     "rows": {
+      "legacy": [96, 12, 0.0618065217, 0.7, 1, 1, 0.2870826, 0.0277447521, 98, 14],
+      "libpln": [93, 9, 0.0964486957, 0.7, 1, 1, 0.2870826, 0.0490001841, 98, 14],
+      "beta_variance k=800": [92, 8, 0.0035334481, 0.7001122473, 1, 1, 0.2877559124, 0.0010633953, 96, 12],
+      "beta_variance k=1": [12, 5, 0.6077294534, 0.74216462, 1, 1, 0.6077294534, 0.3994542947, 85, 8],
+      "uptake_v1": [96, 12, 0.0763043478, 0.7, 1, 1, 0.2870826, 0.0387659684, 98, 14]
+     }
+    },
+    "g10": {
+     "routes": [0],
+     "rows": {
+      "legacy": [95, 11, 0.0618065217, 0.7, 1, 1, 0.2870826, 0.0277447521, 97, 13],
+      "libpln": [92, 8, 0.0964486957, 0.7, 1, 1, 0.2870826, 0.0490001841, 97, 13],
+      "beta_variance k=800": [91, 7, 0.0035334481, 0.7001122473, 1, 1, 0.2877559124, 0.0010633953, 95, 11],
+      "beta_variance k=1": [12, 5, 0.6077294534, 0.74216462, 1, 1, 0.6077294534, 0.3994542947, 80, 7],
+      "uptake_v1": [95, 11, 0.0763043478, 0.7, 1, 1, 0.2870826, 0.0387659684, 97, 13]
+     }
+    },
+    "g11": {
+     "routes": [0],
+     "rows": {
+      "legacy": [95, 11, 0.0618065217, 0.7, 1, 1, 0.2870826, 0.0277447521, 97, 13],
+      "libpln": [93, 9, 0.0964486957, 0.7, 1, 1, 0.2870826, 0.0490001841, 97, 13],
+      "beta_variance k=800": [92, 8, 0.0035334481, 0.7001122473, 1, 1, 0.2877559124, 0.0010633953, 95, 11],
+      "beta_variance k=1": [13, 5, 0.6077294534, 0.74216462, 1, 1, 0.6077294534, 0.3994542947, 83, 8],
+      "uptake_v1": [95, 11, 0.0763043478, 0.7, 1, 1, 0.2870826, 0.0387659684, 97, 13]
+     }
+    },
+    "g13": {
+     "routes": [0],
+     "rows": {
+      "legacy": [98, 14, 0.0618065217, 0.7, 1, 1, 0.2870826, 0.0277447521, 100, 16],
+      "libpln": [92, 8, 0.0964486957, 0.7, 1, 1, 0.2870826, 0.0490001841, 100, 16],
+      "beta_variance k=800": [91, 7, 0.0035334481, 0.7001122473, 1, 1, 0.2877559124, 0.0010633953, 98, 14],
+      "beta_variance k=1": [12, 5, 0.6077294534, 0.74216462, 1, 1, 0.6077294534, 0.3994542947, 80, 7],
+      "uptake_v1": [98, 14, 0.0763043478, 0.7, 1, 1, 0.2870826, 0.0387659684, 100, 16]
+     }
+    }
+   },
+   "trials": []
+  },
+  {
+   "compound": "Mycophenolic_acid",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Mycophenolic_acid > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Pos",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1455, 1689, 2700],
+     "values": {
+      "legacy": [0.0476190476, 0.47385],
+      "libpln": [0.0853333333, 0.585],
+      "beta_variance k=800": [0.7619047619, 0.0038776806],
+      "beta_variance k=1": [0.7619047619, 0.7541666623],
+      "uptake_v1": [0.0476190476, 0.585]
+     },
+     "evidence": [
+      {
+       "from": "Mycophenolic_acid",
+       "to": "AnimalLifespan",
+       "sign": "Neg",
+       "strength": 0.0476190476,
+       "confidence": 0.9,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_38041783"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Mycophenolic_acid"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    },
+    {
+     "path": "Mycophenolic_acid > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Neg",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1455, 1690, 2700],
+     "values": {
+      "legacy": [0.0715689401, 0.4771226827],
+      "libpln": [0.10833481, 0.589040349],
+      "beta_variance k=800": [0.767892235, 0.0040503872],
+      "beta_variance k=1": [0.767892235, 0.7610193434],
+      "uptake_v1": [0.0715689401, 0.589040349]
+     },
+     "evidence": [
+      {
+       "from": "Mycophenolic_acid",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "strength": 0.0715689401,
+       "confidence": 0.9062159215,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_29186697", "PMID_32232569", "PMID_33008901", "PMID_38041783"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Mycophenolic_acid"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "nulls": [],
+   "by_group": {
+    "g1": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [102, 18, 0.011582879, 0.6774357143, 1, 1, 0.2645183143, -0.0071830062, 103, 19],
+      "libpln": [102, 18, 0.0138935743, 0.65008, 1, 1, 0.2371626, -0.0173438687, 103, 19],
+      "beta_variance k=800": [102, 18, 0.0001558376, 0.6971283082, 1, 1, 0.2847140774, -0.002018692, 105, 21],
+      "beta_variance k=1": [100, 19, 0.0097776732, 0.1585674694, 92, 13, 0.0097776732, -0.1994280517, 105, 21],
+      "uptake_v1": [102, 18, 0.0142998506, 0.6721428571, 1, 1, 0.2592254571, -0.0063364591, 103, 19]
+     }
+    },
+    "g2": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [97, 13, 0.011582879, 0.6774357143, 1, 1, 0.2645183143, -0.0071830062, 98, 14],
+      "libpln": [97, 13, 0.0138935743, 0.65008, 1, 1, 0.2371626, -0.0173438687, 98, 14],
+      "beta_variance k=800": [97, 13, 0.0001558376, 0.6971283082, 1, 1, 0.2847140774, -0.002018692, 100, 16],
+      "beta_variance k=1": [95, 14, 0.0097776732, 0.1585674694, 87, 8, 0.0097776732, -0.1994280517, 100, 16],
+      "uptake_v1": [97, 13, 0.0142998506, 0.6721428571, 1, 1, 0.2592254571, -0.0063364591, 98, 14]
+     }
+    },
+    "g3": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [98, 14, 0.011582879, 0.6774357143, 1, 1, 0.2645183143, -0.0071830062, 99, 15],
+      "libpln": [98, 14, 0.0138935743, 0.65008, 1, 1, 0.2371626, -0.0173438687, 99, 15],
+      "beta_variance k=800": [98, 14, 0.0001558376, 0.6971283082, 1, 1, 0.2847140774, -0.002018692, 101, 17],
+      "beta_variance k=1": [96, 15, 0.0097776732, 0.1585674694, 88, 9, 0.0097776732, -0.1994280517, 101, 17],
+      "uptake_v1": [98, 14, 0.0142998506, 0.6721428571, 1, 1, 0.2592254571, -0.0063364591, 99, 15]
+     }
+    },
+    "g6": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [101, 17, 0.011582879, 0.6774357143, 1, 1, 0.2645183143, -0.0071830062, 102, 18],
+      "libpln": [101, 17, 0.0138935743, 0.65008, 1, 1, 0.2371626, -0.0173438687, 102, 18],
+      "beta_variance k=800": [101, 17, 0.0001558376, 0.6971283082, 1, 1, 0.2847140774, -0.002018692, 104, 20],
+      "beta_variance k=1": [99, 18, 0.0097776732, 0.1585674694, 91, 12, 0.0097776732, -0.1994280517, 104, 20],
+      "uptake_v1": [101, 17, 0.0142998506, 0.6721428571, 1, 1, 0.2592254571, -0.0063364591, 102, 18]
+     }
+    },
+    "g7": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [102, 18, 0.011582879, 0.6774357143, 1, 1, 0.2645183143, -0.0071830062, 103, 19],
+      "libpln": [102, 18, 0.0138935743, 0.65008, 1, 1, 0.2371626, -0.0173438687, 103, 19],
+      "beta_variance k=800": [102, 18, 0.0001558376, 0.6971283082, 1, 1, 0.2847140774, -0.002018692, 105, 21],
+      "beta_variance k=1": [100, 19, 0.0097776732, 0.1585674694, 92, 13, 0.0097776732, -0.1994280517, 105, 21],
+      "uptake_v1": [102, 18, 0.0142998506, 0.6721428571, 1, 1, 0.2592254571, -0.0063364591, 103, 19]
+     }
+    },
+    "g8": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [99, 15, 0.011582879, 0.6774357143, 1, 1, 0.2645183143, -0.0071830062, 100, 16],
+      "libpln": [99, 15, 0.0138935743, 0.65008, 1, 1, 0.2371626, -0.0173438687, 100, 16],
+      "beta_variance k=800": [99, 15, 0.0001558376, 0.6971283082, 1, 1, 0.2847140774, -0.002018692, 102, 18],
+      "beta_variance k=1": [97, 16, 0.0097776732, 0.1585674694, 89, 10, 0.0097776732, -0.1994280517, 102, 18],
+      "uptake_v1": [99, 15, 0.0142998506, 0.6721428571, 1, 1, 0.2592254571, -0.0063364591, 100, 16]
+     }
+    },
+    "g9": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [99, 15, 0.011582879, 0.6774357143, 1, 1, 0.2645183143, -0.0071830062, 100, 16],
+      "libpln": [99, 15, 0.0138935743, 0.65008, 1, 1, 0.2371626, -0.0173438687, 100, 16],
+      "beta_variance k=800": [99, 15, 0.0001558376, 0.6971283082, 1, 1, 0.2847140774, -0.002018692, 102, 18],
+      "beta_variance k=1": [97, 16, 0.0097776732, 0.1585674694, 89, 10, 0.0097776732, -0.1994280517, 102, 18],
+      "uptake_v1": [99, 15, 0.0142998506, 0.6721428571, 1, 1, 0.2592254571, -0.0063364591, 100, 16]
+     }
+    },
+    "g10": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [98, 14, 0.011582879, 0.6774357143, 1, 1, 0.2645183143, -0.0071830062, 99, 15],
+      "libpln": [98, 14, 0.0138935743, 0.65008, 1, 1, 0.2371626, -0.0173438687, 99, 15],
+      "beta_variance k=800": [98, 14, 0.0001558376, 0.6971283082, 1, 1, 0.2847140774, -0.002018692, 101, 17],
+      "beta_variance k=1": [96, 15, 0.0097776732, 0.1585674694, 88, 9, 0.0097776732, -0.1994280517, 101, 17],
+      "uptake_v1": [98, 14, 0.0142998506, 0.6721428571, 1, 1, 0.2592254571, -0.0063364591, 99, 15]
+     }
+    },
+    "g11": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [98, 14, 0.011582879, 0.6774357143, 1, 1, 0.2645183143, -0.0071830062, 99, 15],
+      "libpln": [98, 14, 0.0138935743, 0.65008, 1, 1, 0.2371626, -0.0173438687, 99, 15],
+      "beta_variance k=800": [98, 14, 0.0001558376, 0.6971283082, 1, 1, 0.2847140774, -0.002018692, 101, 17],
+      "beta_variance k=1": [96, 15, 0.0097776732, 0.1585674694, 88, 9, 0.0097776732, -0.1994280517, 101, 17],
+      "uptake_v1": [98, 14, 0.0142998506, 0.6721428571, 1, 1, 0.2592254571, -0.0063364591, 99, 15]
+     }
+    },
+    "g13": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [101, 17, 0.011582879, 0.6774357143, 1, 1, 0.2645183143, -0.0071830062, 102, 18],
+      "libpln": [101, 17, 0.0138935743, 0.65008, 1, 1, 0.2371626, -0.0173438687, 102, 18],
+      "beta_variance k=800": [101, 17, 0.0001558376, 0.6971283082, 1, 1, 0.2847140774, -0.002018692, 104, 20],
+      "beta_variance k=1": [99, 18, 0.0097776732, 0.1585674694, 91, 12, 0.0097776732, -0.1994280517, 104, 20],
+      "uptake_v1": [101, 17, 0.0142998506, 0.6721428571, 1, 1, 0.2592254571, -0.0063364591, 102, 18]
+     }
+    }
+   },
+   "trials": []
+  },
+  {
+   "compound": "N_17alphaestradiol",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "N_17alphaestradiol > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Neg",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1455, 1718, 2701],
+     "values": {
+      "legacy": [0.4056727323, 0.5076964286],
+      "libpln": [0.4292080921, 0.6267857143],
+      "beta_variance k=800": [0.8514181831, 0.0078959019],
+      "beta_variance k=1": [0.8514181831, 0.8567061128],
+      "uptake_v1": [0.4056727323, 0.6267857143]
+     },
+     "evidence": [
+      {
+       "from": "N_17alphaestradiol",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "strength": 0.4056727323,
+       "confidence": 0.9642857143,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_24245565", "PMID_27312235", "PMID_33788371"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of N_17alphaestradiol"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "nulls": [],
+   "by_group": {
+    "g1": {
+     "routes": [0],
+     "rows": {
+      "legacy": [86, 3, 0.2059585974, 0.7, 1, 1, 0.3151030557, 0.0958522821, 91, 7],
+      "libpln": [84, 2, 0.2690215006, 0.7, 1, 1, 0.3346989357, 0.143797684, 91, 7],
+      "beta_variance k=800": [90, 6, 0.0067227145, 0.7003606684, 1, 1, 0.2884268112, 0.0020280235, 98, 14],
+      "beta_variance k=1": [2, 2, 0.729415162, 0.7972163596, 1, 1, 0.729415162, 0.5466435704, 21, 6],
+      "uptake_v1": [84, 2, 0.2542698733, 0.7, 1, 1, 0.3268138788, 0.1359126271, 91, 7]
+     }
+    },
+    "g2": {
+     "routes": [0],
+     "rows": {
+      "legacy": [86, 3, 0.2059585974, 0.7, 1, 1, 0.3151030557, 0.0958522821, 90, 6],
+      "libpln": [84, 2, 0.2690215006, 0.7, 1, 1, 0.3346989357, 0.143797684, 90, 6],
+      "beta_variance k=800": [89, 5, 0.0067227145, 0.7003606684, 1, 1, 0.2884268112, 0.0020280235, 93, 9],
+      "beta_variance k=1": [2, 2, 0.729415162, 0.7972163596, 1, 1, 0.729415162, 0.5466435704, 21, 6],
+      "uptake_v1": [84, 2, 0.2542698733, 0.7, 1, 1, 0.3268138788, 0.1359126271, 90, 6]
+     }
+    },
+    "g3": {
+     "routes": [0],
+     "rows": {
+      "legacy": [86, 3, 0.2059585974, 0.7, 1, 1, 0.3151030557, 0.0958522821, 90, 6],
+      "libpln": [84, 2, 0.2690215006, 0.7, 1, 1, 0.3346989357, 0.143797684, 90, 6],
+      "beta_variance k=800": [89, 5, 0.0067227145, 0.7003606684, 1, 1, 0.2884268112, 0.0020280235, 94, 10],
+      "beta_variance k=1": [2, 2, 0.729415162, 0.7972163596, 1, 1, 0.729415162, 0.5466435704, 21, 6],
+      "uptake_v1": [84, 2, 0.2542698733, 0.7, 1, 1, 0.3268138788, 0.1359126271, 90, 6]
+     }
+    },
+    "g6": {
+     "routes": [0],
+     "rows": {
+      "legacy": [86, 3, 0.2059585974, 0.7, 1, 1, 0.3151030557, 0.0958522821, 90, 6],
+      "libpln": [84, 2, 0.2690215006, 0.7, 1, 1, 0.3346989357, 0.143797684, 90, 6],
+      "beta_variance k=800": [89, 5, 0.0067227145, 0.7003606684, 1, 1, 0.2884268112, 0.0020280235, 97, 13],
+      "beta_variance k=1": [2, 2, 0.729415162, 0.7972163596, 1, 1, 0.729415162, 0.5466435704, 21, 6],
+      "uptake_v1": [84, 2, 0.2542698733, 0.7, 1, 1, 0.3268138788, 0.1359126271, 90, 6]
+     }
+    },
+    "g7": {
+     "routes": [0],
+     "rows": {
+      "legacy": [86, 3, 0.2059585974, 0.7, 1, 1, 0.3151030557, 0.0958522821, 91, 7],
+      "libpln": [84, 2, 0.2690215006, 0.7, 1, 1, 0.3346989357, 0.143797684, 91, 7],
+      "beta_variance k=800": [90, 6, 0.0067227145, 0.7003606684, 1, 1, 0.2884268112, 0.0020280235, 98, 14],
+      "beta_variance k=1": [2, 2, 0.729415162, 0.7972163596, 1, 1, 0.729415162, 0.5466435704, 21, 6],
+      "uptake_v1": [84, 2, 0.2542698733, 0.7, 1, 1, 0.3268138788, 0.1359126271, 91, 7]
+     }
+    },
+    "g8": {
+     "routes": [0],
+     "rows": {
+      "legacy": [86, 3, 0.2059585974, 0.7, 1, 1, 0.3151030557, 0.0958522821, 91, 7],
+      "libpln": [84, 2, 0.2690215006, 0.7, 1, 1, 0.3346989357, 0.143797684, 91, 7],
+      "beta_variance k=800": [90, 6, 0.0067227145, 0.7003606684, 1, 1, 0.2884268112, 0.0020280235, 95, 11],
+      "beta_variance k=1": [2, 2, 0.729415162, 0.7972163596, 1, 1, 0.729415162, 0.5466435704, 21, 6],
+      "uptake_v1": [84, 2, 0.2542698733, 0.7, 1, 1, 0.3268138788, 0.1359126271, 91, 7]
+     }
+    },
+    "g9": {
+     "routes": [0],
+     "rows": {
+      "legacy": [86, 3, 0.2059585974, 0.7, 1, 1, 0.3151030557, 0.0958522821, 91, 7],
+      "libpln": [84, 2, 0.2690215006, 0.7, 1, 1, 0.3346989357, 0.143797684, 91, 7],
+      "beta_variance k=800": [90, 6, 0.0067227145, 0.7003606684, 1, 1, 0.2884268112, 0.0020280235, 95, 11],
+      "beta_variance k=1": [2, 2, 0.729415162, 0.7972163596, 1, 1, 0.729415162, 0.5466435704, 21, 6],
+      "uptake_v1": [84, 2, 0.2542698733, 0.7, 1, 1, 0.3268138788, 0.1359126271, 91, 7]
+     }
+    },
+    "g10": {
+     "routes": [0],
+     "rows": {
+      "legacy": [86, 3, 0.2059585974, 0.7, 1, 1, 0.3151030557, 0.0958522821, 90, 6],
+      "libpln": [84, 2, 0.2690215006, 0.7, 1, 1, 0.3346989357, 0.143797684, 90, 6],
+      "beta_variance k=800": [89, 5, 0.0067227145, 0.7003606684, 1, 1, 0.2884268112, 0.0020280235, 94, 10],
+      "beta_variance k=1": [2, 2, 0.729415162, 0.7972163596, 1, 1, 0.729415162, 0.5466435704, 21, 6],
+      "uptake_v1": [84, 2, 0.2542698733, 0.7, 1, 1, 0.3268138788, 0.1359126271, 90, 6]
+     }
+    },
+    "g11": {
+     "routes": [0],
+     "rows": {
+      "legacy": [86, 3, 0.2059585974, 0.7, 1, 1, 0.3151030557, 0.0958522821, 91, 7],
+      "libpln": [84, 2, 0.2690215006, 0.7, 1, 1, 0.3346989357, 0.143797684, 91, 7],
+      "beta_variance k=800": [90, 6, 0.0067227145, 0.7003606684, 1, 1, 0.2884268112, 0.0020280235, 94, 10],
+      "beta_variance k=1": [2, 2, 0.729415162, 0.7972163596, 1, 1, 0.729415162, 0.5466435704, 21, 6],
+      "uptake_v1": [84, 2, 0.2542698733, 0.7, 1, 1, 0.3268138788, 0.1359126271, 91, 7]
+     }
+    },
+    "g13": {
+     "routes": [0],
+     "rows": {
+      "legacy": [86, 3, 0.2059585974, 0.7, 1, 1, 0.3151030557, 0.0958522821, 90, 6],
+      "libpln": [84, 2, 0.2690215006, 0.7, 1, 1, 0.3346989357, 0.143797684, 90, 6],
+      "beta_variance k=800": [89, 5, 0.0067227145, 0.7003606684, 1, 1, 0.2884268112, 0.0020280235, 97, 13],
+      "beta_variance k=1": [2, 2, 0.729415162, 0.7972163596, 1, 1, 0.729415162, 0.5466435704, 21, 6],
+      "uptake_v1": [84, 2, 0.2542698733, 0.7, 1, 1, 0.3268138788, 0.1359126271, 90, 6]
+     }
+    }
+   },
+   "trials": []
+  },
+  {
+   "compound": "Nicotinamide_mononucleotide",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Nicotinamide_mononucleotide > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Neg",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1455, 1846, 2703],
+     "values": {
+      "legacy": [0.0, 0.0567],
+      "libpln": [0.0396, 0.07],
+      "beta_variance k=800": [0.75, 0.0035587189],
+      "beta_variance k=1": [0.75, 0.7407407407],
+      "uptake_v1": [0.0, 0.07]
+     },
+     "evidence": [
+      {
+       "from": "Nicotinamide_mononucleotide",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "strength": 0.0,
+       "confidence": 0.14,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_33008901"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.5,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Single",
+       "study": ["atlas-translation: the animal -> human hop of Nicotinamide_mononucleotide"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "nulls": [],
+   "by_group": {
+    "g1": {
+     "routes": [0],
+     "rows": {
+      "legacy": [103, 19, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 103, 19],
+      "libpln": [103, 19, 0.002772, 0.7, 1, 1, 0.2870826, 0.0008744479, 103, 19],
+      "beta_variance k=800": [94, 10, 0.0026690391, 0.7000535141, 1, 1, 0.2875780521, 0.0008027114, 99, 15],
+      "beta_variance k=1": [21, 6, 0.5555555556, 0.7230769231, 3, 3, 0.5555555556, 0.3461538462, 86, 8],
+      "uptake_v1": [103, 19, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 103, 19]
+     }
+    },
+    "g2": {
+     "routes": [0],
+     "rows": {
+      "legacy": [98, 14, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 98, 14],
+      "libpln": [98, 14, 0.002772, 0.7, 1, 1, 0.2870826, 0.0008744479, 98, 14],
+      "beta_variance k=800": [93, 9, 0.0026690391, 0.7000535141, 1, 1, 0.2875780521, 0.0008027114, 94, 10],
+      "beta_variance k=1": [21, 6, 0.5555555556, 0.7230769231, 3, 3, 0.5555555556, 0.3461538462, 81, 7],
+      "uptake_v1": [98, 14, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 98, 14]
+     }
+    },
+    "g3": {
+     "routes": [0],
+     "rows": {
+      "legacy": [99, 15, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 99, 15],
+      "libpln": [99, 15, 0.002772, 0.7, 1, 1, 0.2870826, 0.0008744479, 99, 15],
+      "beta_variance k=800": [93, 9, 0.0026690391, 0.7000535141, 1, 1, 0.2875780521, 0.0008027114, 95, 11],
+      "beta_variance k=1": [21, 6, 0.5555555556, 0.7230769231, 3, 3, 0.5555555556, 0.3461538462, 83, 7],
+      "uptake_v1": [99, 15, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 99, 15]
+     }
+    },
+    "g6": {
+     "routes": [0],
+     "rows": {
+      "legacy": [102, 18, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 102, 18],
+      "libpln": [102, 18, 0.002772, 0.7, 1, 1, 0.2870826, 0.0008744479, 102, 18],
+      "beta_variance k=800": [93, 9, 0.0026690391, 0.7000535141, 1, 1, 0.2875780521, 0.0008027114, 98, 14],
+      "beta_variance k=1": [21, 6, 0.5555555556, 0.7230769231, 3, 3, 0.5555555556, 0.3461538462, 81, 7],
+      "uptake_v1": [102, 18, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 102, 18]
+     }
+    },
+    "g7": {
+     "routes": [0],
+     "rows": {
+      "legacy": [103, 19, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 103, 19],
+      "libpln": [103, 19, 0.002772, 0.7, 1, 1, 0.2870826, 0.0008744479, 103, 19],
+      "beta_variance k=800": [94, 10, 0.0026690391, 0.7000535141, 1, 1, 0.2875780521, 0.0008027114, 99, 15],
+      "beta_variance k=1": [21, 6, 0.5555555556, 0.7230769231, 3, 3, 0.5555555556, 0.3461538462, 86, 8],
+      "uptake_v1": [103, 19, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 103, 19]
+     }
+    },
+    "g8": {
+     "routes": [0],
+     "rows": {
+      "legacy": [100, 16, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 100, 16],
+      "libpln": [100, 16, 0.002772, 0.7, 1, 1, 0.2870826, 0.0008744479, 100, 16],
+      "beta_variance k=800": [94, 10, 0.0026690391, 0.7000535141, 1, 1, 0.2875780521, 0.0008027114, 96, 12],
+      "beta_variance k=1": [21, 6, 0.5555555556, 0.7230769231, 3, 3, 0.5555555556, 0.3461538462, 86, 8],
+      "uptake_v1": [100, 16, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 100, 16]
+     }
+    },
+    "g9": {
+     "routes": [0],
+     "rows": {
+      "legacy": [100, 16, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 100, 16],
+      "libpln": [100, 16, 0.002772, 0.7, 1, 1, 0.2870826, 0.0008744479, 100, 16],
+      "beta_variance k=800": [94, 10, 0.0026690391, 0.7000535141, 1, 1, 0.2875780521, 0.0008027114, 96, 12],
+      "beta_variance k=1": [21, 6, 0.5555555556, 0.7230769231, 3, 3, 0.5555555556, 0.3461538462, 86, 8],
+      "uptake_v1": [100, 16, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 100, 16]
+     }
+    },
+    "g10": {
+     "routes": [0],
+     "rows": {
+      "legacy": [99, 15, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 99, 15],
+      "libpln": [99, 15, 0.002772, 0.7, 1, 1, 0.2870826, 0.0008744479, 99, 15],
+      "beta_variance k=800": [93, 9, 0.0026690391, 0.7000535141, 1, 1, 0.2875780521, 0.0008027114, 95, 11],
+      "beta_variance k=1": [21, 6, 0.5555555556, 0.7230769231, 3, 3, 0.5555555556, 0.3461538462, 83, 7],
+      "uptake_v1": [99, 15, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 99, 15]
+     }
+    },
+    "g11": {
+     "routes": [0],
+     "rows": {
+      "legacy": [99, 15, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 99, 15],
+      "libpln": [99, 15, 0.002772, 0.7, 1, 1, 0.2870826, 0.0008744479, 99, 15],
+      "beta_variance k=800": [94, 10, 0.0026690391, 0.7000535141, 1, 1, 0.2875780521, 0.0008027114, 95, 11],
+      "beta_variance k=1": [21, 6, 0.5555555556, 0.7230769231, 3, 3, 0.5555555556, 0.3461538462, 84, 8],
+      "uptake_v1": [99, 15, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 99, 15]
+     }
+    },
+    "g13": {
+     "routes": [0],
+     "rows": {
+      "legacy": [102, 18, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 102, 18],
+      "libpln": [102, 18, 0.002772, 0.7, 1, 1, 0.2870826, 0.0008744479, 102, 18],
+      "beta_variance k=800": [93, 9, 0.0026690391, 0.7000535141, 1, 1, 0.2875780521, 0.0008027114, 98, 14],
+      "beta_variance k=1": [21, 6, 0.5555555556, 0.7230769231, 3, 3, 0.5555555556, 0.3461538462, 83, 7],
+      "uptake_v1": [102, 18, 0.0, 0.7, 1, 1, 0.2870826, 0.0, 102, 18]
+     }
+    }
+   },
+   "trials": []
+  },
+  {
+   "compound": "Nordihydroguaiaretic_acid",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Nordihydroguaiaretic_acid > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Pos",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1455, 1882, 2705],
+     "values": {
+      "legacy": [0.0762565641, 0.5002255278],
+      "libpln": [0.1128368042, 0.61756238],
+      "beta_variance k=800": [0.769064141, 0.0040852935],
+      "beta_variance k=1": [0.769064141, 0.7642483741],
+      "uptake_v1": [0.0762565641, 0.61756238]
+     },
+     "evidence": [
+      {
+       "from": "Nordihydroguaiaretic_acid",
+       "to": "AnimalLifespan",
+       "sign": "Neg",
+       "strength": 0.0762565641,
+       "confidence": 0.9500959693,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_18631321", "PMID_20819793", "PMID_25380600", "PMID_27312235", "PMID_33008901"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Nordihydroguaiaretic_acid"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    },
+    {
+     "path": "Nordihydroguaiaretic_acid > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Neg",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1455, 1883, 2705],
+     "values": {
+      "legacy": [0.3537964807, 0.5019999063],
+      "libpln": [0.37938614, 0.6197529708],
+      "beta_variance k=800": [0.8384491202, 0.0070405149],
+      "beta_variance k=1": [0.8384491202, 0.8414120759],
+      "uptake_v1": [0.3537964807, 0.6197529708]
+     },
+     "evidence": [
+      {
+       "from": "Nordihydroguaiaretic_acid",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "strength": 0.3537964807,
+       "confidence": 0.9534661089,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_3749035", "PMID_6821144", "PMID_18631321", "PMID_20819793", "PMID_25380600", "PMID_27312235", "PMID_31602311"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Nordihydroguaiaretic_acid"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "nulls": [],
+   "by_group": {
+    "g1": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [91, 7, 0.1394603201, 0.66185452, 1, 1, 0.2644275725, 0.0440033554, 101, 17],
+      "libpln": [90, 6, 0.165441922, 0.6303162347, 1, 1, 0.2477104538, 0.0549030944, 101, 17],
+      "beta_variance k=800": [93, 9, 0.0027612608, 0.6971520215, 1, 1, 0.2851110864, -0.0013621476, 105, 21],
+      "beta_variance k=1": [92, 13, 0.1177251953, 0.1972728046, 92, 13, 0.1177251953, -0.0728206945, 103, 21],
+      "uptake_v1": [89, 5, 0.1721732347, 0.6529068148, 1, 1, 0.2618976292, 0.0690902697, 100, 16]
+     }
+    },
+    "g2": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [90, 6, 0.1394603201, 0.66185452, 1, 1, 0.2644275725, 0.0440033554, 96, 12],
+      "libpln": [90, 6, 0.165441922, 0.6303162347, 1, 1, 0.2477104538, 0.0549030944, 96, 12],
+      "beta_variance k=800": [92, 8, 0.0027612608, 0.6971520215, 1, 1, 0.2851110864, -0.0013621476, 100, 16],
+      "beta_variance k=1": [87, 8, 0.1177251953, 0.1972728046, 87, 8, 0.1177251953, -0.0728206945, 98, 16],
+      "uptake_v1": [90, 6, 0.1721732347, 0.6529068148, 1, 1, 0.2618976292, 0.0690902697, 95, 11]
+     }
+    },
+    "g3": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [90, 6, 0.1394603201, 0.66185452, 1, 1, 0.2644275725, 0.0440033554, 97, 13],
+      "libpln": [89, 5, 0.165441922, 0.6303162347, 1, 1, 0.2477104538, 0.0549030944, 97, 13],
+      "beta_variance k=800": [92, 8, 0.0027612608, 0.6971520215, 1, 1, 0.2851110864, -0.0013621476, 101, 17],
+      "beta_variance k=1": [88, 9, 0.1177251953, 0.1972728046, 88, 9, 0.1177251953, -0.0728206945, 99, 17],
+      "uptake_v1": [89, 5, 0.1721732347, 0.6529068148, 1, 1, 0.2618976292, 0.0690902697, 96, 12]
+     }
+    },
+    "g6": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [90, 6, 0.1394603201, 0.66185452, 1, 1, 0.2644275725, 0.0440033554, 100, 16],
+      "libpln": [89, 5, 0.165441922, 0.6303162347, 1, 1, 0.2477104538, 0.0549030944, 100, 16],
+      "beta_variance k=800": [92, 8, 0.0027612608, 0.6971520215, 1, 1, 0.2851110864, -0.0013621476, 104, 20],
+      "beta_variance k=1": [91, 12, 0.1177251953, 0.1972728046, 91, 12, 0.1177251953, -0.0728206945, 102, 20],
+      "uptake_v1": [89, 5, 0.1721732347, 0.6529068148, 1, 1, 0.2618976292, 0.0690902697, 99, 15]
+     }
+    },
+    "g7": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [91, 7, 0.1394603201, 0.66185452, 1, 1, 0.2644275725, 0.0440033554, 101, 17],
+      "libpln": [90, 6, 0.165441922, 0.6303162347, 1, 1, 0.2477104538, 0.0549030944, 101, 17],
+      "beta_variance k=800": [93, 9, 0.0027612608, 0.6971520215, 1, 1, 0.2851110864, -0.0013621476, 105, 21],
+      "beta_variance k=1": [92, 13, 0.1177251953, 0.1972728046, 92, 13, 0.1177251953, -0.0728206945, 103, 21],
+      "uptake_v1": [89, 5, 0.1721732347, 0.6529068148, 1, 1, 0.2618976292, 0.0690902697, 100, 16]
+     }
+    },
+    "g8": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [91, 7, 0.1394603201, 0.66185452, 1, 1, 0.2644275725, 0.0440033554, 98, 14],
+      "libpln": [90, 6, 0.165441922, 0.6303162347, 1, 1, 0.2477104538, 0.0549030944, 98, 14],
+      "beta_variance k=800": [93, 9, 0.0027612608, 0.6971520215, 1, 1, 0.2851110864, -0.0013621476, 102, 18],
+      "beta_variance k=1": [89, 10, 0.1177251953, 0.1972728046, 89, 10, 0.1177251953, -0.0728206945, 100, 18],
+      "uptake_v1": [89, 5, 0.1721732347, 0.6529068148, 1, 1, 0.2618976292, 0.0690902697, 97, 13]
+     }
+    },
+    "g9": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [91, 7, 0.1394603201, 0.66185452, 1, 1, 0.2644275725, 0.0440033554, 98, 14],
+      "libpln": [90, 6, 0.165441922, 0.6303162347, 1, 1, 0.2477104538, 0.0549030944, 98, 14],
+      "beta_variance k=800": [93, 9, 0.0027612608, 0.6971520215, 1, 1, 0.2851110864, -0.0013621476, 102, 18],
+      "beta_variance k=1": [89, 10, 0.1177251953, 0.1972728046, 89, 10, 0.1177251953, -0.0728206945, 100, 18],
+      "uptake_v1": [89, 5, 0.1721732347, 0.6529068148, 1, 1, 0.2618976292, 0.0690902697, 97, 13]
+     }
+    },
+    "g10": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [90, 6, 0.1394603201, 0.66185452, 1, 1, 0.2644275725, 0.0440033554, 97, 13],
+      "libpln": [89, 5, 0.165441922, 0.6303162347, 1, 1, 0.2477104538, 0.0549030944, 97, 13],
+      "beta_variance k=800": [92, 8, 0.0027612608, 0.6971520215, 1, 1, 0.2851110864, -0.0013621476, 101, 17],
+      "beta_variance k=1": [88, 9, 0.1177251953, 0.1972728046, 88, 9, 0.1177251953, -0.0728206945, 99, 17],
+      "uptake_v1": [89, 5, 0.1721732347, 0.6529068148, 1, 1, 0.2618976292, 0.0690902697, 96, 12]
+     }
+    },
+    "g11": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [91, 7, 0.1394603201, 0.66185452, 1, 1, 0.2644275725, 0.0440033554, 97, 13],
+      "libpln": [91, 7, 0.165441922, 0.6303162347, 1, 1, 0.2477104538, 0.0549030944, 97, 13],
+      "beta_variance k=800": [93, 9, 0.0027612608, 0.6971520215, 1, 1, 0.2851110864, -0.0013621476, 101, 17],
+      "beta_variance k=1": [88, 9, 0.1177251953, 0.1972728046, 88, 9, 0.1177251953, -0.0728206945, 99, 17],
+      "uptake_v1": [90, 6, 0.1721732347, 0.6529068148, 1, 1, 0.2618976292, 0.0690902697, 96, 12]
+     }
+    },
+    "g13": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [90, 6, 0.1394603201, 0.66185452, 1, 1, 0.2644275725, 0.0440033554, 100, 16],
+      "libpln": [89, 5, 0.165441922, 0.6303162347, 1, 1, 0.2477104538, 0.0549030944, 100, 16],
+      "beta_variance k=800": [92, 8, 0.0027612608, 0.6971520215, 1, 1, 0.2851110864, -0.0013621476, 104, 20],
+      "beta_variance k=1": [91, 12, 0.1177251953, 0.1972728046, 91, 12, 0.1177251953, -0.0728206945, 102, 20],
+      "uptake_v1": [89, 5, 0.1721732347, 0.6529068148, 1, 1, 0.2618976292, 0.0690902697, 99, 15]
+     }
+    }
+   },
+   "trials": []
+  },
+  {
+   "compound": "Quercetin",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Quercetin > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Pos",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1455, 2117, 2707],
+     "values": {
+      "legacy": [0.3530368297, 0.3553875],
+      "libpln": [0.3786565712, 0.43875],
+      "beta_variance k=800": [0.8382592074, 0.0070234687],
+      "beta_variance k=1": [0.8382592074, 0.7890953719],
+      "uptake_v1": [0.3530368297, 0.43875]
+     },
+     "evidence": [
+      {
+       "from": "Quercetin",
+       "to": "AnimalLifespan",
+       "sign": "Neg",
+       "strength": 0.3530368297,
+       "confidence": 0.675,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_7140862", "PMID_22493606", "PMID_28066251"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Quercetin"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    },
+    {
+     "path": "Quercetin > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Neg",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1455, 2118, 2707],
+     "values": {
+      "legacy": [0.3948487411, 0.4471434783],
+      "libpln": [0.4188127309, 0.5520289855],
+      "beta_variance k=800": [0.8487121853, 0.0077031585],
+      "beta_variance k=1": [0.8487121853, 0.8301911228],
+      "uptake_v1": [0.3948487411, 0.5520289855]
+     },
+     "evidence": [
+      {
+       "from": "Quercetin",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "strength": 0.3948487411,
+       "confidence": 0.8492753623,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_18024103", "PMID_18692520", "PMID_19043800", "PMID_21563825", "PMID_21776484", "PMID_22155175", "PMID_22493606", "PMID_27732590", "PMID_28066251", "PMID_29780405", "PMID_34188892"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Quercetin"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "nulls": [],
+   "by_group": {
+    "g1": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [101, 17, 0.0510891632, 0.5745351237, 2, 1, 0.1826600633, -0.0483669937, 106, 22],
+      "libpln": [101, 17, 0.0650611963, 0.5338644294, 7, 1, 0.15650175, -0.0530956038, 106, 22],
+      "beta_variance k=800": [100, 16, 0.0006502772, 0.6944580419, 1, 1, 0.2825000457, -0.0039155247, 108, 24],
+      "beta_variance k=1": [99, 18, 0.043126861, 0.1269576219, 92, 13, 0.043126861, -0.1568232371, 104, 21],
+      "uptake_v1": [101, 17, 0.0630730409, 0.545105091, 5, 1, 0.1612743928, -0.048322961, 105, 21]
+     }
+    },
+    "g2": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [96, 12, 0.0510891632, 0.5745351237, 2, 1, 0.1826600633, -0.0483669937, 101, 17],
+      "libpln": [96, 12, 0.0650611963, 0.5338644294, 7, 1, 0.15650175, -0.0530956038, 101, 17],
+      "beta_variance k=800": [95, 11, 0.0006502772, 0.6944580419, 1, 1, 0.2825000457, -0.0039155247, 103, 19],
+      "beta_variance k=1": [94, 13, 0.043126861, 0.1269576219, 87, 8, 0.043126861, -0.1568232371, 98, 16],
+      "uptake_v1": [96, 12, 0.0630730409, 0.545105091, 5, 1, 0.1612743928, -0.048322961, 100, 16]
+     }
+    },
+    "g3": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [97, 13, 0.0510891632, 0.5745351237, 2, 1, 0.1826600633, -0.0483669937, 102, 18],
+      "libpln": [97, 13, 0.0650611963, 0.5338644294, 7, 1, 0.15650175, -0.0530956038, 102, 18],
+      "beta_variance k=800": [96, 12, 0.0006502772, 0.6944580419, 1, 1, 0.2825000457, -0.0039155247, 104, 20],
+      "beta_variance k=1": [95, 14, 0.043126861, 0.1269576219, 88, 9, 0.043126861, -0.1568232371, 100, 17],
+      "uptake_v1": [97, 13, 0.0630730409, 0.545105091, 5, 1, 0.1612743928, -0.048322961, 101, 17]
+     }
+    },
+    "g6": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [100, 16, 0.0510891632, 0.5745351237, 2, 1, 0.1826600633, -0.0483669937, 105, 21],
+      "libpln": [100, 16, 0.0650611963, 0.5338644294, 7, 1, 0.15650175, -0.0530956038, 105, 21],
+      "beta_variance k=800": [99, 15, 0.0006502772, 0.6944580419, 1, 1, 0.2825000457, -0.0039155247, 107, 23],
+      "beta_variance k=1": [98, 17, 0.043126861, 0.1269576219, 91, 12, 0.043126861, -0.1568232371, 102, 20],
+      "uptake_v1": [100, 16, 0.0630730409, 0.545105091, 5, 1, 0.1612743928, -0.048322961, 104, 20]
+     }
+    },
+    "g7": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [101, 17, 0.0510891632, 0.5745351237, 2, 1, 0.1826600633, -0.0483669937, 106, 22],
+      "libpln": [101, 17, 0.0650611963, 0.5338644294, 7, 1, 0.15650175, -0.0530956038, 106, 22],
+      "beta_variance k=800": [100, 16, 0.0006502772, 0.6944580419, 1, 1, 0.2825000457, -0.0039155247, 108, 24],
+      "beta_variance k=1": [99, 18, 0.043126861, 0.1269576219, 92, 13, 0.043126861, -0.1568232371, 104, 21],
+      "uptake_v1": [101, 17, 0.0630730409, 0.545105091, 5, 1, 0.1612743928, -0.048322961, 105, 21]
+     }
+    },
+    "g8": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [98, 14, 0.0510891632, 0.5745351237, 2, 1, 0.1826600633, -0.0483669937, 103, 19],
+      "libpln": [98, 14, 0.0650611963, 0.5338644294, 7, 1, 0.15650175, -0.0530956038, 103, 19],
+      "beta_variance k=800": [97, 13, 0.0006502772, 0.6944580419, 1, 1, 0.2825000457, -0.0039155247, 105, 21],
+      "beta_variance k=1": [96, 15, 0.043126861, 0.1269576219, 89, 10, 0.043126861, -0.1568232371, 101, 18],
+      "uptake_v1": [98, 14, 0.0630730409, 0.545105091, 5, 1, 0.1612743928, -0.048322961, 102, 18]
+     }
+    },
+    "g9": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [98, 14, 0.0510891632, 0.5745351237, 2, 1, 0.1826600633, -0.0483669937, 103, 19],
+      "libpln": [98, 14, 0.0650611963, 0.5338644294, 7, 1, 0.15650175, -0.0530956038, 103, 19],
+      "beta_variance k=800": [97, 13, 0.0006502772, 0.6944580419, 1, 1, 0.2825000457, -0.0039155247, 105, 21],
+      "beta_variance k=1": [96, 15, 0.043126861, 0.1269576219, 89, 10, 0.043126861, -0.1568232371, 101, 18],
+      "uptake_v1": [98, 14, 0.0630730409, 0.545105091, 5, 1, 0.1612743928, -0.048322961, 102, 18]
+     }
+    },
+    "g10": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [97, 13, 0.0510891632, 0.5745351237, 2, 1, 0.1826600633, -0.0483669937, 102, 18],
+      "libpln": [97, 13, 0.0650611963, 0.5338644294, 7, 1, 0.15650175, -0.0530956038, 102, 18],
+      "beta_variance k=800": [96, 12, 0.0006502772, 0.6944580419, 1, 1, 0.2825000457, -0.0039155247, 104, 20],
+      "beta_variance k=1": [95, 14, 0.043126861, 0.1269576219, 88, 9, 0.043126861, -0.1568232371, 100, 17],
+      "uptake_v1": [97, 13, 0.0630730409, 0.545105091, 5, 1, 0.1612743928, -0.048322961, 101, 17]
+     }
+    },
+    "g11": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [97, 13, 0.0510891632, 0.5745351237, 2, 1, 0.1826600633, -0.0483669937, 102, 18],
+      "libpln": [97, 13, 0.0650611963, 0.5338644294, 7, 1, 0.15650175, -0.0530956038, 102, 18],
+      "beta_variance k=800": [96, 12, 0.0006502772, 0.6944580419, 1, 1, 0.2825000457, -0.0039155247, 104, 20],
+      "beta_variance k=1": [95, 14, 0.043126861, 0.1269576219, 88, 9, 0.043126861, -0.1568232371, 99, 17],
+      "uptake_v1": [97, 13, 0.0630730409, 0.545105091, 5, 1, 0.1612743928, -0.048322961, 101, 17]
+     }
+    },
+    "g13": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [100, 16, 0.0510891632, 0.5745351237, 2, 1, 0.1826600633, -0.0483669937, 105, 21],
+      "libpln": [100, 16, 0.0650611963, 0.5338644294, 7, 1, 0.15650175, -0.0530956038, 105, 21],
+      "beta_variance k=800": [99, 15, 0.0006502772, 0.6944580419, 1, 1, 0.2825000457, -0.0039155247, 107, 23],
+      "beta_variance k=1": [98, 17, 0.043126861, 0.1269576219, 91, 12, 0.043126861, -0.1568232371, 103, 20],
+      "uptake_v1": [100, 16, 0.0630730409, 0.545105091, 5, 1, 0.1612743928, -0.048322961, 104, 20]
+     }
+    }
+   },
+   "trials": []
+  },
+  {
+   "compound": "Rapamycin",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Rapamycin > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Neg",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1455, 2152, 2708],
+     "values": {
+      "legacy": [0.3826716577, 0.5148669404],
+      "libpln": [0.40711786, 0.635638198],
+      "beta_variance k=800": [0.8456679144, 0.007499376],
+      "beta_variance k=1": [0.8456679144, 0.8536138969],
+      "uptake_v1": [0.3826716577, 0.635638198]
+     },
+     "evidence": [
+      {
+       "from": "Rapamycin",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "strength": 0.3826716577,
+       "confidence": 0.97790492,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_19587680", "PMID_20074526", "PMID_20974732", "PMID_22107964", "PMID_22560223", "PMID_23698443", "PMID_24332851", "PMID_24341993", "PMID_24409289", "PMID_26676933", "PMID_27091134", "PMID_27549339", "PMID_28025308", "PMID_29874838", "PMID_30269951", "PMID_30970250", "PMID_33008901", "PMID_33145977"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Rapamycin"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "nulls": [],
+   "by_group": {
+    "g1": {
+     "routes": [0],
+     "rows": {
+      "legacy": [88, 4, 0.1970249856, 0.7, 1, 1, 0.3101671091, 0.0924142112, 91, 7],
+      "libpln": [85, 3, 0.2587796629, 0.7, 1, 1, 0.3283213432, 0.1398674763, 91, 7],
+      "beta_variance k=800": [91, 7, 0.0063419816, 0.700329455, 1, 1, 0.2883459444, 0.001912635, 98, 14],
+      "beta_variance k=1": [3, 3, 0.7218738839, 0.7926857197, 1, 1, 0.7218738839, 0.5380823881, 21, 6],
+      "uptake_v1": [85, 3, 0.2432407229, 0.7, 1, 1, 0.3199227222, 0.1314688552, 91, 7]
+     }
+    },
+    "g2": {
+     "routes": [0],
+     "rows": {
+      "legacy": [88, 4, 0.1970249856, 0.7, 1, 1, 0.3101671091, 0.0924142112, 90, 6],
+      "libpln": [85, 3, 0.2587796629, 0.7, 1, 1, 0.3283213432, 0.1398674763, 90, 6],
+      "beta_variance k=800": [90, 6, 0.0063419816, 0.700329455, 1, 1, 0.2883459444, 0.001912635, 93, 9],
+      "beta_variance k=1": [3, 3, 0.7218738839, 0.7926857197, 1, 1, 0.7218738839, 0.5380823881, 21, 6],
+      "uptake_v1": [85, 3, 0.2432407229, 0.7, 1, 1, 0.3199227222, 0.1314688552, 90, 6]
+     }
+    },
+    "g3": {
+     "routes": [0],
+     "rows": {
+      "legacy": [88, 4, 0.1970249856, 0.7, 1, 1, 0.3101671091, 0.0924142112, 90, 6],
+      "libpln": [85, 3, 0.2587796629, 0.7, 1, 1, 0.3283213432, 0.1398674763, 90, 6],
+      "beta_variance k=800": [90, 6, 0.0063419816, 0.700329455, 1, 1, 0.2883459444, 0.001912635, 94, 10],
+      "beta_variance k=1": [3, 3, 0.7218738839, 0.7926857197, 1, 1, 0.7218738839, 0.5380823881, 21, 6],
+      "uptake_v1": [85, 3, 0.2432407229, 0.7, 1, 1, 0.3199227222, 0.1314688552, 90, 6]
+     }
+    },
+    "g6": {
+     "routes": [0],
+     "rows": {
+      "legacy": [88, 4, 0.1970249856, 0.7, 1, 1, 0.3101671091, 0.0924142112, 90, 6],
+      "libpln": [85, 3, 0.2587796629, 0.7, 1, 1, 0.3283213432, 0.1398674763, 90, 6],
+      "beta_variance k=800": [90, 6, 0.0063419816, 0.700329455, 1, 1, 0.2883459444, 0.001912635, 97, 13],
+      "beta_variance k=1": [3, 3, 0.7218738839, 0.7926857197, 1, 1, 0.7218738839, 0.5380823881, 21, 6],
+      "uptake_v1": [85, 3, 0.2432407229, 0.7, 1, 1, 0.3199227222, 0.1314688552, 90, 6]
+     }
+    },
+    "g7": {
+     "routes": [0],
+     "rows": {
+      "legacy": [88, 4, 0.1970249856, 0.7, 1, 1, 0.3101671091, 0.0924142112, 91, 7],
+      "libpln": [85, 3, 0.2587796629, 0.7, 1, 1, 0.3283213432, 0.1398674763, 91, 7],
+      "beta_variance k=800": [91, 7, 0.0063419816, 0.700329455, 1, 1, 0.2883459444, 0.001912635, 98, 14],
+      "beta_variance k=1": [3, 3, 0.7218738839, 0.7926857197, 1, 1, 0.7218738839, 0.5380823881, 21, 6],
+      "uptake_v1": [85, 3, 0.2432407229, 0.7, 1, 1, 0.3199227222, 0.1314688552, 91, 7]
+     }
+    },
+    "g8": {
+     "routes": [0],
+     "rows": {
+      "legacy": [88, 4, 0.1970249856, 0.7, 1, 1, 0.3101671091, 0.0924142112, 91, 7],
+      "libpln": [85, 3, 0.2587796629, 0.7, 1, 1, 0.3283213432, 0.1398674763, 91, 7],
+      "beta_variance k=800": [91, 7, 0.0063419816, 0.700329455, 1, 1, 0.2883459444, 0.001912635, 95, 11],
+      "beta_variance k=1": [3, 3, 0.7218738839, 0.7926857197, 1, 1, 0.7218738839, 0.5380823881, 21, 6],
+      "uptake_v1": [85, 3, 0.2432407229, 0.7, 1, 1, 0.3199227222, 0.1314688552, 91, 7]
+     }
+    },
+    "g9": {
+     "routes": [0],
+     "rows": {
+      "legacy": [88, 4, 0.1970249856, 0.7, 1, 1, 0.3101671091, 0.0924142112, 91, 7],
+      "libpln": [85, 3, 0.2587796629, 0.7, 1, 1, 0.3283213432, 0.1398674763, 91, 7],
+      "beta_variance k=800": [91, 7, 0.0063419816, 0.700329455, 1, 1, 0.2883459444, 0.001912635, 95, 11],
+      "beta_variance k=1": [3, 3, 0.7218738839, 0.7926857197, 1, 1, 0.7218738839, 0.5380823881, 21, 6],
+      "uptake_v1": [85, 3, 0.2432407229, 0.7, 1, 1, 0.3199227222, 0.1314688552, 91, 7]
+     }
+    },
+    "g10": {
+     "routes": [0],
+     "rows": {
+      "legacy": [88, 4, 0.1970249856, 0.7, 1, 1, 0.3101671091, 0.0924142112, 90, 6],
+      "libpln": [85, 3, 0.2587796629, 0.7, 1, 1, 0.3283213432, 0.1398674763, 90, 6],
+      "beta_variance k=800": [90, 6, 0.0063419816, 0.700329455, 1, 1, 0.2883459444, 0.001912635, 94, 10],
+      "beta_variance k=1": [3, 3, 0.7218738839, 0.7926857197, 1, 1, 0.7218738839, 0.5380823881, 21, 6],
+      "uptake_v1": [85, 3, 0.2432407229, 0.7, 1, 1, 0.3199227222, 0.1314688552, 90, 6]
+     }
+    },
+    "g11": {
+     "routes": [0],
+     "rows": {
+      "legacy": [88, 4, 0.1970249856, 0.7, 1, 1, 0.3101671091, 0.0924142112, 91, 7],
+      "libpln": [85, 3, 0.2587796629, 0.7, 1, 1, 0.3283213432, 0.1398674763, 91, 7],
+      "beta_variance k=800": [91, 7, 0.0063419816, 0.700329455, 1, 1, 0.2883459444, 0.001912635, 94, 10],
+      "beta_variance k=1": [3, 3, 0.7218738839, 0.7926857197, 1, 1, 0.7218738839, 0.5380823881, 21, 6],
+      "uptake_v1": [85, 3, 0.2432407229, 0.7, 1, 1, 0.3199227222, 0.1314688552, 91, 7]
+     }
+    },
+    "g13": {
+     "routes": [0],
+     "rows": {
+      "legacy": [88, 4, 0.1970249856, 0.7, 1, 1, 0.3101671091, 0.0924142112, 90, 6],
+      "libpln": [85, 3, 0.2587796629, 0.7, 1, 1, 0.3283213432, 0.1398674763, 90, 6],
+      "beta_variance k=800": [90, 6, 0.0063419816, 0.700329455, 1, 1, 0.2883459444, 0.001912635, 97, 13],
+      "beta_variance k=1": [3, 3, 0.7218738839, 0.7926857197, 1, 1, 0.7218738839, 0.5380823881, 21, 6],
+      "uptake_v1": [85, 3, 0.2432407229, 0.7, 1, 1, 0.3199227222, 0.1314688552, 90, 6]
+     }
+    }
+   },
+   "trials": []
+  },
+  {
+   "compound": "Resveratrol",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Resveratrol > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Pos",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1455, 2167, 2709],
+     "values": {
+      "legacy": [0.0940302126, 0.4859350173],
+      "libpln": [0.1299066162, 0.5999197744],
+      "beta_variance k=800": [0.7735075532, 0.0042206222],
+      "beta_variance k=1": [0.7735075532, 0.7680944868],
+      "uptake_v1": [0.0940302126, 0.5999197744]
+     },
+     "evidence": [
+      {
+       "from": "Resveratrol",
+       "to": "AnimalLifespan",
+       "sign": "Neg",
+       "strength": 0.0940302126,
+       "confidence": 0.9229534991,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_15684413", "PMID_17875315", "PMID_19264118", "PMID_20974732", "PMID_22083438", "PMID_23600385", "PMID_24133070", "PMID_25848933", "PMID_28412652", "PMID_29324667"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Resveratrol"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    },
+    {
+     "path": "Resveratrol > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Neg",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1455, 2168, 2709],
+     "values": {
+      "legacy": [0.2453626206, 0.5113086094],
+      "libpln": [0.2752462608, 0.6312451967],
+      "beta_variance k=800": [0.8113406551, 0.0056295508],
+      "beta_variance k=1": [0.8113406551, 0.8152667859],
+      "uptake_v1": [0.2453626206, 0.6312451967]
+     },
+     "evidence": [
+      {
+       "from": "Resveratrol",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "strength": 0.2453626206,
+       "confidence": 0.9711464565,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_12939617", "PMID_15254550", "PMID_15684413", "PMID_16256736", "PMID_16461283", "PMID_17156081", "PMID_17460219", "PMID_17875315", "PMID_19264118", "PMID_20974732", "PMID_21364612", "PMID_21597195", "PMID_22083438", "PMID_22451473", "PMID_22484922", "PMID_22868943", "PMID_22950425", "PMID_22960591", "PMID_23220248", "PMID_23439553", "PMID_23600385", "PMID_23698443", "PMID_24133070", "PMID_25569124", "PMID_25848933", "PMID_25976661", "PMID_27190265", "PMID_27683245", "PMID_27732590", "PMID_27882602", "PMID_28727758", "PMID_29874838", "PMID_30320257", "PMID_31281576", "PMID_31820364"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Resveratrol"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "nulls": [],
+   "by_group": {
+    "g1": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [92, 8, 0.0797634473, 0.654307427, 1, 1, 0.241390027, 0.0129240685, 101, 17],
+      "libpln": [94, 10, 0.0958143322, 0.6220664521, 1, 1, 0.2091490521, 0.0154578071, 101, 17],
+      "beta_variance k=800": [99, 15, 0.0013028002, 0.6969241001, 1, 1, 0.2847068209, -0.0018890171, 105, 21],
+      "beta_variance k=1": [94, 14, 0.0673322011, 0.1693039561, 92, 13, 0.0673322011, -0.1319055918, 103, 21],
+      "uptake_v1": [92, 8, 0.0984733918, 0.643589416, 1, 1, 0.230672016, 0.0268412195, 101, 17]
+     }
+    },
+    "g2": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [91, 7, 0.0797634473, 0.654307427, 1, 1, 0.241390027, 0.0129240685, 96, 12],
+      "libpln": [93, 9, 0.0958143322, 0.6220664521, 1, 1, 0.2091490521, 0.0154578071, 96, 12],
+      "beta_variance k=800": [94, 10, 0.0013028002, 0.6969241001, 1, 1, 0.2847068209, -0.0018890171, 100, 16],
+      "beta_variance k=1": [89, 9, 0.0673322011, 0.1693039561, 87, 8, 0.0673322011, -0.1319055918, 98, 16],
+      "uptake_v1": [91, 7, 0.0984733918, 0.643589416, 1, 1, 0.230672016, 0.0268412195, 96, 12]
+     }
+    },
+    "g3": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [91, 7, 0.0797634473, 0.654307427, 1, 1, 0.241390027, 0.0129240685, 97, 13],
+      "libpln": [93, 9, 0.0958143322, 0.6220664521, 1, 1, 0.2091490521, 0.0154578071, 97, 13],
+      "beta_variance k=800": [95, 11, 0.0013028002, 0.6969241001, 1, 1, 0.2847068209, -0.0018890171, 101, 17],
+      "beta_variance k=1": [90, 10, 0.0673322011, 0.1693039561, 88, 9, 0.0673322011, -0.1319055918, 99, 17],
+      "uptake_v1": [91, 7, 0.0984733918, 0.643589416, 1, 1, 0.230672016, 0.0268412195, 97, 13]
+     }
+    },
+    "g6": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [91, 7, 0.0797634473, 0.654307427, 1, 1, 0.241390027, 0.0129240685, 100, 16],
+      "libpln": [93, 9, 0.0958143322, 0.6220664521, 1, 1, 0.2091490521, 0.0154578071, 100, 16],
+      "beta_variance k=800": [98, 14, 0.0013028002, 0.6969241001, 1, 1, 0.2847068209, -0.0018890171, 104, 20],
+      "beta_variance k=1": [93, 13, 0.0673322011, 0.1693039561, 91, 12, 0.0673322011, -0.1319055918, 102, 20],
+      "uptake_v1": [91, 7, 0.0984733918, 0.643589416, 1, 1, 0.230672016, 0.0268412195, 100, 16]
+     }
+    },
+    "g7": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [92, 8, 0.0797634473, 0.654307427, 1, 1, 0.241390027, 0.0129240685, 101, 17],
+      "libpln": [94, 10, 0.0958143322, 0.6220664521, 1, 1, 0.2091490521, 0.0154578071, 101, 17],
+      "beta_variance k=800": [99, 15, 0.0013028002, 0.6969241001, 1, 1, 0.2847068209, -0.0018890171, 105, 21],
+      "beta_variance k=1": [94, 14, 0.0673322011, 0.1693039561, 92, 13, 0.0673322011, -0.1319055918, 103, 21],
+      "uptake_v1": [92, 8, 0.0984733918, 0.643589416, 1, 1, 0.230672016, 0.0268412195, 101, 17]
+     }
+    },
+    "g8": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [92, 8, 0.0797634473, 0.654307427, 1, 1, 0.241390027, 0.0129240685, 98, 14],
+      "libpln": [94, 10, 0.0958143322, 0.6220664521, 1, 1, 0.2091490521, 0.0154578071, 98, 14],
+      "beta_variance k=800": [96, 12, 0.0013028002, 0.6969241001, 1, 1, 0.2847068209, -0.0018890171, 102, 18],
+      "beta_variance k=1": [91, 11, 0.0673322011, 0.1693039561, 89, 10, 0.0673322011, -0.1319055918, 100, 18],
+      "uptake_v1": [92, 8, 0.0984733918, 0.643589416, 1, 1, 0.230672016, 0.0268412195, 98, 14]
+     }
+    },
+    "g9": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [92, 8, 0.0797634473, 0.654307427, 1, 1, 0.241390027, 0.0129240685, 98, 14],
+      "libpln": [94, 10, 0.0958143322, 0.6220664521, 1, 1, 0.2091490521, 0.0154578071, 98, 14],
+      "beta_variance k=800": [96, 12, 0.0013028002, 0.6969241001, 1, 1, 0.2847068209, -0.0018890171, 102, 18],
+      "beta_variance k=1": [91, 11, 0.0673322011, 0.1693039561, 89, 10, 0.0673322011, -0.1319055918, 100, 18],
+      "uptake_v1": [92, 8, 0.0984733918, 0.643589416, 1, 1, 0.230672016, 0.0268412195, 98, 14]
+     }
+    },
+    "g10": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [91, 7, 0.0797634473, 0.654307427, 1, 1, 0.241390027, 0.0129240685, 97, 13],
+      "libpln": [93, 9, 0.0958143322, 0.6220664521, 1, 1, 0.2091490521, 0.0154578071, 97, 13],
+      "beta_variance k=800": [95, 11, 0.0013028002, 0.6969241001, 1, 1, 0.2847068209, -0.0018890171, 101, 17],
+      "beta_variance k=1": [90, 10, 0.0673322011, 0.1693039561, 88, 9, 0.0673322011, -0.1319055918, 99, 17],
+      "uptake_v1": [91, 7, 0.0984733918, 0.643589416, 1, 1, 0.230672016, 0.0268412195, 97, 13]
+     }
+    },
+    "g11": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [92, 8, 0.0797634473, 0.654307427, 1, 1, 0.241390027, 0.0129240685, 97, 13],
+      "libpln": [94, 10, 0.0958143322, 0.6220664521, 1, 1, 0.2091490521, 0.0154578071, 97, 13],
+      "beta_variance k=800": [95, 11, 0.0013028002, 0.6969241001, 1, 1, 0.2847068209, -0.0018890171, 101, 17],
+      "beta_variance k=1": [90, 10, 0.0673322011, 0.1693039561, 88, 9, 0.0673322011, -0.1319055918, 99, 17],
+      "uptake_v1": [92, 8, 0.0984733918, 0.643589416, 1, 1, 0.230672016, 0.0268412195, 97, 13]
+     }
+    },
+    "g13": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [91, 7, 0.0797634473, 0.654307427, 1, 1, 0.241390027, 0.0129240685, 100, 16],
+      "libpln": [93, 9, 0.0958143322, 0.6220664521, 1, 1, 0.2091490521, 0.0154578071, 100, 16],
+      "beta_variance k=800": [98, 14, 0.0013028002, 0.6969241001, 1, 1, 0.2847068209, -0.0018890171, 104, 20],
+      "beta_variance k=1": [93, 13, 0.0673322011, 0.1693039561, 91, 12, 0.0673322011, -0.1319055918, 102, 20],
+      "uptake_v1": [91, 7, 0.0984733918, 0.643589416, 1, 1, 0.230672016, 0.0268412195, 100, 16]
+     }
+    }
+   },
+   "trials": []
+  },
+  {
+   "compound": "SaxagliptinAnhydrous",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "SaxagliptinAnhydrous > Biomarker_HbA1c > AcuteMyocardialInfarction",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [340, 2272],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "SaxagliptinAnhydrous",
+       "to": "Biomarker_HbA1c",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedMetaAnalysis",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:30242726"],
+       "note": "PMID:30242726; Ling 2019 network meta-analysis of 58 RCTs; MetaAnalysisOfRCTs; HbA1c decreased vs placebo for all DPP-4 inhibitors except alogliptin (stated without a number); in type 2 diabetes, 31356 patients, vs pl..."
+      },
+      {
+       "from": "Biomarker_HbA1c",
+       "to": "AcuteMyocardialInfarction",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:22698489"],
+       "note": "PMID:22698489; MendelianRandomization; odds ratio 1.69 (1.28-2.23) per 1-mmol/l (18-mg/dl) increase in nonfasting glucose; myocardial infarction (Copenhagen studies)"
+      }
+     ]
+    },
+    {
+     "path": "SaxagliptinAnhydrous > Biomarker_HbA1c > CoronaryHeartDisease",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [341, 2272],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "SaxagliptinAnhydrous",
+       "to": "Biomarker_HbA1c",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedMetaAnalysis",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:30242726"],
+       "note": "PMID:30242726; Ling 2019 network meta-analysis of 58 RCTs; MetaAnalysisOfRCTs; HbA1c decreased vs placebo for all DPP-4 inhibitors except alogliptin (stated without a number); in type 2 diabetes, 31356 patients, vs pl..."
+      },
+      {
+       "from": "Biomarker_HbA1c",
+       "to": "CoronaryHeartDisease",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:29950300"],
+       "note": "PMID:29950300; MendelianRandomization; odds ratio 1.5 (1.08-2.11) per 1 percentage point higher HbA1c; coronary artery disease (the composite CVD outcome was not significant: OR 1.11, 0.83-1.48, so the link ends at Co..."
+      }
+     ]
+    }
+   ],
+   "nulls": [
+    {
+     "pmid": "23992601",
+     "disease": "CardiovascularDisease",
+     "tier": "SingleHumanTrial",
+     "strength": 0.0,
+     "confidence": 0.7,
+     "applied": true
+    }
+   ],
+   "by_group": {
+    "g1": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [96, 12, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 101, 17],
+      "libpln": [98, 14, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 101, 17],
+      "beta_variance k=800": [97, 13, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 99, 15],
+      "beta_variance k=1": [90, 11, 0.2991015722, 0.4529606545, 49, 8, 0.3234715594, 0.2334437086, 91, 12],
+      "uptake_v1": [96, 12, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 101, 17]
+     }
+    },
+    "g4": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [90, 6, 0.0719135158, 0.4117647059, 73, 1, 0.1844440572, 0.047985782, 91, 7],
+      "libpln": [90, 6, 0.0897968397, 0.4117647059, 73, 1, 0.1904550372, 0.0615789474, 91, 7],
+      "beta_variance k=800": [90, 6, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 91, 7],
+      "beta_variance k=1": [89, 6, 0.2991015722, 0.4529606545, 17, 1, 0.3234715594, 0.2334437086, 90, 7],
+      "uptake_v1": [90, 6, 0.0863431151, 0.4117647059, 73, 1, 0.1880866161, 0.0592105263, 91, 7]
+     }
+    },
+    "g6": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [95, 11, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 100, 16],
+      "libpln": [97, 13, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 100, 16],
+      "beta_variance k=800": [96, 12, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 98, 14],
+      "beta_variance k=1": [88, 10, 0.2991015722, 0.4529606545, 33, 8, 0.3234715594, 0.2334437086, 89, 11],
+      "uptake_v1": [95, 11, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 100, 16]
+     }
+    },
+    "g7": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [96, 12, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 101, 17],
+      "libpln": [98, 14, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 101, 17],
+      "beta_variance k=800": [97, 13, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 99, 15],
+      "beta_variance k=1": [90, 11, 0.2991015722, 0.4529606545, 50, 8, 0.3234715594, 0.2334437086, 91, 12],
+      "uptake_v1": [96, 12, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 101, 17]
+     }
+    },
+    "g13": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [95, 11, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 100, 16],
+      "libpln": [97, 13, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 100, 16],
+      "beta_variance k=800": [96, 12, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 98, 14],
+      "beta_variance k=1": [88, 10, 0.2991015722, 0.4529606545, 48, 8, 0.3234715594, 0.2334437086, 89, 11],
+      "uptake_v1": [95, 11, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 100, 16]
+     }
+    }
+   },
+   "trials": []
+  },
+  {
+   "compound": "Sitagliptin",
+   "group": "no_direct_link",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Sitagliptin > Biomarker_HbA1c > AcuteMyocardialInfarction",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [340, 2316],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "Sitagliptin",
+       "to": "Biomarker_HbA1c",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedMetaAnalysis",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:30242726"],
+       "note": "PMID:30242726; Ling 2019 network meta-analysis of 58 RCTs; MetaAnalysisOfRCTs; HbA1c decreased vs placebo for all DPP-4 inhibitors except alogliptin (stated without a number); in type 2 diabetes, 31356 patients, vs pl..."
+      },
+      {
+       "from": "Biomarker_HbA1c",
+       "to": "AcuteMyocardialInfarction",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:22698489"],
+       "note": "PMID:22698489; MendelianRandomization; odds ratio 1.69 (1.28-2.23) per 1-mmol/l (18-mg/dl) increase in nonfasting glucose; myocardial infarction (Copenhagen studies)"
+      }
+     ]
+    },
+    {
+     "path": "Sitagliptin > Biomarker_HbA1c > CoronaryHeartDisease",
+     "sign": "Neg",
+     "kind": "biomarker",
+     "links": 2,
+     "stamp": [341, 2316],
+     "values": {
+      "legacy": [0.25, 0.57375],
+      "libpln": [0.26, 0.6375],
+      "beta_variance k=800": [0.5, 0.0135420727],
+      "beta_variance k=1": [0.5, 0.8322916667],
+      "uptake_v1": [0.25, 0.6375]
+     },
+     "evidence": [
+      {
+       "from": "Sitagliptin",
+       "to": "Biomarker_HbA1c",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.85,
+       "source": "PubMedMetaAnalysis",
+       "tier": "MultipleHumanTrials",
+       "study": ["PMID:30242726"],
+       "note": "PMID:30242726; Ling 2019 network meta-analysis of 58 RCTs; MetaAnalysisOfRCTs; HbA1c decreased vs placebo for all DPP-4 inhibitors except alogliptin (stated without a number); in type 2 diabetes, 31356 patients, vs pl..."
+      },
+      {
+       "from": "Biomarker_HbA1c",
+       "to": "CoronaryHeartDisease",
+       "sign": "Pos",
+       "strength": 0.5,
+       "confidence": 0.75,
+       "source": "PubMedMendelianRandomization",
+       "tier": "MendelianRandomization",
+       "study": ["PMID:29950300"],
+       "note": "PMID:29950300; MendelianRandomization; odds ratio 1.5 (1.08-2.11) per 1 percentage point higher HbA1c; coronary artery disease (the composite CVD outcome was not significant: OR 1.11, 0.83-1.48, so the link ends at Co..."
+      }
+     ]
+    }
+   ],
+   "nulls": [
+    {
+     "pmid": "26052984",
+     "disease": "CardiovascularDisease",
+     "tier": "SingleHumanTrial",
+     "strength": 0.0,
+     "confidence": 0.7,
+     "applied": true
+    }
+   ],
+   "by_group": {
+    "g1": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [97, 13, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 101, 17],
+      "libpln": [99, 15, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 101, 17],
+      "beta_variance k=800": [98, 14, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 99, 15],
+      "beta_variance k=1": [91, 12, 0.2991015722, 0.4529606545, 49, 8, 0.3234715594, 0.2334437086, 91, 12],
+      "uptake_v1": [97, 13, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 101, 17]
+     }
+    },
+    "g4": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [91, 7, 0.0719135158, 0.4117647059, 73, 1, 0.1844440572, 0.047985782, 91, 7],
+      "libpln": [91, 7, 0.0897968397, 0.4117647059, 73, 1, 0.1904550372, 0.0615789474, 91, 7],
+      "beta_variance k=800": [91, 7, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 91, 7],
+      "beta_variance k=1": [90, 7, 0.2991015722, 0.4529606545, 17, 1, 0.3234715594, 0.2334437086, 90, 7],
+      "uptake_v1": [91, 7, 0.0863431151, 0.4117647059, 73, 1, 0.1880866161, 0.0592105263, 91, 7]
+     }
+    },
+    "g6": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [96, 12, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 100, 16],
+      "libpln": [98, 14, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 100, 16],
+      "beta_variance k=800": [97, 13, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 98, 14],
+      "beta_variance k=1": [89, 11, 0.2991015722, 0.4529606545, 33, 8, 0.3234715594, 0.2334437086, 89, 11],
+      "uptake_v1": [96, 12, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 100, 16]
+     }
+    },
+    "g7": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [97, 13, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 101, 17],
+      "libpln": [99, 15, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 101, 17],
+      "beta_variance k=800": [98, 14, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 99, 15],
+      "beta_variance k=1": [91, 12, 0.2991015722, 0.4529606545, 50, 8, 0.3234715594, 0.2334437086, 91, 12],
+      "uptake_v1": [97, 13, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 101, 17]
+     }
+    },
+    "g13": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [96, 12, 0.0719135158, 0.4117647059, 69, 1, 0.1844440572, 0.047985782, 100, 16],
+      "libpln": [98, 14, 0.0897968397, 0.4117647059, 69, 1, 0.1904550372, 0.0615789474, 100, 16],
+      "beta_variance k=800": [97, 13, 0.0020507509, 0.4119779467, 73, 1, 0.1696723642, 0.0012083648, 98, 14],
+      "beta_variance k=1": [89, 11, 0.2991015722, 0.4529606545, 48, 8, 0.3234715594, 0.2334437086, 89, 11],
+      "uptake_v1": [96, 12, 0.0863431151, 0.4117647059, 69, 1, 0.1880866161, 0.0592105263, 100, 16]
+     }
+    }
+   },
+   "trials": [
+    {
+     "nct": "NCT00790205",
+     "disease": "CardiovascularDisease",
+     "here": true,
+     "label": "null",
+     "comparison": "sitagliptin vs placebo",
+     "primary_outcome": "First confirmed MACE plus: CV death, nonfatal MI, nonfatal stroke, or unstable angina requiring hospitalization",
+     "quote": "p-value <0.001; Hazard Ratio (HR) 0.98, 95% CI 0.89 to 1.08",
+     "decision": {
+      "kind": "null_trial",
+      "also": [],
+      "reason": "Sitagliptin against placebo on CV death, nonfatal MI, nonfatal stroke or hospitalisation for unstable angina in type 2 diabetes (HR 0.98, 0.89 to 1.08).",
+      "caveat": "A non-inferiority design: non-inferiority shown, no superiority."
+     },
+     "stored_null": ["26052984"]
+    }
+   ]
+  },
+  {
+   "compound": "Spermidine",
+   "group": "cohort_link_only",
+   "section": "investigational",
+   "routes": [
+    {
+     "path": "Spermidine > CardiovascularDisease",
+     "sign": "Neg",
+     "kind": "direct",
+     "links": 1,
+     "stamp": [2362],
+     "values": {
+      "legacy": [0.5, 0.6],
+      "libpln": [0.5, 0.6],
+      "beta_variance k=800": [0.5, 0.6],
+      "beta_variance k=1": [0.5, 0.6],
+      "uptake_v1": [0.5, 0.6]
+     },
+     "evidence": [
+      {
+       "from": "Spermidine",
+       "to": "CardiovascularDisease",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.6,
+       "source": "PubMedObservationalCohort",
+       "tier": "Epidemiological",
+       "study": ["PMID:27841876"],
+       "note": ""
+      }
+     ]
+    },
+    {
+     "path": "Spermidine > CardiovascularDisease",
+     "sign": "Neg",
+     "kind": "direct",
+     "links": 1,
+     "stamp": [2363],
+     "values": {
+      "legacy": [0.5, 0.6],
+      "libpln": [0.5, 0.6],
+      "beta_variance k=800": [0.5, 0.6],
+      "beta_variance k=1": [0.5, 0.6],
+      "uptake_v1": [0.5, 0.6]
+     },
+     "evidence": [
+      {
+       "from": "Spermidine",
+       "to": "CardiovascularDisease",
+       "sign": "Neg",
+       "strength": 0.5,
+       "confidence": 0.6,
+       "source": "PubMedObservationalCohort",
+       "tier": "Epidemiological",
+       "study": ["PMID:36249217"],
+       "note": ""
+      }
+     ]
+    },
+    {
+     "path": "Spermidine > AnimalLifespan > Lifespan > Mortality",
+     "sign": "Neg",
+     "kind": "animal_lifespan",
+     "links": 3,
+     "stamp": [1455, 2364, 2712],
+     "values": {
+      "legacy": [0.5302525253, 0.3973584906],
+      "libpln": [0.5488545253, 0.4905660377],
+      "beta_variance k=800": [0.8825631313, 0.0106996591],
+      "beta_variance k=1": [0.8825631313, 0.831008765],
+      "uptake_v1": [0.5302525253, 0.4905660377]
+     },
+     "evidence": [
+      {
+       "from": "Spermidine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "strength": 0.5302525253,
+       "confidence": 0.7547169811,
+       "source": "DrugAge",
+       "tier": null,
+       "study": ["PMID_19801973", "PMID_27841876", "PMID_28386016", "PMID_31185582"],
+       "note": ""
+      },
+      {
+       "from": "AnimalLifespan",
+       "to": "Lifespan",
+       "sign": "Pos",
+       "strength": 1.0,
+       "confidence": 0.65,
+       "source": "AnimalToHumanTranslation",
+       "tier": "AnimalStudies_Replicated",
+       "study": ["atlas-translation: the animal -> human hop of Spermidine"],
+       "note": ""
+      },
+      {
+       "from": "Lifespan",
+       "to": "Mortality",
+       "sign": "Neg",
+       "strength": 1.0,
+       "confidence": 1.0,
+       "source": null,
+       "tier": null,
+       "study": [],
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "nulls": [],
+   "by_group": {
+    "g1": {
+     "routes": [0, 1, 2],
+     "rows": {
+      "legacy": [70, 1, 0.3969702875, 0.7, 1, 1, 0.4013574368, 0.2645086182, 83, 1],
+      "libpln": [69, 1, 0.4087329676, 0.7, 1, 1, 0.4091758967, 0.2780214094, 83, 1],
+      "beta_variance k=800": [76, 1, 0.3763686714, 0.7, 1, 1, 0.3887814374, 0.2379429178, 85, 2],
+      "beta_variance k=1": [1, 1, 0.7334176978, 0.7334176978, 1, 1, 0.7334176978, 0.5260065423, 23, 6],
+      "uptake_v1": [70, 1, 0.4051236243, 0.7, 1, 1, 0.4067208104, 0.2755663231, 83, 1]
+     }
+    },
+    "g2": {
+     "routes": [0, 1, 2],
+     "rows": {
+      "legacy": [70, 1, 0.3969702875, 0.7, 1, 1, 0.4013574368, 0.2645086182, 83, 1],
+      "libpln": [69, 1, 0.4087329676, 0.7, 1, 1, 0.4091758967, 0.2780214094, 83, 1],
+      "beta_variance k=800": [76, 1, 0.3763686714, 0.7, 1, 1, 0.3887814374, 0.2379429178, 85, 2],
+      "beta_variance k=1": [1, 1, 0.7334176978, 0.7334176978, 1, 1, 0.7334176978, 0.5260065423, 23, 6],
+      "uptake_v1": [70, 1, 0.4051236243, 0.7, 1, 1, 0.4067208104, 0.2755663231, 83, 1]
+     }
+    },
+    "g3": {
+     "routes": [0, 1, 2],
+     "rows": {
+      "legacy": [70, 1, 0.3969702875, 0.7, 1, 1, 0.4013574368, 0.2645086182, 83, 1],
+      "libpln": [69, 1, 0.4087329676, 0.7, 1, 1, 0.4091758967, 0.2780214094, 83, 1],
+      "beta_variance k=800": [76, 1, 0.3763686714, 0.7, 1, 1, 0.3887814374, 0.2379429178, 85, 2],
+      "beta_variance k=1": [1, 1, 0.7334176978, 0.7334176978, 1, 1, 0.7334176978, 0.5260065423, 23, 6],
+      "uptake_v1": [70, 1, 0.4051236243, 0.7, 1, 1, 0.4067208104, 0.2755663231, 83, 1]
+     }
+    },
+    "g4": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "libpln": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "beta_variance k=800": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "beta_variance k=1": [77, 2, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 90, 7],
+      "uptake_v1": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2]
+     }
+    },
+    "g5": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "libpln": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "beta_variance k=800": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "beta_variance k=1": [86, 3, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 88, 4],
+      "uptake_v1": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2]
+     }
+    },
+    "g6": {
+     "routes": [0, 1, 2],
+     "rows": {
+      "legacy": [70, 1, 0.3969702875, 0.7, 1, 1, 0.4013574368, 0.2645086182, 83, 1],
+      "libpln": [69, 1, 0.4087329676, 0.7, 1, 1, 0.4091758967, 0.2780214094, 83, 1],
+      "beta_variance k=800": [76, 1, 0.3763686714, 0.7, 1, 1, 0.3887814374, 0.2379429178, 85, 2],
+      "beta_variance k=1": [1, 1, 0.7334176978, 0.7334176978, 1, 1, 0.7334176978, 0.5260065423, 23, 6],
+      "uptake_v1": [70, 1, 0.4051236243, 0.7, 1, 1, 0.4067208104, 0.2755663231, 83, 1]
+     }
+    },
+    "g7": {
+     "routes": [0, 1, 2],
+     "rows": {
+      "legacy": [70, 1, 0.3969702875, 0.7, 1, 1, 0.4013574368, 0.2645086182, 83, 1],
+      "libpln": [69, 1, 0.4087329676, 0.7, 1, 1, 0.4091758967, 0.2780214094, 83, 1],
+      "beta_variance k=800": [76, 1, 0.3763686714, 0.7, 1, 1, 0.3887814374, 0.2379429178, 85, 2],
+      "beta_variance k=1": [1, 1, 0.7334176978, 0.7334176978, 1, 1, 0.7334176978, 0.5260065423, 23, 6],
+      "uptake_v1": [70, 1, 0.4051236243, 0.7, 1, 1, 0.4067208104, 0.2755663231, 83, 1]
+     }
+    },
+    "g8": {
+     "routes": [0, 1, 2],
+     "rows": {
+      "legacy": [70, 1, 0.3969702875, 0.7, 1, 1, 0.4013574368, 0.2645086182, 83, 1],
+      "libpln": [69, 1, 0.4087329676, 0.7, 1, 1, 0.4091758967, 0.2780214094, 83, 1],
+      "beta_variance k=800": [76, 1, 0.3763686714, 0.7, 1, 1, 0.3887814374, 0.2379429178, 85, 2],
+      "beta_variance k=1": [1, 1, 0.7334176978, 0.7334176978, 1, 1, 0.7334176978, 0.5260065423, 23, 6],
+      "uptake_v1": [70, 1, 0.4051236243, 0.7, 1, 1, 0.4067208104, 0.2755663231, 83, 1]
+     }
+    },
+    "g9": {
+     "routes": [0, 1, 2],
+     "rows": {
+      "legacy": [70, 1, 0.3969702875, 0.7, 1, 1, 0.4013574368, 0.2645086182, 83, 1],
+      "libpln": [69, 1, 0.4087329676, 0.7, 1, 1, 0.4091758967, 0.2780214094, 83, 1],
+      "beta_variance k=800": [76, 1, 0.3763686714, 0.7, 1, 1, 0.3887814374, 0.2379429178, 85, 2],
+      "beta_variance k=1": [1, 1, 0.7334176978, 0.7334176978, 1, 1, 0.7334176978, 0.5260065423, 23, 6],
+      "uptake_v1": [70, 1, 0.4051236243, 0.7, 1, 1, 0.4067208104, 0.2755663231, 83, 1]
+     }
+    },
+    "g10": {
+     "routes": [0, 1, 2],
+     "rows": {
+      "legacy": [70, 1, 0.3969702875, 0.7, 1, 1, 0.4013574368, 0.2645086182, 83, 1],
+      "libpln": [69, 1, 0.4087329676, 0.7, 1, 1, 0.4091758967, 0.2780214094, 83, 1],
+      "beta_variance k=800": [76, 1, 0.3763686714, 0.7, 1, 1, 0.3887814374, 0.2379429178, 85, 2],
+      "beta_variance k=1": [1, 1, 0.7334176978, 0.7334176978, 1, 1, 0.7334176978, 0.5260065423, 23, 6],
+      "uptake_v1": [70, 1, 0.4051236243, 0.7, 1, 1, 0.4067208104, 0.2755663231, 83, 1]
+     }
+    },
+    "g11": {
+     "routes": [0, 1, 2],
+     "rows": {
+      "legacy": [70, 1, 0.3969702875, 0.7, 1, 1, 0.4013574368, 0.2645086182, 83, 1],
+      "libpln": [69, 1, 0.4087329676, 0.7, 1, 1, 0.4091758967, 0.2780214094, 83, 1],
+      "beta_variance k=800": [76, 1, 0.3763686714, 0.7, 1, 1, 0.3887814374, 0.2379429178, 85, 2],
+      "beta_variance k=1": [1, 1, 0.7334176978, 0.7334176978, 1, 1, 0.7334176978, 0.5260065423, 23, 6],
+      "uptake_v1": [70, 1, 0.4051236243, 0.7, 1, 1, 0.4067208104, 0.2755663231, 83, 1]
+     }
+    },
+    "g12": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "libpln": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "beta_variance k=800": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "beta_variance k=1": [81, 2, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 86, 3],
+      "uptake_v1": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2]
+     }
+    },
+    "g13": {
+     "routes": [0, 1, 2],
+     "rows": {
+      "legacy": [70, 1, 0.3969702875, 0.7, 1, 1, 0.4013574368, 0.2645086182, 83, 1],
+      "libpln": [69, 1, 0.4087329676, 0.7, 1, 1, 0.4091758967, 0.2780214094, 83, 1],
+      "beta_variance k=800": [76, 1, 0.3763686714, 0.7, 1, 1, 0.3887814374, 0.2379429178, 85, 2],
+      "beta_variance k=1": [1, 1, 0.7334176978, 0.7334176978, 1, 1, 0.7334176978, 0.5260065423, 23, 6],
+      "uptake_v1": [70, 1, 0.4051236243, 0.7, 1, 1, 0.4067208104, 0.2755663231, 83, 1]
+     }
+    },
+    "g14": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "libpln": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "beta_variance k=800": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "beta_variance k=1": [81, 2, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 86, 3],
+      "uptake_v1": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2]
+     }
+    },
+    "g15": {
+     "routes": [0, 1],
+     "rows": {
+      "legacy": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "libpln": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "beta_variance k=800": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2],
+      "beta_variance k=1": [81, 2, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 87, 3],
+      "uptake_v1": [76, 1, 0.375, 0.7, 1, 1, 0.3879382105, 0.2368421053, 85, 2]
+     }
+    }
+   },
+   "trials": []
+  }
+ ],
+ "not_positive": [
+  {
+   "compound": "Dimethyl_fumarate",
+   "group": "no_direct_link",
+   "best_score": -0.0029544233,
+   "trials": []
+  },
+  {
+   "compound": "Fisetin",
+   "group": "no_direct_link",
+   "best_score": -0.000709644,
+   "trials": []
+  },
+  {
+   "compound": "Metformin",
+   "group": "no_direct_link",
+   "best_score": -0.0026589172,
+   "trials": ["NCT00038727", "NCT00159536"]
+  },
+  {
+   "compound": "Nicotinamide_riboside",
+   "group": "no_direct_link",
+   "best_score": -0.0007236157,
+   "trials": []
+  },
+  {
+   "compound": "Sulindac",
+   "group": "no_direct_link",
+   "best_score": -0.0035334481,
+   "trials": []
+  }
+ ],
+ "summary": {
+  "pairs": 17,
+  "by_group": {
+   "no_direct_link": 16,
+   "cohort_link_only": 1
+  },
+  "cases": 35,
+  "case_groups": 15,
+  "by_movement": ["Nicotinamide_mononucleotide", "Mycophenolic_acid", "Meclizine", "Everolimus", "Alpha_ketoglutarate", "Glycine", "Resveratrol", "Inclisiran", "Quercetin", "Nordihydroguaiaretic_acid", "Rapamycin", "N_17alphaestradiol", "Linagliptin", "Lixisenatide", "SaxagliptinAnhydrous", "Sitagliptin", "Spermidine"],
+  "by_spread": ["Nicotinamide_mononucleotide", "Everolimus", "Meclizine", "Alpha_ketoglutarate", "Glycine", "Nordihydroguaiaretic_acid", "Resveratrol", "N_17alphaestradiol", "Rapamycin", "Inclisiran", "Linagliptin", "Lixisenatide", "SaxagliptinAnhydrous", "Sitagliptin", "Spermidine", "Quercetin", "Mycophenolic_acid"],
+  "tested_here": ["Lixisenatide", "Sitagliptin"],
+  "tested_elsewhere_only": [],
+  "stored_nulls": ["Linagliptin", "Lixisenatide", "SaxagliptinAnhydrous", "Sitagliptin"],
+  "tested_any": ["Linagliptin", "Lixisenatide", "SaxagliptinAnhydrous", "Sitagliptin"],
+  "link_alone_is_score": {
+   "legacy": 7,
+   "libpln": 7,
+   "beta_variance k=800": 2,
+   "beta_variance k=1": 1,
+   "uptake_v1": 7
+  },
+  "link_value": 0.7,
+  "gain_ordered_the_same_under": ["legacy", "uptake_v1"],
+  "views": {
+   "Alpha_ketoglutarate": {
+    "compound": "Alpha_ketoglutarate",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 27,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.6201235105,
+     "libpln": 0.5813608796,
+     "beta_variance k=800": 0.6963341734,
+     "beta_variance k=1": 0.1248565703,
+     "uptake_v1": 0.60138705
+    },
+    "typical": {
+     "legacy": 0.2072061105,
+     "libpln": 0.1684434796,
+     "beta_variance k=800": 0.2840135746,
+     "beta_variance k=1": 0.0,
+     "uptake_v1": 0.18846965
+    },
+    "drop": {
+     "legacy": -0.0434225216,
+     "libpln": -0.0569521129,
+     "beta_variance k=800": -0.0026540967,
+     "beta_variance k=1": -0.2063132029,
+     "uptake_v1": -0.0473386505
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 10,
+    "rank_spread": 10,
+    "widest_spread": 10,
+    "widest_group": "g1",
+    "widest_ranks": [16, 11, 21, 17, 16],
+    "kinds": ["animal_lifespan"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": []
+   },
+   "Everolimus": {
+    "compound": "Everolimus",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 27,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.6357090164,
+     "libpln": 0.6168415301,
+     "beta_variance k=800": 0.6928485311,
+     "beta_variance k=1": 0.1460839163,
+     "uptake_v1": 0.6206284153
+    },
+    "typical": {
+     "legacy": 0.230650524,
+     "libpln": 0.2151784942,
+     "beta_variance k=800": 0.2810260899,
+     "beta_variance k=1": 0.0,
+     "uptake_v1": 0.2176707178
+    },
+    "drop": {
+     "legacy": -0.0428790937,
+     "libpln": -0.0547282238,
+     "beta_variance k=800": -0.0052952354,
+     "beta_variance k=1": -0.2446272273,
+     "uptake_v1": -0.0522360002
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 12,
+    "rank_spread": 91,
+    "widest_spread": 12,
+    "widest_group": "g1",
+    "widest_ranks": [14, 16, 4, 4, 14],
+    "kinds": ["animal_lifespan"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": []
+   },
+   "Glycine": {
+    "compound": "Glycine",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 27,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.6081918218,
+     "libpln": 0.5677287199,
+     "beta_variance k=800": 0.6961043279,
+     "beta_variance k=1": 0.119361756,
+     "uptake_v1": 0.5866565701
+    },
+    "typical": {
+     "legacy": 0.1952744218,
+     "libpln": 0.1548113199,
+     "beta_variance k=800": 0.2838171611,
+     "beta_variance k=1": 0.0,
+     "uptake_v1": 0.1737391701
+    },
+    "drop": {
+     "legacy": -0.0503736257,
+     "libpln": -0.0645644337,
+     "beta_variance k=800": -0.0028272666,
+     "beta_variance k=1": -0.2059236574,
+     "uptake_v1": -0.0553253462
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 9,
+    "rank_spread": 9,
+    "widest_spread": 9,
+    "widest_group": "g1",
+    "widest_ranks": [9, 8, 17, 15, 9],
+    "kinds": ["animal_lifespan"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": []
+   },
+   "Inclisiran": {
+    "compound": "Inclisiran",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 22,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.5565625,
+     "libpln": 0.53425,
+     "beta_variance k=800": 0.6932289637,
+     "beta_variance k=1": 0.2838541667,
+     "uptake_v1": 0.540625
+    },
+    "typical": {
+     "legacy": 0.1436451,
+     "libpln": 0.1213326,
+     "beta_variance k=800": 0.2811848448,
+     "beta_variance k=1": 0.0,
+     "uptake_v1": 0.1277076
+    },
+    "drop": {
+     "legacy": -0.0715239842,
+     "libpln": -0.0759531603,
+     "beta_variance k=800": -0.0047202854,
+     "beta_variance k=1": -0.1170442611,
+     "uptake_v1": -0.0730318849
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 3,
+    "rank_spread": 10,
+    "widest_spread": 3,
+    "widest_group": "g1",
+    "widest_ranks": [6, 5, 5, 8, 7],
+    "kinds": ["biomarker"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": []
+   },
+   "Linagliptin": {
+    "compound": "Linagliptin",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 17,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.3398511901,
+     "libpln": 0.3219678662,
+     "beta_variance k=800": 0.4099271958,
+     "beta_variance k=1": 0.1538590823,
+     "uptake_v1": 0.3254215908
+    },
+    "typical": {
+     "legacy": 0.1125305414,
+     "libpln": 0.1006581975,
+     "beta_variance k=800": 0.1676216133,
+     "beta_variance k=1": 0.0243699872,
+     "uptake_v1": 0.101743501
+    },
+    "drop": {
+     "legacy": -0.0239277338,
+     "libpln": -0.0282178923,
+     "beta_variance k=800": -0.0008423861,
+     "beta_variance k=1": -0.0656578636,
+     "uptake_v1": -0.0271325888
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 3,
+    "rank_spread": 8,
+    "widest_spread": 3,
+    "widest_group": "g1",
+    "widest_ranks": [10, 12, 11, 9, 10],
+    "kinds": ["biomarker"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": ["30418475"]
+   },
+   "Lixisenatide": {
+    "compound": "Lixisenatide",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 29,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.3398511901,
+     "libpln": 0.3219678662,
+     "beta_variance k=800": 0.4099271958,
+     "beta_variance k=1": 0.1538590823,
+     "uptake_v1": 0.3254215908
+    },
+    "typical": {
+     "legacy": 0.1125305414,
+     "libpln": 0.1006581975,
+     "beta_variance k=800": 0.1676216133,
+     "beta_variance k=1": 0.0243699872,
+     "uptake_v1": 0.101743501
+    },
+    "drop": {
+     "legacy": -0.0239277338,
+     "libpln": -0.0282178923,
+     "beta_variance k=800": -0.0008423861,
+     "beta_variance k=1": -0.0656578636,
+     "uptake_v1": -0.0271325888
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 3,
+    "rank_spread": 8,
+    "widest_spread": 3,
+    "widest_group": "g1",
+    "widest_ranks": [11, 13, 12, 10, 11],
+    "kinds": ["biomarker"],
+    "tested_here": ["NCT01147250"],
+    "tested_elsewhere": [],
+    "stored_nulls": ["26630143"]
+   },
+   "Meclizine": {
+    "compound": "Meclizine",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 27,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.6381934783,
+     "libpln": 0.6035513043,
+     "beta_variance k=800": 0.6965787992,
+     "beta_variance k=1": 0.1344351666,
+     "uptake_v1": 0.6236956522
+    },
+    "typical": {
+     "legacy": 0.2252760783,
+     "libpln": 0.1906339043,
+     "beta_variance k=800": 0.2842224643,
+     "beta_variance k=1": 0.0,
+     "uptake_v1": 0.2107782522
+    },
+    "drop": {
+     "legacy": -0.0340617696,
+     "libpln": -0.0474485116,
+     "beta_variance k=800": -0.0024700528,
+     "beta_variance k=1": -0.2082751587,
+     "uptake_v1": -0.0375383794
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 10,
+    "rank_spread": 87,
+    "widest_spread": 10,
+    "widest_group": "g1",
+    "widest_ranks": [15, 9, 8, 5, 15],
+    "kinds": ["animal_lifespan"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": []
+   },
+   "Mycophenolic_acid": {
+    "compound": "Mycophenolic_acid",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 27,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.6658528353,
+     "libpln": 0.6361864257,
+     "beta_variance k=800": 0.6969724706,
+     "beta_variance k=1": 0.1487897962,
+     "uptake_v1": 0.6578430065
+    },
+    "typical": {
+     "legacy": 0.2529354353,
+     "libpln": 0.2232690257,
+     "beta_variance k=800": 0.2845582398,
+     "beta_variance k=1": 0.0,
+     "uptake_v1": 0.2449256065
+    },
+    "drop": {
+     "legacy": -0.0187658852,
+     "libpln": -0.031237443,
+     "beta_variance k=800": -0.0021745296,
+     "beta_variance k=1": -0.2092057249,
+     "uptake_v1": -0.0206363097
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 1,
+    "rank_spread": 2,
+    "widest_spread": 1,
+    "widest_group": "g1",
+    "widest_ranks": [18, 18, 18, 19, 18],
+    "kinds": ["animal_lifespan"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": []
+   },
+   "N_17alphaestradiol": {
+    "compound": "N_17alphaestradiol",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 27,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.4940414026,
+     "libpln": 0.4309784994,
+     "beta_variance k=800": 0.6936379539,
+     "beta_variance k=1": 0.0678011976,
+     "uptake_v1": 0.4457301267
+    },
+    "typical": {
+     "legacy": 0.1091444583,
+     "libpln": 0.0656774351,
+     "beta_variance k=800": 0.2817040967,
+     "beta_variance k=1": 0.0,
+     "uptake_v1": 0.0725440055
+    },
+    "drop": {
+     "legacy": -0.1101063153,
+     "libpln": -0.1252238166,
+     "beta_variance k=800": -0.004694691,
+     "beta_variance k=1": -0.1827715916,
+     "uptake_v1": -0.1183572462
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 4,
+    "rank_spread": 88,
+    "widest_spread": 4,
+    "widest_group": "g1",
+    "widest_ranks": [3, 2, 6, 2, 2],
+    "kinds": ["animal_lifespan"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": []
+   },
+   "Nicotinamide_mononucleotide": {
+    "compound": "Nicotinamide_mononucleotide",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 27,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.7,
+     "libpln": 0.697228,
+     "beta_variance k=800": 0.697384475,
+     "beta_variance k=1": 0.1675213675,
+     "uptake_v1": 0.7
+    },
+    "typical": {
+     "legacy": 0.2870826,
+     "libpln": 0.2843106,
+     "beta_variance k=800": 0.284909013,
+     "beta_variance k=1": 0.0,
+     "uptake_v1": 0.2870826
+    },
+    "drop": {
+     "legacy": 0.0,
+     "libpln": -0.0018975521,
+     "beta_variance k=800": -0.0018663277,
+     "beta_variance k=1": -0.2094017094,
+     "uptake_v1": 0.0
+    },
+    "positive_under": ["libpln", "beta_variance k=800", "beta_variance k=1"],
+    "section_rank_spread": 13,
+    "rank_spread": 82,
+    "widest_spread": 13,
+    "widest_group": "g1",
+    "widest_ranks": [19, 19, 10, 6, 19],
+    "kinds": ["animal_lifespan"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": []
+   },
+   "Nordihydroguaiaretic_acid": {
+    "compound": "Nordihydroguaiaretic_acid",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 27,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.5223941999,
+     "libpln": 0.4648743127,
+     "beta_variance k=800": 0.6943907607,
+     "beta_variance k=1": 0.0795476093,
+     "uptake_v1": 0.4807335801
+    },
+    "typical": {
+     "legacy": 0.1249672524,
+     "libpln": 0.0822685318,
+     "beta_variance k=800": 0.2823498256,
+     "beta_variance k=1": 0.0,
+     "uptake_v1": 0.0897243945
+    },
+    "drop": {
+     "legacy": -0.0954569647,
+     "libpln": -0.1105388276,
+     "beta_variance k=800": -0.0041234084,
+     "beta_variance k=1": -0.1905458898,
+     "uptake_v1": -0.103082965
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 8,
+    "rank_spread": 4,
+    "widest_spread": 8,
+    "widest_group": "g1",
+    "widest_ranks": [7, 6, 9, 13, 5],
+    "kinds": ["animal_lifespan"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": []
+   },
+   "Quercetin": {
+    "compound": "Quercetin",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 27,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.5234459605,
+     "libpln": 0.4688032331,
+     "beta_variance k=800": 0.6938077647,
+     "beta_variance k=1": 0.0838307609,
+     "uptake_v1": 0.4820320501
+    },
+    "typical": {
+     "legacy": 0.1315709001,
+     "libpln": 0.0914405537,
+     "beta_variance k=800": 0.2818497685,
+     "beta_variance k=1": 0.0,
+     "uptake_v1": 0.0982013519
+    },
+    "drop": {
+     "legacy": -0.0994561569,
+     "libpln": -0.1181568001,
+     "beta_variance k=800": -0.0045658019,
+     "beta_variance k=1": -0.1999500981,
+     "uptake_v1": -0.1113960019
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 2,
+    "rank_spread": 2,
+    "widest_spread": 2,
+    "widest_group": "g1",
+    "widest_ranks": [17, 17, 16, 18, 17],
+    "kinds": ["animal_lifespan"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": []
+   },
+   "Rapamycin": {
+    "compound": "Rapamycin",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 27,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.5029750144,
+     "libpln": 0.4412203371,
+     "beta_variance k=800": 0.6939874734,
+     "beta_variance k=1": 0.0708118358,
+     "uptake_v1": 0.4567592771
+    },
+    "typical": {
+     "legacy": 0.1131421235,
+     "libpln": 0.0695416803,
+     "beta_variance k=800": 0.2820039628,
+     "beta_variance k=1": 0.0,
+     "uptake_v1": 0.0766819993
+    },
+    "drop": {
+     "legacy": -0.1046107744,
+     "libpln": -0.1189121866,
+     "beta_variance k=800": -0.0044293466,
+     "beta_variance k=1": -0.1837914958,
+     "uptake_v1": -0.1117718677
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 4,
+    "rank_spread": 88,
+    "widest_spread": 4,
+    "widest_group": "g1",
+    "widest_ranks": [4, 3, 7, 3, 3],
+    "kinds": ["animal_lifespan"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": []
+   },
+   "Resveratrol": {
+    "compound": "Resveratrol",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 27,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.5745439797,
+     "libpln": 0.5262521199,
+     "beta_variance k=800": 0.6956212999,
+     "beta_variance k=1": 0.101971755,
+     "uptake_v1": 0.5451160242
+    },
+    "typical": {
+     "legacy": 0.1616265797,
+     "libpln": 0.1133347199,
+     "beta_variance k=800": 0.2834040207,
+     "beta_variance k=1": 0.0,
+     "uptake_v1": 0.1321986242
+    },
+    "drop": {
+     "legacy": -0.0668393788,
+     "libpln": -0.0803565251,
+     "beta_variance k=800": -0.0031918173,
+     "beta_variance k=1": -0.1992377929,
+     "uptake_v1": -0.0716321723
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 7,
+    "rank_spread": 7,
+    "widest_spread": 7,
+    "widest_group": "g1",
+    "widest_ranks": [8, 10, 15, 14, 8],
+    "kinds": ["animal_lifespan"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": []
+   },
+   "SaxagliptinAnhydrous": {
+    "compound": "SaxagliptinAnhydrous",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 17,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.3398511901,
+     "libpln": 0.3219678662,
+     "beta_variance k=800": 0.4099271958,
+     "beta_variance k=1": 0.1538590823,
+     "uptake_v1": 0.3254215908
+    },
+    "typical": {
+     "legacy": 0.1125305414,
+     "libpln": 0.1006581975,
+     "beta_variance k=800": 0.1676216133,
+     "beta_variance k=1": 0.0243699872,
+     "uptake_v1": 0.101743501
+    },
+    "drop": {
+     "legacy": -0.0239277338,
+     "libpln": -0.0282178923,
+     "beta_variance k=800": -0.0008423861,
+     "beta_variance k=1": -0.0656578636,
+     "uptake_v1": -0.0271325888
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 3,
+    "rank_spread": 8,
+    "widest_spread": 3,
+    "widest_group": "g1",
+    "widest_ranks": [12, 14, 13, 11, 12],
+    "kinds": ["biomarker"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": ["23992601"]
+   },
+   "Sitagliptin": {
+    "compound": "Sitagliptin",
+    "group": "no_direct_link",
+    "reference_group": "g1",
+    "cases": 17,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.3398511901,
+     "libpln": 0.3219678662,
+     "beta_variance k=800": 0.4099271958,
+     "beta_variance k=1": 0.1538590823,
+     "uptake_v1": 0.3254215908
+    },
+    "typical": {
+     "legacy": 0.1125305414,
+     "libpln": 0.1006581975,
+     "beta_variance k=800": 0.1676216133,
+     "beta_variance k=1": 0.0243699872,
+     "uptake_v1": 0.101743501
+    },
+    "drop": {
+     "legacy": -0.0239277338,
+     "libpln": -0.0282178923,
+     "beta_variance k=800": -0.0008423861,
+     "beta_variance k=1": -0.0656578636,
+     "uptake_v1": -0.0271325888
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 3,
+    "rank_spread": 8,
+    "widest_spread": 3,
+    "widest_group": "g1",
+    "widest_ranks": [13, 15, 14, 12, 13],
+    "kinds": ["biomarker"],
+    "tested_here": ["NCT00790205"],
+    "tested_elsewhere": [],
+    "stored_nulls": ["26052984"]
+   },
+   "Spermidine": {
+    "compound": "Spermidine",
+    "group": "cohort_link_only",
+    "reference_group": "g1",
+    "cases": 35,
+    "in_reference_case": true,
+    "gain": {
+     "legacy": 0.3030297125,
+     "libpln": 0.2912670324,
+     "beta_variance k=800": 0.3236313286,
+     "beta_variance k=1": 0.0,
+     "uptake_v1": 0.2948763757
+    },
+    "typical": {
+     "legacy": 0.0043871493,
+     "libpln": 0.0004429291,
+     "beta_variance k=800": 0.012412766,
+     "beta_variance k=1": 0.0,
+     "uptake_v1": 0.0015971861
+    },
+    "drop": {
+     "legacy": -0.1324616693,
+     "libpln": -0.1307115582,
+     "beta_variance k=800": -0.1384257536,
+     "beta_variance k=1": -0.2074111555,
+     "uptake_v1": -0.1295573012
+    },
+    "positive_under": ["legacy", "libpln", "beta_variance k=800", "beta_variance k=1", "uptake_v1"],
+    "section_rank_spread": 0,
+    "rank_spread": 75,
+    "widest_spread": 2,
+    "widest_group": "g5",
+    "widest_ranks": [1, 1, 1, 3, 1],
+    "kinds": ["animal_lifespan", "direct"],
+    "tested_here": [],
+    "tested_elsewhere": [],
+    "stored_nulls": []
+   }
+  }
+ }
+}
