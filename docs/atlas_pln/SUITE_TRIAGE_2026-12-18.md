@@ -86,6 +86,8 @@ No curated, Atlas or generated fact uses the tier. Custom ontology files on the 
 
 **Test.** `tests/test_ontology_expansion.py::test_the_evidence_category_enum_is_read_from_the_calibration_authority` (`KeyError: 'RCT_Human'` at line 308).
 
+**Correction, 19 December.** The first recommendation below is wrong and was not followed. The equation was removed on purpose: `tests/test_atlas_compounds.py::test_no_production_tier_claims_certainty` holds that no tier has confidence 1.0, and restoring it breaks that test and two in `tests/test_atlas_ranker.py`. The few-shot example and the `API.md` smoke test now ask for `SingleHumanTrial`, and the ontology test accepts the declared category without a confidence. The rest of the retirement is open (action point G11).
+
 **Recommended fix.** Restore the one equation now, which returns every caller to the previous behaviour. If the tier is to be retired, retire it everywhere in one change: the declaration, the few-shot example, `API.md`, `evidence-tier`, `HUMAN_TRIAL_CATEGORIES` in `pln_chat/core/atlas_ranker.py:105`, the wording in `pln_chat/core/atlas_explain.py:53` and the tests that name it. Before either, search the server's `pln_chat/ontology/metta_files/` for `RCT_Human`.
 
 ### C. Engine run killed at the 60 s deadline
