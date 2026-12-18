@@ -78,11 +78,13 @@ from typing import Any, Callable, Iterable, Optional, Sequence
 from core import pln_chainer as pc
 from core import pln_trace
 from core.atlas_evidence import norm_label
+from core.study_ids import cited_pubmed, cites, pubmed_id, study_id, study_key
 
 __all__ = [
     "RANKER_VERSION", "AtlasError", "AtlasRequest", "AtlasStep", "rank_atlas", "rank_atlas_outcome", "prune_links",
     "assemble_application", "engine_text", "PROVENANCE_HEADS", "read_stack",
     "kb_version", "load_order", "assemble_kb", "rank", "apply_tier_overrides", "effect_sources", "default_settings", "WINDOWS",
+    "study_id", "ONE_PAPER_SEMANTICS",
 ]
 
 RANKER_VERSION = "atlas-ranker/1"
@@ -178,6 +180,19 @@ SEMANTICS = {
 }
 
 
+#: what `one_paper_one_unit` changes (written into `semantics` only for a request that sets it)
+ONE_PAPER_SEMANTICS = (
+    "with `one_paper_one_unit` a PubMed paper is one study however its id was written: a DrugAge row names it "
+    "`PMID_<number>` and an Atlas link `PMID:<number>` (an EvidenceId, or a citation in the link's EffectSource "
+    "reference), and without the switch the two spellings are two studies. With it, a candidate's pooled animal-lifespan "
+    "link and every other link that rests on one of its papers are one evidence unit, so a route through the one is not "
+    "revised together with a route through the other (the read-out's rule for a shared study, unchanged). The unit is "
+    "the whole pooled link: the animal route is left out even when only one of its papers is shared. "
+    "`engine.one_paper_one_unit.papers` lists each such paper with the links joined. Off by default: whether a mouse "
+    "experiment and a human cohort reported in one paper are one observation or two is decision 2 of "
+    "docs/atlas_pln/ACTION_POINTS.md")
+
+
 def semantics(chain_confidence: str) -> dict:
     """SEMANTICS plus the strength/confidence sentence of the confidence mode this run used (engine.chain_confidence)."""
     hop = ("times 0.9 per extra hop (PLN_CHAIN_CONFIDENCE=legacy)" if chain_confidence == "legacy" else
@@ -230,6 +245,11 @@ class AtlasRequest:
     #: evidence tier (data/atlas/two_sided_rules.json; core/atlas_tv.py TWO_SIDED_SEMANTICS). Needs a non-default
     #: `tv_policy`, because the result is reported inside that block
     tv_two_sided: bool = False
+    #: count a PubMed paper as one study however its id was written (item G13: `PMID:27841876` on an Atlas link,
+    #: `PMID_27841876` on a DrugAge row), so a candidate's animal-lifespan link and a link that cites one of its papers are
+    #: one evidence unit (`ONE_PAPER_SEMANTICS`). False = the default, and the request is exactly what it was before the
+    #: switch existed. It stays off until decision 2 of docs/atlas_pln/ACTION_POINTS.md (what counts as one observation)
+    one_paper_one_unit: bool = False
 
     @classmethod
     def from_dict(cls, data: dict) -> "AtlasRequest":
@@ -240,7 +260,8 @@ class AtlasRequest:
                    require_complete=bool(data.get("require_complete", True)), audit=bool(data.get("audit", False)),
                    patient=data.get("patient"), tv_policy=str(data.get("tv_policy") or "legacy"),
                    tv_k=data.get("tv_k"), drugage_species=data.get("drugage_species"),
-                   tv_two_sided=bool(data.get("tv_two_sided", False)))
+                   tv_two_sided=bool(data.get("tv_two_sided", False)),
+                   one_paper_one_unit=bool(data.get("one_paper_one_unit", False)))
 
     def validate(self) -> None:
         """Refuse a malformed request (422) before anything runs. No request string ever reaches MeTTa text unless it
@@ -593,6 +614,8 @@ class AtlasStep:
         self._policy: Any = None
         #: the two-arm trials behind the links, loaded only for a request that asks for them (`tv_two_sided`)
         self._two_sided: Any = None
+        #: with `one_paper_one_unit`: the papers named in two spellings and the links each joined (engine.one_paper_one_unit)
+        self._one_paper: list[dict] = []
 
     def __call__(self, engine: Any) -> dict:
         try:
@@ -651,14 +674,23 @@ class AtlasStep:
         return out
 
     @staticmethod
-    def _evidence_units(ev: Evaluate, links: list, sources: dict, warnings: list) -> tuple[dict, dict, dict]:
+    def _evidence_units(ev: Evaluate, links: list, sources: dict, warnings: list,
+                        one_paper: Optional[list] = None) -> tuple[dict, dict, dict]:
         """(units, studies, links per study). `(EvidenceId <from> <to> "<study>")` says the link from -> to rests on that study
         (the same study restated by two layers carries the same id: a drug's outcome trial behind both its disease link and
         its biomarker link). When two links join from -> to, the id names the one whose EffectSource reference cites it.
         Links that rest on one study are one evidence unit: the smallest of their evidence ids; every other link is a unit
         of its own. The chainer's ids stay unique (the library refuses a chain whose premises share one); units are used
         only where independence is decided, the revision of a candidate's routes (atlas-combine). An id that names no link
-        is a warning."""
+        is a warning.
+
+        `one_paper` (a list to fill; None = off, the default) is the request's `one_paper_one_unit` (item G13). A DrugAge
+        row names its paper `PMID_<number>` and an Atlas link names it `PMID:<number>`, so without it a paper behind a
+        candidate's pooled animal-lifespan link and behind another link is two studies. With it, the papers of each
+        pooled DrugAge link (`detail["papers"]`) are read with `study_ids.pubmed_id`, and every other link that rests on
+        one of them (an `EvidenceId` naming it, or its EffectSource reference citing it: the rule `_human_nulls` already
+        uses for a null's study) joins that link's unit. Nothing else is joined: two Atlas links are still one unit only
+        through an `EvidenceId`. Each paper joined is appended to `one_paper`."""
         rows: set[tuple[str, str, str]] = set()
         for raw in ev("(match &self (EvidenceId $a $b $i) (E $a $b $i))"):
             tree = pc.parse_sexpr(raw)
@@ -674,12 +706,47 @@ class AtlasStep:
         for a, b, sid in sorted(rows):
             found = by_pair.get((a, b), [])
             if len(found) > 1:
-                found = [l for l in found if (s := sources.get(l.source)) is not None and sid in s.reference]
+                found = [l for l in found if (s := sources.get(l.source)) is not None and cites(s.reference, sid)]
             if not found:
                 warnings.append(f'(EvidenceId {a} {b} "{sid}") names no single link of the knowledge base (none joins '
                                 f'{a} -> {b}, or several do and none cites {sid}); it is ignored')
                 continue
             per_study.setdefault(sid, []).extend(found)
+        if one_paper is not None:
+            # the PubMed papers each link rests on, by number: a pooled DrugAge link's papers, an Atlas link's EvidenceId
+            # studies and the papers its reference cites
+            written: dict[tuple[int, str], set[str]] = {}       # (link id, number) -> the spellings read
+            by_number: dict[str, list] = {}
+            named = {(link.id, sid) for sid, group in per_study.items() for link in group}
+            for link in links:
+                if link.kind == "drugage":
+                    spelled = [str(p) for p in link.detail.get("papers", ()) if p]
+                else:
+                    src = sources.get(link.source)
+                    spelled = [sid for lid, sid in sorted(named) if lid == link.id]
+                    spelled += [as_written for _, as_written in cited_pubmed(src.reference if src is not None else "")]
+                for text in spelled:
+                    number = pubmed_id(text)
+                    if number is None:
+                        continue
+                    if (link.id, number) not in written:
+                        by_number.setdefault(number, []).append(link)
+                    written.setdefault((link.id, number), set()).add(text)
+            for number, group in sorted(by_number.items(), key=lambda kv: (len(kv[0]), kv[0])):
+                animal = [l for l in group if l.kind == "drugage"]
+                other = [l for l in group if l.kind != "drugage"]
+                if not (animal and other):
+                    continue
+                key = study_key(number)
+                have = per_study.setdefault(key, [])
+                have.extend(l for l in animal + other if all(l is not x for x in have))
+                one_paper.append({
+                    "paper": key,
+                    "spellings": sorted({t for l in group for t in written[(l.id, number)]}),
+                    "links": [{"from": l.src, "to": l.dst, "sign": l.sign, "kind": l.kind, "evidence_id": l.id,
+                               "written": sorted(written[(l.id, number)]),
+                               "papers_pooled": len([p for p in l.detail.get("papers", ()) if p]) if l.kind == "drugage"
+                               else None} for l in animal + other]})
         parent = {link.id: link.id for link in links}
 
         def find(x: int) -> int:
@@ -745,10 +812,12 @@ class AtlasStep:
                         skipped.append({"from": cand, "to": t, "reason": "ConfidenceOne", "kind": "human_null",
                                         "origin": "curated", "atom": atom})
                         continue
-                    cites = re.compile(rf"PMID:\s*{re.escape(pmid)}(?![0-9])")
+                    # a reference cites a null's study as a PubMed paper or not at all (a registry id in a reference is
+                    # not read as one, as before)
+                    paper = pubmed_id(pmid) is not None
                     same = [link for link in links
                             if any(study_id(sid) == pmid for sid in self._studies.get(link.id, ()))
-                            or ((src := sources.get(link.source)) is not None and cites.search(src.reference or ""))]
+                            or (paper and (src := sources.get(link.source)) is not None and cites(src.reference, pmid))]
                     units = sorted({self._units.get(link.id, link.id) for link in same})
                     if not units:
                         units = [next_unit]
@@ -934,7 +1003,9 @@ class AtlasStep:
                 warnings.append(f"{link.source}: evidence category {src.category} has no evidence-confidence")
             elif abs(tier - link.confidence) > 1e-9:
                 warnings.append(f"{link.source}: confidence {link.confidence} is not (evidence-confidence {src.category}) = {tier}")
-        self._units, self._studies, shared = self._evidence_units(ev, links, sources, warnings)
+        self._one_paper = []
+        self._units, self._studies, shared = self._evidence_units(
+            ev, links, sources, warnings, self._one_paper if req.one_paper_one_unit else None)
         self._nulls = self._human_nulls(ev, pool, targets, links, sources, warnings, skipped)
         safety_table: dict = {}
         if self.safety is not None:
@@ -1082,6 +1153,9 @@ class AtlasStep:
                              "derive": round(t4 - t3, 4), "readout": round(t5 - t4, 4), "total": round(t5 - t0, 4)},
             },
         }
+        if req.one_paper_one_unit:
+            out["engine"]["one_paper_one_unit"] = {"papers": self._one_paper}
+            out["semantics"]["one_paper_one_unit"] = ONE_PAPER_SEMANTICS
         if req.drugage_species:
             out["engine"]["drugage_policy"] = {
                 "name": "signed_species_v1", "species": req.drugage_species, "halfsat": halfsat,
@@ -1387,15 +1461,6 @@ class AtlasStep:
                       f"requested PC rows")
             return f"{irrelevant}; {animal}" if irrelevant else f"only animal lifespan evidence, and {animal.split(': ', 1)[1]}"
         return irrelevant or f"no derived route to {disease} or a subtype passes through a relevant mechanism"
-
-
-def study_id(sid: str) -> str:
-    """A study id as compared between an `EvidenceId` ("PMID:28770324") and a `HumanNull` ("28770324"): surrounding
-    whitespace and a leading "PMID:" (any case, any whitespace after it) stripped."""
-    s = sid.strip()
-    if s[:5].casefold() == "pmid:":
-        s = s[5:].strip()
-    return s
 
 
 def _null_out(null: dict, protective: Optional[dict]) -> dict:

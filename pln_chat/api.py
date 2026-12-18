@@ -829,7 +829,8 @@ _LOGGED_KEYS: dict[str, frozenset[str]] = {
     # groups, which every patient of that group shares -- the candidates another system proposes, and the switches
     # (among them the truth-value policy and its k: settings of the arithmetic, nothing of a patient).
     "/atlas/rank": frozenset({"disease", "sex", "pc_groups", "risk_window", "candidates", "audit", "trace_level",
-                              "require_complete", "tv_policy", "tv_k", "drugage_species", "tv_two_sided"}),
+                              "require_complete", "tv_policy", "tv_k", "drugage_species", "tv_two_sided",
+                              "one_paper_one_unit"}),
     # Withheld: `patient`, and the service's earlier replies in `history` (_withhold_replies). Logged: the question,
     # the earlier questions and the run's settings. A question is logged as typed, so a patient belongs in `patient`.
     "/query": frozenset({"message", "history", "ontology_files", "model", "temperature", "confidence_threshold",
@@ -2087,6 +2088,18 @@ class AtlasRankRequest(BaseModel):
                     "`tv_policy` block (`two_sided` per item and on the response, with every link it replaced), so it "
                     "needs a non-default `tv_policy` (422 `invalid_tv_two_sided`). 503 `two_sided_rules_missing` when the "
                     "file has not been built.",
+    )
+    one_paper_one_unit: bool = Field(
+        default=False,
+        description="Count a PubMed paper as one study however its id was written (CONTRACT.md 'One paper, one evidence "
+                    "unit'; item G13 of the action points). A DrugAge row names a paper `PMID_<number>` and an Atlas link "
+                    "`PMID:<number>`; by default the two spellings are two studies, so a candidate's animal-lifespan route "
+                    "and a route whose link cites one of the same papers are revised together as independent evidence. "
+                    "With this switch they are one evidence unit and the read-out's rule for a shared study applies: the "
+                    "weaker of the two routes is left out of the revision. `engine.one_paper_one_unit.papers` lists each "
+                    "paper and the links joined. Off by default, and the response is then exactly what it is without the "
+                    "field: whether a mouse experiment and a human cohort reported in one paper are one observation or "
+                    "two is not decided (decision 2 of docs/atlas_pln/ACTION_POINTS.md).",
     )
 
 
@@ -4389,6 +4402,8 @@ def atlas_rank(req: AtlasRankRequest) -> AtlasRankResponse:
         "require_complete": req.require_complete, "audit": req.audit,
         "tv_policy": req.tv_policy, "tv_k": req.tv_k, "tv_two_sided": req.tv_two_sided,
     }
+    if req.one_paper_one_unit:
+        payload["one_paper_one_unit"] = True
     if req.drugage_species is not None:
         payload["drugage_species"] = req.drugage_species
     if req.patient is not None:

@@ -389,7 +389,7 @@ byte.
 
 | Route                 | Logged                                                            | Withheld                                         |
 |-----------------------|-------------------------------------------------------------------|--------------------------------------------------|
-| `/atlas/rank`         | `disease`, `sex`, `pc_groups`, `risk_window`, `candidates`, `audit`, `trace_level`, `require_complete`, `tv_policy`, `tv_k`, `tv_two_sided` (the risk area and LinAge2 group every patient of that group shares, and the run's settings) | `patient`; `pc_contributions` (this patient's own LinAge2 numbers) |
+| `/atlas/rank`         | `disease`, `sex`, `pc_groups`, `risk_window`, `candidates`, `audit`, `trace_level`, `require_complete`, `tv_policy`, `tv_k`, `tv_two_sided`, `one_paper_one_unit` (the risk area and LinAge2 group every patient of that group shares, and the run's settings) | `patient`; `pc_contributions` (this patient's own LinAge2 numbers) |
 | `/query`              | `message`, the questions in `history`, the run's settings         | `patient`; every earlier **reply** in `history`  |
 | `/metta/run`          | `metta_query`, the run's settings                                 | `patient`; `extra_atoms`                         |
 | `/patients/preview`   | nothing (the body is the patient)                                 | every value                                      |
@@ -1709,6 +1709,26 @@ read-out are all unchanged.
   (`python -m scripts.atlas.eval.two_sided_report`). The strengths agree with the stored ones within 0.05 on 33 of 46
   links and never differ in sign; the confidences move either way depending on `k` (the tier's 0.85 is 5.7 observations
   at k = 1 and 4,533 at k = 800).
+
+**One paper, one evidence unit** (`one_paper_one_unit`, optional, default false, added 2026-12-19;
+docs/atlas_pln/CONTRACT.md, "One paper, one evidence unit"). A DrugAge row names a paper `PMID_<number>` and an Atlas
+link names it `PMID:<number>`. By default the two spellings are two studies, so a candidate's animal-lifespan route and a
+route whose link cites one of the same papers are revised together as independent evidence. With the field they are one
+evidence unit, and the read-out's rule for a shared study applies: the better route stands and the other is left out of
+the revision.
+
+```json
+{"disease": "Cardiovascular disease including congestive cardiac failure", "sex": "M", "pc_groups": ["PC1M"],
+ "one_paper_one_unit": true}
+```
+
+- needs no other field, and works with any `tv_policy` (the policy block reads the same units);
+- on the response, `engine.one_paper_one_unit.papers`: each paper joined, the spellings read and the links;
+- without the field the response is exactly what it was, and the knowledge-base version is the same either way;
+- it stays off by default until it is decided whether a mouse experiment and a human cohort reported in one paper are
+  one observation or two (decision 2 of docs/atlas_pln/ACTION_POINTS.md);
+- what it changes, measured: `docs/atlas_pln/eval/STUDY_ID_REPORT.md`
+  (`python -m scripts.atlas.eval.study_id_report`).
 
 **Control and completeness.** The planner refuses a candidate whose derivation cannot fit the largest queue, and the whole
 request when the modelled time is over 80 percent of its budget (422 `atlas_refused`). Every derivation reports
