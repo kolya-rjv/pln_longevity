@@ -1531,10 +1531,22 @@ def _beside(data_dir: Optional[Path], name: str) -> Optional[Path]:
     return None if data_dir is None else Path(data_dir) / name
 
 
-def rank(request: dict, *, tier_overrides: Optional[dict] = None, **kwargs: Any) -> dict:
+def rank(request: dict, *, tier_overrides: Optional[dict] = None, reliability: Optional[dict] = None,
+         **kwargs: Any) -> dict:
     """The contract's output for a request dict (the comparison harness's entry point, scripts/atlas/eval/ranker_client.py).
     Raises AtlasError. `tier_overrides` is a research knob of this Python call only (see `rank_atlas`)."""
-    return rank_atlas(AtlasRequest.from_dict(request), tier_overrides=tier_overrides, **kwargs)
+    if reliability is not None:
+        from ontology.valuation import factors
+        if tier_overrides is not None:
+            raise ValueError("Choose reliability or tier_overrides, never both")
+        validated = factors(reliability)
+        if any(key.startswith("selection.") for key in reliability):
+            raise ValueError("GenAge selection reasons are not Atlas evidence categories")
+        tier_overrides = {key: validated[key].value for key in reliability}
+    result = rank_atlas(AtlasRequest.from_dict(request), tier_overrides=tier_overrides, **kwargs)
+    if reliability is not None:
+        result["engine"]["reliability"] = {key: dataclasses.asdict(validated[key]) for key in reliability}
+    return result
 
 
 def _validated_overrides(overrides: Optional[dict]) -> dict:
