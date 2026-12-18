@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any, Optional, Sequence
 
 from core import tv_policy as tvp
+from core.study_ids import study_id
 
 __all__ = ["RevalueError", "route_links", "request_policy", "revalue_item", "revalue_response", "apply", "order_change",
            "legacy_parity", "SEMANTICS", "TWO_SIDED_FILE", "TWO_SIDED_SEMANTICS", "load_two_sided", "two_sided_pair",
@@ -119,10 +120,10 @@ class TwoSidedTable:
         entry = self.by_link.get((str(link.get("from")), str(link.get("to")), str(link.get("sign"))))
         if entry is None:
             return None
-        # the engine writes a route's study ids with their scheme (`PMID:10376614`, `CHEMBL13:phase4`); the table holds
-        # the bare PubMed id
-        named = {str(p).removeprefix("PMID:") for key in ("papers", "study") for p in (link.get(key) or ())}
-        if named and str(entry.get("pmid")).removeprefix("PMID:") not in named:
+        # the engine writes a route's study ids with their scheme (`PMID:10376614`, `CHEMBL13:phase4`), a DrugAge link's
+        # papers as `PMID_<number>`, and the table holds the bare PubMed id: one reading for all (core/study_ids.py)
+        named = {study_id(p) for key in ("papers", "study") for p in (link.get(key) or ())}
+        if named and study_id(entry.get("pmid")) not in named:
             return None
         return entry
 

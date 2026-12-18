@@ -1,0 +1,2198 @@
+{
+ "generated_by": "scripts/atlas/eval/study_id_report.py",
+ "source": "data/atlas/pc_groups.json",
+ "label": "study_id_report",
+ "switch": "one_paper_one_unit",
+ "demo_case": "cvd-M-early-PC1M",
+ "kb_versions": {
+  "879b24a4c5e7078d94ac07cb1ad340278e76c3461b02170d9f39cecad9c7fee9": 35
+ },
+ "engine": {
+  "runtime": "petta",
+  "chainer": "pln",
+  "ranker": "atlas-ranker/1",
+  "ruleset": "restricted",
+  "chain_confidence": "legacy",
+  "leak": 0.02,
+  "discount": 0.9
+ },
+ "rule_sets": [
+  {
+   "id": "legacy",
+   "name": "legacy",
+   "version": "legacy/1",
+   "label": "legacy",
+   "k": 1.0,
+   "k_is_fixed": true,
+   "source": "core/pln_chainer.py (PLN_CHAIN_CONFIDENCE=legacy) and atlas_ranking.metta (atlas-combine)",
+   "formulas": {
+    "route": "s = product of the link strengths; c = product of the link confidences x hop_discount^(hops - 1)",
+    "combine": "lib_pln Truth_Revision (k = 1): w = c / (1 - c), s = weighted mean, c = W / (W + 1)"
+   },
+   "without": null,
+   "parameters": {
+    "hop_discount": 0.9
+   }
+  },
+  {
+   "id": "libpln",
+   "name": "libpln",
+   "version": "libpln/1",
+   "label": "libpln",
+   "k": 1.0,
+   "k_is_fixed": true,
+   "source": "vendor/pln_fork/lib_pln_fork.metta: Truth_ModusPonens, Truth_Revision, Truth_c2w, Truth_w2c (the Revision port is ontology/drugage_fold.py)",
+   "formulas": {
+    "route": "Truth_ModusPonens per link: s = f1 f2 + leak (1 - f1), c = c1 c2",
+    "combine": "Truth_Revision (k = 1): w = c / (1 - c), s = weighted mean, c = max(W / (W + 1), c1, c2)"
+   },
+   "without": null,
+   "parameters": {
+    "leak": 0.02
+   }
+  },
+  {
+   "id": "beta_variance k=800",
+   "name": "beta_variance",
+   "version": "beta_variance/1",
+   "label": "beta_variance(k=800)",
+   "k": 800.0,
+   "k_is_fixed": false,
+   "source": "github.com/rTreutlein/PeTTaChainer at 33cca34, third_party/pln_formulas/metta/truth_values.metta: CTVModusPonensFormula, ideal-mp-confidence, ideal-var, ideal-conf-from-var, merge-stv-fields (a Python port of the file as read; PeTTaChainer itself was not run)",
+   "formulas": {
+    "route": "per link, with antecedent (a, Vz), the link as the \"with\" side (u, Va) and the \"without\" side (v, Vna): s = u a + v (1 - a); Var = a^2 Va + (1 - a)^2 Vna + (u - v)^2 Vz + Vz (Va + Vna); c = nB / (nB + k), nB = s (1 - s) / min(Var, s (1 - s)) - 1; the variance of (s, c) is s (1 - s) / (n + 1), n = c k / (1 - c), 1/12 at c = 0 and 0 at c = 1",
+    "combine": "counts add: n = c k / (1 - c), s = count-weighted mean, c = n / (n + k)"
+   },
+   "without": {
+    "strength": 0.5,
+    "confidence": 0.0,
+    "known": false,
+    "meaning": "P(conclusion | the premise does not hold): the default, used for every link that does not state its own (a link given as a `Rule` with both sides uses its own, and the step says so)"
+   },
+   "parameters": {}
+  },
+  {
+   "id": "beta_variance k=1",
+   "name": "beta_variance",
+   "version": "beta_variance/1",
+   "label": "beta_variance(k=1)",
+   "k": 1.0,
+   "k_is_fixed": false,
+   "source": "github.com/rTreutlein/PeTTaChainer at 33cca34, third_party/pln_formulas/metta/truth_values.metta: CTVModusPonensFormula, ideal-mp-confidence, ideal-var, ideal-conf-from-var, merge-stv-fields (a Python port of the file as read; PeTTaChainer itself was not run)",
+   "formulas": {
+    "route": "per link, with antecedent (a, Vz), the link as the \"with\" side (u, Va) and the \"without\" side (v, Vna): s = u a + v (1 - a); Var = a^2 Va + (1 - a)^2 Vna + (u - v)^2 Vz + Vz (Va + Vna); c = nB / (nB + k), nB = s (1 - s) / min(Var, s (1 - s)) - 1; the variance of (s, c) is s (1 - s) / (n + 1), n = c k / (1 - c), 1/12 at c = 0 and 0 at c = 1",
+    "combine": "counts add: n = c k / (1 - c), s = count-weighted mean, c = n / (n + k)"
+   },
+   "without": {
+    "strength": 0.5,
+    "confidence": 0.0,
+    "known": false,
+    "meaning": "P(conclusion | the premise does not hold): the default, used for every link that does not state its own (a link given as a `Rule` with both sides uses its own, and the step says so)"
+   },
+   "parameters": {}
+  },
+  {
+   "id": "uptake_v1",
+   "name": "uptake_v1",
+   "version": "uptake_v1/1",
+   "label": "uptake_v1",
+   "k": 1.0,
+   "k_is_fixed": true,
+   "source": "Khellar Crawford, \"Confidence at Uptake\" (working draft, the copy read on 2026-12-11): section 9, the selected deduction policy, version 1; section 3.8, pooling and its interval extension",
+   "formulas": {
+    "route": "per link: s_C = a r + (1 - a) q0, an unknown q0 giving the range [a r, a r + 1 - a] and a range-valued a the expression's corners; c_C = F_reasoner c_A c_rule (F = 1)",
+    "combine": "w = c / (1 - c), W = sum w, f = sum w r / W (a range endpoint by endpoint), c = W / (W + 1)"
+   },
+   "without": {
+    "strength": 0.5,
+    "confidence": 0.0,
+    "known": false,
+    "meaning": "P(conclusion | the premise does not hold): the default, used for every link that does not state its own (a link given as a `Rule` with both sides uses its own, and the step says so)"
+   },
+   "parameters": {
+    "q0": null,
+    "range_point": "lower",
+    "fidelity": 1.0,
+    "note": "with q0 unknown a multi-link strength is a range; the point used wherever one number is needed is its lower end (q0 = 0: the conclusion holds only through the route)"
+   }
+  }
+ ],
+ "columns": ["rank before", "score before", "rank after", "score after", "rank in its section before", "rank in its section after"],
+ "knowledge_base": {
+  "atlas_files": ["atlas_biomarkers_cvd.metta", "atlas_compounds_cvd.metta", "atlas_compounds_risks.metta", "atlas_layers_risks.metta", "atlas_linage2_pc.metta", "atlas_pathways.metta", "atlas_ranking.metta"],
+  "drugage_file": "build/drugage_etl.metta",
+  "drugage_rows": 3423,
+  "drugage_papers": 664,
+  "drugage_rows_without_a_pubmed_id": 0,
+  "drugage_spelled_other_than_PMID_": 0,
+  "spellings": {
+   "evidence_id_pubmed": 281,
+   "evidence_id_pubmed_not_canonical": 0,
+   "evidence_id_other": 687,
+   "human_null": 15,
+   "human_null_bare_number": 15,
+   "papers_cited_in_references": 181,
+   "citations_not_canonical": 0
+  },
+  "named_both_ways": [
+   {
+    "paper": "PMID:27841876",
+    "drugage_written": ["PMID_27841876"],
+    "drugage_rows": 4,
+    "drugage_compounds": ["Putrescine", "Spermidine", "Spermine"],
+    "drugage_species": ["Mus_musculus"],
+    "atlas": [
+     {
+      "from": "Spermidine",
+      "to": "CardiovascularDisease",
+      "at": "atlas_compounds_cvd.metta:614",
+      "written": "PMID:27841876",
+      "fact": "EffectSource",
+      "source_kind": "PubMedObservationalCohort",
+      "tier": "Epidemiological"
+     }
+    ]
+   }
+  ],
+  "claims_stored_twice": [
+   {
+    "claim": "(Effect Spermidine CardiovascularDisease Neg (stv 0.5 0.6))",
+    "from": "Spermidine",
+    "to": "CardiovascularDisease",
+    "stored": 2,
+    "citations": ["PMID:27841876", "PMID:36249217"],
+    "at": ["atlas_compounds_cvd.metta:614", "atlas_compounds_cvd.metta:616"]
+   }
+  ],
+  "cited_by_two_links_without_evidence_id": [
+   {
+    "paper": "PMID:15145091",
+    "links": ["Mech_VascularAgingSmokingRelated -> CardiovascularDisease", "Pathway_EndothelialFunction -> Mech_VascularAgingSmokingRelated", "Pathway_OxidativeStress -> Mech_VascularAgingSmokingRelated"],
+    "without_evidence_id": ["Mech_VascularAgingSmokingRelated -> CardiovascularDisease", "Pathway_EndothelialFunction -> Mech_VascularAgingSmokingRelated", "Pathway_OxidativeStress -> Mech_VascularAgingSmokingRelated"],
+    "one_start": false
+   },
+   {
+    "paper": "PMID:17964225",
+    "links": ["Pathway_InnateImmuneActivation -> Mech_Inflammation", "Pathway_NFKBSignaling -> Mech_Inflammation"],
+    "without_evidence_id": ["Pathway_InnateImmuneActivation -> Mech_Inflammation", "Pathway_NFKBSignaling -> Mech_Inflammation"],
+    "one_start": false
+   },
+   {
+    "paper": "PMID:21672193",
+    "links": ["Mech_SmokingRelated -> ChronicLungDisease", "Mech_SmokingRelated -> Emphysema"],
+    "without_evidence_id": ["Mech_SmokingRelated -> ChronicLungDisease", "Mech_SmokingRelated -> Emphysema"],
+    "one_start": true
+   },
+   {
+    "paper": "PMID:24239664",
+    "links": ["Mech_VascularAging -> CoronaryHeartDisease", "Mech_VascularAging -> Stroke"],
+    "without_evidence_id": ["Mech_VascularAging -> CoronaryHeartDisease", "Mech_VascularAging -> Stroke"],
+    "one_start": true
+   },
+   {
+    "paper": "PMID:32336666",
+    "links": ["Pathway_OxidativeStress -> Mech_LungDiseaseRelated", "Pathway_OxidativeStress -> Mech_SmokingRelated"],
+    "without_evidence_id": ["Pathway_OxidativeStress -> Mech_LungDiseaseRelated", "Pathway_OxidativeStress -> Mech_SmokingRelated"],
+    "one_start": true
+   },
+   {
+    "paper": "PMID:35168368",
+    "links": ["Mech_VascularAging -> ChronicKidneyDisease", "Mech_VascularAging -> DiabetesMellitus"],
+    "without_evidence_id": ["Mech_VascularAging -> ChronicKidneyDisease", "Mech_VascularAging -> DiabetesMellitus"],
+    "one_start": true
+   }
+  ],
+  "symbol": {
+   "symbol": "Colchine",
+   "mentions": 1192,
+   "files": 46,
+   "by_kind": {
+    "build and report scripts": ["scripts/atlas/build_compounds.py", "scripts/atlas/build_risk_pools.py", "scripts/atlas/trial_reading/GUIDE_FIRST.md", "scripts/atlas/trial_reading/GUIDE_FULL.md"],
+    "data tables (data/atlas)": ["data/atlas/biomarkers_cvd.json", "data/atlas/compound_names.json", "data/atlas/compounds_cvd.json", "data/atlas/compounds_risks.json", "data/atlas/outcomes_risks.json", "data/atlas/safety.json", "data/atlas/safety_vocabulary.json", "data/atlas/study_records.json", "data/atlas/study_records_second_read.json", "data/atlas/trial_outcomes.json", "data/atlas/two_sided_rules.json"],
+    "knowledge base (.metta)": ["atlas_compounds_cvd.metta", "atlas_compounds_risks.metta", "atlas_safety_facts.metta"],
+    "recorded pages and reports (docs)": ["docs/atlas_pln/ACTION_POINTS.md", "docs/atlas_pln/CONTRACT.md", "docs/atlas_pln/STUDY_RECORDS.md", "docs/atlas_pln/TWO_SIDED_RULES.md", "docs/atlas_pln/eval/BACKTEST_REPORT.md", "docs/atlas_pln/eval/REPORT.md", "docs/atlas_pln/eval/REPORT_RISK_AREAS.md", "docs/atlas_pln/eval/TRACE_COMPARISON.md", "docs/atlas_pln/eval/TRIAL_OUTCOMES.md", "docs/atlas_pln/eval/TWO_SIDED_REPORT.md", "docs/atlas_pln/eval/backtest_report.json", "docs/atlas_pln/eval/trace_comparison.json", "docs/atlas_pln/eval/tv_policy_report.json", "docs/atlas_pln/eval/two_sided_report.json", "docs/atlas_pln/pc_sensitivity/after.json", "docs/atlas_pln/pc_sensitivity/after_audit.json", "docs/atlas_pln/pc_sensitivity/before.json", "docs/atlas_pln/pc_sensitivity/before_audit.json", "docs/pln_examples/recorded/rapamycin.json", "docs/pln_examples/recorded/resveratrol.json"],
+    "service code and its reference (pln_chat)": ["pln_chat/API.md", "pln_chat/api.py", "pln_chat/core/atlas_names.py"],
+    "tests and their fixtures": ["tests/test_atlas_audit.py", "tests/test_atlas_biomarkers.py", "tests/test_atlas_compounds.py", "tests/test_atlas_explain.py", "tests/test_atlas_risk_pools.py"]
+   }
+  }
+ },
+ "inventory": [
+  {
+   "file": "pln_chat/core/atlas_ranker.py",
+   "where": "`AtlasStep._evidence_units`",
+   "does": "Groups the links that rest on one study into one evidence unit. The key is the `EvidenceId` string as written; when several links join a pair, the one whose reference cites the id is taken.",
+   "served": "yes",
+   "note": "The citation test is `study_ids.cites` (was: the id as a substring of the reference). With the switch, the papers of a pooled DrugAge link are read with `study_ids.pubmed_id` and joined. This is the comparison that had the gap."
+  },
+  {
+   "file": "pln_chat/core/atlas_ranker.py",
+   "where": "`AtlasStep._human_nulls`",
+   "does": "Finds the links that rest on the study of a human null: an `EvidenceId` equal to the null's id, or a reference citing it.",
+   "served": "yes",
+   "note": "`study_ids.study_id` and, for a null on a PubMed paper, `study_ids.cites` (was: a local function and a regular expression). With the switch a null also shares a unit with a DrugAge link that pools its paper; no such null exists today."
+  },
+  {
+   "file": "pln_chat/core/atlas_ranker.py",
+   "where": "`_attach_support`",
+   "does": "Gives a claim stored twice one link per distinct citation. The key is the whole reference text.",
+   "served": "no",
+   "note": "A reference is free text that may cite several papers, not an id. Two citations that differ only in spelling would count twice; none does today."
+  },
+  {
+   "file": "pln_chat/core/atlas_tv.py",
+   "where": "`TwoSidedTable.get`",
+   "does": "Attaches a two-arm trial to a route link only when the trial's paper is one the link names.",
+   "served": "yes",
+   "note": "`study_ids.study_id` on both sides (was: `removeprefix(\"PMID:\")`, which left `PMID_<number>` unread)."
+  },
+  {
+   "file": "pln_chat/core/atlas_tv.py",
+   "where": "`_merge`, `_with_nulls`",
+   "does": "The Python port of the read-out for a `tv_policy` block: routes with disjoint units are merged.",
+   "served": "n/a",
+   "note": "Compares the integer units the ranker recorded, never an id, so it follows the switch without a change."
+  },
+  {
+   "file": "pln_chat/core/atlas_explain.py",
+   "where": "`parse_reference`",
+   "does": "Reads `PMID:<number>` out of a reference to print it in an explanation.",
+   "served": "no",
+   "note": "Display only, no comparison. Reading more spellings would change explanation text with the switch off."
+  },
+  {
+   "file": "pln_chat/core/pln_chainer.py",
+   "where": "`collect_links` (`_PAPER_Q`)",
+   "does": "Reads each DrugAge row's paper from the engine and keeps it on the pooled link as written (`papers`).",
+   "served": "n/a",
+   "note": "Carries the id, compares nothing. This is where `PMID_<number>` enters a response."
+  },
+  {
+   "file": "pln_chat/ontology/drugage_fold.py",
+   "where": "`evidence_unit_of`, `_unit_key`",
+   "does": "Pools DrugAge rows per paper before the revision across papers. The key is the `PMID_<number>` token.",
+   "served": "no",
+   "note": "One source and one spelling, so nothing is missed. It is also where a shared paper would have to be taken out of the pool if only that paper, not the whole pooled link, were to be left out."
+  },
+  {
+   "file": "pln_chat/ontology/gene_index.py",
+   "where": "`normalise_pmid`",
+   "does": "Reads `PMID_PMID_<number>`, `PMID_<number>` and a bare number as `PMID_<number>` for the CellAge rows.",
+   "served": "no",
+   "note": "A second normaliser, for the gene queries, outside the Atlas ranker. It agrees with `study_ids` on every numeric id; switching it means running the gene-query tests, which this change does not touch."
+  },
+  {
+   "file": "pln_chat/ontology/expansion_schema.py",
+   "where": "`_PMID_RE`",
+   "does": "Finds a PubMed id in a proposed knowledge-base entry, in any of three spellings.",
+   "served": "no",
+   "note": "Reads an id out of model-written text for the ontology expansion; not the ranker."
+  },
+  {
+   "file": "scripts/atlas/eval/backtest.py",
+   "where": "`Kb.study_ids`, `kb_twin`, the held-out studies",
+   "does": "Hides the links of a held-out study, by the ranker's own `study_id`.",
+   "served": "yes",
+   "note": "It imports the ranker's function, which is now the shared one. Its own `replace(\"PMID_\", \"PMID:\")` before the call is now redundant and was left in place."
+  },
+  {
+   "file": "scripts/atlas/build_risk_layers.py",
+   "where": "the biomarker-layer build",
+   "does": "Matches a null outcome study to a biomarker link while writing the layer files.",
+   "served": "no",
+   "note": "A build step whose output is committed `.metta` text; not touched so that no file is regenerated."
+  },
+  {
+   "file": "scripts/atlas/study_records.py",
+   "where": "`_PMID_TOKEN`",
+   "does": "Lists the papers the Atlas references cite, to build one study record per paper.",
+   "served": "no",
+   "note": "Reads the Atlas spelling only, which is the only one in those files."
+  },
+  {
+   "file": "scripts/atlas/eval/kb.py",
+   "where": "the DrugAge rows of the baseline",
+   "does": "Drops `PMID_` so the build's rows read like the release CSV.",
+   "served": "no",
+   "note": "A format conversion for the baseline arm; no comparison with an Atlas id."
+  },
+  {
+   "file": "scripts/atlas/examples/render.py",
+   "where": "`pmid_of`",
+   "does": "Takes the number out of `PMID:<number>` to look up a study record for a worked-example page.",
+   "served": "no",
+   "note": "Generated pages are checked byte for byte; not touched."
+  }
+ ],
+ "without_the_switch_against_the_trace_comparison": {
+  "compared": true,
+  "cases": 35,
+  "places": 17895,
+  "max_score_difference": 0.0,
+  "ranks_that_differ": 0
+ },
+ "profiles": {
+  "p1": {
+   "items": 108,
+   "not_scored": 2,
+   "papers": [
+    {
+     "paper": "PMID:27841876",
+     "spellings": ["PMID:27841876", "PMID_27841876"],
+     "links": [
+      {
+       "from": "Putrescine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2109,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 2
+      },
+      {
+       "from": "Spermidine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2364,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 4
+      },
+      {
+       "from": "Spermine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2365,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 1
+      },
+      {
+       "from": "Spermidine",
+       "to": "CardiovascularDisease",
+       "sign": "Neg",
+       "kind": "curated",
+       "evidence_id": 2362,
+       "written": ["PMID:27841876"],
+       "papers_pooled": null
+      }
+     ]
+    }
+   ],
+   "sharing": [
+    {
+     "name": "Spermidine",
+     "display_name": "Spermidine",
+     "section": "investigational",
+     "papers": {
+      "PMID:27841876": {
+       "drugage": ["Spermidine > AnimalLifespan > Lifespan > Mortality"],
+       "other": ["Spermidine > CardiovascularDisease"]
+      }
+     },
+     "papers_pooled": ["PMID_19801973", "PMID_27841876", "PMID_28386016", "PMID_31185582"],
+     "rule_sets": {
+      "legacy": [70, 0.3969702875, 75, 0.375, 1, 1],
+      "libpln": [69, 0.4087329676, 73, 0.375, 1, 1],
+      "beta_variance k=800": [76, 0.3763686714, 76, 0.375, 1, 1],
+      "beta_variance k=1": [1, 0.7334176978, 1, 0.7334176978, 1, 1],
+      "uptake_v1": [70, 0.4051236243, 74, 0.375, 1, 1]
+     },
+     "routes": {
+      "off": {
+       "legacy": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.3973584906, true, "DrugAge, 4 papers pooled"]
+       ],
+       "libpln": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5488545253, 0.4905660377, true, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=800": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.0106996591, true, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=1": [
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.831008765, true, "DrugAge, 4 papers pooled"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"]
+       ],
+       "uptake_v1": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.4905660377, true, "DrugAge, 4 papers pooled"]
+       ]
+      },
+      "on": {
+       "legacy": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.3973584906, false, "DrugAge, 4 papers pooled"]
+       ],
+       "libpln": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5488545253, 0.4905660377, false, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=800": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.0106996591, false, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=1": [
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.831008765, true, "DrugAge, 4 papers pooled"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, false, "PMID:27841876 (Epidemiological)"]
+       ],
+       "uptake_v1": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.4905660377, false, "DrugAge, 4 papers pooled"]
+       ]
+      }
+     },
+     "read_out": {
+      "off": {
+       "legacy": "revision",
+       "libpln": "revision",
+       "beta_variance k=800": "revision",
+       "beta_variance k=1": "best_route",
+       "uptake_v1": "revision"
+      },
+      "on": {
+       "legacy": "revision",
+       "libpln": "revision",
+       "beta_variance k=800": "revision",
+       "beta_variance k=1": "best_route",
+       "uptake_v1": "revision"
+      }
+     }
+    }
+   ],
+   "moved": {
+    "legacy": [
+     ["Aspirin", 71, 0.3937840719, 70, 0.3937840719, 70, 70],
+     ["Enalapril", 74, 0.37875235, 73, 0.37875235, 73, 73],
+     ["Furosemide", 72, 0.38871875, 71, 0.38871875, 71, 71],
+     ["Hydralazine", 73, 0.3819227273, 72, 0.3819227273, 72, 72],
+     ["Ticagrelor", 75, 0.37875235, 74, 0.37875235, 74, 74]
+    ],
+    "libpln": [
+     ["Enalapril", 71, 0.37875235, 70, 0.37875235, 70, 70],
+     ["Furosemide", 73, 0.3750520833, 72, 0.3750520833, 72, 72],
+     ["Ivabradine", 70, 0.4060909, 69, 0.4060909, 69, 69],
+     ["Ticagrelor", 72, 0.37875235, 71, 0.37875235, 71, 71]
+    ],
+    "beta_variance k=800": [],
+    "beta_variance k=1": [],
+    "uptake_v1": [
+     ["Aspirin", 71, 0.3879097344, 70, 0.3879097344, 70, 70],
+     ["Enalapril", 73, 0.37875235, 72, 0.37875235, 72, 72],
+     ["Furosemide", 72, 0.3802083333, 71, 0.3802083333, 71, 71],
+     ["Ticagrelor", 74, 0.37875235, 73, 0.37875235, 73, 73]
+    ]
+   },
+   "joined_without_a_second_route": [
+    {
+     "name": "Putrescine",
+     "in_pool": false,
+     "ranked": false
+    },
+    {
+     "name": "Spermine",
+     "in_pool": false,
+     "ranked": false
+    }
+   ],
+   "both_links_but_one_route_counted": []
+  },
+  "p2": {
+   "items": 103,
+   "not_scored": 7,
+   "papers": [
+    {
+     "paper": "PMID:27841876",
+     "spellings": ["PMID:27841876", "PMID_27841876"],
+     "links": [
+      {
+       "from": "Putrescine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2109,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 2
+      },
+      {
+       "from": "Spermidine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2364,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 4
+      },
+      {
+       "from": "Spermine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2365,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 1
+      },
+      {
+       "from": "Spermidine",
+       "to": "CardiovascularDisease",
+       "sign": "Neg",
+       "kind": "curated",
+       "evidence_id": 2362,
+       "written": ["PMID:27841876"],
+       "papers_pooled": null
+      }
+     ]
+    }
+   ],
+   "sharing": [
+    {
+     "name": "Spermidine",
+     "display_name": "Spermidine",
+     "section": "investigational",
+     "papers": {
+      "PMID:27841876": {
+       "drugage": ["Spermidine > AnimalLifespan > Lifespan > Mortality"],
+       "other": ["Spermidine > CardiovascularDisease"]
+      }
+     },
+     "papers_pooled": ["PMID_19801973", "PMID_27841876", "PMID_28386016", "PMID_31185582"],
+     "rule_sets": {
+      "legacy": [70, 0.3969702875, 75, 0.375, 1, 1],
+      "libpln": [69, 0.4087329676, 73, 0.375, 1, 1],
+      "beta_variance k=800": [76, 0.3763686714, 76, 0.375, 1, 1],
+      "beta_variance k=1": [1, 0.7334176978, 1, 0.7334176978, 1, 1],
+      "uptake_v1": [70, 0.4051236243, 74, 0.375, 1, 1]
+     },
+     "routes": {
+      "off": {
+       "legacy": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.3973584906, true, "DrugAge, 4 papers pooled"]
+       ],
+       "libpln": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5488545253, 0.4905660377, true, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=800": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.0106996591, true, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=1": [
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.831008765, true, "DrugAge, 4 papers pooled"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"]
+       ],
+       "uptake_v1": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.4905660377, true, "DrugAge, 4 papers pooled"]
+       ]
+      },
+      "on": {
+       "legacy": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.3973584906, false, "DrugAge, 4 papers pooled"]
+       ],
+       "libpln": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5488545253, 0.4905660377, false, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=800": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.0106996591, false, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=1": [
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.831008765, true, "DrugAge, 4 papers pooled"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, false, "PMID:27841876 (Epidemiological)"]
+       ],
+       "uptake_v1": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.4905660377, false, "DrugAge, 4 papers pooled"]
+       ]
+      }
+     },
+     "read_out": {
+      "off": {
+       "legacy": "revision",
+       "libpln": "revision",
+       "beta_variance k=800": "revision",
+       "beta_variance k=1": "best_route",
+       "uptake_v1": "revision"
+      },
+      "on": {
+       "legacy": "revision",
+       "libpln": "revision",
+       "beta_variance k=800": "revision",
+       "beta_variance k=1": "best_route",
+       "uptake_v1": "revision"
+      }
+     }
+    }
+   ],
+   "moved": {
+    "legacy": [
+     ["Aspirin", 71, 0.3937840719, 70, 0.3937840719, 70, 70],
+     ["Enalapril", 74, 0.37875235, 73, 0.37875235, 73, 73],
+     ["Furosemide", 72, 0.38871875, 71, 0.38871875, 71, 71],
+     ["Hydralazine", 73, 0.3819227273, 72, 0.3819227273, 72, 72],
+     ["Ticagrelor", 75, 0.37875235, 74, 0.37875235, 74, 74]
+    ],
+    "libpln": [
+     ["Enalapril", 71, 0.37875235, 70, 0.37875235, 70, 70],
+     ["Furosemide", 73, 0.3750520833, 72, 0.3750520833, 72, 72],
+     ["Ivabradine", 70, 0.4060909, 69, 0.4060909, 69, 69],
+     ["Ticagrelor", 72, 0.37875235, 71, 0.37875235, 71, 71]
+    ],
+    "beta_variance k=800": [],
+    "beta_variance k=1": [],
+    "uptake_v1": [
+     ["Aspirin", 71, 0.3879097344, 70, 0.3879097344, 70, 70],
+     ["Enalapril", 73, 0.37875235, 72, 0.37875235, 72, 72],
+     ["Furosemide", 72, 0.3802083333, 71, 0.3802083333, 71, 71],
+     ["Ticagrelor", 74, 0.37875235, 73, 0.37875235, 73, 73]
+    ]
+   },
+   "joined_without_a_second_route": [
+    {
+     "name": "Putrescine",
+     "in_pool": false,
+     "ranked": false
+    },
+    {
+     "name": "Spermine",
+     "in_pool": false,
+     "ranked": false
+    }
+   ],
+   "both_links_but_one_route_counted": []
+  },
+  "p3": {
+   "items": 104,
+   "not_scored": 6,
+   "papers": [
+    {
+     "paper": "PMID:27841876",
+     "spellings": ["PMID:27841876", "PMID_27841876"],
+     "links": [
+      {
+       "from": "Putrescine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2109,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 2
+      },
+      {
+       "from": "Spermidine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2364,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 4
+      },
+      {
+       "from": "Spermine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2365,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 1
+      },
+      {
+       "from": "Spermidine",
+       "to": "CardiovascularDisease",
+       "sign": "Neg",
+       "kind": "curated",
+       "evidence_id": 2362,
+       "written": ["PMID:27841876"],
+       "papers_pooled": null
+      }
+     ]
+    }
+   ],
+   "sharing": [
+    {
+     "name": "Spermidine",
+     "display_name": "Spermidine",
+     "section": "investigational",
+     "papers": {
+      "PMID:27841876": {
+       "drugage": ["Spermidine > AnimalLifespan > Lifespan > Mortality"],
+       "other": ["Spermidine > CardiovascularDisease"]
+      }
+     },
+     "papers_pooled": ["PMID_19801973", "PMID_27841876", "PMID_28386016", "PMID_31185582"],
+     "rule_sets": {
+      "legacy": [70, 0.3969702875, 75, 0.375, 1, 1],
+      "libpln": [69, 0.4087329676, 73, 0.375, 1, 1],
+      "beta_variance k=800": [76, 0.3763686714, 76, 0.375, 1, 1],
+      "beta_variance k=1": [1, 0.7334176978, 1, 0.7334176978, 1, 1],
+      "uptake_v1": [70, 0.4051236243, 74, 0.375, 1, 1]
+     },
+     "routes": {
+      "off": {
+       "legacy": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.3973584906, true, "DrugAge, 4 papers pooled"]
+       ],
+       "libpln": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5488545253, 0.4905660377, true, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=800": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.0106996591, true, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=1": [
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.831008765, true, "DrugAge, 4 papers pooled"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"]
+       ],
+       "uptake_v1": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.4905660377, true, "DrugAge, 4 papers pooled"]
+       ]
+      },
+      "on": {
+       "legacy": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.3973584906, false, "DrugAge, 4 papers pooled"]
+       ],
+       "libpln": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5488545253, 0.4905660377, false, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=800": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.0106996591, false, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=1": [
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.831008765, true, "DrugAge, 4 papers pooled"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, false, "PMID:27841876 (Epidemiological)"]
+       ],
+       "uptake_v1": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.4905660377, false, "DrugAge, 4 papers pooled"]
+       ]
+      }
+     },
+     "read_out": {
+      "off": {
+       "legacy": "revision",
+       "libpln": "revision",
+       "beta_variance k=800": "revision",
+       "beta_variance k=1": "best_route",
+       "uptake_v1": "revision"
+      },
+      "on": {
+       "legacy": "revision",
+       "libpln": "revision",
+       "beta_variance k=800": "revision",
+       "beta_variance k=1": "best_route",
+       "uptake_v1": "revision"
+      }
+     }
+    }
+   ],
+   "moved": {
+    "legacy": [
+     ["Aspirin", 71, 0.3937840719, 70, 0.3937840719, 70, 70],
+     ["Enalapril", 74, 0.37875235, 73, 0.37875235, 73, 73],
+     ["Furosemide", 72, 0.38871875, 71, 0.38871875, 71, 71],
+     ["Hydralazine", 73, 0.3819227273, 72, 0.3819227273, 72, 72],
+     ["Ticagrelor", 75, 0.37875235, 74, 0.37875235, 74, 74]
+    ],
+    "libpln": [
+     ["Enalapril", 71, 0.37875235, 70, 0.37875235, 70, 70],
+     ["Furosemide", 73, 0.3750520833, 72, 0.3750520833, 72, 72],
+     ["Ivabradine", 70, 0.4060909, 69, 0.4060909, 69, 69],
+     ["Ticagrelor", 72, 0.37875235, 71, 0.37875235, 71, 71]
+    ],
+    "beta_variance k=800": [],
+    "beta_variance k=1": [],
+    "uptake_v1": [
+     ["Aspirin", 71, 0.3879097344, 70, 0.3879097344, 70, 70],
+     ["Enalapril", 73, 0.37875235, 72, 0.37875235, 72, 72],
+     ["Furosemide", 72, 0.3802083333, 71, 0.3802083333, 71, 71],
+     ["Ticagrelor", 74, 0.37875235, 73, 0.37875235, 73, 73]
+    ]
+   },
+   "joined_without_a_second_route": [
+    {
+     "name": "Putrescine",
+     "in_pool": false,
+     "ranked": false
+    },
+    {
+     "name": "Spermine",
+     "in_pool": false,
+     "ranked": false
+    }
+   ],
+   "both_links_but_one_route_counted": []
+  },
+  "p4": {
+   "items": 91,
+   "not_scored": 19,
+   "papers": [
+    {
+     "paper": "PMID:27841876",
+     "spellings": ["PMID:27841876", "PMID_27841876"],
+     "links": [
+      {
+       "from": "Putrescine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2109,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 2
+      },
+      {
+       "from": "Spermidine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2364,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 4
+      },
+      {
+       "from": "Spermine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2365,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 1
+      },
+      {
+       "from": "Spermidine",
+       "to": "CardiovascularDisease",
+       "sign": "Neg",
+       "kind": "curated",
+       "evidence_id": 2362,
+       "written": ["PMID:27841876"],
+       "papers_pooled": null
+      }
+     ]
+    }
+   ],
+   "sharing": [],
+   "moved": {
+    "legacy": [],
+    "libpln": [],
+    "beta_variance k=800": [],
+    "beta_variance k=1": [],
+    "uptake_v1": []
+   },
+   "joined_without_a_second_route": [
+    {
+     "name": "Putrescine",
+     "in_pool": false,
+     "ranked": false
+    },
+    {
+     "name": "Spermine",
+     "in_pool": false,
+     "ranked": false
+    }
+   ],
+   "both_links_but_one_route_counted": ["Spermidine"]
+  },
+  "p5": {
+   "items": 89,
+   "not_scored": 21,
+   "papers": [
+    {
+     "paper": "PMID:27841876",
+     "spellings": ["PMID:27841876", "PMID_27841876"],
+     "links": [
+      {
+       "from": "Putrescine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2109,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 2
+      },
+      {
+       "from": "Spermidine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2364,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 4
+      },
+      {
+       "from": "Spermine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2365,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 1
+      },
+      {
+       "from": "Spermidine",
+       "to": "CardiovascularDisease",
+       "sign": "Neg",
+       "kind": "curated",
+       "evidence_id": 2362,
+       "written": ["PMID:27841876"],
+       "papers_pooled": null
+      }
+     ]
+    }
+   ],
+   "sharing": [],
+   "moved": {
+    "legacy": [],
+    "libpln": [],
+    "beta_variance k=800": [],
+    "beta_variance k=1": [],
+    "uptake_v1": []
+   },
+   "joined_without_a_second_route": [
+    {
+     "name": "Putrescine",
+     "in_pool": false,
+     "ranked": false
+    },
+    {
+     "name": "Spermine",
+     "in_pool": false,
+     "ranked": false
+    }
+   ],
+   "both_links_but_one_route_counted": ["Spermidine"]
+  },
+  "p6": {
+   "items": 107,
+   "not_scored": 3,
+   "papers": [
+    {
+     "paper": "PMID:27841876",
+     "spellings": ["PMID:27841876", "PMID_27841876"],
+     "links": [
+      {
+       "from": "Putrescine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2109,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 2
+      },
+      {
+       "from": "Spermidine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2364,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 4
+      },
+      {
+       "from": "Spermine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2365,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 1
+      },
+      {
+       "from": "Spermidine",
+       "to": "CardiovascularDisease",
+       "sign": "Neg",
+       "kind": "curated",
+       "evidence_id": 2362,
+       "written": ["PMID:27841876"],
+       "papers_pooled": null
+      }
+     ]
+    }
+   ],
+   "sharing": [
+    {
+     "name": "Spermidine",
+     "display_name": "Spermidine",
+     "section": "investigational",
+     "papers": {
+      "PMID:27841876": {
+       "drugage": ["Spermidine > AnimalLifespan > Lifespan > Mortality"],
+       "other": ["Spermidine > CardiovascularDisease"]
+      }
+     },
+     "papers_pooled": ["PMID_19801973", "PMID_27841876", "PMID_28386016", "PMID_31185582"],
+     "rule_sets": {
+      "legacy": [70, 0.3969702875, 75, 0.375, 1, 1],
+      "libpln": [69, 0.4087329676, 73, 0.375, 1, 1],
+      "beta_variance k=800": [76, 0.3763686714, 76, 0.375, 1, 1],
+      "beta_variance k=1": [1, 0.7334176978, 1, 0.7334176978, 1, 1],
+      "uptake_v1": [70, 0.4051236243, 74, 0.375, 1, 1]
+     },
+     "routes": {
+      "off": {
+       "legacy": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.3973584906, true, "DrugAge, 4 papers pooled"]
+       ],
+       "libpln": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5488545253, 0.4905660377, true, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=800": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.0106996591, true, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=1": [
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.831008765, true, "DrugAge, 4 papers pooled"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"]
+       ],
+       "uptake_v1": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.4905660377, true, "DrugAge, 4 papers pooled"]
+       ]
+      },
+      "on": {
+       "legacy": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.3973584906, false, "DrugAge, 4 papers pooled"]
+       ],
+       "libpln": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5488545253, 0.4905660377, false, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=800": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.0106996591, false, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=1": [
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.831008765, true, "DrugAge, 4 papers pooled"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, false, "PMID:27841876 (Epidemiological)"]
+       ],
+       "uptake_v1": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.4905660377, false, "DrugAge, 4 papers pooled"]
+       ]
+      }
+     },
+     "read_out": {
+      "off": {
+       "legacy": "revision",
+       "libpln": "revision",
+       "beta_variance k=800": "revision",
+       "beta_variance k=1": "best_route",
+       "uptake_v1": "revision"
+      },
+      "on": {
+       "legacy": "revision",
+       "libpln": "revision",
+       "beta_variance k=800": "revision",
+       "beta_variance k=1": "best_route",
+       "uptake_v1": "revision"
+      }
+     }
+    }
+   ],
+   "moved": {
+    "legacy": [
+     ["Aspirin", 71, 0.3937840719, 70, 0.3937840719, 70, 70],
+     ["Enalapril", 74, 0.37875235, 73, 0.37875235, 73, 73],
+     ["Furosemide", 72, 0.38871875, 71, 0.38871875, 71, 71],
+     ["Hydralazine", 73, 0.3819227273, 72, 0.3819227273, 72, 72],
+     ["Ticagrelor", 75, 0.37875235, 74, 0.37875235, 74, 74]
+    ],
+    "libpln": [
+     ["Enalapril", 71, 0.37875235, 70, 0.37875235, 70, 70],
+     ["Furosemide", 73, 0.3750520833, 72, 0.3750520833, 72, 72],
+     ["Ivabradine", 70, 0.4060909, 69, 0.4060909, 69, 69],
+     ["Ticagrelor", 72, 0.37875235, 71, 0.37875235, 71, 71]
+    ],
+    "beta_variance k=800": [],
+    "beta_variance k=1": [],
+    "uptake_v1": [
+     ["Aspirin", 71, 0.3879097344, 70, 0.3879097344, 70, 70],
+     ["Enalapril", 73, 0.37875235, 72, 0.37875235, 72, 72],
+     ["Furosemide", 72, 0.3802083333, 71, 0.3802083333, 71, 71],
+     ["Ticagrelor", 74, 0.37875235, 73, 0.37875235, 73, 73]
+    ]
+   },
+   "joined_without_a_second_route": [
+    {
+     "name": "Putrescine",
+     "in_pool": false,
+     "ranked": false
+    },
+    {
+     "name": "Spermine",
+     "in_pool": false,
+     "ranked": false
+    }
+   ],
+   "both_links_but_one_route_counted": []
+  },
+  "p7": {
+   "items": 105,
+   "not_scored": 5,
+   "papers": [
+    {
+     "paper": "PMID:27841876",
+     "spellings": ["PMID:27841876", "PMID_27841876"],
+     "links": [
+      {
+       "from": "Putrescine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2109,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 2
+      },
+      {
+       "from": "Spermidine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2364,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 4
+      },
+      {
+       "from": "Spermine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2365,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 1
+      },
+      {
+       "from": "Spermidine",
+       "to": "CardiovascularDisease",
+       "sign": "Neg",
+       "kind": "curated",
+       "evidence_id": 2362,
+       "written": ["PMID:27841876"],
+       "papers_pooled": null
+      }
+     ]
+    }
+   ],
+   "sharing": [
+    {
+     "name": "Spermidine",
+     "display_name": "Spermidine",
+     "section": "investigational",
+     "papers": {
+      "PMID:27841876": {
+       "drugage": ["Spermidine > AnimalLifespan > Lifespan > Mortality"],
+       "other": ["Spermidine > CardiovascularDisease"]
+      }
+     },
+     "papers_pooled": ["PMID_19801973", "PMID_27841876", "PMID_28386016", "PMID_31185582"],
+     "rule_sets": {
+      "legacy": [70, 0.3969702875, 75, 0.375, 1, 1],
+      "libpln": [69, 0.4087329676, 73, 0.375, 1, 1],
+      "beta_variance k=800": [76, 0.3763686714, 76, 0.375, 1, 1],
+      "beta_variance k=1": [1, 0.7334176978, 1, 0.7334176978, 1, 1],
+      "uptake_v1": [70, 0.4051236243, 74, 0.375, 1, 1]
+     },
+     "routes": {
+      "off": {
+       "legacy": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.3973584906, true, "DrugAge, 4 papers pooled"]
+       ],
+       "libpln": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5488545253, 0.4905660377, true, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=800": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.0106996591, true, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=1": [
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.831008765, true, "DrugAge, 4 papers pooled"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"]
+       ],
+       "uptake_v1": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.4905660377, true, "DrugAge, 4 papers pooled"]
+       ]
+      },
+      "on": {
+       "legacy": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.3973584906, false, "DrugAge, 4 papers pooled"]
+       ],
+       "libpln": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5488545253, 0.4905660377, false, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=800": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.0106996591, false, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=1": [
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.831008765, true, "DrugAge, 4 papers pooled"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, false, "PMID:27841876 (Epidemiological)"]
+       ],
+       "uptake_v1": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.4905660377, false, "DrugAge, 4 papers pooled"]
+       ]
+      }
+     },
+     "read_out": {
+      "off": {
+       "legacy": "revision",
+       "libpln": "revision",
+       "beta_variance k=800": "revision",
+       "beta_variance k=1": "best_route",
+       "uptake_v1": "revision"
+      },
+      "on": {
+       "legacy": "revision",
+       "libpln": "revision",
+       "beta_variance k=800": "revision",
+       "beta_variance k=1": "best_route",
+       "uptake_v1": "revision"
+      }
+     }
+    }
+   ],
+   "moved": {
+    "legacy": [
+     ["Aspirin", 71, 0.3937840719, 70, 0.3937840719, 70, 70],
+     ["Enalapril", 74, 0.37875235, 73, 0.37875235, 73, 73],
+     ["Furosemide", 72, 0.38871875, 71, 0.38871875, 71, 71],
+     ["Hydralazine", 73, 0.3819227273, 72, 0.3819227273, 72, 72],
+     ["Ticagrelor", 75, 0.37875235, 74, 0.37875235, 74, 74]
+    ],
+    "libpln": [
+     ["Enalapril", 71, 0.37875235, 70, 0.37875235, 70, 70],
+     ["Furosemide", 73, 0.3750520833, 72, 0.3750520833, 72, 72],
+     ["Ivabradine", 70, 0.4060909, 69, 0.4060909, 69, 69],
+     ["Ticagrelor", 72, 0.37875235, 71, 0.37875235, 71, 71]
+    ],
+    "beta_variance k=800": [],
+    "beta_variance k=1": [],
+    "uptake_v1": [
+     ["Aspirin", 71, 0.3879097344, 70, 0.3879097344, 70, 70],
+     ["Enalapril", 73, 0.37875235, 72, 0.37875235, 72, 72],
+     ["Furosemide", 72, 0.3802083333, 71, 0.3802083333, 71, 71],
+     ["Ticagrelor", 74, 0.37875235, 73, 0.37875235, 73, 73]
+    ]
+   },
+   "joined_without_a_second_route": [
+    {
+     "name": "Putrescine",
+     "in_pool": false,
+     "ranked": false
+    },
+    {
+     "name": "Spermine",
+     "in_pool": false,
+     "ranked": false
+    }
+   ],
+   "both_links_but_one_route_counted": []
+  },
+  "p8": {
+   "items": 88,
+   "not_scored": 22,
+   "papers": [
+    {
+     "paper": "PMID:27841876",
+     "spellings": ["PMID:27841876", "PMID_27841876"],
+     "links": [
+      {
+       "from": "Putrescine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2109,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 2
+      },
+      {
+       "from": "Spermidine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2364,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 4
+      },
+      {
+       "from": "Spermine",
+       "to": "AnimalLifespan",
+       "sign": "Pos",
+       "kind": "drugage",
+       "evidence_id": 2365,
+       "written": ["PMID_27841876"],
+       "papers_pooled": 1
+      },
+      {
+       "from": "Spermidine",
+       "to": "CardiovascularDisease",
+       "sign": "Neg",
+       "kind": "curated",
+       "evidence_id": 2362,
+       "written": ["PMID:27841876"],
+       "papers_pooled": null
+      }
+     ]
+    }
+   ],
+   "sharing": [],
+   "moved": {
+    "legacy": [],
+    "libpln": [],
+    "beta_variance k=800": [],
+    "beta_variance k=1": [],
+    "uptake_v1": []
+   },
+   "joined_without_a_second_route": [
+    {
+     "name": "Putrescine",
+     "in_pool": false,
+     "ranked": false
+    },
+    {
+     "name": "Spermine",
+     "in_pool": false,
+     "ranked": false
+    }
+   ],
+   "both_links_but_one_route_counted": ["Spermidine"]
+  }
+ },
+ "cases": [
+  {
+   "case_id": "cvd-M-early-PC1M",
+   "sex": "M",
+   "window": "early",
+   "pc_groups": ["PC1M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC1M"],
+    "risk_window": "early"
+   },
+   "items": 108,
+   "animal_lifespan_in_score": true,
+   "profile": "p1"
+  },
+  {
+   "case_id": "cvd-M-early-PC2M",
+   "sex": "M",
+   "window": "early",
+   "pc_groups": ["PC2M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC2M"],
+    "risk_window": "early"
+   },
+   "items": 103,
+   "animal_lifespan_in_score": true,
+   "profile": "p2"
+  },
+  {
+   "case_id": "cvd-M-early-PC5M",
+   "sex": "M",
+   "window": "early",
+   "pc_groups": ["PC5M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC5M"],
+    "risk_window": "early"
+   },
+   "items": 104,
+   "animal_lifespan_in_score": true,
+   "profile": "p3"
+  },
+  {
+   "case_id": "cvd-M-early-PC19M",
+   "sex": "M",
+   "window": "early",
+   "pc_groups": ["PC19M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC19M"],
+    "risk_window": "early"
+   },
+   "items": 91,
+   "animal_lifespan_in_score": false,
+   "profile": "p4"
+  },
+  {
+   "case_id": "cvd-M-early-PC25M",
+   "sex": "M",
+   "window": "early",
+   "pc_groups": ["PC25M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC25M"],
+    "risk_window": "early"
+   },
+   "items": 89,
+   "animal_lifespan_in_score": false,
+   "profile": "p5"
+  },
+  {
+   "case_id": "cvd-M-early-PC31M",
+   "sex": "M",
+   "window": "early",
+   "pc_groups": ["PC31M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC31M"],
+    "risk_window": "early"
+   },
+   "items": 107,
+   "animal_lifespan_in_score": true,
+   "profile": "p6"
+  },
+  {
+   "case_id": "cvd-M-early-PC1M+PC2M",
+   "sex": "M",
+   "window": "early",
+   "pc_groups": ["PC1M", "PC2M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC1M", "PC2M"],
+    "risk_window": "early"
+   },
+   "items": 108,
+   "animal_lifespan_in_score": true,
+   "profile": "p1"
+  },
+  {
+   "case_id": "cvd-M-early-PC1M+PC5M",
+   "sex": "M",
+   "window": "early",
+   "pc_groups": ["PC1M", "PC5M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC1M", "PC5M"],
+    "risk_window": "early"
+   },
+   "items": 108,
+   "animal_lifespan_in_score": true,
+   "profile": "p1"
+  },
+  {
+   "case_id": "cvd-M-late-PC1M",
+   "sex": "M",
+   "window": "late",
+   "pc_groups": ["PC1M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC1M"],
+    "risk_window": "late"
+   },
+   "items": 108,
+   "animal_lifespan_in_score": true,
+   "profile": "p1"
+  },
+  {
+   "case_id": "cvd-M-late-PC2M",
+   "sex": "M",
+   "window": "late",
+   "pc_groups": ["PC2M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC2M"],
+    "risk_window": "late"
+   },
+   "items": 103,
+   "animal_lifespan_in_score": true,
+   "profile": "p2"
+  },
+  {
+   "case_id": "cvd-M-late-PC5M",
+   "sex": "M",
+   "window": "late",
+   "pc_groups": ["PC5M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC5M"],
+    "risk_window": "late"
+   },
+   "items": 104,
+   "animal_lifespan_in_score": true,
+   "profile": "p3"
+  },
+  {
+   "case_id": "cvd-M-late-PC19M",
+   "sex": "M",
+   "window": "late",
+   "pc_groups": ["PC19M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC19M"],
+    "risk_window": "late"
+   },
+   "items": 91,
+   "animal_lifespan_in_score": false,
+   "profile": "p4"
+  },
+  {
+   "case_id": "cvd-M-late-PC25M",
+   "sex": "M",
+   "window": "late",
+   "pc_groups": ["PC25M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC25M"],
+    "risk_window": "late"
+   },
+   "items": 89,
+   "animal_lifespan_in_score": false,
+   "profile": "p5"
+  },
+  {
+   "case_id": "cvd-M-late-PC31M",
+   "sex": "M",
+   "window": "late",
+   "pc_groups": ["PC31M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC31M"],
+    "risk_window": "late"
+   },
+   "items": 107,
+   "animal_lifespan_in_score": true,
+   "profile": "p6"
+  },
+  {
+   "case_id": "cvd-M-late-PC1M+PC2M",
+   "sex": "M",
+   "window": "late",
+   "pc_groups": ["PC1M", "PC2M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC1M", "PC2M"],
+    "risk_window": "late"
+   },
+   "items": 108,
+   "animal_lifespan_in_score": true,
+   "profile": "p1"
+  },
+  {
+   "case_id": "cvd-M-late-PC1M+PC5M",
+   "sex": "M",
+   "window": "late",
+   "pc_groups": ["PC1M", "PC5M"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "M",
+    "pc_groups": ["PC1M", "PC5M"],
+    "risk_window": "late"
+   },
+   "items": 108,
+   "animal_lifespan_in_score": true,
+   "profile": "p1"
+  },
+  {
+   "case_id": "cvd-F-early-PC1F",
+   "sex": "F",
+   "window": "early",
+   "pc_groups": ["PC1F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC1F"],
+    "risk_window": "early"
+   },
+   "items": 108,
+   "animal_lifespan_in_score": true,
+   "profile": "p1"
+  },
+  {
+   "case_id": "cvd-F-early-PC2F",
+   "sex": "F",
+   "window": "early",
+   "pc_groups": ["PC2F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC2F"],
+    "risk_window": "early"
+   },
+   "items": 105,
+   "animal_lifespan_in_score": true,
+   "profile": "p7"
+  },
+  {
+   "case_id": "cvd-F-early-PC6F",
+   "sex": "F",
+   "window": "early",
+   "pc_groups": ["PC6F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC6F"],
+    "risk_window": "early"
+   },
+   "items": 105,
+   "animal_lifespan_in_score": true,
+   "profile": "p7"
+  },
+  {
+   "case_id": "cvd-F-early-PC11F",
+   "sex": "F",
+   "window": "early",
+   "pc_groups": ["PC11F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC11F"],
+    "risk_window": "early"
+   },
+   "items": 104,
+   "animal_lifespan_in_score": true,
+   "profile": "p3"
+  },
+  {
+   "case_id": "cvd-F-early-PC20F",
+   "sex": "F",
+   "window": "early",
+   "pc_groups": ["PC20F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC20F"],
+    "risk_window": "early"
+   },
+   "items": 104,
+   "animal_lifespan_in_score": true,
+   "profile": "p3"
+  },
+  {
+   "case_id": "cvd-F-early-PC22F",
+   "sex": "F",
+   "window": "early",
+   "pc_groups": ["PC22F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC22F"],
+    "risk_window": "early"
+   },
+   "items": 88,
+   "animal_lifespan_in_score": false,
+   "profile": "p8"
+  },
+  {
+   "case_id": "cvd-F-early-PC35F",
+   "sex": "F",
+   "window": "early",
+   "pc_groups": ["PC35F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC35F"],
+    "risk_window": "early"
+   },
+   "items": 104,
+   "animal_lifespan_in_score": true,
+   "profile": "p3"
+  },
+  {
+   "case_id": "cvd-F-early-PC1F+PC2F",
+   "sex": "F",
+   "window": "early",
+   "pc_groups": ["PC1F", "PC2F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC1F", "PC2F"],
+    "risk_window": "early"
+   },
+   "items": 108,
+   "animal_lifespan_in_score": true,
+   "profile": "p1"
+  },
+  {
+   "case_id": "cvd-F-early-PC1F+PC6F",
+   "sex": "F",
+   "window": "early",
+   "pc_groups": ["PC1F", "PC6F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC1F", "PC6F"],
+    "risk_window": "early"
+   },
+   "items": 108,
+   "animal_lifespan_in_score": true,
+   "profile": "p1"
+  },
+  {
+   "case_id": "cvd-F-late-PC1F",
+   "sex": "F",
+   "window": "late",
+   "pc_groups": ["PC1F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC1F"],
+    "risk_window": "late"
+   },
+   "items": 108,
+   "animal_lifespan_in_score": true,
+   "profile": "p1"
+  },
+  {
+   "case_id": "cvd-F-late-PC2F",
+   "sex": "F",
+   "window": "late",
+   "pc_groups": ["PC2F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC2F"],
+    "risk_window": "late"
+   },
+   "items": 105,
+   "animal_lifespan_in_score": true,
+   "profile": "p7"
+  },
+  {
+   "case_id": "cvd-F-late-PC4F",
+   "sex": "F",
+   "window": "late",
+   "pc_groups": ["PC4F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC4F"],
+    "risk_window": "late"
+   },
+   "items": 107,
+   "animal_lifespan_in_score": true,
+   "profile": "p6"
+  },
+  {
+   "case_id": "cvd-F-late-PC6F",
+   "sex": "F",
+   "window": "late",
+   "pc_groups": ["PC6F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC6F"],
+    "risk_window": "late"
+   },
+   "items": 105,
+   "animal_lifespan_in_score": true,
+   "profile": "p7"
+  },
+  {
+   "case_id": "cvd-F-late-PC11F",
+   "sex": "F",
+   "window": "late",
+   "pc_groups": ["PC11F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC11F"],
+    "risk_window": "late"
+   },
+   "items": 88,
+   "animal_lifespan_in_score": false,
+   "profile": "p8"
+  },
+  {
+   "case_id": "cvd-F-late-PC20F",
+   "sex": "F",
+   "window": "late",
+   "pc_groups": ["PC20F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC20F"],
+    "risk_window": "late"
+   },
+   "items": 88,
+   "animal_lifespan_in_score": false,
+   "profile": "p8"
+  },
+  {
+   "case_id": "cvd-F-late-PC22F",
+   "sex": "F",
+   "window": "late",
+   "pc_groups": ["PC22F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC22F"],
+    "risk_window": "late"
+   },
+   "items": 88,
+   "animal_lifespan_in_score": false,
+   "profile": "p8"
+  },
+  {
+   "case_id": "cvd-F-late-PC35F",
+   "sex": "F",
+   "window": "late",
+   "pc_groups": ["PC35F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC35F"],
+    "risk_window": "late"
+   },
+   "items": 104,
+   "animal_lifespan_in_score": true,
+   "profile": "p3"
+  },
+  {
+   "case_id": "cvd-F-late-PC1F+PC2F",
+   "sex": "F",
+   "window": "late",
+   "pc_groups": ["PC1F", "PC2F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC1F", "PC2F"],
+    "risk_window": "late"
+   },
+   "items": 108,
+   "animal_lifespan_in_score": true,
+   "profile": "p1"
+  },
+  {
+   "case_id": "cvd-F-late-PC1F+PC4F",
+   "sex": "F",
+   "window": "late",
+   "pc_groups": ["PC1F", "PC4F"],
+   "request": {
+    "disease": "Cardiovascular disease including congestive cardiac failure",
+    "sex": "F",
+    "pc_groups": ["PC1F", "PC4F"],
+    "risk_window": "late"
+   },
+   "items": 108,
+   "animal_lifespan_in_score": true,
+   "profile": "p1"
+  }
+ ],
+ "summary": {
+  "cases": 35,
+  "profiles": 8,
+  "cases_animal_lifespan_in_score": 27,
+  "items_ranked": [88, 108],
+  "papers": [
+   {
+    "paper": "PMID:27841876",
+    "spellings": ["PMID:27841876", "PMID_27841876"],
+    "links": [
+     {
+      "from": "Putrescine",
+      "to": "AnimalLifespan",
+      "sign": "Pos",
+      "kind": "drugage",
+      "evidence_id": 2109,
+      "written": ["PMID_27841876"],
+      "papers_pooled": 2
+     },
+     {
+      "from": "Spermidine",
+      "to": "AnimalLifespan",
+      "sign": "Pos",
+      "kind": "drugage",
+      "evidence_id": 2364,
+      "written": ["PMID_27841876"],
+      "papers_pooled": 4
+     },
+     {
+      "from": "Spermine",
+      "to": "AnimalLifespan",
+      "sign": "Pos",
+      "kind": "drugage",
+      "evidence_id": 2365,
+      "written": ["PMID_27841876"],
+      "papers_pooled": 1
+     },
+     {
+      "from": "Spermidine",
+      "to": "CardiovascularDisease",
+      "sign": "Neg",
+      "kind": "curated",
+      "evidence_id": 2362,
+      "written": ["PMID:27841876"],
+      "papers_pooled": null
+     }
+    ]
+   }
+  ],
+  "compounds": [
+   {
+    "name": "Spermidine",
+    "display_name": "Spermidine",
+    "section": "investigational",
+    "papers": ["PMID:27841876"],
+    "papers_pooled": 4,
+    "cases": 27,
+    "cases_ranked_with_one_route_counted": 8,
+    "rule_sets": {
+     "legacy": {
+      "cases_score_moved": 27,
+      "cases_rank_moved": 27,
+      "rank_before": [70, 70],
+      "rank_after": [75, 75],
+      "largest_fall": -0.0219702875
+     },
+     "libpln": {
+      "cases_score_moved": 27,
+      "cases_rank_moved": 27,
+      "rank_before": [69, 69],
+      "rank_after": [73, 73],
+      "largest_fall": -0.0337329676
+     },
+     "beta_variance k=800": {
+      "cases_score_moved": 27,
+      "cases_rank_moved": 0,
+      "rank_before": [76, 76],
+      "rank_after": [76, 76],
+      "largest_fall": -0.0013686714
+     },
+     "beta_variance k=1": {
+      "cases_score_moved": 0,
+      "cases_rank_moved": 0,
+      "rank_before": [1, 1],
+      "rank_after": [1, 1],
+      "largest_fall": 0.0
+     },
+     "uptake_v1": {
+      "cases_score_moved": 27,
+      "cases_rank_moved": 27,
+      "rank_before": [70, 70],
+      "rank_after": [74, 74],
+      "largest_fall": -0.0301236243
+     }
+    }
+   }
+  ],
+  "other_items_moved": {
+   "legacy": {
+    "items": 5,
+    "places": 135,
+    "score_moved": 0,
+    "names": ["Aspirin", "Enalapril", "Furosemide", "Hydralazine", "Ticagrelor"],
+    "places_gained": [1, 1]
+   },
+   "libpln": {
+    "items": 4,
+    "places": 108,
+    "score_moved": 0,
+    "names": ["Enalapril", "Furosemide", "Ivabradine", "Ticagrelor"],
+    "places_gained": [1, 1]
+   },
+   "beta_variance k=800": {
+    "items": 0,
+    "places": 0,
+    "score_moved": 0,
+    "names": [],
+    "places_gained": null
+   },
+   "beta_variance k=1": {
+    "items": 0,
+    "places": 0,
+    "score_moved": 0,
+    "names": [],
+    "places_gained": null
+   },
+   "uptake_v1": {
+    "items": 4,
+    "places": 108,
+    "score_moved": 0,
+    "names": ["Aspirin", "Enalapril", "Furosemide", "Ticagrelor"],
+    "places_gained": [1, 1]
+   }
+  },
+  "joined_without_a_second_route": [
+   {
+    "name": "Putrescine",
+    "in_pool": false,
+    "ranked_in_cases": 0
+   },
+   {
+    "name": "Spermine",
+    "in_pool": false,
+    "ranked_in_cases": 0
+   }
+  ],
+  "demo": {
+   "case_id": "cvd-M-early-PC1M",
+   "items": 108,
+   "sharing": [
+    {
+     "name": "Spermidine",
+     "display_name": "Spermidine",
+     "section": "investigational",
+     "papers": {
+      "PMID:27841876": {
+       "drugage": ["Spermidine > AnimalLifespan > Lifespan > Mortality"],
+       "other": ["Spermidine > CardiovascularDisease"]
+      }
+     },
+     "papers_pooled": ["PMID_19801973", "PMID_27841876", "PMID_28386016", "PMID_31185582"],
+     "rule_sets": {
+      "legacy": [70, 0.3969702875, 75, 0.375, 1, 1],
+      "libpln": [69, 0.4087329676, 73, 0.375, 1, 1],
+      "beta_variance k=800": [76, 0.3763686714, 76, 0.375, 1, 1],
+      "beta_variance k=1": [1, 0.7334176978, 1, 0.7334176978, 1, 1],
+      "uptake_v1": [70, 0.4051236243, 74, 0.375, 1, 1]
+     },
+     "routes": {
+      "off": {
+       "legacy": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.3973584906, true, "DrugAge, 4 papers pooled"]
+       ],
+       "libpln": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5488545253, 0.4905660377, true, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=800": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.0106996591, true, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=1": [
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.831008765, true, "DrugAge, 4 papers pooled"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"]
+       ],
+       "uptake_v1": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.4905660377, true, "DrugAge, 4 papers pooled"]
+       ]
+      },
+      "on": {
+       "legacy": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.3973584906, false, "DrugAge, 4 papers pooled"]
+       ],
+       "libpln": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5488545253, 0.4905660377, false, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=800": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.0106996591, false, "DrugAge, 4 papers pooled"]
+       ],
+       "beta_variance k=1": [
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.8825631313, 0.831008765, true, "DrugAge, 4 papers pooled"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, false, "PMID:27841876 (Epidemiological)"]
+       ],
+       "uptake_v1": [
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:27841876 (Epidemiological)"],
+        ["Spermidine > CardiovascularDisease", "direct", 1, 0.5, 0.6, true, "PMID:36249217 (Epidemiological)"],
+        ["Spermidine > AnimalLifespan > Lifespan > Mortality", "animal_lifespan", 3, 0.5302525253, 0.4905660377, false, "DrugAge, 4 papers pooled"]
+       ]
+      }
+     },
+     "read_out": {
+      "off": {
+       "legacy": "revision",
+       "libpln": "revision",
+       "beta_variance k=800": "revision",
+       "beta_variance k=1": "best_route",
+       "uptake_v1": "revision"
+      },
+      "on": {
+       "legacy": "revision",
+       "libpln": "revision",
+       "beta_variance k=800": "revision",
+       "beta_variance k=1": "best_route",
+       "uptake_v1": "revision"
+      }
+     }
+    }
+   ]
+  }
+ }
+}
