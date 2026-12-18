@@ -51,6 +51,9 @@ DEFAULT_TRACE_LEVEL = 2
 
 _PC_FILE = pln_runner.ATLAS_DATA_FILES[0]          # atlas_linage2_pc.metta
 _ASSOC_RE = re.compile(r"^\(PCAssociatedDisease\s+(PC\d+[MF])\s+\S+\s+([A-Za-z0-9_]+)\)", re.M)
+_MECH_RE = re.compile(r"^\(PCMechanism\s+(PC\d+[MF])\s+\S+\s+([A-Za-z0-9_]+)\)", re.M)
+_MECH_TEXT_RE = re.compile(r'^\(MechanismText\s+([A-Za-z0-9_]+)\s+"([^"]*)"\)', re.M)
+LABEL_WIDTH = 72                                   # characters of a dropdown label, the PC id included
 _INHERIT_RE = re.compile(r"^\(Inheritance\s+([A-Za-z0-9_]+)\s+([A-Za-z0-9_]+)\)", re.M)
 
 
@@ -79,6 +82,40 @@ def pc_choices(sex: str, data_dir: Optional[Path] = None) -> list[str]:
                 frontier.append(c)
     groups = {g for g, d in _ASSOC_RE.findall(text) if d in cvd and g.endswith(sex)}
     return sorted(groups, key=lambda g: int(g[2:-1]))
+
+
+def pc_labelled_choices(sex: str, data_dir: Optional[Path] = None) -> list[tuple[str, str]]:
+    """`pc_choices` as Gradio (label, value) pairs: the value is the bare group id, the label adds the mechanisms the
+    group's rows list in the PC layer ("PC1M - vascular aging, inflammation"), cut at a word to LABEL_WIDTH. A group with
+    no mechanism atom (its rows call the mechanism indeterminate) says so."""
+    groups = pc_choices(sex, data_dir)
+    text = _pc_text(data_dir)
+    names = dict(_MECH_TEXT_RE.findall(text))
+    listed: dict[str, list[str]] = {}
+    for g, m in _MECH_RE.findall(text):
+        name = names.get(m) or plain(m)
+        if name.lower() not in (n.lower() for n in listed.setdefault(g, [])):
+            listed[g].append(name)
+    pairs = []
+    for g in groups:
+        label = g
+        for name in listed.get(g, ()):
+            candidate = f"{label}{' — ' if label == g else ', '}{name}"
+            if len(candidate) > LABEL_WIDTH:
+                label = label + "…" if label != g else label
+                break
+            label = candidate
+        pairs.append((label if label != g else f"{g} — no mechanism listed", g))
+    return pairs
+
+
+def relevance_line(response: dict) -> str:
+    """One line for the status text: the mechanisms and biomarkers the chosen PC groups made relevant for this request,
+    read from the ranker's response (its `relevant_mechanisms` and `relevant_biomarkers`)."""
+    def words(key: str) -> str:
+        return ", ".join(dict.fromkeys(plain(x) for x in response.get(key) or ())) or "none"
+    return (f"Relevant for {', '.join(response.get('pc_groups') or ())}: mechanisms {words('relevant_mechanisms')}; "
+            f"biomarkers {words('relevant_biomarkers')}.")
 
 
 def _picked(item: dict) -> Optional[dict]:
@@ -390,6 +427,7 @@ def on_rank_policy(sex: str, groups: Optional[list[str]], window_label: str, pol
     status = (f"**{len(items)} ranked, {len(r.get('not_scored', []))} not scored** for {plain(r['disease_symbol'])}, "
               f"{', '.join(r['pc_groups'])} ({windows}). Engine: {r['engine']['runtime']} / {r['engine']['chainer']}, "
               f"kb `{r['engine']['kb_version'][:12]}`.")
+    status += "\n\n" + relevance_line(r)
     if not r["engine"].get("complete", True):
         status += " **Some derivations did not complete; those items are scored from the routes found.**"
     summary = r.get("tv_policy")
@@ -408,10 +446,10 @@ def build_tab() -> None:
         "Candidate interventions ranked by PLN truth values (the `POST /atlas/rank` ranker, on PeTTa with the pln chainer). "
         "Each item's explanation names the studies behind its score and what lowered it. Research demo: not medical advice."
     )
-    first = pc_choices("M")
+    first = pc_labelled_choices("M")
     with gr.Row():
         sex = gr.Radio(["M", "F"], value="M", label="Sex")
-        groups = gr.Dropdown(choices=first, value=first[:1], multiselect=True, label="PC groups (strongest first)",
+        groups = gr.Dropdown(choices=first, value=[v for _, v in first[:1]], multiselect=True, label="PC groups (strongest first)",
                              info="LinAge2 PC groups whose rows list a cardiovascular disease.")
         window = gr.Radio(list(WINDOWS), value="Both windows", label="Risk window")
         run = gr.Button("Rank", variant="primary")
@@ -437,8 +475,8 @@ def build_tab() -> None:
         not_scored = gr.Markdown("")
 
     def _on_sex(s: str):
-        choices = pc_choices(s)
-        return gr.update(choices=choices, value=choices[:1])
+        choices = pc_labelled_choices(s)
+        return gr.update(choices=choices, value=[v for _, v in choices[:1]])
 
     def _on_policy(label: str):
         name = POLICIES.get(label, label)

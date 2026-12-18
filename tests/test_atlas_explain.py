@@ -447,3 +447,28 @@ def test_the_tab_shows_each_item_s_statements_routes_conclusions_and_trace(monke
             assert f"({n(route['strength'])}, {n(route['confidence'])})" in explanations
         assert f"<b>{n(it['score'])}</b>" in explanations and f"<b>{n(it['tv_policy']['score'])}</b>" in explanations
     assert "(Implication (State " in explanations
+
+
+def test_the_pc_dropdown_labels_come_from_the_data_and_the_values_stay_bare_ids(monkeypatch):
+    atlas_tab = _tab_env(monkeypatch)
+    for base in (FIXTURE, REPO):
+        for sex in ("M", "F"):
+            pairs = atlas_tab.pc_labelled_choices(sex, base)
+            assert [v for _, v in pairs] == atlas_tab.pc_choices(sex, base)
+            assert all(re.fullmatch(r"PC\d+[MF]", v) for _, v in pairs)
+            assert all(label.startswith(v) and len(label) <= atlas_tab.LABEL_WIDTH + 1 for label, v in pairs)
+    labels = dict((v, label) for label, v in atlas_tab.pc_labelled_choices("M", FIXTURE))
+    assert labels["PC1M"] == "PC1M — vascular aging, inflammation, cellular senescence"
+    real = atlas_tab.pc_labelled_choices("M", REPO)
+    assert real and all(label.startswith(f"{v} — ") for label, v in real)
+    first = dict((v, label) for label, v in real)["PC1M"]
+    assert "inflammation" in first.lower()
+
+
+def test_the_status_names_the_mechanisms_and_biomarkers_the_groups_made_relevant(monkeypatch):
+    atlas_tab = _tab_env(monkeypatch)
+    line = atlas_tab.relevance_line({"pc_groups": ["PC1M", "PC5M"],
+                                     "relevant_mechanisms": ["Mech_VascularAging", "Mech_Inflammation", "Mech_VascularAging"],
+                                     "relevant_biomarkers": ["Biomarker_LDLCholesterol"]})
+    assert line == ("Relevant for PC1M, PC5M: mechanisms vascular aging, inflammation; biomarkers LDL cholesterol.")
+    assert "biomarkers none" in atlas_tab.relevance_line({"pc_groups": ["PC2F"], "relevant_mechanisms": ["Mech_Inflammation"]})
