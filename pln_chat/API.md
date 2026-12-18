@@ -71,8 +71,8 @@ Run these commands from your existing repository in a Mamba-enabled Bash shell.
 5. Open the [Gradio UI](http://127.0.0.1:7860/) and select **PLN Query**.
    To exercise natural-language translation as well, set a valid
    `OPENAI_API_KEY` in `pln_chat/.env` (use `pln_chat/.env.example` as a template), restart the server, choose a model available to your account,
-   and ask “What is the evidence confidence for RCT_Human?” The expected
-   numeric confidence is 1.
+   and ask “What is the evidence confidence for SingleHumanTrial?” The expected
+   numeric confidence is 0.7.
 
 Equivalent launch from the repository root:
 `PLN_CHAINER=pln uvicorn --app-dir pln_chat server:app --host 127.0.0.1 --port 7860 --no-proxy-headers`

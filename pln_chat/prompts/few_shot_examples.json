@@ -1,8 +1,8 @@
 [
   {
-    "nl": "What is the confidence level for RCT human evidence?",
-    "metta_query": "(evidence-confidence RCT_Human)",
-    "explanation": "Evaluates the evidence-confidence function for RCT_Human, returning its fixed confidence value of 1.0.",
+    "nl": "What is the confidence level for a single human trial?",
+    "metta_query": "(evidence-confidence SingleHumanTrial)",
+    "explanation": "Evaluates the evidence-confidence function for SingleHumanTrial, returning its fixed confidence value of 0.7.",
     "intent": "retrieval",
     "requires_pln_inference": false,
     "confidence_filter": 0.0,

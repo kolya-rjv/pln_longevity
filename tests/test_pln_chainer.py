@@ -940,6 +940,30 @@ def _stack(name: str):
     return full_kb_paths()
 
 
+def without_build(paths):
+    """`paths` without the generated files of build/."""
+    build = (REPO / "build").resolve()
+    return [path for path in paths if Path(path).resolve().parent != build]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def curated_kb():
+    """Every program of this module loads the knowledge base without build/.
+
+    The runner loads the whole application knowledge base whatever files a caller names (`full_kb_paths` in
+    `pln_runner._runtime_run`), so with build/ present the generated files are in every program here. The recorded
+    closures, orderings and time bounds of this module are those of the curated graph: generated DrugAge rows give its
+    nodes more links (under the pln chainer Berberine gets a positive and a negative result with one chain) and add
+    several seconds of loading to each program. Files a test names itself are kept."""
+    mp = pytest.MonkeyPatch()
+    real = pln_runner.full_kb_paths
+    mp.setattr(pln_runner, "full_kb_paths", lambda additional=(): without_build(real(additional)))
+    try:
+        yield
+    finally:
+        mp.undo()
+
+
 def _use(monkeypatch, tmp_path, chainer: str, **settings):
     monkeypatch.setattr(config, "PLN_CHAINER", chainer)
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path)

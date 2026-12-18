@@ -1,9 +1,9 @@
 # PLN confidence: unified action points
 
-**As of 18 December 2026, evening, after the call and the four follow-up sessions.** This list is the 11 December list plus what the 18 December call added (the Fibonacci step: list N + call N+1). It replaces `HANDOFF_2026-12-18.md` as the place to look for what is open.
+**As of 19 December 2026, after the call, the four follow-up sessions and the first repairs.** This list is the 11 December list plus what the 18 December call added (the Fibonacci step: list N + call N+1). It replaces `HANDOFF_2026-12-18.md` as the place to look for what is open.
 
 - **From the 11 December list (31 items):** 17 complete, 4 implemented with decisions open, 10 open.
-- **From the 18 December call and its follow-up sessions (14 items, G1–G14):** 4 complete (G1, G2, G5, G8), 1 with its design done and a decision open (G3), 9 open.
+- **From the 18 December call and its follow-up sessions (14 items, G1–G14):** 6 complete (G1, G2, G5, G8, G11, G12), 1 with its design done and a decision open (G3), 7 open.
 - **Next call:** not scheduled; the group is off for two weeks, so probably 8 January 2027.
 
 The four technical questions prepared for the PLN team were not raised on 18 December, so the five joint decisions are all still open.
@@ -14,9 +14,10 @@ Each open item below that an agent can take has a brief: goal, where to start, w
 
 - **Start from `origin/main`**, on a branch `action-points/<id>-<slug>`. Commit there. Do not push and do not merge.
 - **Engine.** `/atlas/rank` and the engine tests need two git-ignored directories: `.petta/PeTTa` (`bash scripts/setup_petta.sh`) and `build/` (`PYTHON=.venv/bin/python bash scripts/run_etl.sh`). In a worktree, symlink both from the main checkout instead of rebuilding.
-- **Tests.** Run only the test files the change touches. The full suite takes 3.5 hours with the engine, about 2.6 of them in one test of `tests/test_pln_fixes.py`, and has 57 known failures on `main`, each explained in `SUITE_TRIAGE_2026-12-18.md`. Never run it in the foreground.
+- **Tests.** Run only the test files the change touches. The full suite takes 3.5 hours with the engine, about 2.6 of them in one test of `tests/test_pln_fixes.py`, and had 57 failures on 18 December, each explained in `SUITE_TRIAGE_2026-12-18.md`. After G11 and G12 the known failures are the group A goldens, which wait for G10. Never run it in the foreground.
 - **Numbers.** Every figure in a page or report comes from code or a recorded response, not typed by hand. `scripts/atlas/examples/` shows the pattern (`--check` regenerates byte for byte).
 - **No default changes.** New scoring stays opt-in until the decision it depends on is recorded here.
+- **A change to any `.metta` file changes the knowledge-base version.** Recordings store it: re-record the example pages (`python -m scripts.atlas.examples.record`, `record_genage`, then `build`), the link-types page (`scripts/atlas/link_types.py --record`, from `pln_chat/`), and replace the digest in `tests/fixtures/atlas/no_patient_responses_4023917.json`. Check that nothing but the version changed.
 - **No paid API calls** and no message sent to a person. Draft the message and stop.
 
 Items that touch the same files must not run at the same time. The "Touches" line of each brief says which.
@@ -54,8 +55,8 @@ Items that touch the same files must not run at the same time. The "Touches" lin
 | G8 | Triage the 57 failing tests | 18 Dec | Done 18 Dec | |
 | G9 | Atlas tab: explain the PC groups | 18 Dec | Open, optional | Agent |
 | G10 | Atlas facts in the patient knowledge base | Triage | Open | Igor and Nikolai, then agent |
-| G11 | Restore the confidence of `RCT_Human` | Triage | Open | Agent |
-| G12 | Repair the stale and environment-bound tests | Triage | Open | Agent |
+| G11 | Stale pointers to the retired `RCT_Human` tier | Triage | Done 19 Dec | |
+| G12 | Repair the stale and environment-bound tests | Triage | Done 19 Dec | |
 | G13 | One study id, two spellings | G2, G5 | Open | Agent |
 | G14 | Engine runs killed at the 60 s deadline | Triage | Open | Igor (server log) |
 
@@ -93,9 +94,9 @@ People to tag: Nil Geisweiller, Jonathan Warrell, Michael Duncan, Matthew Ikle, 
 
 **G10. Atlas facts in the patient knowledge base.** The nine `atlas_*.metta` files in the repository root are loaded into the same space as the patient rules since the 17 December merge (`a083516`). Metformin gains a second route to coronary heart disease through HbA1c, and a patient ranking now lists Metformin twice, for the built-in patients and for a caller's own. Diagnosis, supplements, risk and LinAge2 answers are unchanged. This is on the deployed server. Decide one of two: load the Atlas files only for Atlas requests, as before the merge, which restores the recorded answers with no re-recording (the triage's recommendation); or accept Atlas routes in the patient graph, return one entry per compound, and re-record the goldens.
 
-**G11. Restore the confidence of `RCT_Human`.** Commit `13c046c` (B7) replaced `(= (evidence-confidence RCT_Human) 1.0)` with a comment and left the tier declared. The query returns nothing, yet the first few-shot example and the deployment smoke test in `pln_chat/API.md` ask it. Brief below.
+**G11. The retired `RCT_Human` tier. Done, the other way round.** The triage recommended restoring the equation `13c046c` removed. That is wrong: Igor removed it on purpose, and `test_no_production_tier_claims_certainty` holds that no tier has confidence 1.0. The equation stays out. What was stale is fixed: the translator's first few-shot example and the smoke test in `pln_chat/API.md` now ask for `SingleHumanTrial` (0.7), and the ontology test accepts a declared category with no confidence. Still open, for Igor: the tier remains declared, so the paper expander offers it first, and a caller fact that names it keeps its confidence unevaluated. The server's custom ontology files were not searched for it.
 
-**G12. Repair the stale and environment-bound tests.** 34 failures and 10 errors show no wrong answer. Brief below.
+**G12. Repair the stale and environment-bound tests. Done.** Groups D, E and F of the triage. Two things to know. The runner loads the whole application knowledge base whatever files a caller names, so the tests pinned to the curated graph now drop `build/` through a fixture (`curated_kb` in `tests/test_pln_chainer.py`). And the ten setup errors of the chainer tests did not go away: one test passes and nine now fail on the Atlas routes of G10, which is what they fail on without `build/`. The Atlas tab's event is named `on_rank` again. No golden answer was re-recorded.
 
 **G13. One study id, two spellings.** Atlas links name a study as `PMID:27841876`; the DrugAge build names it `PMID_27841876`. Spermidine's human cohort link and its animal-lifespan route cite that one paper, and the ranker merges them as independent evidence. The paper reports both a mouse experiment and a human cohort, so whether they are one observation or two is decision 2; today the code does not get to ask. Brief below. Also noticed: the symbol for colchicine is spelled `Colchine`; one spermidine claim is stored twice with two citations; amlodipine and colchicine tie exactly, so their order is decided by name.
 
@@ -103,25 +104,7 @@ People to tag: Nil Geisweiller, Jonathan Warrell, Michael Duncan, Matthew Ikle, 
 
 ## Briefs an agent can take now
 
-These need no decision and no person. G11, G13, B3-ITP and D5-inventory touch different files and can run in parallel. G12 edits tests only. G9 is the only one that edits `pln_chat/atlas_tab.py`. Take G11 and G12 first: they concern the deployed server and the test suite everything else relies on.
-
-### G11 · Restore the confidence of `RCT_Human`
-
-- **Goal:** `!(evidence-confidence RCT_Human)` answers 1.0 again.
-- **Start from:** `SUITE_TRIAGE_2026-12-18.md` group B, `kb/rules/epistemic_calibration.metta` (lines 10 and 30), `pln_chat/prompts/few_shot_examples.json`, `pln_chat/API.md` line 74.
-- **Do:** restore the one equation. Do not retire the tier in this change; that touches the declaration, the few-shot example, `API.md`, `evidence-tier`, the ranker and the explanation wording together, and is a separate decision.
-- **Done when:** `tests/test_ontology_expansion.py::test_the_evidence_category_enum_is_read_from_the_calibration_authority` passes and the smoke query answers 1.0 through `run_query`.
-- **Touches:** `kb/rules/epistemic_calibration.metta`.
-- **Size:** an hour.
-
-### G12 · Repair the stale and environment-bound tests
-
-- **Goal:** the tests that fail without a wrong answer pass, with `build/` present and without it.
-- **Start from:** `SUITE_TRIAGE_2026-12-18.md` groups D, E and F.
-- **Do:** group D, one line: the helper at `tests/test_linage2.py:364` keeps a path when it is in the root or under `kb/` (28 tests). Group E: `tests/test_atlas_safety.py:666` looks the Atlas tab's click event up by its current name, `_on_run`, and sends the seven inputs the button has (1 test). Group F: make the five failures and ten setup errors hold with `build/` present, by fixing the assumption, not by loosening a bound until it passes; say for each what you changed and why.
-- **Done when:** the affected files pass in both layouts, and no golden answer was re-recorded. The group A goldens stay failing until G10 is decided.
-- **Touches:** `tests/` only. Do not run with G10 in flight.
-- **Size:** 1 day.
+These need no decision and no person. G13, B3-ITP and D5-inventory touch different files and can run in parallel. G9 is the only one that edits `pln_chat/atlas_tab.py`.
 
 ### G13 · One study id, two spellings
 
@@ -209,7 +192,7 @@ The 18 December demo adds one data point for decisions 2 and 3: at k = 1 the PeT
 - **Michael:** what he meant by the NHANES validation; the question is drafted in `NHANES_VALIDATION_DESIGN.md`.
 - **Roman:** the list in `docs/pettachainer_spike/RESULTS.md`, plus the two questions in G6.
 - **Nil:** confirm the worked rosuvastatin page reached him; it was due before the 18 December call.
-- **Igor:** G7, G14, and G10 with Nikolai.
+- **Igor:** G7, G14, G10 with Nikolai, and the rest of the `RCT_Human` retirement (its declaration, and the server's custom files).
 - **Nikolai:** G4, G10 with Igor, and the G3 decisions. JUPITER's per-arm event counts (142 and 251) are recalled, not checked; PubMed Central has no copy of the paper.
 
 ## Questions for the next call
@@ -239,6 +222,8 @@ Carried over; none was raised on 18 December.
 | G3 (design) | `docs/atlas_pln/NHANES_VALIDATION_DESIGN.md` |
 | G5 | `docs/atlas_pln/LINK_TYPES.md`, `scripts/atlas/link_types.py` |
 | G8 | `docs/atlas_pln/SUITE_TRIAGE_2026-12-18.md` |
+| G11 | `pln_chat/prompts/few_shot_examples.json`, `pln_chat/API.md`, `tests/test_ontology_expansion.py` |
+| G12 | `tests/` (`test_linage2.py`, `test_atlas_safety.py`, `test_pln_chainer.py`, `test_pln_fixes.py`, `test_patient_stack.py`, `test_petta_sandbox.py`, `test_runtime_grounding.py`) |
 | F2 | `kb/`, commit `c879295` |
 
 Opt-in work with decisions open (B3, B4, B5, B7) is described in `docs/atlas_pln/EVIDENCE_REVIEW.md`.

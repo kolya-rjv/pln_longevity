@@ -76,8 +76,10 @@ def test_arguments_of_ordinary_ground_facts_are_known(inventory):
     registry = api_module._runtime_registry()
     for symbol in ("MTORC1", "AMPK", "SIRT1", "Mouse", "Human", "CDKN2A_P16"):
         assert inventory.knows_symbol(symbol), symbol
-        # ...and the registry alone still does not, which is why this exists.
-        assert registry.get(symbol) is None, symbol
+        # ...and the registry alone still does not, which is why this exists. The one exception is a symbol a generated
+        # file declares as a type: with build/ present, genage_human_etl.metta declares SIRT1 a Gene. No curated file does.
+        entry = registry.get(symbol)
+        assert entry is None or (REPO / "build" / entry.source_file).is_file(), (symbol, entry)
 
 
 def test_a_declared_predicate_with_no_facts_is_told_apart_from_a_populated_one(inventory):

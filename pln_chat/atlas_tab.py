@@ -453,5 +453,7 @@ def build_tab() -> None:
         headers = POLICY_HEADERS if any(len(row) == len(POLICY_HEADERS) for row in treated + other) else HEADERS
         return (text, gr.update(headers=headers, value=treated), gr.update(headers=headers, value=other), blocks, skipped)
 
-    run.click(_on_run, inputs=[sex, groups, window, policy, k, two_sided, trace],
+    # The event keeps the name it had before the rule-set inputs: a caller of /gradio_api/run/on_rank, and the request
+    # log's tests, find it by that name, not by the wrapper's.
+    run.click(_on_run, api_name="on_rank", inputs=[sex, groups, window, policy, k, two_sided, trace],
               outputs=[status, treatments, investigational, explanations, not_scored], concurrency_limit=2)

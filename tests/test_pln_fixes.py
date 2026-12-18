@@ -38,7 +38,7 @@ import test_pln_chainer as T  # noqa: E402
 from core import pln_chainer as pc  # noqa: E402
 from core import pln_runner  # noqa: E402
 from test_pln_chainer import (  # noqa: E402,F401  (the fixtures and helpers of the pln-lane tests)
-    FEEDBACK_EDGE, SimEngine, _stack, _use, composite, contract_links, last_chain, legacy_on_petta, legacy_routes, pln, real_petta,
+    FEEDBACK_EDGE, SimEngine, _stack, _use, composite, contract_links, curated_kb, last_chain, legacy_on_petta, legacy_routes, pln, real_petta,
     run, sim_table, to_links)
 
 THREE = REPO / "tests" / "fixtures" / "drugage_fold" / "three_compounds.metta"
@@ -302,7 +302,10 @@ def test_a_literal_source_derives_one_source_and_the_answer_equals_the_eager_tab
         by_source.setdefault(atom.split()[1].strip("("), []).append(atom)
     assert "Spermidine" in by_source
     assert eager_stats["sources"] == len(by_source)
-    nodes = set(by_source) | {r["from"] for r in rows} | {r["to"] for r in rows}
+    # The nodes of the patient graph, as the docstring says. Every source of every loaded file used to be named too, one
+    # engine program each: with the Atlas files that is hundreds of programs, and with build/ it was 1,419 (2.6 hours).
+    nodes = {r["from"] for r in rows} | {r["to"] for r in rows}
+    assert "Spermidine" in nodes and nodes & set(by_source)
     narrowed = 0
     for node in sorted(nodes):
         groups, _ = run(_stack("patient"), None, [f"!(explain &self {node} $x)"])
@@ -310,7 +313,7 @@ def test_a_literal_source_derives_one_source_and_the_answer_equals_the_eager_tab
         assert s["demand"] == [node] and s["sources"] == (1 if node in by_source else 0), node
         assert sorted(groups[0]) == sorted(by_source.get(node, [])), node
         narrowed += s["sources"]
-    assert narrowed == len(by_source)
+    assert narrowed == len(nodes & set(by_source))
 
 
 @real_petta

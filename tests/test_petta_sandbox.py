@@ -1200,6 +1200,9 @@ def test_the_review_reproduction_over_http_is_a_502_and_the_server_goes_on(monke
     detail = _detail(response)
     assert detail.get("code") == "runtime_error" and "memory" in detail.get("message", ""), response.text
     assert str(REPO) not in response.text
+    # The next request runs under the deployment's own limit. The 128 MB above is for the reproduction only: loading
+    # the knowledge base alone needs more than that (over 256 MB with the Atlas files, over 1,024 MB with build/).
+    monkeypatch.delenv("PETTA_MEMORY_LIMIT_MB")
     follow_up = _post_metta_run(monkeypatch, tmp_path, {"metta_query": "!(+ 1 2)"})
     assert follow_up.status_code == 200 and follow_up.json()["pln_results"][0]["atom"] == "3"
 
