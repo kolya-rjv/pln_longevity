@@ -83,7 +83,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Iterable, Mapping, Optional, Sequence
 
-from ontology.drugage_scoring import ScoringKnobs, load_knobs
+from ontology.drugage_scoring import ScoringKnobs, load_knobs, native_row_value
 from ontology.drugage_selector import DrugAgeRow, _norm, select_rows
 
 #: Revision has no result at c = 1.0 (`/safe` refuses a zero divisor); every confidence is capped here
@@ -234,33 +234,12 @@ def lift_row(
 ) -> Optional[LiftedRow]:
     """Lift ONE row, or None when it reports no lifespan change (it has no score, as in the legacy path).
 
-    This repeats the arithmetic of `drugage_scoring.score_row` because that function returns only the
-    already-discounted confidence, and the fold has to revise the NATIVE one. The duplication is
-    guarded by `tests/test_drugage_fold.py::test_the_lift_equals_score_row_on_every_row_of_the_build`
-    (bit for bit on all 3,423 rows). The integrator can remove it by exposing `tier * gate` on
-    `RowScore` (see the notes).
+    Share the native valuation with score_row. Revision runs before the mortality discount.
     """
     if row.avg_change is None:
         return None
     k = knobs or load_knobs()
-
-    magnitude = abs(row.avg_change)
-    strength = magnitude / (magnitude + k.halfsat) if (magnitude + k.halfsat) else 0.0
-
-    if row.is_itp:
-        category = "ITP_Positive" if row.significance == "Significant" else "ITP_Negative"
-        tier = k.evidence_confidence.get(category, 0.9)
-        gate = 1.0
-    else:
-        clade = k.species_clade.get(row.species or "")
-        category = (
-            k.clade_categories.get(clade, k.untaxonomised_category)
-            if clade else k.untaxonomised_category
-        )
-        tier = k.evidence_confidence.get(category, 0.35)
-        gate = k.sig_gates.get(row.significance or "Unreported", 0.6)
-
-    native = tier * gate
+    strength, native, category = native_row_value(row, k)
     return LiftedRow(
         row=row,
         unit=evidence_unit_of(row, evidence_unit),

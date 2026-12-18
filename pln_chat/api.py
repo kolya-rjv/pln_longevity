@@ -829,7 +829,7 @@ _LOGGED_KEYS: dict[str, frozenset[str]] = {
     # groups, which every patient of that group shares -- the candidates another system proposes, and the switches
     # (among them the truth-value policy and its k: settings of the arithmetic, nothing of a patient).
     "/atlas/rank": frozenset({"disease", "sex", "pc_groups", "risk_window", "candidates", "audit", "trace_level",
-                              "require_complete", "tv_policy", "tv_k"}),
+                              "require_complete", "tv_policy", "tv_k", "drugage_species"}),
     # Withheld: `patient`, and the service's earlier replies in `history` (_withhold_replies). Logged: the question,
     # the earlier questions and the run's settings. A question is logged as typed, so a patient belongs in `patient`.
     "/query": frozenset({"message", "history", "ontology_files", "model", "temperature", "confidence_threshold",
@@ -2056,6 +2056,9 @@ class AtlasRankRequest(BaseModel):
                     "and its trace); a contraindication moves the item to `blocked`. Omitted: the response is exactly what "
                     "it is without the safety layer.",
     )
+    drugage_species: Optional[str] = Field(
+        default=None, pattern=r"^[A-Za-z][A-Za-z0-9_]{0,120}$",
+        description="Select signed per-paper pooling for one DrugAge species, e.g. Mus_musculus. Omit for legacy.")
     tv_policy: Literal["legacy", "libpln", "beta_variance", "uptake_v1"] = Field(
         default="legacy",
         description="The truth-value policy (CONTRACT.md 'Truth-value policies'; core/tv_policy.py). `legacy` (the "
@@ -3459,7 +3462,8 @@ def gene_list(
 
 
 @app.get("/genes/{symbol_or_entrez}", response_model=GeneLookupResponse)
-def gene_lookup(symbol_or_entrez: str, infer: bool = False) -> GeneLookupResponse:
+def gene_lookup(symbol_or_entrez: str, infer: bool = False,
+                valuation: Literal["legacy", "tier", "separate"] = "legacy") -> GeneLookupResponse:
     """Everything the KB knows about one gene, across all four sources. No LLM.
 
     The key is a symbol (`TP53`, case-insensitive) or an entrez id (`7157`). The
@@ -3504,6 +3508,12 @@ def gene_lookup(symbol_or_entrez: str, infer: bool = False) -> GeneLookupRespons
     if infer:
         inference = _cellage_inference(symbols or [symbol_or_entrez], entrez, records)
 
+    rows = [r.as_dict() for r in records]
+    if valuation != "legacy":
+        from ontology.valuation import Valuation
+        policy = Valuation(mode=valuation)
+        for row, record in zip(rows, records):
+            row["valuation"] = policy.gene(record)
     return GeneLookupResponse(
         query=symbol_or_entrez,
         resolved_as=resolved_as if records else None,
@@ -3511,7 +3521,7 @@ def gene_lookup(symbol_or_entrez: str, infer: bool = False) -> GeneLookupRespons
         symbols=symbols,
         gene_name=next((r.gene_name for r in records if r.gene_name), None),
         sources=sources,
-        records=[r.as_dict() for r in records],
+        records=rows,
         inference=inference,
         unavailable_sources=_unavailable(index),
         note=note,
@@ -4367,6 +4377,8 @@ def atlas_rank(req: AtlasRankRequest) -> AtlasRankResponse:
         "require_complete": req.require_complete, "audit": req.audit,
         "tv_policy": req.tv_policy, "tv_k": req.tv_k,
     }
+    if req.drugage_species is not None:
+        payload["drugage_species"] = req.drugage_species
     if req.patient is not None:
         payload["patient"] = req.patient.model_dump(exclude_none=True)
     try:
