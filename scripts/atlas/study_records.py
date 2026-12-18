@@ -203,6 +203,15 @@ def collect(root: Path = ROOT, files: Optional[Iterable[Path]] = None) -> dict:
         for lid, where in support.get(pmid, {}).items():
             link = dict(by_id[lid])
             link["cited_in"] = sorted(where)
+            # EvidenceId can prevent double counting without supplying an outcome.
+            # Preserve the ranker's study grouping while exposing that distinction.
+            note = link.get("note") or ""
+            if f"overlaps the null outcome study PMID:{pmid}" in note:
+                link["citation_role"] = "overlap_only"
+            elif "class estimate (" in note:
+                link["citation_role"] = "class_estimate"
+            elif "bounded by its landmark trial in the parent risk area" in note:
+                link["citation_role"] = "parent_ceiling"
             supported.append(link)
         supported.sort(key=lambda l: (l["file"], l["from"], l["to"], l["note"] or ""))
         papers[pmid] = {"links": supported,
@@ -1071,7 +1080,12 @@ def first_read_as_compared(doc: dict, second: dict) -> dict[str, dict]:
     """{pmid: record} of the first read as the second reader's records were compared with it: a record corrected
     afterwards is taken as it was (`second["corrected_after"]` keeps it)."""
     before = {c["pmid"]: c["before"] for c in second.get("corrected_after") or []}
-    return {r["pmid"]: before.get(r["pmid"], r) for r in doc.get("records") or []}
+    first = {r["pmid"]: before.get(r["pmid"], r) for r in doc.get("records") or []}
+    # Retired attributions still belong in the historical reader-agreement comparison.
+    for pmid, links in second.get("retired_links_first_read", {}).items():
+        record = first[pmid]
+        first[pmid] = {**record, "links": record["links"] + links}
+    return first
 
 
 def agreement(first: dict[str, dict], second: dict, pmids: Optional[Iterable[str]] = None) -> dict:
@@ -1493,7 +1507,14 @@ def second_read_problems(doc: dict, second: Optional[dict], cache: Optional[dict
         if pmid not in want and pmid not in rest:
             out.append(f"{pmid}: read a second time, but in neither the sample nor `rest`")
         keys2 = {key for _, key, _ in _anchors(rec2)}
-        for label, key, _ in _anchors(records[pmid]):
+        # A newly generated candidate reason can repeat an already reviewed study link.
+        derived = second.get("derived_candidate_reasons", {}).get(pmid, {})
+        for label, key, pointer in _anchors(records[pmid]):
+            if label == derived.get("atom") and any(
+                name == derived["link"] and source in keys2 and link.get("outcome") == pointer.get("outcome")
+                for name, source, link in _anchors(records[pmid])
+            ):
+                continue
             if key not in keys2:
                 out.append(f"{pmid}: the second read has no pointer for {label}")
     out += [f"second read {p}" for p in record_problems({"records": list(got.values())}, cache)]

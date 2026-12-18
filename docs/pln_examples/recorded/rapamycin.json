@@ -1487,7 +1487,7 @@
    "lib_pln_restricted.metta",
    "atlas_ranking.metta"
   ],
-  "kb_version": "5da1258111a434f6ba067298ad162365729fa3e24a773c7aa031f0bf896bffac",
+  "kb_version": "879b24a4c5e7078d94ac07cb1ad340278e76c3461b02170d9f39cecad9c7fee9",
   "leak": 0.02,
   "mapping": "affine",
   "mortality_in_score": true,
@@ -1830,7 +1830,7 @@
      "evidence": [
       {
        "confidence": 0.9779049200090909,
-       "evidence_id": 2179,
+       "evidence_id": 2152,
        "file": null,
        "from": "Rapamycin",
        "kind": "drugage",
@@ -1883,7 +1883,7 @@
       },
       {
        "confidence": 0.65,
-       "evidence_id": 2715,
+       "evidence_id": 2677,
        "file": "atlas_ranking.metta:102",
        "from": "AnimalLifespan",
        "kind": "translation",
@@ -1896,7 +1896,7 @@
       },
       {
        "confidence": 1.0,
-       "evidence_id": 1470,
+       "evidence_id": 1455,
        "file": "drugage_calibration.metta:225",
        "from": "Lifespan",
        "kind": "curated",
@@ -1918,16 +1918,16 @@
      ],
      "sign": "Neg",
      "stamp": [
-      1470,
-      2179,
-      2715
+      1455,
+      2152,
+      2677
      ],
      "strength": 0.38267165767814676,
      "through": [],
      "units": [
-      1470,
-      2179,
-      2715
+      1455,
+      2152,
+      2677
      ]
     }
    ],
@@ -1970,7 +1970,7 @@
    "supportive_value": 0.1970249855607218,
    "value": 0.1970249855607218
   },
-  "rank": 90,
+  "rank": 88,
   "routes": [],
   "score": 0.1970249855607218,
   "section": "investigational",
@@ -1989,9 +1989,9 @@
     {
      "confidence": 0.5148669403847864,
      "evidence_ids": [
-      2179,
-      2715,
-      1470
+      2152,
+      2677,
+      1455
      ],
      "expressions": [],
      "path": [
@@ -2060,7 +2060,7 @@
         "source": "DrugAgeRow_985, DrugAgeRow_1023, DrugAgeRow_1092, DrugAgeRow_1230, DrugAgeRow_1306, DrugAgeRow_1422, DrugAgeRow_1547, DrugAgeRow_1554, DrugAgeRow_1571, DrugAgeRow_1962, DrugAgeRow_2026, DrugAgeRow_2089, DrugAgeRow_2141, DrugAgeRow_2359, DrugAgeRow_2441, DrugAgeRow_2608, DrugAgeRow_3017, DrugAgeRow_3250 (PMID_19587680, PMID_20074526, PMID_20974732, PMID_22107964, PMID_22560223, PMID_23698443, PMID_24332851, PMID_24341993, PMID_24409289, PMID_26676933, PMID_27091134, PMID_27549339, PMID_28025308, PMID_29874838, PMID_30269951, PMID_30970250, PMID_33008901, PMID_33145977)",
         "tier": null
        },
-       "evidence_id": 2179,
+       "evidence_id": 2152,
        "from": "Rapamycin",
        "hop": 1,
        "link": {
@@ -2082,7 +2082,7 @@
           ],
           "stamp": [
            0,
-           2179
+           2152
           ],
           "term": "(State AnimalLifespan)"
          },
@@ -2126,7 +2126,7 @@
         "source": "atlas_ranking.metta:102",
         "tier": "AnimalStudies_Replicated"
        },
-       "evidence_id": 2715,
+       "evidence_id": 2677,
        "from": "AnimalLifespan",
        "hop": 2,
        "link": {
@@ -2148,8 +2148,8 @@
           ],
           "stamp": [
            0,
-           2179,
-           2715
+           2152,
+           2677
           ],
           "term": "(State Lifespan)"
          },
@@ -2193,7 +2193,7 @@
         "source": "drugage_calibration.metta:225",
         "tier": null
        },
-       "evidence_id": 1470,
+       "evidence_id": 1455,
        "from": "Lifespan",
        "hop": 3,
        "link": {
@@ -2215,9 +2215,9 @@
           ],
           "stamp": [
            0,
-           1470,
-           2179,
-           2715
+           1455,
+           2152,
+           2677
           ],
           "term": "(Not (State Mortality))"
          },
@@ -2260,9 +2260,9 @@
           ],
           "stamp": [
            0,
-           1470,
-           2179,
-           2715
+           1455,
+           2152,
+           2677
           ],
           "term": "(State Mortality)"
          },
@@ -2489,7 +2489,7 @@
    "kendall_tau": 1.0,
    "name": "legacy",
    "policy": "legacy",
-   "rank": 90,
+   "rank": 88,
    "score": 0.19702498556072173,
    "score_range": null,
    "section_rank": 4
@@ -2608,10 +2608,10 @@
    ],
    "first": "Rosuvastatin",
    "k": 1.0,
-   "kendall_tau": 0.9883236030025021,
+   "kendall_tau": 0.9882312218760817,
    "name": "libpln",
    "policy": "libpln",
-   "rank": 87,
+   "rank": 85,
    "score": 0.25877966292809224,
    "score_range": null,
    "section_rank": 3
@@ -2730,10 +2730,10 @@
    ],
    "first": "Rosuvastatin",
    "k": 1.0,
-   "kendall_tau": 0.9959966638865722,
+   "kendall_tau": 0.9961924541363794,
    "name": "uptake_v1",
    "policy": "uptake_v1",
-   "rank": 87,
+   "rank": 85,
    "score": 0.24324072291447127,
    "score_range": [
     0.24324072291447127,
@@ -2855,10 +2855,10 @@
    ],
    "first": "Rosuvastatin",
    "k": 800.0,
-   "kendall_tau": 0.8455379482902419,
+   "kendall_tau": 0.8487365870543441,
    "name": "beta_variance",
    "policy": "beta_variance(k=800)",
-   "rank": 93,
+   "rank": 91,
    "score": 0.00634198164558646,
    "score_range": null,
    "section_rank": 7
@@ -2883,7 +2883,7 @@
    ],
    "first": "Spermidine",
    "k": 1.0,
-   "kendall_tau": 0.509257714762302,
+   "kendall_tau": 0.5122879889235029,
    "name": "beta_variance",
    "policy": "beta_variance(k=1)",
    "rank": 3,
@@ -2896,10 +2896,10 @@
   "in_section": 24,
   "not_scored": 2,
   "route_kinds": {
-   "biomarker": 132,
-   "direct": 195
+   "biomarker": 128,
+   "direct": 175
   },
-  "size": 110,
+  "size": 108,
   "top": [
    {
     "name": "Rosuvastatin",
@@ -2917,7 +2917,7 @@
     "section": "treatment"
    }
   ],
-  "with_animal_lifespan_in_score": 38
+  "with_animal_lifespan_in_score": 37
  },
  "request": {
   "disease": "CardiovascularDisease",

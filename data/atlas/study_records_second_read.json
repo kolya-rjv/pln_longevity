@@ -1,4 +1,34 @@
 {
+ "retired_links_first_read": {
+  "11759645": [
+   {
+    "file": "atlas_compounds_risks.metta",
+    "from": "Valsartan",
+    "to": "AcuteMyocardialInfarction",
+    "outcome": 1
+   },
+   {
+    "file": "atlas_compounds_risks.metta",
+    "from": "Valsartan",
+    "to": "CoronaryHeartDisease",
+    "outcome": 1
+   }
+  ],
+  "12668699": [
+   {
+    "file": "atlas_compounds_risks.metta",
+    "from": "Eplerenone",
+    "to": "AcuteMyocardialInfarction",
+    "outcome": 1
+   }
+  ]
+ },
+ "derived_candidate_reasons": {
+  "12668699": {
+   "atom": "(CandidateReason CoronaryHeartDisease Eplerenone HumanEvidence \"a human outcome study of it for the risk area (PMID:12668699)\")",
+   "link": "Eplerenone>CoronaryHeartDisease"
+  }
+ },
  "schema": "atlas-study-records-second-read/1",
  "reader": "claude-fable-5-2, three subagents with a fresh context (13 abstracts each)",
  "date": "2026-12-12",

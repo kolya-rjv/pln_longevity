@@ -264,8 +264,15 @@ def _medrt(rec: dict, area: RiskArea) -> list[dict]:
     return sorted(out, key=lambda m: (m["mesh_id"], m["rela"]))
 
 
+# Class-wide language in the hypertension section is not a drug-specific indication.
+_GENERIC_BP = re.compile(
+    r"lowering blood pressure (?:reduces|lowers) the risk of fatal and non-?fatal cardiovascular events, "
+    r"primarily strokes and myocardial infarctions(?: \( *[0-9.]+ *\))?\.?", re.I)
+
+
 def _label_hits(rec: dict, area: RiskArea) -> list[dict]:
-    return sorted((x for x in rec.get("fda") or [] if x.get("area") == area.symbol and x.get("quote")),
+    return sorted((x for x in rec.get("fda") or [] if x.get("area") == area.symbol and x.get("quote")
+                   and not _GENERIC_BP.fullmatch(" ".join(x["quote"].split()))),
                   key=lambda x: x["set_id"])
 
 

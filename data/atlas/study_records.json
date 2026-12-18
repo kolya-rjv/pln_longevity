@@ -19,8 +19,8 @@
    "atlas_safety_facts.metta"
   ],
   "counts": {
-   "links": 1414,
-   "links_with_a_paper": 332,
+   "links": 1376,
+   "links_with_a_paper": 329,
    "papers": 194
   },
   "comment_only": {
@@ -596,6 +596,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "parent_ceiling",
      "kb_effect": {
       "measure": "relative risk reduction",
       "value": 0.81,
@@ -624,6 +625,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "parent_ceiling",
      "kb_effect": {
       "measure": "relative risk reduction",
       "value": 0.81,
@@ -4139,35 +4141,6 @@
     },
     {
      "from": "Valsartan",
-     "to": "AcuteMyocardialInfarction",
-     "sign": "Neg",
-     "stv": [
-      0.390972,
-      0.85
-     ],
-     "file": "atlas_compounds_risks.metta",
-     "source_kind": "ChEMBLIndication",
-     "category": "MultipleHumanTrials",
-     "note": "CHEMBL1069:phase4:D009203; FDA set_id:170427e5-c74c-c7fc-e063-6294a90a6860 Valsartan; label: Lowering blood pressure reduces the risk of fatal and nonfatal cardiovascular events, primarily strokes and myocardial infarctions.; bounded by its landmark trial in the parent risk area; PMID:11759645; Val-HeFT; RCT; relative risk 0.87 (97.5% CI 0.77-0.97) vs placebo; endpoint: mortality and morbidity (cardiac arrest with resuscitation, HF hospitalization, or IV inotropic/vasodilator therapy >= 4 h): the cardiovascular one of two primary endpoints",
-     "cited_in": [
-      "EffectSource",
-      "EvidenceId"
-     ],
-     "kb_effect": {
-      "measure": "relative risk",
-      "value": 0.87,
-      "ci_low": 0.77,
-      "ci_high": 0.97,
-      "per": null,
-      "derivation": null,
-      "quote_location": "abstract",
-      "where": "compounds_cvd.json.outcome_effects.records[30]",
-      "ci_level": 97.5
-     },
-     "outcome": 1
-    },
-    {
-     "from": "Valsartan",
      "to": "CongestiveHeartFailure",
      "sign": "Neg",
      "stv": [
@@ -4178,35 +4151,6 @@
      "source_kind": "ChEMBLIndication",
      "category": "MultipleHumanTrials",
      "note": "CHEMBL1069:phase4:D006333; MED-RT may_treat:D006333; PMID:11759645; Val-HeFT; RCT; relative risk 0.87 (97.5% CI 0.77-0.97) vs placebo; endpoint: mortality and morbidity (cardiac arrest with resuscitation, HF hospitalization, or IV inotropic/vasodilator therapy >= 4 h): the cardiovascular one of two primary endpoints",
-     "cited_in": [
-      "EffectSource",
-      "EvidenceId"
-     ],
-     "kb_effect": {
-      "measure": "relative risk",
-      "value": 0.87,
-      "ci_low": 0.77,
-      "ci_high": 0.97,
-      "per": null,
-      "derivation": null,
-      "quote_location": "abstract",
-      "where": "compounds_cvd.json.outcome_effects.records[30]",
-      "ci_level": 97.5
-     },
-     "outcome": 1
-    },
-    {
-     "from": "Valsartan",
-     "to": "CoronaryHeartDisease",
-     "sign": "Neg",
-     "stv": [
-      0.390972,
-      0.85
-     ],
-     "file": "atlas_compounds_risks.metta",
-     "source_kind": "ChEMBLIndication",
-     "category": "MultipleHumanTrials",
-     "note": "CHEMBL1069:phase4:D009203; FDA set_id:170427e5-c74c-c7fc-e063-6294a90a6860 Valsartan; label: Lowering blood pressure reduces the risk of fatal and nonfatal cardiovascular events, primarily strokes and myocardial infarctions.; bounded by its landmark trial in the parent risk area; PMID:11759645; Val-HeFT; RCT; relative risk 0.87 (97.5% CI 0.77-0.97) vs placebo; endpoint: mortality and morbidity (cardiac arrest with resuscitation, HF hospitalization, or IV inotropic/vasodilator therapy >= 4 h): the cardiovascular one of two primary endpoints",
      "cited_in": [
       "EffectSource",
       "EvidenceId"
@@ -4755,34 +4699,6 @@
     },
     {
      "from": "Eplerenone",
-     "to": "AcuteMyocardialInfarction",
-     "sign": "Neg",
-     "stv": [
-      0.390972,
-      0.85
-     ],
-     "file": "atlas_compounds_risks.metta",
-     "source_kind": "ChEMBLIndication",
-     "category": "MultipleHumanTrials",
-     "note": "CHEMBL1095097:phase4:D009203; FDA set_id:3a3047f2-0155-4a07-955f-839a312cf879 EPLERENONE; label: Lowering blood pressure reduces the risk of fatal and nonfatal cardiovascular events, primarily strokes and myocardial infarctions ( 1.2 ).; bounded by its landmark trial in the parent risk area; PMID:12668699; EPHESUS; RCT; relative risk 0.87 (0.79-0.95) vs placebo; endpoint: death from cardiovascular causes or hospitalization for cardiovascular events (the cardiovascular one of two primary endpoints)",
-     "cited_in": [
-      "EffectSource",
-      "EvidenceId"
-     ],
-     "kb_effect": {
-      "measure": "relative risk",
-      "value": 0.87,
-      "ci_low": 0.79,
-      "ci_high": 0.95,
-      "per": null,
-      "derivation": null,
-      "quote_location": "abstract",
-      "where": "compounds_cvd.json.outcome_effects.records[14]"
-     },
-     "outcome": 1
-    },
-    {
-     "from": "Eplerenone",
      "to": "CongestiveHeartFailure",
      "sign": "Neg",
      "stv": [
@@ -4797,6 +4713,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "parent_ceiling",
      "kb_effect": {
       "measure": "relative risk",
       "value": 0.87,
@@ -4815,12 +4732,12 @@
      "sign": "Neg",
      "stv": [
       0.390972,
-      0.85
+      0.7
      ],
      "file": "atlas_compounds_risks.metta",
-     "source_kind": "ChEMBLIndication",
-     "category": "MultipleHumanTrials",
-     "note": "CHEMBL1095097:phase4:D009203; FDA set_id:3a3047f2-0155-4a07-955f-839a312cf879 EPLERENONE; label: Lowering blood pressure reduces the risk of fatal and nonfatal cardiovascular events, primarily strokes and myocardial infarctions ( 1.2 ).; PMID:12668699; EPHESUS; RCT; relative risk 0.87 (0.79-0.95) vs placebo; endpoint: death from cardiovascular causes or hospitalization for cardiovascular events (the cardiovascular one of two primary endpoints)",
+     "source_kind": "PubMedRandomizedControlledTrial",
+     "category": "SingleHumanTrial",
+     "note": "PMID:12668699; EPHESUS; RCT; relative risk 0.87 (0.79-0.95) vs placebo; endpoint: death from cardiovascular causes or hospitalization for cardiovascular events (the cardiovascular one of two primary endpoints)",
      "cited_in": [
       "EffectSource",
       "EvidenceId"
@@ -4838,7 +4755,14 @@
      "outcome": 1
     }
    ],
-   "facts": []
+   "facts": [
+    {
+     "kind": "CandidateReason",
+     "file": "atlas_compounds_risks.metta",
+     "atom": "(CandidateReason CoronaryHeartDisease Eplerenone HumanEvidence \"a human outcome study of it for the risk area (PMID:12668699)\")",
+     "outcome": 1
+    }
+   ]
   },
   {
    "pmid": "12686036",
@@ -5357,6 +5281,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5375,6 +5300,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5393,6 +5319,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5411,6 +5338,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5429,6 +5357,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5447,6 +5376,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5465,6 +5395,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5483,6 +5414,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5501,6 +5433,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5519,6 +5452,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5537,6 +5471,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5555,6 +5490,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5573,6 +5509,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5591,6 +5528,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5609,6 +5547,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5627,6 +5566,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5645,6 +5585,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5663,6 +5604,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5681,6 +5623,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5699,6 +5642,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5717,6 +5661,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5735,6 +5680,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5753,6 +5699,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5771,6 +5718,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5789,6 +5737,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5807,6 +5756,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5825,6 +5775,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5843,6 +5794,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5861,6 +5813,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5879,6 +5832,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5897,6 +5851,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5915,6 +5870,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5933,6 +5889,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5951,6 +5908,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5969,6 +5927,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -5987,6 +5946,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -6005,6 +5965,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -6023,6 +5984,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -6041,6 +6003,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -6059,6 +6022,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -6077,6 +6041,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -6095,6 +6060,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     }
    ],
@@ -9656,6 +9622,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "parent_ceiling",
      "kb_effect": {
       "measure": "rate ratio",
       "value": 0.81,
@@ -9684,6 +9651,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "parent_ceiling",
      "kb_effect": {
       "measure": "rate ratio",
       "value": 0.81,
@@ -11170,6 +11138,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     }
    ],
@@ -12911,6 +12880,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -12929,6 +12899,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     }
    ],
@@ -13568,6 +13539,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -13586,6 +13558,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -13604,6 +13577,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -13622,6 +13596,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -13640,6 +13615,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     }
    ],
@@ -14871,6 +14847,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "parent_ceiling",
      "kb_effect": {
       "measure": "hazard ratio",
       "value": 0.84,
@@ -15179,6 +15156,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -15197,6 +15175,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     }
    ],
@@ -16885,6 +16864,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 2
     },
     {
@@ -16903,6 +16883,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 4
     },
     {
@@ -16921,6 +16902,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 3
     },
     {
@@ -16939,6 +16921,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 1
     },
     {
@@ -16957,6 +16940,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 3
     },
     {
@@ -16975,6 +16959,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 2
     },
     {
@@ -16993,6 +16978,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 4
     },
     {
@@ -17011,6 +16997,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 2
     },
     {
@@ -17029,6 +17016,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 4
     },
     {
@@ -17047,6 +17035,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 3
     },
     {
@@ -17065,6 +17054,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -17083,6 +17073,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 4
     }
    ],
@@ -17790,6 +17781,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "parent_ceiling",
      "kb_effect": {
       "measure": "hazard ratio",
       "value": 0.85,
@@ -17818,6 +17810,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "parent_ceiling",
      "kb_effect": {
       "measure": "hazard ratio",
       "value": 0.85,
@@ -18609,6 +18602,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "overlap_only",
      "outcome": null,
      "outcome_note": "the abstract reports cardiovascular outcomes and mortality only; it gives no HbA1c result"
     }
@@ -20043,6 +20037,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -20061,6 +20056,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -20079,6 +20075,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     }
    ],
@@ -22191,6 +22188,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     }
    ],
@@ -22570,6 +22568,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 1
     },
     {
@@ -22588,6 +22587,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -22606,6 +22606,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 2
     },
     {
@@ -22624,6 +22625,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 1
     },
     {
@@ -22642,6 +22644,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 2
     },
     {
@@ -22660,6 +22663,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 1
     },
     {
@@ -22678,6 +22682,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 2
     },
     {
@@ -22696,6 +22701,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 1
     },
     {
@@ -22714,6 +22720,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -22732,6 +22739,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 2
     },
     {
@@ -22750,6 +22758,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 1
     },
     {
@@ -22768,6 +22777,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 0
     },
     {
@@ -22786,6 +22796,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "class_estimate",
      "outcome": 2
     }
    ],
@@ -25917,6 +25928,7 @@
       "EffectSource",
       "EvidenceId"
      ],
+     "citation_role": "parent_ceiling",
      "kb_effect": {
       "measure": "hazard ratio",
       "value": 0.87,

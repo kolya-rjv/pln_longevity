@@ -19,7 +19,7 @@ Three terms are used throughout:
 | Where | Protective side (s, c) | Harmful side (s, c) | Net | Rank |
 |---|---|---|---|---|
 | The DrugAge ranking: the pooled rows and one discount (sections 2 and 3) | (0.2454, 0.874) | (0.094, 0.8307) | +0.1363 | not recorded here |
-| The ranker, for a request about cardiovascular disease: the same pools, then the step from animals to humans | (0.2454, 0.5113) | (0.094, 0.4859) | +0.0798 | 94 of 110 scored candidates; 8 of 24 among the investigational compounds |
+| The ranker, for a request about cardiovascular disease: the same pools, then the step from animals to humans | (0.2454, 0.5113) | (0.094, 0.4859) | +0.0798 | 92 of 108 scored candidates; 8 of 24 among the investigational compounds |
 
 The two rows pool the same papers into the same strengths. They differ in confidence because the ranker adds one more link, from animal lifespan to human lifespan, at (1.00, 0.65); the rapamycin page walks through that link. This page follows the first row, which is the worked example of our database document.
 
@@ -243,15 +243,15 @@ Steps 4 and 5 are ours. To compare rule sets we write step 4 as what it is, a ch
 
 The change of sign between `both` and `protective` appears under every rule set: it is made before any rule is applied. Under `beta_variance`, k = 800 the net with the nulls left out is negative as well (−0.0008). Under `beta_variance` the definition is not neutral: the unknown "without" side lifts the protective strength from 0.2454 to 0.6227 and the harmful one from 0.094 to 0.547, so both sides say "more likely than not" and the net is their small difference.
 
-**Table 5.3.** The ranker's answer for the cardiovascular request under each rule set (the chain of Table 1.1, second row), in the list of 110 candidates.
+**Table 5.3.** The ranker's answer for the cardiovascular request under each rule set (the chain of Table 1.1, second row), in the list of 108 candidates.
 
 | Rule set | Score | Rank | Rank among the 24 investigational compounds |
 |---|---|---|---|
-| `legacy` | +0.0798 | 94 | 8 |
-| `libpln` | +0.0958 | 96 | 10 |
-| `uptake_v1` | +0.0985 | 94 | 8 |
-| `beta_variance`, k = 800 | +0.0013 | 101 | 15 |
-| `beta_variance`, k = 1 | +0.0673 | 95 | 14 |
+| `legacy` | +0.0798 | 92 | 8 |
+| `libpln` | +0.0958 | 94 | 10 |
+| `uptake_v1` | +0.0985 | 92 | 8 |
+| `beta_variance`, k = 800 | +0.0013 | 99 | 15 |
+| `beta_variance`, k = 1 | +0.0673 | 94 | 14 |
 
 ## 6. The same pooling in PeTTaChainer
 
@@ -286,7 +286,7 @@ The chainer and the fold agree on revision, at both k: revision adds counts, and
 
 ## How this page was made
 
-- The run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `5da1258111a4`, engine petta, rule set `legacy`) into [`recorded/resveratrol.json`](recorded/resveratrol.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
+- The run was recorded by `python -m scripts.atlas.examples.record` (knowledge base version `879b24a4c5e7`, engine petta, rule set `legacy`) into [`recorded/resveratrol.json`](recorded/resveratrol.json). The request was `{"disease": "CardiovascularDisease", "pc_groups": ["PC1M"], "risk_window": "early", "sex": "M"}`.
 - The rows, each side's members and the fold under each convention and for mice alone are recorded from `pln_chat/ontology/drugage_fold.py` (`fold_compound` with `zero_rows`), and the recorder checks that the default fold is the link the ranker chained.
 - Tables 5.1 and 5.2 are computed by `pln_chat/core/tv_policy.py`; nothing in them is typed.
 - The chainer's answers were produced by `scripts/atlas/examples/run_chainer_cases.sh` and are read from `chainer/output/`; the spike's answer is read from `docs/pettachainer_spike/output/`.

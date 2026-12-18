@@ -169,7 +169,7 @@ The CellAge rules use `InvolvesGene` for cellular experiments. No rule converts 
 | Rank | 7 of 7 scored candidates |
 | Protective side | (0.50, 0.85), from the one route `Somatropin` → `Obesity` |
 | Harmful side | none |
-| Links on no route | `(Effect Somatropin Gene_GHR Pos (stv 0.9 0.85))` at `atlas_compounds_risks.metta:4765` |
+| Links on no route | `(Effect Somatropin Gene_GHR Pos (stv 0.9 0.85))` at `atlas_compounds_risks.metta:4652` |
 
 The ranker knows that somatropin raises the activity of `Gene_GHR`, with truth value (0.90, 0.85). The link leads nowhere: the knowledge base records that the gene belongs to a pathway (`(GeneInPathway Gene_GHR Pathway_CytokineRegulation)`) and has no link with a truth value from the gene onward. What GenAge knows about this gene and lifespan would be exactly such a link.
 
@@ -281,7 +281,7 @@ For ALIS:
 
 ## How this page was made
 
-- `python -m scripts.atlas.examples.record_genage` wrote [`recorded/genage.json`](recorded/genage.json): the records read from the committed archives, the atoms the two parsers write for them (run into a temporary folder, as `scripts/run_etl.sh` runs them into `build/`), the table of weights with file and line, the search of the `.metta` files, the 7 queries run on PeTTa, and the ranker's run for somatropin (knowledge base version `5da1258111a4`, engine petta, rule set `legacy`).
+- `python -m scripts.atlas.examples.record_genage` wrote [`recorded/genage.json`](recorded/genage.json): the records read from the committed archives, the atoms the two parsers write for them (run into a temporary folder, as `scripts/run_etl.sh` runs them into `build/`), the table of weights with file and line, the search of the `.metta` files, the 7 queries run on PeTTa, and the ranker's run for somatropin (knowledge base version `879b24a4c5e7`, engine petta, rule set `legacy`).
 - The proposed link is computed by the DrugAge row rule itself (`ontology.drugage_fold.lift_row`), not restated.
 - M2 and M3 are read from the recorded rapamycin run ([`recorded/rapamycin.json`](recorded/rapamycin.json)).
 - Tables 4.3, 4.4 and 4.5 are computed by `pln_chat/core/tv_policy.py`; nothing in them is typed.

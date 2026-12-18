@@ -334,11 +334,11 @@
   },
   "context": [
    {
-    "file": "atlas_compounds_risks.metta:897",
+    "file": "atlas_compounds_risks.metta:899",
     "text": "(CandidateFor Obesity Somatropin)"
    },
    {
-    "file": "atlas_compounds_risks.metta:2632",
+    "file": "atlas_compounds_risks.metta:2606",
     "text": "(Approved Somatropin Obesity)"
    }
   ],
@@ -400,7 +400,7 @@
     "lib_pln_restricted.metta",
     "atlas_ranking.metta"
    ],
-   "kb_version": "5da1258111a434f6ba067298ad162365729fa3e24a773c7aa031f0bf896bffac",
+   "kb_version": "879b24a4c5e7078d94ac07cb1ad340278e76c3461b02170d9f39cecad9c7fee9",
    "leak": 0.02,
    "mapping": "affine",
    "mortality_in_score": false,
@@ -456,8 +456,8 @@
      "evidence": [
       {
        "confidence": 0.85,
-       "evidence_id": 2375,
-       "file": "atlas_compounds_risks.metta:3933",
+       "evidence_id": 2348,
+       "file": "atlas_compounds_risks.metta:3842",
        "from": "Somatropin",
        "kind": "curated",
        "reference": "CHEMBL1201621:phase4:D011218; MED-RT may_treat:D011218",
@@ -479,12 +479,12 @@
      ],
      "sign": "Neg",
      "stamp": [
-      2375
+      2348
      ],
      "strength": 0.5,
      "through": [],
      "units": [
-      2375
+      2348
      ]
     }
    ],
@@ -505,7 +505,7 @@
      {
       "confidence": 0.85,
       "evidence_ids": [
-       2375
+       2348
       ],
       "expressions": [],
       "path": [
@@ -529,10 +529,10 @@
        {
         "evidence": {
          "kind": "curated",
-         "source": "atlas_compounds_risks.metta:3933",
+         "source": "atlas_compounds_risks.metta:3842",
          "tier": null
         },
-        "evidence_id": 2375,
+        "evidence_id": 2348,
         "from": "Somatropin",
         "hop": 1,
         "link": {
@@ -554,7 +554,7 @@
            ],
            "stamp": [
             0,
-            2375
+            2348
            ],
            "term": "(Not (State Obesity))"
           },
@@ -597,7 +597,7 @@
            ],
            "stamp": [
             0,
-            2375
+            2348
            ],
            "term": "(State Obesity)"
           },
@@ -647,17 +647,17 @@
     "atom": "(Effect Somatropin Obesity Neg (stv 0.5 0.85))",
     "evidence_ids": [
      {
-      "file": "atlas_compounds_risks.metta:5597",
+      "file": "atlas_compounds_risks.metta:5455",
       "text": "(EvidenceId Somatropin Obesity \"CHEMBL1201621:phase4\")"
      }
     ],
-    "file": "atlas_compounds_risks.metta:3933",
+    "file": "atlas_compounds_risks.metta:3842",
     "from": "Somatropin",
     "source": [
      "(EffectSource Somatropin Obesity ChEMBLIndication \"CHEMBL1201621:phase4:D011218; MED-RT may_treat:D011218\" MultipleHumanTrials)"
     ],
     "source_file": [
-     "atlas_compounds_risks.metta:3934"
+     "atlas_compounds_risks.metta:3843"
     ],
     "to": "Obesity"
    }
@@ -671,14 +671,14 @@
      "atom": "(Effect Somatropin Gene_GHR Pos (stv 0.9 0.85))",
      "confidence": 0.85,
      "evidence_ids": [],
-     "file": "atlas_compounds_risks.metta:4765",
+     "file": "atlas_compounds_risks.metta:4652",
      "from": "Somatropin",
      "sign": "Pos",
      "source": [
       "(EffectSource Somatropin Gene_GHR ChEMBLMechanism \"CHEMBL1201621:AGONIST:CHEMBL1976:GHR\" MultipleHumanTrials)"
      ],
      "source_file": [
-      "atlas_compounds_risks.metta:4766"
+      "atlas_compounds_risks.metta:4653"
      ],
      "strength": 0.9,
      "to": "Gene_GHR"
@@ -1270,11 +1270,11 @@
   },
   "node_atoms": [
    {
-    "file": "atlas_compounds_risks.metta:4765",
+    "file": "atlas_compounds_risks.metta:4652",
     "text": "(Effect Somatropin Gene_GHR Pos (stv 0.9 0.85))"
    },
    {
-    "file": "atlas_compounds_risks.metta:4766",
+    "file": "atlas_compounds_risks.metta:4653",
     "text": "(EffectSource Somatropin Gene_GHR ChEMBLMechanism \"CHEMBL1201621:AGONIST:CHEMBL1976:GHR\" MultipleHumanTrials)"
    },
    {

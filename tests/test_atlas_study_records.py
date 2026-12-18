@@ -530,3 +530,15 @@ def test_nonstandard_interval_coverage_survives_collection():
         kb = sr.kb_effect_of(link, valsartan["pmid"], effects)
         assert kb["ci_level"] == 97.5
         assert not sr.agrees_with_kb(dict(kb, ci_level=95), kb)
+
+
+def test_citation_role_separates_overlap_and_class_estimates_from_direct_measurements():
+    papers = sr.collect()["papers"]
+
+    def link(pmid, compound, target):
+        return next(r for r in papers[pmid]["links"] if r["from"] == compound and r["to"] == target)
+
+    assert link("28770324", "Metformin", "Biomarker_HbA1c")["citation_role"] == "overlap_only"
+    assert "citation_role" not in link("9742977", "Metformin", "Biomarker_HbA1c")
+    assert link("26000442", "Torsemide", "Biomarker_SystolicBloodPressure")["citation_role"] == "class_estimate"
+    assert link("1386652", "Captopril", "CongestiveHeartFailure")["citation_role"] == "parent_ceiling"

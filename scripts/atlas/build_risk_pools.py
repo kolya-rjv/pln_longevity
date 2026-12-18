@@ -452,7 +452,11 @@ def assemble_all(snapshot: dict, outcomes: dict, areas_doc: dict, conf: dict, k:
         graded_at = [s for s in approved_at if s in mapped]
         if graded_at:
             records.append({**r, "diseases": graded_at, "use": "indication", "from_cvd_snapshot": True})
-        bounded_at = [s for s in approved_at if s not in mapped]
+        # Do not transfer a parent trial to an endpoint explicitly excluded in the source audit.
+        excluded_bounds = set(r.get("exclude_ceiling_for", ()))
+        if excluded_bounds and (not r.get("exclusion_reason") or not excluded_bounds <= set(subtypes_of_root)):
+            raise ValueError(f"{name}: a ceiling exclusion needs known subtypes and a reason")
+        bounded_at = [s for s in approved_at if s not in mapped and s not in excluded_bounds]
         if bounded_at:
             records.append({**r, "diseases": bounded_at, "use": "indication_ceiling", "from_cvd_snapshot": True})
         rest = [s for s in mapped if s not in approved_at and s not in own]

@@ -34597,6 +34597,8 @@
    {
     "compound": "Valsartan",
     "trial": "Val-HeFT",
+    "exclude_ceiling_for": ["AcuteMyocardialInfarction", "CoronaryHeartDisease"],
+    "exclusion_reason": "The heart-failure composite does not report either coronary endpoint (PMID 11759645).",
     "pmid": "11759645",
     "doi": "10.1056/NEJMoa010713",
     "title": "A randomized trial of the angiotensin-receptor blocker valsartan in chronic heart failure.",
