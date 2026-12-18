@@ -1,0 +1,13 @@
+# The exact commits of PeTTaChainer (Roman Treutlein's chainer) and of the PeTTa it runs on.
+# Read by scripts/setup_pettachainer.sh (sourced) and by pln_chat/core/pettachainer_runtime.py (KEY=VALUE lines).
+# These are NOT the service's own engine: that is PETTA_SHA in scripts/setup_petta.sh.
+#
+# PeTTaChainer: github.com/rTreutlein/PeTTaChainer, branch master. 16 Nov 2026; still the head on 19 Dec 2026.
+PETTACHAINER_REPO=https://github.com/rTreutlein/PeTTaChainer
+PETTACHAINER_SHA=33cca3436747b94402a7f83f245c3aec43322ddf
+# PeTTa: github.com/rTreutlein/PeTTa, branch pr/compact-datatypes (the head of trueagi-io/PeTTa pull request 293, not
+# merged on 19 Dec 2026). PeTTaChainer's uv.lock records only the path ../../PeTTa, so this pin is ours, not Roman's.
+PETTACHAINER_PETTA_REPO=https://github.com/rTreutlein/PeTTa
+PETTACHAINER_PETTA_SHA=3681b9baa28d005dfbad21ad9b5d46b243b1e323
+# uv, used once to build PeTTaChainer's own virtual environment from its uv.lock.
+PETTACHAINER_UV_VERSION=0.14.0

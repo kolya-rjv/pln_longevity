@@ -1688,6 +1688,18 @@ move on the 35 cardiovascular cases is in `docs/atlas_pln/eval/TV_POLICY_REPORT.
 Over HTTP the field itself is validated first, so a wrong name or a `tv_k` of 0 comes back as the framework's 422 with
 the field named; the two codes above are what the Python entry point and a fixed-k mismatch answer.
 
+**PeTTaChainer itself, where it is installed.** A fifth name, `pettachainer`, has every route and every revision valued
+by PeTTaChainer's own code at the commit pinned in `scripts/pettachainer.pins`, in a child process with a deadline
+(`core/pettachainer_runtime.py`); `tv_k` as for `beta_variance`, and no `variance` comes back. It is opt-in: never the
+default, not in the Atlas tab, and available only after `bash scripts/setup_pettachainer.sh`. It agrees with
+`beta_variance` to six decimals on everything compared so far; the comparison, the one known difference and the time it
+adds are in `docs/pettachainer_spike/IN_RUNTIME.md`.
+
+| code | status | meaning |
+|---|---|---|
+| `tv_policy_unavailable` | 503 | `tv_policy` is `pettachainer` and PeTTaChainer is not installed here, the install is unfinished, or it is at another commit than the pinned one; the message says which and what to run. Never answered from the Python port |
+| `tv_policy_failed` | 504, 502 | the chainer did not answer by its deadline (504), or its process died or could not start (502); no ranking is returned |
+
 **Two-arm trials as rules on both sides** (`tv_two_sided`, optional, added 2026-12-18; docs/atlas_pln/CONTRACT.md,
 "Two-arm trials as rules on both sides"). A link whose evidence is a two-arm trial can be valued from that trial's own
 counts instead of the note's adjusted ratio and its evidence tier: the strength becomes the knowledge base's own

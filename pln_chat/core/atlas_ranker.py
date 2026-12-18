@@ -301,13 +301,17 @@ class AtlasRequest:
             raise AtlasError(422, "invalid_patient", "patient must be an object (the patient schema of /metta/run and My "
                                                      "Patient, with the safety fields; see API.md)")
         from core import tv_policy as tvp
-        if self.tv_policy not in tvp.REQUEST_POLICIES:
-            raise AtlasError(422, "invalid_tv_policy", f"tv_policy is one of {', '.join(tvp.REQUEST_POLICIES)}; got "
-                                                       f"{self.tv_policy!r}")
+        if self.tv_policy not in tvp.REQUEST_POLICIES + tvp.ENGINE_POLICIES:
+            raise AtlasError(422, "invalid_tv_policy", f"tv_policy is one of {', '.join(tvp.REQUEST_POLICIES)}, or "
+                                                       f"{', '.join(tvp.ENGINE_POLICIES)} where its engine is installed; "
+                                                       f"got {self.tv_policy!r}")
         if self.tv_k is not None and (isinstance(self.tv_k, bool) or not isinstance(self.tv_k, (int, float))):
             raise AtlasError(422, "invalid_tv_k", f"tv_k must be a positive number; got {self.tv_k!r}")
         try:
             tvp.get_policy(self.tv_policy, k=self.tv_k)
+        except tvp.TvPolicyUnavailable as exc:
+            # an engine policy (`pettachainer`) on a server without that engine: refused, never answered by a port
+            raise AtlasError(503, "tv_policy_unavailable", str(exc)) from None
         except tvp.TvPolicyError as exc:
             raise AtlasError(422, "invalid_tv_k", str(exc)) from None
         if self.tv_two_sided and self.tv_policy == "legacy":
@@ -1174,7 +1178,17 @@ class AtlasStep:
         if self._policy is not None:
             # beside the default result, never in place of it: items[].tv_policy, tv_policy, engine.tv_policy
             from core import atlas_tv
-            atlas_tv.apply(out, self._policy, self._two_sided)
+            try:
+                atlas_tv.apply(out, self._policy, self._two_sided)
+            finally:
+                # an engine policy (`pettachainer`) holds a process of its own for this request: stop it
+                getattr(self._policy, "close", lambda: None)()
+            failure = getattr(self._policy, "failure", None)
+            if failure is not None:
+                # the other engine stopped answering part-way (a deadline, a crash): a ranking that holds some of its
+                # numbers and an error for the rest is not returned as that policy's ranking
+                raise AtlasError(504 if getattr(failure, "kind", "") == "timeout" else 502, "tv_policy_failed",
+                                 str(failure), kind=getattr(failure, "kind", "runtime"), policy=self._policy.label)
         return out
 
     def _safety_findings(self, ev: Evaluate, pool: Sequence[str], links: list) -> dict:

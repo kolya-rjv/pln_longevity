@@ -2060,7 +2060,7 @@ class AtlasRankRequest(BaseModel):
     drugage_species: Optional[str] = Field(
         default=None, pattern=r"^[A-Za-z][A-Za-z0-9_]{0,120}$",
         description="Select signed per-paper pooling for one DrugAge species, e.g. Mus_musculus. Omit for legacy.")
-    tv_policy: Literal["legacy", "libpln", "beta_variance", "uptake_v1"] = Field(
+    tv_policy: Literal["legacy", "libpln", "beta_variance", "uptake_v1", "pettachainer"] = Field(
         default="legacy",
         description="The truth-value policy (CONTRACT.md 'Truth-value policies'; core/tv_policy.py). `legacy` (the "
                     "default): the response is exactly what it is without this field. Any other: the same recorded routes "
@@ -2069,12 +2069,15 @@ class AtlasRankRequest(BaseModel):
                     "and k in `engine.tv_policy` and in each trace), and every other field stays the default's. `libpln`: "
                     "lib_pln's Modus Ponens and Revision as written. `beta_variance`: Roman Treutlein's variance "
                     "propagation (PeTTaChainer 33cca34), the rule's \"without\" side unknown. `uptake_v1`: the deduction "
-                    "policy v1 of 'Confidence at Uptake', the otherwise-rate unknown, so a multi-link strength is a range.",
+                    "policy v1 of 'Confidence at Uptake', the otherwise-rate unknown, so a multi-link strength is a range. "
+                    "`pettachainer`: PeTTaChainer itself, run in a child process on each recorded route (not our port of "
+                    "its formulas, which is `beta_variance`); an optional install (scripts/setup_pettachainer.sh), and 503 "
+                    "`tv_policy_unavailable` on a server without it.",
     )
     tv_k: Optional[float] = Field(
         default=None, gt=0, allow_inf_nan=False,
-        description="The policy's k: the evidence count that gives confidence 0.5. A parameter of `beta_variance` only "
-                    "(omitted: 800, PeTTaChainer's default). `legacy`, `libpln` and `uptake_v1` are defined at k = 1; "
+        description="The policy's k: the evidence count that gives confidence 0.5. A parameter of `beta_variance` and "
+                    "`pettachainer` only (omitted: 800, PeTTaChainer's default). `legacy`, `libpln` and `uptake_v1` are defined at k = 1; "
                     "another value with one of them is refused (422 `invalid_tv_k`), never ignored.",
     )
     tv_two_sided: bool = Field(
